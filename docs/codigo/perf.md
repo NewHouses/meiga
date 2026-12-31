@@ -1,6 +1,6 @@
 # Código › medición (`tools/perf/`)
 
-> Estado: subfase 9.3. Na 9.3, [`measure.ps1`](#toolsperfmeasureps1) con `-Id` remata a medición en canto remataron todos os procesos que mide, en vez de agardar ata o final de `-Duration`: así, [`run-scenario.ps1 -Start`](escenarios.md#con--start) sabe axiña que o seu terminal rematou no medio. Os outros scripts non cambiaron. Na 9.2, o rexistro dos fotogramas de meiga ten dúas columnas máis, `composed` e `scrolled`, diante dos tempos e das zonas ([Código › meiga › `trace.rs`](meiga.md#cratesmeigasrctracers); [ADR 0060](../adr/0060-o-desprazamento-eficiente.md)): [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1), que colle os campos pola súa posición, le agora os tempos e as zonas desde o final da liña, así que entende tamén o rexistro dun meiga de antes. Os outros scripts non cambiaron: [`measure-frames.ps1`](#toolsperfmeasure-framesps1) busca as columnas polo seu nome. Na 9.1 chegaron os tres arquivos dos perfís con WPR ([ADR 0059](../adr/0059-os-perfis.md)): [`profile.ps1`](#toolsperfprofileps1), que grava, nunha PowerShell 7.4 ou máis nova, elevada, e co perfil de WPR [`meiga.wprp`](#toolsperfmeigawprp), as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas, mentres meiga, compilado co perfil `profiling` de Cargo, corre un escenario de carga da liña base nas súas tabs, ou arranca varias veces; e [`profile-report.ps1`](#toolsperfprofile-reportps1), que resume cada traza con xperf, sen elevación: a CPU do meiga gravado, a dos procesos de debaixo del, a do DWM e a da máquina enteira, a de meiga en modo usuario e en modo núcleo, por módulo e por función, exclusiva e inclusiva, as chamadas ao sistema que custan CPU e o que custa gravar as pilas. Os outros scripts non cambiaron. Na 8.7 os scripts non cambiaron. Na 8.6, [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) arranca meiga tamén con [`--draw-unseen`](meiga.md#cratesmeigasrcoptionsrs): desde entón, meiga non debuxa nada noutro escritorio virtual nin coa sesión bloqueada ou desconectada, que é cando mide con `-Away` ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 2); os outros scripts non cambiaron. Na 8.4 e na 8.5 os scripts non cambiaron. Na 8.3, [`measure-frames.ps1`](#toolsperfmeasure-framesps1) ten un modo novo, `gradient`, tamén en `all`: o texto de `text` sobre o degradado de lousa, que abre meiga con `--bench gradient`, para medir o que custa mesturar o texto cunha cor distinta en cada fila de píxeles ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4); fronte a `text`, un fotograma enteiro de texto custa un 31 % máis co degradado. Os outros scripts non cambiaron. Na 7.3, as dúas sesións de [`tools/perf/sessions/`](#toolsperfsessions) pasan á versión 2 de `session.toml` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 4), sen os puntos por polgada da xanela, `dpi`, así que meiga non a escala, e abre a mesma xanela ca na 7.2 (decisión 6); e as do *benchmark* do gardado da sesión, que vai co seu crate, gardan tamén os puntos por polgada da xanela e o persoal de Linux das tabs de Ubuntu. Os scripts non cambiaron. Na 7.2, meiga restaura ao arrancar a sesión do seu `LOCALAPPDATA` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): `measure-startup.ps1` borra antes de cada arranque a sesión que gardou o anterior, para que todos empecen coma o primeiro, e, coa opción nova `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma as dúas sesións novas de [`tools/perf/sessions/`](#toolsperfsessions), dunha tab e de trinta (decisión 10); `measure-explorer.ps1` borra tamén antes de cada arranque a sesión que gardou o anterior (decisión 11); e o comentario do `LOCALAPPDATA` propio de `measure-startup.ps1`, coma o de `run-scenario.ps1` ([Código › escenarios de carga](escenarios.md#run-scenariops1)), di que tamén evita que meiga restaure a sesión de quen mide. Os outros scripts non cambiaron. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
+> Estado: subfase 9.5. Na 9.5 chegaron os tres scripts da comparación co Windows Terminal ([ADR 0063](../adr/0063-que-se-publica.md)): [`compare.ps1`](#toolsperfcompareps1), que mide os dous terminais cos escenarios de carga; [`compare-report.ps1`](#toolsperfcompare-reportps1), que fai a táboa; e [`compare-rdp.ps1`](#toolsperfcompare-rdpps1), que o corre nunha sesión do Escritorio remoto dun *runner*. Na 9.3, [`measure.ps1`](#toolsperfmeasureps1) con `-Id` remata a medición en canto remataron todos os procesos que mide, en vez de agardar ata o final de `-Duration`: así, [`run-scenario.ps1 -Start`](escenarios.md#con--start) sabe axiña que o seu terminal rematou no medio. Os outros scripts non cambiaron. Na 9.2, o rexistro dos fotogramas de meiga ten dúas columnas máis, `composed` e `scrolled`, diante dos tempos e das zonas ([Código › meiga › `trace.rs`](meiga.md#cratesmeigasrctracers); [ADR 0060](../adr/0060-o-desprazamento-eficiente.md)): [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1), que colle os campos pola súa posición, le agora os tempos e as zonas desde o final da liña, así que entende tamén o rexistro dun meiga de antes. Os outros scripts non cambiaron: [`measure-frames.ps1`](#toolsperfmeasure-framesps1) busca as columnas polo seu nome. Na 9.1 chegaron os tres arquivos dos perfís con WPR ([ADR 0059](../adr/0059-os-perfis.md)): [`profile.ps1`](#toolsperfprofileps1), que grava, nunha PowerShell 7.4 ou máis nova, elevada, e co perfil de WPR [`meiga.wprp`](#toolsperfmeigawprp), as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas, mentres meiga, compilado co perfil `profiling` de Cargo, corre un escenario de carga da liña base nas súas tabs, ou arranca varias veces; e [`profile-report.ps1`](#toolsperfprofile-reportps1), que resume cada traza con xperf, sen elevación: a CPU do meiga gravado, a dos procesos de debaixo del, a do DWM e a da máquina enteira, a de meiga en modo usuario e en modo núcleo, por módulo e por función, exclusiva e inclusiva, as chamadas ao sistema que custan CPU e o que custa gravar as pilas. Os outros scripts non cambiaron. Na 8.7 os scripts non cambiaron. Na 8.6, [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) arranca meiga tamén con [`--draw-unseen`](meiga.md#cratesmeigasrcoptionsrs): desde entón, meiga non debuxa nada noutro escritorio virtual nin coa sesión bloqueada ou desconectada, que é cando mide con `-Away` ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 2); os outros scripts non cambiaron. Na 8.4 e na 8.5 os scripts non cambiaron. Na 8.3, [`measure-frames.ps1`](#toolsperfmeasure-framesps1) ten un modo novo, `gradient`, tamén en `all`: o texto de `text` sobre o degradado de lousa, que abre meiga con `--bench gradient`, para medir o que custa mesturar o texto cunha cor distinta en cada fila de píxeles ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4); fronte a `text`, un fotograma enteiro de texto custa un 31 % máis co degradado. Os outros scripts non cambiaron. Na 7.3, as dúas sesións de [`tools/perf/sessions/`](#toolsperfsessions) pasan á versión 2 de `session.toml` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 4), sen os puntos por polgada da xanela, `dpi`, así que meiga non a escala, e abre a mesma xanela ca na 7.2 (decisión 6); e as do *benchmark* do gardado da sesión, que vai co seu crate, gardan tamén os puntos por polgada da xanela e o persoal de Linux das tabs de Ubuntu. Os scripts non cambiaron. Na 7.2, meiga restaura ao arrancar a sesión do seu `LOCALAPPDATA` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): `measure-startup.ps1` borra antes de cada arranque a sesión que gardou o anterior, para que todos empecen coma o primeiro, e, coa opción nova `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma as dúas sesións novas de [`tools/perf/sessions/`](#toolsperfsessions), dunha tab e de trinta (decisión 10); `measure-explorer.ps1` borra tamén antes de cada arranque a sesión que gardou o anterior (decisión 11); e o comentario do `LOCALAPPDATA` propio de `measure-startup.ps1`, coma o de `run-scenario.ps1` ([Código › escenarios de carga](escenarios.md#run-scenariops1)), di que tamén evita que meiga restaure a sesión de quen mide. Os outros scripts non cambiaron. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
 
 Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non forman parte do programa: serven para comparar meiga co Warp e co Windows Terminal e para comprobar en cada fase que cumpre os orzamentos de rendemento; e, desde a subfase 9.1, os perfís, para ver en que gasta meiga a CPU. Os conceptos que se miden (tempo de CPU, ciclos, cambios de contexto, memoria privada…) explícanse en [Tecnoloxías › Medición do rendemento](../tecnoloxias.md#19-medición-do-rendemento), e os dos perfís, en [Tecnoloxías › Os perfís con WPR](../tecnoloxias.md#95-os-perfís-con-wpr).
 
@@ -16,6 +16,9 @@ Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non f
 | [`profile.ps1`](#toolsperfprofileps1) | Gravar con WPR un perfil de meiga mentres corre un escenario de carga nas súas tabs, ou mentres arranca. |
 | [`profile-report.ps1`](#toolsperfprofile-reportps1) | Resumir os perfís con xperf: a CPU do meiga gravado, a dos procesos de debaixo del e a da máquina, e a de meiga, en modo usuario e en modo núcleo, por módulo e por función. |
 | [`meiga.wprp`](#toolsperfmeigawprp) | O perfil de WPR que usa `profile.ps1`: as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas. |
+| [`compare.ps1`](#toolsperfcompareps1) | Comparar o que gastan meiga e o Windows Terminal cos escenarios de carga. |
+| [`compare-report.ps1`](#toolsperfcompare-reportps1) | Facer unha táboa coas medicións de `compare.ps1`. |
+| [`compare-rdp.ps1`](#toolsperfcompare-rdpps1) | Correr `compare.ps1` nunha sesión do Escritorio remoto, só nun *runner*. |
 
 Os escenarios de carga (`scenarios/`) e os scripts que os usan (`run-scenario.ps1`, `gen-bigfile.ps1` e `test-scenarios.ps1`) explícanse en [Código › escenarios de carga](escenarios.md). Desde a 9.1, [`profile.ps1`](#toolsperfprofileps1) córreos tamén, nas tabs de meiga, mentres grava un perfil.
 
@@ -4125,3 +4128,222 @@ O provedor do sistema, cos eventos do núcleo que grava, cada un pola súa palab
 
 - **O perfil** `meiga`, o que pide `profile.ps1` con `meiga.wprp!meiga`: o colector, co provedor de enriba. Ten unha soa variante, `Verbose`, a que colle WPR cando non se lle di `.light` nin `.verbose`; e só a un arquivo (`LoggingMode="File"`), coma pide `-filemode`. O `Id` ten a forma dos perfís de WPR, `<nome>.<detalle>.<modo>`.
 - **Nada máis**, coma di o comentario: nin os discos, nin a memoria, nin os provedores dos programas.
+
+## `tools/perf/compare.ps1`
+
+Desde a subfase 9.5 ([ADR 0063](../adr/0063-que-se-publica.md)). Compara o que gastan meiga e o Windows Terminal cos escenarios de carga, coma na liña base da subfase 0.8: cada terminal maximizado, con 5 tabs de PowerShell 7 sen o seu perfil, a primeira diante, e o escenario nelas. Mídeos [`run-scenario.ps1`](escenarios.md#run-scenariops1), un detrás doutro, e en cada rolda na orde contraria á de antes: se o ordenador vai máis lento ao final ca ao principio, tócalles aos dous por igual.
+
+| Escenario | Que fan as tabs |
+|---|---|
+| `idle` | Nada. |
+| `spinner` | Un *spinner* a 10 Hz na primeira ([`spinner.ps1`](escenarios.md#spinnerps1-e-spinnersh)). |
+| `spinner-5` | Un en cada unha. |
+| `ai-stream` | Na primeira, a IA que responde palabra a palabra ([`ai-stream.ps1`](escenarios.md#ai-streamps1-ai-streamsh-e-ai-streamtxt)). |
+| `bigfile` | A primeira imprime `.perf\bigfile.txt`, uns 50 MiB, tres veces en cada rolda ([`bigfile.ps1`](escenarios.md#bigfileps1-e-bigfilesh)). |
+
+Desde PowerShell 7:
+
+```powershell
+.\tools\perf\compare.ps1 C:\Tools\terminal-1.25.3551.0\WindowsTerminal.exe    # uns 45 minutos
+.\tools\perf\compare.ps1 $wt -Scenarios idle, spinner -Rounds 2 -Label proba
+```
+
+**O que necesita.** Un `meiga.exe`, por defecto o de `target\release\`, co seu ConPTY ao lado; e un Windows Terminal portátil: o zip das súas versións en GitHub, cun arquivo baleiro `.portable` ao lado de `WindowsTerminal.exe`. Abre e pecha xanelas: mentres corre, non se pode usar o ordenador. Por Escritorio remoto, a sesión ten que quedar conectada, porque desconectada meiga non debuxa nada.
+
+**O que toca.** meiga corre cun `APPDATA` e un `LOCALAPPDATA` propios, no cartafol temporal, e o Windows Terminal portátil garda a súa configuración no seu cartafol: nin a configuración nin a sesión de quen mide se tocan. Sen o arquivo `.portable`, o Windows Terminal usaría a configuración de quen mide, e non a do script, que por iso para antes de abrilo. E se o portátil xa tiña a súa, porque alguén o usa, apártaa e devólvea ao final.
+
+Saída, unha liña por medición e, ao final, a táboa de [`compare-report.ps1`](#toolsperfcompare-reportps1):
+
+```text
+09:41:07 spinner   1 meiga              … % of a core,   … MB
+```
+
+| Parámetro | Por defecto | Que fai |
+|---|---|---|
+| `-WindowsTerminal` | — | O `WindowsTerminal.exe` portátil. É o primeiro parámetro, e o único obrigatorio. |
+| `-Meiga` | `target\release\meiga.exe` | O `meiga.exe`. |
+| `-Scenarios` | os cinco | Os escenarios, na orde na que se dan. |
+| `-Rounds` | 4 | As roldas de cada escenario, de 1 a 50. |
+| `-Seconds` | 40 | Canto dura cada medición, de 5 a 600 s. En `bigfile`, o que tarda en imprimir. |
+| `-Label` | `compare` | O nome dos arquivos. Só letras, números, `_`, `.` e `-`, coma en [`measure.ps1`](#toolsperfmeasureps1). |
+| `-OutDir` | `.perf\compare\` | O cartafol dos arquivos. |
+
+Garda en `-OutDir` o arquivo `<label>.csv`, unha fila por medición, e, nun cartafol por escenario, rolda e terminal, os CSV de `measure.ps1` e o que escribiu `run-scenario.ps1` (`log.txt`):
+
+| Columna | Que é |
+|---|---|
+| `scenario`, `round`, `run` e `terminal` | O escenario, a rolda, a medición dentro dela (en `bigfile`, 1 a 3) e `meiga` ou `WindowsTerminal`. |
+| `seconds` | O que durou a medición. |
+| `print_s` | En `bigfile`, o que tardou en imprimir o arquivo; a medición dura 1 s máis. |
+| `private_mb` | A memoria privada máis alta do terminal. |
+| `<grupo>_pct` e `<grupo>_mcycles_per_s` | A CPU, en % dun núcleo, e os millóns de ciclos do procesador por segundo de cada grupo: `terminal`, `console` (as consolas das tabs), `dwm` e `termservice`, o servizo do Escritorio remoto ([Os grupos](#os-grupos)). |
+
+Explicación por partes:
+
+```powershell
+$portable = Split-Path $WindowsTerminal
+if (-not (Test-Path -LiteralPath (Join-Path $portable '.portable'))) {
+    throw "$portable has no file .portable: without it, the Windows Terminal would use your settings, and not the ones of this script."
+}
+```
+
+- O script empeza coma [`measure.ps1`](#toolsperfmeasureps1): a axuda, os parámetros e a comprobación da versión de PowerShell; e as rutas resólvense contra o cartafol actual de PowerShell.
+- **O arquivo `.portable`** é o que lle di ao Windows Terminal que garde a súa configuración ao seu lado, en `settings\`.
+
+```powershell
+# The command line of a tab that runs a scenario, once run-scenario.ps1 has
+# prepared its folder: the terminal opens before.
+function Get-ScenarioCommand([string]$Name) {
+    $script = Join-Path $PSScriptRoot "scenarios\$Name.ps1"
+    $code = "while (-not (Test-Path -LiteralPath '$($controller.Replace("'", "''"))')) { Start-Sleep -Milliseconds 200 }; & '$($script.Replace("'", "''"))'"
+    "$shell -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code)))"
+}
+```
+
+- **Por que agardan as tabs.** `run-scenario.ps1` mide un terminal que xa está aberto, e pide que se lance o escenario nel despois de preparar o seu cartafol, `.perf\run\`. Eiquí ninguén escribe nas tabs: cada unha agarda polo arquivo `controller`, que é o último que crea, e despois corre o escenario.
+- **`-EncodedCommand`** leva o código en base64: así non hai comiñas que escapar, nin no `config.toml` de meiga nin no `settings.json` do Windows Terminal.
+
+```powershell
+    $start = [Diagnostics.ProcessStartInfo]::new($Meiga)
+    $start.UseShellExecute = $false
+    $start.WindowStyle = 'Maximized'
+    $start.Environment['APPDATA'] = $appdata
+    $start.Environment['LOCALAPPDATA'] = $local
+    # As it is: meiga gives the program its command line, with its quotes.
+    $start.Arguments = "--group others blue 4 $First"
+    [Diagnostics.Process]::Start($start)
+```
+
+- **As cinco tabs de meiga**: o programa da liña de comandos, `$First`, na primeira, e un grupo de catro co perfil por defecto, que é `$Others` no `config.toml` que escribe o script ([`--group`](meiga.md#cratesmeigasrcoptionsrs)). `Arguments`, e non `ArgumentList`, porque a orde xa leva as súas comiñas.
+
+```powershell
+        startupActions          = 'new-tab -p first' + ' ; new-tab -p others' * 4 + ' ; focus-tab -t 0'
+```
+
+- **As do Windows Terminal**, co seu `startupActions`: cinco `new-tab`, e o foco na primeira. Os perfís, `first` e `others`, van no mesmo `settings.json`, que ademais só maximiza a xanela e quita a pregunta ao pechar: o resto queda coma o trae o Windows Terminal. O script borra antes o `state.json`, para que non recorde nada da vez anterior; e ao rematar, o cartafol `settings\` enteiro, e devolve o que había, que apartara en `settings-before-compare\`.
+
+```powershell
+    Remove-Item -LiteralPath $controller -ErrorAction Ignore
+    $process = if ($Terminal -eq 'meiga') { Start-Meiga $command $others } else { Start-WindowsTerminal $command $others }
+    try {
+        # Up to its five tabs.
+        Start-Sleep -Seconds 4
+        & (Join-Path $PSScriptRoot 'run-scenario.ps1') $name @parameters -Id $process.Id *> (Join-Path $folder 'log.txt')
+    }
+    finally {
+        $null = $process.CloseMainWindow()
+        if (-not $process.WaitForExit(15000)) { $process.Kill($true) }
+    }
+```
+
+- **Unha medición** (`Measure-Terminal`): quita o `controller` da vez anterior, abre o terminal, e `run-scenario.ps1` mídeo polo seu PID (`-Id`), con 10 s de quecemento; en `idle`, con 15 s de espera, para que os terminais xa estean quedos: o cursor de meiga deixa de pestanexar aos 5. Cada medición empeza cun terminal novo, que se pecha ao rematar.
+- **Se algo sae mal, para**: se `run-scenario.ps1` non deixa ningún CSV, se o terminal remata a media medición, ou se non ten cinco consolas, unha por tab. `run-scenario.ps1` non o pode saber, porque non abriu el o terminal, e unha medición así daría menos CPU da de verdade.
+
+```powershell
+            $terminals = @('meiga', 'WindowsTerminal')
+            if ($round % 2 -eq 0) { [array]::Reverse($terminals) }
+```
+
+- **A orde**: meiga, Windows Terminal, Windows Terminal, meiga… `compare-report.ps1` compara as dúas medicións de cada rolda, que van seguidas.
+- As filas gárdanse nun `finally`: se algo falla ou se preme Ctrl+C, quedan as que xa se mediron.
+
+## `tools/perf/compare-report.ps1`
+
+Desde a subfase 9.5. Fai unha táboa en Markdown coas medicións de [`compare.ps1`](#toolsperfcompareps1), que o chama ao rematar; e o *job* da CI, cos arquivos dos dous *runners* de cada sitio ([Código › GitHub](github.md#os-jobs-comparison-e-comparison-table)).
+
+```powershell
+.\tools\perf\compare-report.ps1 .\.perf\compare\compare.csv
+```
+
+| Columna | Que é |
+|---|---|
+| `Scenario` | O escenario. |
+| `meiga` e `Windows Terminal` | A CPU do terminal, en % dun núcleo; en `bigfile`, o que tarda en imprimir. A mediana de todas as medicións. |
+| `The terminal alone` | Cantas veces menos traballa meiga: os ciclos do Windows Terminal entre os de meiga, só do proceso do terminal. A media xeométrica dos pares e, entre parénteses, o máis baixo e o máis alto. |
+| `All that paints` | O mesmo, coas consolas das tabs, DWM e o servizo do Escritorio remoto: todo o que traballa para que se vexa. |
+| `meiga, MB` e `Windows Terminal, MB` | A memoria privada máis alta de cada medición, tamén a mediana. |
+| `Pairs` | Cantos pares se compararon. |
+
+O único parámetro, `-Path`, é un ou máis CSV do mesmo sitio. Cada par é sempre do mesmo arquivo: dous ordenadores distintos non se poden comparar.
+
+Explicación por partes:
+
+```powershell
+    $bigfile = @($rows | Where-Object { $_.Scenario -eq 'bigfile' -and $_.Percent -gt 0 })
+    if ($bigfile) {
+        $core = Get-Median ($bigfile | ForEach-Object { $_.Cycles / $_.Percent })
+        foreach ($row in $rows) { $row.Percent = $row.Cycles / $core }
+    }
+```
+
+- **A CPU, polos ciclos.** Windows conta o tempo de CPU en intervalos de 15,6 ms, e un terminal que gasta 80 ms en 40 s sairía con saltos do 20 %. Os ciclos do procesador son exactos, pero non din canto é iso dun núcleo. Dío `bigfile`, no que o terminal gasta moita CPU: cantos ciclos corresponden a cada 1 %. Con iso convértense os dos outros escenarios. Sen `bigfile`, queda a CPU que conta Windows.
+
+```powershell
+function Format-Ratio([double[]]$Ratios) {
+    $mean = [math]::Exp(($Ratios | ForEach-Object { [math]::Log($_) } | Measure-Object -Average).Average)
+    $range = $Ratios | Measure-Object -Minimum -Maximum
+    "$(Format-Number $mean) ($(Format-Number $range.Minimum) to $(Format-Number $range.Maximum))"
+}
+```
+
+- **Un terminal que non fai nada.** En `idle`, meiga pode gastar menos do que `measure.ps1` pode escribir, 0,01 millóns de ciclos por segundo, e saír 0. O script conta entón ese mínimo: a razón é polo menos esa.
+- **A media xeométrica**, a das razóns: un par que gasta o dobre e outro que gasta a metade dan 1, e non 1,25.
+- En `bigfile`, o tempo é o de imprimir (`print_s`), e o traballo, os ciclos por segundo polos segundos da medición; nos outros, os ciclos por segundo.
+- **`Format-Number`** deixa tres cifras, ata catro decimais: 0,0008 % e 102 %.
+- As filas van na orde dos escenarios, e só saen os que se mediron.
+
+## `tools/perf/compare-rdp.ps1`
+
+Desde a subfase 9.5. Corre [`compare.ps1`](#toolsperfcompareps1) nunha sesión do Escritorio remoto, que é o caso para o que se fixo meiga. **Só nun *runner* de GitHub Actions**: para ter esa sesión, cambia a configuración da máquina, que se tira ao rematar, e fóra dun *runner* para sen facer nada.
+
+| Parámetro | Por defecto | Que fai |
+|---|---|---|
+| `-WindowsTerminal` e `-Meiga` | — | Coma en `compare.ps1`; os dous son obrigatorios. |
+| `-Label` e `-OutDir` | `compare-rdp` e `.perf\compare\` | Coma en `compare.ps1`. |
+| `-TimeoutMinutes` | 75 | Canto agarda por `compare.ps1`, de 1 a 300 minutos. |
+
+Explicación por partes:
+
+```powershell
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'It only runs on a runner of GitHub, which is thrown away afterwards: it changes the settings of the machine.' }
+```
+
+- **`RUNNER_ENVIRONMENT`** é `github-hosted` nos *runners* de GitHub, que se tiran despois de cada job. Nun *runner* propio, onde quedarían o usuario e o Escritorio remoto aberto, é `self-hosted`.
+
+```powershell
+# An administrator, so that measure.ps1 sees the processes of Windows.
+$user = 'meigardp'
+$password = -join (1..32 | ForEach-Object { [char](Get-Random -InputObject ((48..57) + (65..90) + (97..122))) }) + '!aA1'
+Write-Host "::add-mask::$password"
+```
+
+- **O usuario** só existe no *runner*, cun contrasinal ao chou que non sae do *runner*, e `::add-mask::` fai que GitHub o tape no rexistro. É administrador porque os ciclos de DWM e do servizo do Escritorio remoto, que son de Windows, só os ve un administrador.
+
+```powershell
+# The server, and a client that trusts it and gives it the password.
+$address = '127.0.0.2'
+Set-RegistryValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' fDenyTSConnections 0
+$delegation = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CredentialsDelegation'
+foreach ($name in 'AllowSavedCredentials', 'AllowSavedCredentialsWhenNTLMOnly') {
+    Set-RegistryValue $delegation $name 1
+    Set-RegistryValue "$delegation\$name" '1' "TERMSRV/$address" String
+}
+Set-RegistryValue 'HKCU:\Software\Microsoft\Terminal Server Client' AuthenticationLevelOverride 0
+Restart-Service TermService -Force
+cmdkey "/generic:TERMSRV/$address" "/user:$env:COMPUTERNAME\$user" "/pass:$password" | Out-Null
+$client = Start-Process mstsc "/v:$address", '/w:1920', '/h:1080' -PassThru
+```
+
+- **O *runner* conéctase a si mesmo**: permite as conexións do Escritorio remoto (`fDenyTSConnections`), garda as credenciais con `cmdkey`, deixa que o cliente as use sen preguntar (`CredentialsDelegation`) e sen avisar do certificado (`AuthenticationLevelOverride`), e abre `mstsc`, o cliente de Windows. `127.0.0.2` é tamén esta máquina: `mstsc` non se conecta a `127.0.0.1`.
+- Antes, apaga o que sairía por riba dos terminais no primeiro inicio de sesión: o Administrador do servidor, as preguntas sobre a privacidade e a animación.
+- Agarda ata 3 minutos pola sesión, que mira con `query session`, e 25 s máis, mentres arranca o seu escritorio.
+
+```powershell
+$action = New-ScheduledTaskAction -Execute (Get-Process -Id $PID).Path -WorkingDirectory $root -Argument "-NoProfile -WindowStyle Minimized -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code)))"
+$principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$user" -LogonType Interactive -RunLevel Highest
+$null = Register-ScheduledTask -TaskName meiga-compare -Action $action -Principal $principal
+Start-ScheduledTask -TaskName meiga-compare
+```
+
+- **`compare.ps1`, dentro da sesión**: un programa non pode abrir outro noutra sesión, pero unha tarefa programada si, na do seu usuario (`Interactive`). O que escribe `compare.ps1` vai a `<label>.log`, e ao rematar, `<label>.done` leva `ok` ou o erro. O script agarda por el, ou ata que `mstsc` se peche ou pasen os minutos de `-TimeoutMinutes`; copia o rexistro ao seu, e falla se non rematou ben.
+- **`exit 0`**, ao final, coma di o comentario: `query session` remata sempre con código 1, aínda que atope a sesión, e GitHub mira o do último programa do paso.

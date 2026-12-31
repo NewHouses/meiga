@@ -83,10 +83,13 @@ foreach ($parseError in $parseErrors) {
 # Scripts with mandatory parameters get values for them: without them,
 # Windows PowerShell 5.1 would ask for them before the check runs.
 $arguments = @{
-    'measure.ps1'      = @('-Name', 'none')
-    'profile.ps1'      = @('idle')
-    'run-scenario.ps1' = @('idle', '-Name', 'none')
-    'set-display.ps1'  = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
+    'compare.ps1'        = @('none')
+    'compare-rdp.ps1'    = @('none', '-Meiga', 'none')
+    'compare-report.ps1' = @('none')
+    'measure.ps1'        = @('-Name', 'none')
+    'profile.ps1'        = @('idle')
+    'run-scenario.ps1'   = @('idle', '-Name', 'none')
+    'set-display.ps1'    = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-powershell-$PID"
 New-Item -ItemType Directory -Force -Path $work | Out-Null

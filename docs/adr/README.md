@@ -77,6 +77,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0060](0060-o-desprazamento-eficiente.md) | O desprazamento eficiente | Aceptado |
 | [0061](0061-a-compilacion-optimizada.md) | A compilación optimizada | Aceptado |
 | [0062](0062-a-grella-compacta.md) | A grella compacta | Aceptado |
+| [0063](0063-que-se-publica.md) | Que se publica | Aceptado |
 
 ## Como se relacionan
 
@@ -405,6 +406,8 @@ graph TD
     A3 --> A62["0062 A grella compacta"]
     A16 --> A62
     A57 --> A62
+    A6 --> A63["0063 Que se publica"]
+    A59 --> A63
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
