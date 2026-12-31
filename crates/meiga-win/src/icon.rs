@@ -58,8 +58,8 @@ impl Icon {
     /// The icon `name` of `module`, `size` pixels wide and high: the image
     /// of that size, or the nearest one, scaled.
     fn load(module: HINSTANCE, name: u16, size: i32) -> Option<Self> {
-        // Not shared (LR_SHARED): Windows would give again the size that it
-        // loaded first, also at another scale.
+        // Not shared (LR_SHARED): Windows documents that it may give the
+        // size that it loaded first, whatever the one that it is asked for.
         // SAFETY: a name below 65 536 is a number, and not a pointer
         // (MAKEINTRESOURCE). LoadImageW fails without effects for a resource
         // that the module does not have.
