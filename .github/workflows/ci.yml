@@ -538,6 +538,100 @@ jobs:
             target/profiling/meiga.pdb
           retention-days: 14
 
+  comparison:
+    name: Comparison (Windows)
+    # Only when the CI runs by hand (subphase 9.5, ADR 0063): what meiga, the
+    # package of the job windows, and the Windows Terminal spend with the
+    # load scenarios, on the screen of the runner and in a session of the
+    # Remote Desktop, on two runners each. It judges nothing, and it is not
+    # one of the checks that main requires.
+    if: github.event_name == 'workflow_dispatch'
+    needs: windows
+    runs-on: windows-2025
+    # 45 minutes for the 5 scenarios.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        where: [screen, remote-desktop]
+        runner: [1, 2]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      WINDOWS_TERMINAL: 1.25.3551.0
+      WINDOWS_TERMINAL_SHA256: 46EC9CE3B2A5AB413BD16136302B8213FD56A2EA7D5F94A9F6A3866FF31EDE52
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: meiga-*.zip
+          path: package
+
+      - name: Get the two terminals
+        run: |
+          $package = Get-ChildItem package -Recurse -File -Filter meiga-*.zip | Select-Object -First 1
+          Expand-Archive $package.FullName meiga
+          $zip = "Microsoft.WindowsTerminal_$($env:WINDOWS_TERMINAL)_x64.zip"
+          Invoke-WebRequest "https://github.com/microsoft/terminal/releases/download/v$env:WINDOWS_TERMINAL/$zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:WINDOWS_TERMINAL_SHA256) { throw "$zip is not the expected one." }
+          Expand-Archive $zip wt
+          $wt = Get-ChildItem wt -Recurse -Filter WindowsTerminal.exe | Select-Object -First 1
+          # Portable: its settings go in its folder.
+          $null = New-Item -ItemType File (Join-Path $wt.DirectoryName .portable)
+          "WT=$($wt.FullName)" >> $env:GITHUB_ENV
+          "MEIGA=$((Get-ChildItem meiga -Recurse -Filter meiga.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
+
+      - name: Put the screen at 1920 x 1080 and 150 %
+        run: ./tools/set-display.ps1 -Width 1920 -Height 1080 -Percent 150
+
+      - name: Compare them on the screen
+        if: matrix.where == 'screen'
+        run: ./tools/perf/compare.ps1 $env:WT -Meiga $env:MEIGA -Label screen-${{ matrix.runner }}
+
+      - name: Compare them by Remote Desktop
+        if: matrix.where == 'remote-desktop'
+        run: ./tools/perf/compare-rdp.ps1 $env:WT -Meiga $env:MEIGA -Label remote-desktop-${{ matrix.runner }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: comparison-${{ matrix.where }}-${{ matrix.runner }}
+          path: .perf/compare
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  comparison-table:
+    name: Comparison (table)
+    # The two runners of each place in a table, in the summary of the run.
+    needs: comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: comparison-*
+          path: comparison
+
+      - name: Make the tables
+        run: |
+          $tables = foreach ($where in 'remote-desktop', 'screen') {
+            "## $where", ''
+            ./tools/perf/compare-report.ps1 (Get-ChildItem comparison -Recurse -Filter "$where-?.csv").FullName
+            ''
+          }
+          $tables | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
   scenarios:
     name: Load scenarios (bash)
     if: github.event_name != 'schedule'
