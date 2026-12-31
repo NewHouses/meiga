@@ -20,7 +20,7 @@ A decisión 1 tomáchela ti nun formulario, o 2026-12-31, cos números de eiquí
   | 10, 1 000 | 62,1 | 79,4 | 61,2 | 314,2 |
   | 10, 12 000 | 296,6 | 134,3 | 288,4 | 369,1 |
 
-  Cos historiais curtos, cunha soa tab os dous gastan case o mesmo de memoria privada, e con cinco ou máis, meiga gasta menos; cheos, máis do dobre, e máis con dez se se mostrasen todas: as que non se mostraran seguían a 99 columnas. Estimáronse uns 360 MB, pero, medidos no [mantemento M8](../subfases/m8-historial.md), eran 600, porque o historial ocupaba o dobre ao ensancharse; desde o M8, son 458. De RAM, meiga gastou menos en todos os casos.
+  Cos historiais curtos, cunha soa tab os dous gastan case o mesmo de memoria privada, e con cinco ou máis, meiga gasta menos; cheos, máis do dobre, e máis con dez se se mostrasen todas: as que non se mostraran seguían a 99 columnas. Estimáronse uns 360 MB, pero, medidos no [mantemento M8](../subfases/m8-memoria.md), eran 599, porque ao agrandar a xanela cada tab quedaba con memoria de máis; desde o M8, son 399. De RAM, meiga gastou menos en todos os casos.
 - **No uso real, os historiais non se enchen.** No día de traballo da [2.10](../subfases/2.10-porta.md), con ata 8 tabs, a maioría con Copilot CLI, meiga usou de media menos memoria privada ca unha soa tab co historial cheo: as ferramentas a pantalla enteira, e as que escriben no mesmo sitio, case non botan liñas ao historial. No pico do día, chegou ao que ocuparían arredor de dous historiais cheos.
 - **O texto só ocupa unha parte de cada fila.** Cun historial de 10 000 liñas a 135 columnas, calculado sen xanela coas celas de verdade (MB):
 
@@ -56,7 +56,7 @@ A decisión 1 tomáchela ti nun formulario, o 2026-12-31, cos números de eiquí
 
 **Negativas e riscos:**
 
-- Quen encha o historial de moitas tabs verá meiga con máis memoria privada ca o Windows Terminal: 297 MB fronte a 134 con 10 tabs cheas, e 458 se se mostran todas despois de maximizar a xanela (600 ata o M8). Mitigación: `history_size`.
+- Quen encha o historial de moitas tabs verá meiga con máis memoria privada ca o Windows Terminal: 297 MB fronte a 134 con 10 tabs cheas, e 399 se se mostran todas despois de maximizar a xanela (599 ata o M8). Mitigación: `history_size`.
 
 ## Referencias
 
