@@ -66,7 +66,7 @@ O debuxo escolléchelo ti entre tres. O resto está no [ADR 0064](../adr/0064-a-
 
 | Comprobación | Resultado |
 |---|---|
-| fmt, clippy e test | {{TESTS}} |
+| fmt, clippy e test | Pasan: 1 359 probas e a ignorada (no M8, 1 355). |
 | A comprobación con copias estragadas | Sete copias de `meiga.exe` cun erro feito a propósito: cada unha falla polo seu motivo. |
 | A barra de tarefas | En capturas de dous *runners*, un coa barra de Windows 10 e outro coa de Windows 11, ao 100, 125, 150 e 175 %: a icona é a do `.ico`, píxel a píxel. |
 | O cambio de escala | Coa xanela aberta, a barra pide a icona outra vez, e mostra a da escala nova. Na de Windows 11, todas as iconas quedan entón desprazadas unha fracción de píxel, tamén as dos outros programas. |
@@ -76,7 +76,7 @@ O debuxo escolléchelo ti entre tres. O resto está no [ADR 0064](../adr/0064-a-
 | O arranque | 38,0 ms sen a icona e 38,5 con ela, de mediana, con 120 arranques de cada un, alternados, nun *runner*: a diferenza non se distingue do ruído. |
 | A memoria, os *handles* e as DLL | Iguais. |
 | O tamaño de `meiga.exe` | 92 KB máis, un 5,5 %. |
-| CI | {{CI}} |
+| CI | A do PR, cos cinco *jobs* obrigatorios. |
 
 ## Pendente
 
