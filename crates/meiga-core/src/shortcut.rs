@@ -36,6 +36,8 @@ const VK_END: u16 = 0x23;
 const VK_HOME: u16 = 0x24;
 const VK_UP: u16 = 0x26;
 const VK_DOWN: u16 = 0x28;
+const VK_INSERT: u16 = 0x2d;
+const VK_DELETE: u16 = 0x2e;
 const VK_APPS: u16 = 0x5d;
 const VK_NUMPAD0: u16 = 0x60;
 const VK_NUMPAD9: u16 = 0x69;
@@ -61,8 +63,8 @@ pub const NAMES: [(&str, u16); 32] = [
     ("backspace", 0x08),
     ("menu", VK_APPS),
     ("app", VK_APPS),
-    ("insert", 0x2d),
-    ("delete", 0x2e),
+    ("insert", VK_INSERT),
+    ("delete", VK_DELETE),
     ("home", VK_HOME),
     ("end", VK_END),
     ("pgdn", VK_NEXT),
@@ -129,6 +131,45 @@ impl Chord {
             modifiers |= Self::SHIFT;
         }
         Some(Self::new(modifiers, event.key))
+    }
+
+    /// The chord that a key says while the settings page waits for a
+    /// shortcut (ADR 0066), or why it cannot be one. `None` says nothing
+    /// yet: a modifier key waits for the key that goes with it.
+    ///
+    /// The page takes fewer chords than `config.toml`: there, whoever writes
+    /// `"a" = "new_tab"` knows that no program will get that letter; here, a
+    /// key that is pressed by mistake would be lost.
+    pub fn pressed(event: &KeyEvent) -> Option<Result<Self, Refusal>> {
+        // The modifier keys, the ones of Windows, and the locks.
+        let waits = matches!(
+            event.key,
+            0 | 0x10..=0x12 | 0x14 | 0x5b | 0x5c | 0x90 | 0x91
+        );
+        if !event.down || waits {
+            return None;
+        }
+        let Some(chord) = Self::of(event) else {
+            return Some(Err(Refusal::AltGr));
+        };
+        if chord.written().is_none() {
+            return Some(Err(Refusal::NoName));
+        }
+        // The keys that shortcuts have without Ctrl nor Alt, in meiga and in
+        // Windows Terminal: the function keys, Menu, and, with Shift, the
+        // ones that move, insert and delete.
+        let is_free = match chord.key {
+            VK_APPS | VK_F1..=VK_F24 => true,
+            VK_PRIOR..=VK_DOWN | VK_INSERT | VK_DELETE => chord.modifiers & Self::SHIFT != 0,
+            _ => false,
+        };
+        Some(
+            if is_free || chord.modifiers & (Self::CTRL | Self::ALT) != 0 {
+                Ok(chord)
+            } else {
+                Err(Refusal::Plain)
+            },
+        )
     }
 
     /// Reads a chord written as in Windows Terminal, such as `ctrl+shift+t`.
@@ -202,8 +243,8 @@ const SHOWN: [(u16, &str); 25] = [
     (VK_SPACE, "Space"),
     (0x08, "Backspace"),
     (VK_APPS, "Menu"),
-    (0x2d, "Insert"),
-    (0x2e, "Delete"),
+    (VK_INSERT, "Insert"),
+    (VK_DELETE, "Delete"),
     (VK_HOME, "Home"),
     (VK_END, "End"),
     (VK_NEXT, "PgDn"),
@@ -280,6 +321,27 @@ impl fmt::Display for ChordError {
             Self::Windows => f.write_str("the Windows keys are for Windows"),
             Self::ForWindows => f.write_str("Alt+F4 and Alt+Space are for Windows"),
         }
+    }
+}
+
+/// Why a chord that is pressed in the settings page is not a shortcut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// It has AltGr, which writes characters.
+    AltGr,
+    /// `config.toml` cannot write it: its key has no name.
+    NoName,
+    /// It has neither Ctrl nor Alt, and the programs need its key.
+    Plain,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::AltGr => "AltGr writes characters, so no shortcut has it",
+            Self::NoName => "config.toml has no name for that key",
+            Self::Plain => "the programs need that key: press it with Ctrl or Alt",
+        })
     }
 }
 
@@ -738,6 +800,66 @@ mod tests {
             assert!(SHOWN.iter().any(|&(shown, _)| shown == code), "{name}");
         }
         assert_eq!(Chord::new(CTRL, 0xe2).to_string(), "Ctrl+0xe2");
+    }
+
+    #[test]
+    fn a_chord_that_is_pressed_is_a_shortcut_that_the_file_can_write() {
+        const NONE: ControlKeys = ControlKeys::empty();
+        const LEFT: ControlKeys = ControlKeys::LEFT_CTRL;
+        let pressed = |key: u16, controls| Chord::pressed(&event(key, controls));
+        let shift = ControlKeys::SHIFT;
+        let alt = ControlKeys::LEFT_ALT;
+        assert_eq!(pressed(0x54, LEFT), Some(Ok(chord("ctrl+t"))));
+        assert_eq!(pressed(0x54, LEFT | alt), Some(Ok(chord("ctrl+alt+t"))));
+        assert_eq!(pressed(0x54, alt | shift), Some(Ok(chord("alt+shift+t"))));
+        // The keys that programs do without: with nothing, or with Shift.
+        for (key, controls, text) in [
+            (VK_F1, NONE, "f1"),
+            (VK_F24, shift, "shift+f24"),
+            (VK_APPS, NONE, "menu"),
+            (VK_INSERT, shift, "shift+insert"),
+            (VK_PRIOR, shift, "shift+pgup"),
+            (VK_DOWN, shift, "shift+down"),
+            (VK_DELETE, shift, "shift+delete"),
+        ] {
+            assert_eq!(pressed(key, controls), Some(Ok(chord(text))));
+        }
+        // The ones that they need: letters, Enter, Esc, the arrows.
+        for (key, controls) in [
+            (0x54, NONE),
+            (0x54, shift),
+            (0x0d, shift),
+            (0x1b, shift),
+            (VK_TAB, shift),
+            (VK_PRIOR, NONE),
+            (VK_DOWN, NONE),
+            (VK_INSERT, NONE),
+            (VK_DELETE, NONE),
+            (VK_ADD, NONE),
+        ] {
+            assert_eq!(
+                pressed(key, controls),
+                Some(Err(Refusal::Plain)),
+                "{key:#x}"
+            );
+        }
+        // A key without a name, such as ñ, whatever it goes with; the ones
+        // for Windows; and AltGr.
+        assert_eq!(pressed(0xc0, NONE), Some(Err(Refusal::NoName)));
+        assert_eq!(pressed(0xc0, LEFT), Some(Err(Refusal::NoName)));
+        assert_eq!(pressed(VK_F4, alt), Some(Err(Refusal::NoName)));
+        let alt_gr = LEFT | ControlKeys::RIGHT_ALT;
+        assert_eq!(pressed(0x32, alt_gr), Some(Err(Refusal::AltGr)));
+        // Nothing yet: the modifier keys on their own, the locks, a
+        // character without a key, and a key that goes up.
+        for key in [0, 0x10, 0x11, 0x12, 0x14, 0x5b, 0x5c, 0x90, 0x91] {
+            assert_eq!(pressed(key, LEFT), None, "{key:#x}");
+        }
+        let up = KeyEvent {
+            down: false,
+            ..event(0x54, LEFT)
+        };
+        assert_eq!(Chord::pressed(&up), None);
     }
 
     #[test]
