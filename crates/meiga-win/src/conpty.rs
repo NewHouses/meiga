@@ -99,13 +99,13 @@ const CONNECTED: &[u8] = b"\x1b[?9001h";
 /// own, only makes the close of its session wait this long, and goes on.
 const CONNECT_TIMEOUT_MS: u32 = 1_000;
 
-/// How long a program that connected may still be connecting, while it writes
+/// How long a program that connected may still be starting, while it writes
 /// nothing: a session that is closed then ends it, as one that is closed
-/// before its program connects (ADR 0028). ConPTY writes [`CONNECTED`] before
-/// it answers the program, a program without its answer does not react to a
-/// close, and ConPTY sends only one. It takes some milliseconds, and it took
-/// up to 60 on a computer with all its processors busy (maintenance M6).
-const CONNECTING: Duration = Duration::from_millis(250);
+/// before its program connects (ADR 0028). ConPTY sends a close only once,
+/// and a program that is starting does not react to it. It starts in some
+/// milliseconds, but with all the processors busy a close was lost up to
+/// half a second after the program connected (maintenance M6).
+const STARTING: Duration = Duration::from_secs(1);
 
 /// How many bytes of the output the reader looks through for [`CONNECTED`],
 /// which ConPTY writes among its first ones. A bundled ConPTY that does not
@@ -1053,19 +1053,19 @@ enum Connection {
     #[default]
     Awaited,
     /// ConPTY told then that it connects, and wrote nothing since: the
-    /// program may not have its answer yet.
+    /// program may still be starting.
     Started(Instant),
-    /// The program has written something: it has its answer.
+    /// The program has written something: it runs.
     Over,
 }
 
 impl Connection {
-    /// Whether a close reaches the program: it wrote something, or it had
-    /// time to get its answer ([`CONNECTING`]).
+    /// Whether the program reacts to a close: it wrote something, or it had
+    /// time to start ([`STARTING`]).
     fn is_over(self) -> bool {
         match self {
             Self::Awaited => false,
-            Self::Started(at) => at.elapsed() >= CONNECTING,
+            Self::Started(at) => at.elapsed() >= STARTING,
             Self::Over => true,
         }
     }
@@ -1103,20 +1103,19 @@ fn write_input(shared: &Shared, pipe: OwnedHandle, creation: Creation) {
     if let Some(process) = process {
         send_input(shared, process, &pipe);
         // Closed before its program connected, or just as it did. ConPTY
-        // loses a close that comes while the first program connects, and it
-        // writes CONNECTED while it handles the connection, before it
-        // answers the program, as `VtIo::StartIfNeeded` says: then the
-        // program would go on in a console that nobody reads, until the
-        // writer ended the session. A program of the console connects as
-        // Windows starts it, before it runs any code of its own, so the
-        // writer waits for it to connect, and ends the programs of the
-        // session instead, as if it had never started them (ADR 0028).
-        // ConPTY answers the program without waiting for the reader, though:
-        // if the reader sees the connection late, the program may have
-        // started, and it ends all the same, as one that connected a moment
-        // before and has written nothing. Then the pseudoconsole closes
-        // without programs. One that does not connect in time, as one with
-        // a window of its own, gets the close, and goes on.
+        // sends a close only once, and a program that is still starting does
+        // not react to it, as `VtIo::StartIfNeeded` says: then the program
+        // would go on in a console that nobody reads, until the writer ended
+        // the session. A program of the console connects as Windows starts
+        // it, before it runs any code of its own, so the writer waits for it
+        // to connect, and ends the programs of the session instead, as if it
+        // had never started them (ADR 0028). ConPTY answers the program
+        // without waiting for the reader, though: if the reader sees the
+        // connection late, the program may have started, and it ends all the
+        // same, as one that connected a moment before and has written
+        // nothing. Then the pseudoconsole closes without programs. One that
+        // does not connect in time, as one with a window of its own, gets
+        // the close, and goes on.
         let closed_early = shared.lock().closed_early;
         if closed_early && shared.wait_until_connected(process) {
             shared.terminate();
@@ -1460,12 +1459,18 @@ fn read_output<O: Output>(pipe: OwnedHandle, shared: Arc<Shared>, mut output: O)
             .get(..read as usize)
             .filter(|bytes| !bytes.is_empty())
         {
+            let system = *system.get_or_insert_with(|| input.shared.lock().system);
+            let sign = connection.sign_in(bytes, system);
+            // Before `output` has them: a session closed as soon as it shows
+            // what its program writes closes as any other.
+            if sign == Some(Sign::Writes) {
+                input.shared.note_connection(Sign::Writes);
+            }
             output.received(bytes, &input);
             // After `output` has them: a session closed meanwhile ends its
             // programs after its output has seen the program connect.
-            let system = *system.get_or_insert_with(|| input.shared.lock().system);
-            if let Some(sign) = connection.sign_in(bytes, system) {
-                input.shared.note_connection(sign);
+            if sign == Some(Sign::Connects) {
+                input.shared.note_connection(Sign::Connects);
             }
         }
     }
@@ -2795,13 +2800,58 @@ mod tests {
         };
         assert!(closes_early(Connection::Awaited));
         assert!(!closes_early(Connection::Over));
-        // A program that has just connected may not have its answer yet, and
-        // the close would not reach it (maintenance M6). Twice as long as
-        // that later, it does.
+        // A program that has just connected may still be starting, and would
+        // not react to the close (maintenance M6). Twice as long as that
+        // later, it does.
         let now = Instant::now();
         assert!(closes_early(Connection::Started(now)));
-        let before = now.checked_sub(2 * CONNECTING).unwrap();
+        let before = now.checked_sub(2 * STARTING).unwrap();
         assert!(!closes_early(Connection::Started(before)));
+    }
+
+    #[test]
+    fn what_the_program_writes_is_noted_before_its_output_has_it() {
+        /// Tells how far the connection had got as it received each block.
+        struct Watcher(mpsc::Sender<Connection>);
+
+        impl Output for Watcher {
+            fn received(&mut self, _bytes: &[u8], input: &Input) {
+                let _ = self.0.send(input.shared.lock().connection);
+            }
+
+            fn ended(&mut self, _exit_code: Option<u32>) {}
+
+            fn failed(&mut self, error: Error) {
+                panic!("{error}");
+            }
+        }
+
+        // Writes each block once the reader has the one before.
+        let seen_in = |blocks: &[&[u8]]| {
+            let (shared, creation, _input, output) = session(Conpty::system(), "cmd /c exit", None);
+            let (sender, seen) = mpsc::channel();
+            let reader =
+                thread::spawn(move || read_output(output, Arc::new(shared), Watcher(sender)));
+            let seen: Vec<_> = blocks
+                .iter()
+                .map(|block| {
+                    assert!(write_all(&creation.output, block));
+                    seen.recv_timeout(Duration::from_secs(30)).unwrap()
+                })
+                .collect();
+            drop(creation);
+            reader.join().unwrap();
+            seen
+        };
+        // That the program connects, once its output has it (ADR 0028); and
+        // what it writes, before: whoever closes the session as it shows
+        // closes it as any other.
+        assert_eq!(
+            seen_in(&[PREAMBLE, b"ola"]),
+            [Connection::Awaited, Connection::Over]
+        );
+        // Also when both come in the same read.
+        assert_eq!(seen_in(&[&[PREAMBLE, b"ola"].concat()]), [Connection::Over]);
     }
 
     /// When [`noted_close`] closed each pseudoconsole, in the slot of each

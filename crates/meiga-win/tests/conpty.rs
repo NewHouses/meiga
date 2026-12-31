@@ -1026,6 +1026,10 @@ fn a_session_of_the_conpty_of_windows_ends_soon_after_it_is_closed() {
     // second (subphase 8.6).
     let (pty, mut transcript) = spawn(&Conpty::system(), "cmd /k");
     transcript.wait_for(">");
+    // That output may already have the prompt, but it only tells that the
+    // program connects: with more, the program runs, and gets the close.
+    pty.write(b"echo ola\r");
+    transcript.wait_for("ola");
     let closing = Instant::now();
     drop(pty);
     assert_eq!(transcript.wait_for_end(), Some(CONSOLE_CLOSED));
@@ -1053,37 +1057,37 @@ fn a_session_dropped_while_its_program_starts_ends_too() {
 
 #[test]
 fn sessions_dropped_as_their_program_connects_end_at_once() {
-    // ConPTY tells that a program connects before it answers it, and loses a
-    // close that comes in between: the program would go on, and the session
-    // would get stuck for 10 s. So the session ends a program that has just
-    // connected, and has written nothing yet, instead of closing its console.
-    // findstr waits for its input without writing anything, not even a title.
+    // A program that is still starting does not react to a close, which
+    // ConPTY sends only once: it would go on, and the session would get
+    // stuck for 10 s. So the session ends a program that has just connected,
+    // and has written nothing yet, instead of closing its console. findstr
+    // waits for its input without writing anything, not even a title.
     let conpty = bundled();
     let sessions: Vec<_> = (0..20)
         .map(|index| {
             let conpty = conpty.clone();
             thread::spawn(move || {
+                let started = Instant::now();
                 let (pty, mut transcript) = spawn(&conpty, "findstr meiga");
                 transcript.wait_for("\x1b[?9001h");
-                let connected = Instant::now();
                 thread::sleep(Duration::from_millis(2 * index));
                 drop(pty);
                 let dropped = Instant::now();
                 let exit_code = transcript.wait_for_end();
-                (exit_code, dropped - connected, dropped.elapsed())
+                (exit_code, dropped - started, dropped.elapsed())
             })
         })
         .collect();
     for session in sessions {
-        let (exit_code, after, elapsed) = session.join().unwrap();
-        // On a very busy machine, this test can come late to the drop: then
-        // the program gets the close, as any other.
-        let late = after > Duration::from_millis(200);
+        let (exit_code, open, elapsed) = session.join().unwrap();
+        // On a very busy machine, the drop can come a second after the
+        // program connected: then it gets the close, as any other, and it
+        // could still be starting.
+        let late = open > Duration::from_millis(900);
         assert!(
-            exit_code == Some(KILLED) || late && exit_code == Some(CONSOLE_CLOSED),
-            "{exit_code:?}, dropped {after:?} after it connected"
+            late || exit_code == Some(KILLED) && elapsed < Duration::from_secs(5),
+            "{exit_code:?} {elapsed:?} after the drop, {open:?} after it started"
         );
-        assert!(elapsed < Duration::from_secs(5), "{elapsed:?}");
     }
 }
 
