@@ -4,21 +4,23 @@ Downloads the ConPTY that meiga ships, checks it and extracts it.
 
 .DESCRIPTION
 Downloads the NuGet package Microsoft.Windows.Console.ConPTY at the version
-pinned below, and checks its SHA-256. Then it extracts conpty.dll and
-OpenConsole.exe for x64 to <target>\conpty\, where the tests of meiga-win and
-tools\package.ps1 look for them, and checks that both are signed by
-Microsoft. The package stays in <target>\conpty\, so it is downloaded only
-once.
+pinned below, from the release of the Windows Terminal that brings it, and
+checks its SHA-256. Then it extracts conpty.dll and OpenConsole.exe for x64 to
+<target>\conpty\, where the tests of meiga-win and tools\package.ps1 look for
+them, and checks that both are signed by Microsoft. The package stays in
+<target>\conpty\, so it is downloaded only once.
 
-To update the ConPTY, change $Version and $Sha256 below. -CheckLatest tells
-when there is a newer version.
+To update the ConPTY, change $Version, $Release and $Sha256 below.
+-CheckLatest tells when there is a newer version.
 
 .PARAMETER Destination
 Also copy conpty.dll and OpenConsole.exe to these folders.
 
 .PARAMETER CheckLatest
-Download nothing: only check on nuget.org that there is no stable version
-newer than the pinned one, and fail if there is.
+Download nothing: only check that the releases of the Windows Terminal on
+GitHub have no stable version newer than the pinned one, and fail if they
+do. GitHub answers a few questions per hour to who does not say who it is:
+if $env:GITHUB_TOKEN has a token, the check uses it.
 #>
 [CmdletBinding()]
 param(
@@ -40,40 +42,37 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 
 $Package = 'Microsoft.Windows.Console.ConPTY'
-$Version = '1.25.261218001'
-$Sha256 = '86E2D70F26646B6D717471D31D3C66651DE9C2D96FD3E893A798E1682C9054ED'
+$Version = '1.25.261221001'
+$Sha256 = '96FED34FB8BC8B48ECA8B092CA5A11EA39235938AD92827490A108877DCFF237'
+# Each release of the Windows Terminal brings the package of its ConPTY, which
+# does not always get to nuget.org.
+$Repository = 'microsoft/terminal'
+$Release = 'v1.25.3551.0'
 # The files for x64, as they are in the package.
 $Files = [ordered]@{
     'conpty.dll'      = 'runtimes/win-x64/native/conpty.dll'
     'OpenConsole.exe' = 'build/native/runtimes/x64/OpenConsole.exe'
 }
-# The v2 API of www.nuget.org. The v3 API, on api.nuget.org, would do too,
-# but some networks block it.
-$Feed = 'https://www.nuget.org/api/v2'
 
 if ($CheckLatest) {
-    $versions = [System.Collections.Generic.List[string]]::new()
-    $url = "$Feed/FindPackagesById()?id='$Package'&semVerLevel=2.0.0"
-    while ($url) {
-        $feedXml = [xml](Invoke-WebRequest -Uri $url -TimeoutSec 60 -MaximumRetryCount 3 -RetryIntervalSec 5).Content
-        $elements = @($feedXml.DocumentElement.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] })
-        foreach ($entry in $elements | Where-Object LocalName -EQ 'entry') {
-            $versions.Add($entry.properties.Version)
-        }
-        # The feed comes in pages, each with a link to the next one.
-        $next = @($elements | Where-Object { $_.LocalName -eq 'link' -and $_.GetAttribute('rel') -eq 'next' })
-        $url = if ($next) { $next[0].GetAttribute('href') } else { $null }
+    $headers = @{ Accept = 'application/vnd.github+json' }
+    if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases?per_page=50" -Headers $headers -TimeoutSec 60 -MaximumRetryCount 3 -RetryIntervalSec 5
+    # Previews have a suffix, such as 1.26.261221002-preview.
+    $name = "^$([regex]::Escape($Package))\.(\d+(?:\.\d+)+)\.nupkg$"
+    $stable = @(foreach ($one in $releases | Where-Object { -not $_.prerelease }) {
+            foreach ($asset in $one.assets | Where-Object name -Match $name) {
+                [pscustomobject]@{ Version = [version]($asset.name -replace $name, '$1'); Release = $one.tag_name }
+            }
+        }) | Sort-Object Version
+    if (-not $stable) {
+        throw "The releases of $Repository bring no stable version of $Package."
     }
-    # Previews have a suffix, such as 1.26.260930004-preview.
-    $stable = @($versions | Where-Object { $_ -notmatch '-' } | Sort-Object { [version]$_ })
-    if ($stable.Count -eq 0) {
-        throw "nuget.org lists no stable version of $Package."
+    $latest = @($stable)[-1]
+    if ($latest.Version -gt [version]$Version) {
+        throw "$Package $($latest.Version), of $($latest.Release), is newer than the pinned $Version. Update `$Version, `$Release and `$Sha256 in $(Split-Path $PSCommandPath -Leaf)."
     }
-    $latest = $stable[-1]
-    if ([version]$latest -gt [version]$Version) {
-        throw "$Package $latest is newer than the pinned $Version. Update `$Version and `$Sha256 in $(Split-Path $PSCommandPath -Leaf)."
-    }
-    Write-Host "OK: $Version is the latest stable version of $Package on nuget.org."
+    Write-Host "OK: $Version is the latest stable version of $Package in the releases of $Repository."
     exit 0
 }
 
@@ -97,14 +96,14 @@ if ((Test-Path -LiteralPath $nupkg) -and (Get-FileHash -LiteralPath $nupkg -Algo
 }
 else {
     $partial = "$nupkg.partial"
-    Invoke-WebRequest -Uri "$Feed/package/$Package/$Version" -OutFile $partial -TimeoutSec 120 -MaximumRetryCount 3 -RetryIntervalSec 5
+    Invoke-WebRequest -Uri "https://github.com/$Repository/releases/download/$Release/$Package.$Version.nupkg" -OutFile $partial -TimeoutSec 120 -MaximumRetryCount 3 -RetryIntervalSec 5
     $hash = (Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash
     if ($hash -ne $Sha256) {
         Remove-Item -LiteralPath $partial
         throw "The SHA-256 of the downloaded package is $hash, and it should be $Sha256."
     }
     Move-Item -LiteralPath $partial -Destination $nupkg -Force
-    Write-Host "$Package ${Version}: downloaded from nuget.org, $((Get-Item -LiteralPath $nupkg).Length) bytes, with the expected SHA-256."
+    Write-Host "$Package ${Version}: downloaded from $Repository $Release, $((Get-Item -LiteralPath $nupkg).Length) bytes, with the expected SHA-256."
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -593,4 +593,8 @@ jobs:
 
       - name: Check that the pinned ConPTY is the latest stable version
         shell: pwsh
+        env:
+          # The addresses of the runners are shared: without a token, GitHub
+          # may not answer.
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./tools/fetch-conpty.ps1 -CheckLatest

@@ -84,3 +84,4 @@ Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: p
 | M2 | 2.8 | O peche das sesións ao saír | [PR #28](https://github.com/NewHouses/meiga/pull/28) | [m2-peche.md](m2-peche.md) |
 | M3 | 2.10 | As sesións fóra do fío da xanela | [PR #32](https://github.com/NewHouses/meiga/pull/32) | [m3-sesions.md](m3-sesions.md) |
 | M4 | 8.2 | ConPTY 1.25.261218001 | [PR #69](https://github.com/NewHouses/meiga/pull/69) | [m4-conpty.md](m4-conpty.md) |
+| M5 | 9.4 | ConPTY 1.25.261221001 | [PR #82](https://github.com/NewHouses/meiga/pull/82) | [m5-conpty.md](m5-conpty.md) |
