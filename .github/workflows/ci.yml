@@ -573,8 +573,8 @@ jobs:
 
       - name: Get the two terminals
         run: |
-          $package = Get-ChildItem package -Recurse -File -Filter meiga-*.zip | Select-Object -First 1
-          Expand-Archive $package.FullName meiga
+          # download-artifact has already extracted the package.
+          $meiga = Get-ChildItem package -Recurse -Filter meiga.exe | Select-Object -First 1
           $zip = "Microsoft.WindowsTerminal_$($env:WINDOWS_TERMINAL)_x64.zip"
           Invoke-WebRequest "https://github.com/microsoft/terminal/releases/download/v$env:WINDOWS_TERMINAL/$zip" -OutFile $zip
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:WINDOWS_TERMINAL_SHA256) { throw "$zip is not the expected one." }
@@ -583,7 +583,7 @@ jobs:
           # Portable: its settings go in its folder.
           $null = New-Item -ItemType File (Join-Path $wt.DirectoryName .portable)
           "WT=$($wt.FullName)" >> $env:GITHUB_ENV
-          "MEIGA=$((Get-ChildItem meiga -Recurse -Filter meiga.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
+          "MEIGA=$($meiga.FullName)" >> $env:GITHUB_ENV
 
       - name: Put the screen at 1920 x 1080 and 150 %
         run: ./tools/set-display.ps1 -Width 1920 -Height 1080 -Percent 150
