@@ -7,8 +7,8 @@ block and Powerline characters without gaps between their cells.
 Starts meiga.exe with a PowerShell script in its terminal, which asks the
 terminal for the size of its text area in pixels, writes seven known rows
 in colours of its own, and puts a known title in the window. Then the check
-reads the pixels of the window as Windows composes them (PrintWindow), and
-checks that (ADR 0053):
+reads the pixels that the window has (from its device context: with
+PrintWindow, meiga would paint them again), and checks that (ADR 0053):
 
 - the light, heavy and double lines meet from cell to cell, also through
   their junctions, and from row to row, without a gap: a box with a cross,
@@ -106,8 +106,14 @@ public static extern bool ClientToScreen(IntPtr window, ref POINT point);
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
-static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int left, int top, uint operation);
 
 [DllImport("gdi32.dll")]
 static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -124,9 +130,13 @@ static extern bool DeleteObject(IntPtr bitmap);
 [DllImport("gdi32.dll")]
 static extern bool DeleteDC(IntPtr dc);
 
-// The pixels of the client area of the window, as Windows composes them
-// (PW_CLIENTONLY and PW_RENDERFULLCONTENT): 0x00RRGGBB, row after row, from
-// the top. Null if Windows does not give them.
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GdiFlush();
+
+// The pixels that the client area of the window has, which are the ones that
+// DWM shows: 0x00RRGGBB, row after row, from the top. Null if Windows does
+// not give them.
 public static int[] Capture(IntPtr window, out int width, out int height) {
     RECT rect;
     width = 0;
@@ -148,11 +158,15 @@ public static int[] Capture(IntPtr window, out int width, out int height) {
     if (bitmap == IntPtr.Zero) { DeleteDC(dc); return null; }
     IntPtr previous = SelectObject(dc, bitmap);
     int[] pixels = null;
-    if (PrintWindow(window, dc, 3)) {
+    IntPtr shown = GetDC(window);
+    // SRCCOPY
+    if (shown != IntPtr.Zero && BitBlt(dc, 0, 0, width, height, shown, 0, 0, 0x00CC0020)) {
+        GdiFlush();
         pixels = new int[width * height];
         Marshal.Copy(bits, pixels, 0, pixels.Length);
         for (int i = 0; i < pixels.Length; i++) { pixels[i] &= 0xFFFFFF; }
     }
+    if (shown != IntPtr.Zero) { ReleaseDC(window, shown); }
     SelectObject(dc, previous);
     DeleteObject(bitmap);
     DeleteDC(dc);

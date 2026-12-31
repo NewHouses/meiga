@@ -16,8 +16,8 @@ extension, which is not there, to a scheme that meiga does not open
 the link. Then it reads its input as a terminal sends it, asks for the mouse
 in SGR, and writes what it reads to the file. The check posts mouse and key
 messages to the window of meiga, as Windows does with the ones of the user,
-and reads the pixels of the window as Windows composes them (PrintWindow).
-It checks that:
+and reads the pixels that the window has (from its device context: with
+PrintWindow, meiga would paint them again). It checks that:
 
 - the window of the console of the program has the window of meiga as its
   owner (ConptyReparentPseudoConsole), so that the dialogs of the programs
@@ -231,8 +231,14 @@ static extern uint ResumeThread(IntPtr thread);
 static extern bool GetThreadContext(IntPtr thread, IntPtr context);
 
 [DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
-static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int left, int top, uint operation);
 
 [DllImport("gdi32.dll")]
 static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -248,6 +254,10 @@ static extern bool DeleteObject(IntPtr bitmap);
 
 [DllImport("gdi32.dll")]
 static extern bool DeleteDC(IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GdiFlush();
 
 // Posts messages to a window: each one is three numbers, the message, its
 // wParam and its lParam. The thread of the window is suspended meanwhile,
@@ -349,9 +359,9 @@ public static IntPtr[] ButtonsOf(IntPtr dialog)
     return buttons.ToArray();
 }
 
-// The pixels of the client area of the window, as Windows composes them
-// (PW_CLIENTONLY and PW_RENDERFULLCONTENT): 0x00RRGGBB, row after row, from
-// the top. Null if Windows does not give them.
+// The pixels that the client area of the window has, which are the ones that
+// DWM shows: 0x00RRGGBB, row after row, from the top. Null if Windows does
+// not give them.
 public static int[] Capture(IntPtr window, out int width, out int height) {
     RECT rect;
     width = 0;
@@ -373,11 +383,15 @@ public static int[] Capture(IntPtr window, out int width, out int height) {
     if (bitmap == IntPtr.Zero) { DeleteDC(dc); return null; }
     IntPtr previous = SelectObject(dc, bitmap);
     int[] pixels = null;
-    if (PrintWindow(window, dc, 3)) {
+    IntPtr shown = GetDC(window);
+    // SRCCOPY
+    if (shown != IntPtr.Zero && BitBlt(dc, 0, 0, width, height, shown, 0, 0, 0x00CC0020)) {
+        GdiFlush();
         pixels = new int[width * height];
         Marshal.Copy(bits, pixels, 0, pixels.Length);
         for (int i = 0; i < pixels.Length; i++) { pixels[i] &= 0xFFFFFF; }
     }
+    if (shown != IntPtr.Zero) { ReleaseDC(window, shown); }
     SelectObject(dc, previous);
     DeleteObject(bitmap);
     DeleteDC(dc);
