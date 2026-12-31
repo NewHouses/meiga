@@ -56,8 +56,6 @@ const SUBSTITUTE: char = '\u{2426}';
 pub(super) struct Hooked<'a> {
     pub term: &'a mut Term<Listener>,
     pub primary: &'a mut Option<Grid<Cell>>,
-    /// The room of the rows of the primary screen.
-    pub room: &'a mut resize::Room,
     /// The scrolling region of the program starts below the first row of the
     /// screen. `alacritty_terminal` does not tell where it starts: it is
     /// followed here.
@@ -363,15 +361,10 @@ impl Handler for Hooked<'_> {
     /// ConPTY and Windows Terminal move nothing, and the ConPTY of Windows
     /// writes it at the start of each tab: then, for that moment, the
     /// terminal keeps no history, and the blank row goes away instead
-    /// (subphase 8.6). `CSI 3 J` erases the history: the one that comes next
-    /// has no room yet for a wider window (maintenance M8). The other ways of
-    /// erasing pass to the terminal.
+    /// (subphase 8.6). The other ways of erasing pass to the terminal.
     #[inline]
     fn clear_screen(&mut self, mode: ClearMode) {
         self.run.end();
-        if matches!(mode, ClearMode::Saved) {
-            *self.room = resize::Room::default();
-        }
         let blank = matches!(mode, ClearMode::All) && self.blank_without_history();
         if blank {
             self.term.grid_mut().update_history(0);
@@ -502,7 +495,7 @@ impl Handler for Hooked<'_> {
         }
         if !self.term.mode().contains(TermMode::ALT_SCREEN)
             && let Some(primary) = self.primary.take()
-            && resize::bring_back_primary(self.term, primary, self.room)
+            && resize::bring_back_primary(self.term, primary)
         {
             *self.region_below_top = false;
         }
@@ -532,7 +525,6 @@ impl Handler for Hooked<'_> {
         self.run.end();
         self.run.reset_charsets();
         <Term<Listener> as Handler>::reset_state(self.term);
-        *self.room = resize::Room::default();
         *self.region_below_top = false;
         *self.win32_input = false;
         *self.written = true;

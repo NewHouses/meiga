@@ -28,8 +28,8 @@
 //! meiga sets the primary screen aside until then, which also saves reflowing
 //! its history while a full-screen program runs.
 //!
-//! Before alacritty_terminal makes the rows wider, they get room for it
-//! ([`Room`]): otherwise, a history would take twice its memory from then on.
+//! A history also has to take the memory of its cells, and no more, whatever
+//! the sizes that the window had: [`fit_rows`] and [`drop_spare_rows`].
 
 use std::cmp::{Ordering, max, min};
 use std::mem;
@@ -58,72 +58,44 @@ const CURSOR: char = '\u{FFFF}';
 /// window is dragged, a column at a time, they are copied only now and then.
 const ROOM_STEP: usize = 16;
 
-/// The room of the rows of the primary screen. A row that gets wider without
-/// room for it looks for twice the room that it had, as every `Vec`, and
-/// keeps it: a full history would take twice the memory of its cells, also
-/// for a single column more (maintenance M8).
-#[derive(Clone, Copy, Debug, Default)]
-pub(super) struct Room {
-    /// The columns that the rows have room for.
-    columns: usize,
-    /// How many rows the last resize left. If there are more or fewer now,
-    /// some may be new, with room only for the columns of the grid.
-    rows: usize,
-}
-
-impl Room {
-    /// Gives the rows of `grid` room for `columns`, unless they have it.
-    fn make(&mut self, grid: &mut Grid<Cell>, columns: usize) {
-        let now = grid.columns();
-        if grid.total_lines() != self.rows {
-            self.columns = min(self.columns, now);
-        }
-        if columns <= max(self.columns, now) {
-            return;
-        }
-        self.columns = columns.next_multiple_of(ROOM_STEP);
-        for line in grid.topmost_line().0..grid.screen_lines() as i32 {
-            self.give(&mut grid[Line(line)]);
-        }
-    }
-
-    /// Gives it again to the rows of `grid` that continue a long line:
-    /// alacritty_terminal makes them again when it reflows the line, and they
-    /// look for twice their room, as any other.
-    fn make_again(&self, grid: &mut Grid<Cell>) {
-        let last = grid.last_column();
-        for line in grid.topmost_line().0 + 1..grid.screen_lines() as i32 {
-            if grid[Line(line - 1)][last].flags.contains(Flags::WRAPLINE) {
-                self.give(&mut grid[Line(line)]);
-            }
-        }
-    }
-
-    /// Moves the cells of `row` to a vector with the room.
-    fn give(&self, row: &mut Row<Cell>) {
+/// Gives each row of `grid` the room that a window of `columns` needs. A row
+/// that gets wider without it looks for twice the room that it had, as every
+/// `Vec`, and keeps it: a history would take twice the memory of its cells,
+/// also for a single column more (maintenance M8).
+fn fit_rows(grid: &mut Grid<Cell>, columns: usize) {
+    let room = columns.next_multiple_of(ROOM_STEP);
+    for line in grid.topmost_line().0..grid.screen_lines() as i32 {
+        let row = &mut grid[Line(line)];
         let len = row.len();
-        let mut cells = Vec::with_capacity(self.columns);
-        cells.extend(row.into_iter().map(mem::take));
+        // Its vector only comes out through a split: here, whole.
+        let mut cells = row.front_split_off(len);
+        if cells.capacity() < columns {
+            cells.reserve_exact(room - len);
+        } else {
+            cells.shrink_to(room);
+        }
         *row = Row::from_vec(cells, len);
     }
 }
 
 /// Changes the size of the screen of `term` to `size`, which is not its size,
-/// on the primary screen, whose rows have `room`. The selection goes away.
-pub(super) fn resize(term: &mut Term<Listener>, size: GridSize, room: &mut Room) {
+/// on the primary screen. The selection goes away.
+pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
     let at_bottom = term.grid().display_offset() == 0;
     let rows = i32::from(size.rows);
     let old_rows = term.grid().screen_lines() as u16;
-    room.make(term.grid_mut(), size.columns.into());
     let marks = Marks::set(term.grid_mut());
     // The width first, with the same rows: alacritty_terminal removes no row
     // when it reflows.
-    let columns = term.grid().columns();
-    if usize::from(size.columns) != columns {
+    let columns = usize::from(size.columns);
+    if columns != term.grid().columns() {
+        if columns > term.grid().columns() {
+            fit_rows(term.grid_mut(), columns);
+        }
         term.resize(TermSize(GridSize::new(size.columns, old_rows)));
-    }
-    if usize::from(size.columns) > columns {
-        room.make_again(term.grid_mut());
+        // The rows that continue a long line are new, and the ones of a
+        // narrower screen have room of the wider one.
+        fit_rows(term.grid_mut(), columns);
     }
     if let Some(cursor) = marks.find(term.grid()).cursor {
         term.grid_mut().cursor.point = cursor;
@@ -154,7 +126,6 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize, room: &mut Room)
         // Where it was, as long as the history still reaches it.
         Scroll::Delta(0)
     });
-    room.rows = grid.total_lines();
     drop_spare_rows(term);
 }
 
@@ -190,20 +161,16 @@ pub(super) fn set_aside_primary(term: &mut Term<Listener>) -> Grid<Cell> {
     primary
 }
 
-/// Gives back to `term` the primary screen that was set aside, whose rows
-/// have `room`, when the program has just left the alternate screen. As
-/// ConPTY does then, it gets the size of the terminal. Returns whether its
-/// size changed, which also resets the scrolling region.
-pub(super) fn bring_back_primary(
-    term: &mut Term<Listener>,
-    primary: Grid<Cell>,
-    room: &mut Room,
-) -> bool {
+/// Gives back to `term` the primary screen that was set aside, when the
+/// program has just left the alternate screen. As ConPTY does then, it gets
+/// the size of the terminal. Returns whether its size changed, which also
+/// resets the scrolling region.
+pub(super) fn bring_back_primary(term: &mut Term<Listener>, primary: Grid<Cell>) -> bool {
     let size = GridSize::new(term.columns() as u16, term.screen_lines() as u16);
     let fits = primary.columns() == term.columns() && primary.screen_lines() == term.screen_lines();
     *term.grid_mut() = primary;
     if !fits {
-        resize(term, size, room);
+        resize(term, size);
     }
     !fits
 }

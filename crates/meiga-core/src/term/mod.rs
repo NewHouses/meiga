@@ -272,8 +272,6 @@ pub struct Terminal {
     /// The primary screen, set aside while the alternate one is shown if the
     /// size changed: it gets the new size when the program goes back to it.
     primary: Option<Grid<TermCell>>,
-    /// The room that the last resize left in the rows of the primary screen.
-    room: resize::Room,
     /// The scrolling region starts below the first row of the screen
     /// ([`Hooked`]).
     region_below_top: bool,
@@ -344,7 +342,6 @@ impl Terminal {
                 Listener(Arc::clone(&pending)),
             ),
             primary: None,
-            room: resize::Room::default(),
             region_below_top: false,
             win32_input: false,
             parser: Processor::new(),
@@ -454,7 +451,6 @@ impl Terminal {
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
-            room: &mut self.room,
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
@@ -580,7 +576,7 @@ impl Terminal {
             self.term.selection = None;
             resize::drop_spare_rows(&mut self.term);
         } else {
-            resize::resize(&mut self.term, size, &mut self.room);
+            resize::resize(&mut self.term, size);
         }
     }
 
@@ -631,7 +627,6 @@ impl Terminal {
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
-            room: &mut self.room,
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,

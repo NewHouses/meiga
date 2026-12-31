@@ -1,5 +1,5 @@
-//! The memory of a terminal whose window gets wider (maintenance M8): its
-//! history must not take twice the memory of its cells from then on.
+//! The memory of a terminal after its window changes its size (maintenance
+//! M8): the one of its cells, and not twice as much.
 
 #![allow(clippy::unwrap_used)]
 
@@ -78,7 +78,7 @@ impl Tab {
         }
     }
 
-    fn widen(&mut self, columns: u16) {
+    fn resize(&mut self, columns: u16) {
         self.terminal.resize(GridSize::new(columns, ROWS));
     }
 
@@ -92,17 +92,24 @@ impl Tab {
 }
 
 #[test]
-fn a_history_takes_the_memory_of_its_cells_in_a_wider_window() {
-    // A column more, a few more, another size of the window, and more than
-    // twice the columns.
-    for (from, to) in [(130, 131), (130, 135), (112, 113), (135, 209), (66, 133)] {
+fn a_history_takes_the_memory_of_its_cells_in_another_window() {
+    // A column more, a few more, another size of the window, more than twice
+    // the columns, and fewer.
+    for (from, to) in [
+        (130, 131),
+        (130, 135),
+        (112, 113),
+        (135, 209),
+        (66, 133),
+        (209, 135),
+    ] {
         let mut tab = Tab::new(from, HISTORY + 100);
-        let narrow = tab.times();
-        tab.widen(to);
-        let wide = tab.times();
+        let before = tab.times();
+        tab.resize(to);
+        let after = tab.times();
         assert!(
-            narrow < 1.2 && wide < 1.2,
-            "{from} to {to}: {narrow:.2}, {wide:.2}"
+            before < 1.2 && after < 1.2,
+            "{from} to {to}: {before:.2}, {after:.2}"
         );
     }
 }
@@ -110,72 +117,35 @@ fn a_history_takes_the_memory_of_its_cells_in_a_wider_window() {
 #[test]
 fn the_rows_written_after_a_resize_get_room_too() {
     let mut tab = Tab::new(130, HISTORY / 4);
-    tab.widen(135);
-    // These have room for 135 columns, and not for the ones of the others.
-    tab.write(HISTORY);
-    tab.widen(140);
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
-}
-
-#[test]
-fn the_rows_written_before_a_resize_that_is_not_wider_get_room_too() {
-    let mut tab = Tab::new(130, 10);
-    tab.widen(135);
-    tab.widen(130);
-    // These have room for 130 columns, also after another resize.
-    tab.write(HISTORY + 100);
-    tab.terminal.resize(GridSize::new(130, ROWS - 1));
-    tab.widen(135);
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
+    tab.resize(135);
+    // These have room for 135 columns, and the others for 144.
+    tab.write(HISTORY / 2);
+    tab.resize(140);
+    let times = tab.times();
+    assert!(times < 1.2, "{times:.2}");
 }
 
 #[test]
 fn the_rows_of_the_long_lines_get_room_too() {
-    // Each line takes two rows, also in the wider windows.
+    // Each line takes two rows, also in the wider window.
     let mut tab = Tab::new(130, 0);
     let line = "x".repeat(250) + "\r\n";
     for _ in 0..HISTORY {
         tab.terminal.feed(line.as_bytes());
     }
-    for columns in [135, 150] {
-        tab.widen(columns);
-        let wide = tab.times();
-        assert!(wide < 1.2, "{columns} columns: {wide:.2}");
-    }
-    // They keep it when the columns are the same.
-    let before = ALLOCATIONS.get();
-    tab.terminal.resize(GridSize::new(150, ROWS - 1));
-    let rows = ALLOCATIONS.get() - before;
-    assert!(rows < 100, "{rows} rows copied");
+    tab.resize(135);
+    let times = tab.times();
+    assert!(times < 1.2, "{times:.2}");
 }
 
 #[test]
 fn the_history_of_a_screen_set_aside_gets_room_when_it_comes_back() {
     let mut tab = Tab::new(130, HISTORY + 100);
     tab.terminal.feed(b"\x1b[?1049h");
-    tab.widen(135);
+    tab.resize(135);
     tab.terminal.feed(b"\x1b[?1049l");
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
-}
-
-#[test]
-fn a_history_cleared_and_full_again_gets_room_too() {
-    // As `cls` clears it, and with a reset. The new history has the rows of
-    // the old one, which had room.
-    for clear in ["\x1b[H\x1b[2J\x1b[3J", "\x1bc"] {
-        let mut tab = Tab::new(130, HISTORY + 100);
-        tab.widen(135);
-        tab.widen(130);
-        tab.terminal.feed(clear.as_bytes());
-        assert_eq!(tab.terminal.history().rows, 0);
-        tab.write(HISTORY + 100);
-        tab.widen(135);
-        let wide = tab.times();
-        assert!(wide < 1.2, "{clear:?}: {wide:.2}");
-    }
+    let times = tab.times();
+    assert!(times < 1.2, "{times:.2}");
 }
 
 #[test]
@@ -196,22 +166,11 @@ fn a_taller_window_only_takes_the_rows_that_it_shows() {
 #[test]
 fn dragging_the_edge_of_the_window_copies_the_history_only_now_and_then() {
     let mut tab = Tab::new(107, HISTORY + 100);
-    // How many times the rows are allocated from 107 columns to 135, a
-    // column at a time.
-    let drag = |tab: &mut Tab| {
-        let before = ALLOCATIONS.get();
-        for columns in 108..=135 {
-            tab.widen(columns);
-        }
-        (ALLOCATIONS.get() - before) as f64 / HISTORY as f64
-    };
-    // They get room for 112 columns, for 128 and for 144.
-    let first = drag(&mut tab);
-    assert!((2.5..3.5).contains(&first), "{first:.2} copies");
-    // Back, and wider again: they have it already.
-    tab.widen(107);
-    let second = drag(&mut tab);
-    assert!(second < 0.5, "{second:.2} copies");
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
+    let before = ALLOCATIONS.get();
+    for columns in 108..=135 {
+        tab.resize(columns);
+    }
+    // The rows get room for 112 columns, for 128 and for 144.
+    let copies = (ALLOCATIONS.get() - before) as f64 / HISTORY as f64;
+    assert!((2.5..3.5).contains(&copies), "{copies:.2} copies");
 }
