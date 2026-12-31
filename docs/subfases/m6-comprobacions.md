@@ -12,8 +12,8 @@ Pechar o que quedara apuntado das comprobacións con xanela entre a 8.6 e a 9.2:
 
 | Arquivo | Para que | Explicación |
 |---|---|---|
-| `crates/meiga-win/src/conpty.rs` | Unha sesión que se pecha cando o seu programa acaba de conectarse á consola remata os seus programas no momento, coma unha que se pecha antes: mentres o programa non escriba nada, e como moito 250 ms. | [Código › meiga-win › `conpty.rs`](../codigo/meiga-win.md#cratesmeiga-winsrcconptyrs) |
-| `crates/meiga-win/tests/conpty.rs` | Unha proba nova: as sesións que se pechan mentres o seu programa se conecta rematan no momento. A do lanzador escribe algo primeiro, para chegar aínda ao caso que busca; e a do proceso que sae xa non lles deixa 10 s ás sesións que arrancan. | [Código › meiga-win › `tests/conpty.rs`](../codigo/meiga-win.md#cratesmeiga-wintestsconptyrs) |
+| `crates/meiga-win/src/conpty.rs` | Unha sesión que se pecha cando o seu programa acaba de conectarse á consola remata os seus programas no momento, coma unha que se pecha antes: mentres o programa non escriba nada, e como moito 1 s. | [Código › meiga-win › `conpty.rs`](../codigo/meiga-win.md#cratesmeiga-winsrcconptyrs) |
+| `crates/meiga-win/tests/conpty.rs` | Unha proba nova, ademais da de `conpty.rs`: as sesións que se pechan mentres o seu programa se conecta rematan no momento. A do lanzador escribe algo primeiro, para chegar aínda ao caso que busca; e a do proceso que sae xa non lles deixa 10 s ás sesións que arrancan. | [Código › meiga-win › `tests/conpty.rs`](../codigo/meiga-win.md#cratesmeiga-wintestsconptyrs) |
 | `tools/check-boxes.ps1`, `check-config.ps1`, `check-emoji.ps1`, `check-links.ps1` e `check-theme.ps1` | Len os píxeles que ten a xanela, coma `check-scroll.ps1` desde a 9.2, e non os que pintaría se llo pedisen. | [Código › ferramentas](../codigo/ferramentas.md#toolscheck-emojips1) |
 | `tools/check-away.ps1` | O mesmo; e déixalle a meiga tempo para saber que ninguén a ve, porque Windows avisa por separado a meiga e á comprobación. | [Código › ferramentas](../codigo/ferramentas.md#toolscheck-awayps1) |
 | `tools/check-shell.ps1` | Le o fío da xanela antes de pechala. Despois é 0, e o fío 0 dá as xanelas de todos os programas. | [Código › ferramentas](../codigo/ferramentas.md#toolscheck-shellps1) |
@@ -26,9 +26,9 @@ Pechar o que quedara apuntado das comprobacións con xanela entre a 8.6 e a 9.2:
 
 **Que pasaba.** Ao pechar meiga en canto aparecía, ou unha tab en canto se abría, ás veces o programa e a súa consola quedaban vivos, e meiga non saía ata 10 s despois. A xanela xa non estaba, así que só se notaba en que o proceso seguía. Viuno `check-window.ps1`, que pecha meiga en canto pinta, na CI da 8.7, e seguramente tamén na da [4.4](4.4-bash.md).
 
-**Por que.** Cando un programa se conecta á súa consola, o ConPTY dío na saída antes de responderlle ao programa. meiga tomaba ese aviso por bo, e pechaba a consola coma sempre. Pero o ConPTY só lles pide unha vez aos programas que se pechen, e un que aínda non ten a súa resposta non atende a petición. Quedaban os dous vivos, ata que meiga os remataba aos 10 s, o límite dunha sesión bloqueada ([ADR 0011](../adr/0011-fin-e-peche-das-sesions.md)).
+**Por que.** Cando un programa se conecta á súa consola, o ConPTY dío na saída. meiga tomaba ese aviso por bo, e pechaba a consola coma sempre. Pero o ConPTY só lles pide unha vez aos programas que se pechen, e un que aínda está arrancando non atende a petición. Quedaban os dous vivos, ata que meiga os remataba aos 10 s, o límite dunha sesión bloqueada ([ADR 0011](../adr/0011-fin-e-peche-das-sesions.md)).
 
-**O arranxo.** O ConPTY non di cando responde, pero un programa que escribe algo xa ten a súa resposta. Ata entón, e como moito 250 ms, meiga remata os programas da sesión no canto de pedirlles que se pechen, coma xa facía desde o M3 cos que aínda non se conectaran. O tempo é para os programas que non escriben nada ao empezar: pasado, péchanse coma sempre.
+**O arranxo.** Nada di cando remata de arrancar un programa, pero un que escribe algo xa corre. Ata entón, e como moito 1 s, meiga remata os programas da sesión no canto de pedirlles que se pechen, coma xa facía desde o M3 cos que aínda non se conectaran. O tempo é para os programas que non escriben nada ao empezar: pasado, péchanse coma sempre.
 
 **Canto pasaba.** Pechando meiga en canto pinta, ou menos dun segundo despois, en catro *runners* da CI, dous con Windows Server 2022 e dous con 2025. Contan as que seguían aos 3 s cun programa aínda vivo; todas tardaron uns 10:
 
@@ -40,9 +40,9 @@ Pechar o que quedara apuntado das comprobacións con xanela entre a 8.6 e a 9.2:
 | 12 | 168 de 4 000 (4,2 %) | 0 de 24 000 |
 | 30 | 87 de 4 000 (2,2 %) | 0 de 24 000 |
 
-Os 250 ms probáronse antes de escollelos: sen límite perdéronse 281 peches de 10 400, o máis tardío 60 ms despois do aviso; con 50, con 250 e con 1 000 ms, ningún, de outros tantos con cada un.
+**O límite.** Canto fai falta depende da carga da máquina: con 60 e 120 meigas á vez, sen límite, perdéronse 482 de 48 000 peches. Ningún era dun programa que xa escribira algo; 481 chegaron nos primeiros 75 ms despois do aviso, e un, 505 ms despois. A primeira versión era de 250 ms; a revisión do código atopou que non abondaban cunha máquina moi ocupada.
 
-**O que custa.** Un programa que se pecha nos seus primeiros 250 ms, e que non escribiu nada, remata sen que ninguén lle avise, co código 1. As shells escriben en canto arrancan.
+**O que custa.** Un programa que se pecha no seu primeiro segundo, e que non escribiu nada, remata sen que ninguén lle avise, co código 1.
 
 ## As comprobacións
 
@@ -57,7 +57,7 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 | Decisión | Alternativa descartada | Motivo |
 |---|---|---|
 | Arranxar o peche neste mantemento | Apuntalo e deixalo | É un erro de meiga, e xa se sabía repetir e medir. |
-| Rematar os programas mentres o programa non escriba nada, e como moito 250 ms | Só un tempo, 50 ms, ou 1 s | Un programa que xa escribe recibe o peche, e non hai que rematalo. Con 50 ms non se perdeu ningún, pero sen límite perdéronse tres despois dos 50. E 1 s remataría sen aviso máis programas dos que fai falta ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). |
+| Rematar os programas mentres o programa non escriba nada, e como moito 1 s | Só un tempo; ou un máis curto, 50 ou 250 ms | Un programa que xa escribe recibe o peche, e non hai que rematalo. E os curtos non abondan cunha máquina moi ocupada ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). |
 | Deixar en 10 s o límite dunha sesión bloqueada | Baixalo | Windows dálle a cada programa 5 s para pecharse, e cortaríanse sesións que van ben, pero amodo. |
 | Copiar os píxeles da xanela (`BitBlt` desde o seu contexto) | Seguir con `PrintWindow` | Coas copias estragadas, `PrintWindow` non ve que meiga deixa de presentar os fotogramas. |
 | Darlle a meiga 1 s para saber que ninguén a ve | Os 100 ms de antes | Falla sen culpa de meiga. Un segundo despois, segue mirando dous segundos nos que non debe debuxar nada. |
@@ -112,13 +112,14 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
    cargo test --workspace
    ```
 
-   **Resultado esperado:** 1 346 probas e unha ignorada, unha máis ca no M5, en `tests/conpty.rs`: `31 passed; 0 failed; 1 ignored`.
+   **Resultado esperado:** 1 347 probas e unha ignorada, dúas máis ca no M5: unha en `conpty.rs`, `133 passed`, e outra en `tests/conpty.rs`, `31 passed; 0 failed; 1 ignored`.
 
 ## Resultados
 
 | Comprobación | Resultado |
 |---|---|
-| fmt, clippy e test | Pasan: 1 346 probas e a ignorada (no M5, 1 345). |
+| fmt, clippy e test | Pasan: 1 347 probas e a ignorada (no M5, 1 345). |
+| Revisión do código | Atopou dúas cousas en `conpty.rs`, arranxadas: o límite curto, e que o lector apuntaba tarde que o programa escribe. Nos scripts, ningunha. |
 | A proba nova | Sen o arranxo, falla as seis veces que se probou, tres con cada ConPTY, o do M4 e o do M5; con el, pasa sempre. |
 | Mutantes | `cargo mutants --in-diff` nas liñas que cambian en `conpty.rs`: 17, 16 collidos e un que non compila. |
 | O peche ao abrir | De 70 000, ningunha sesión atrapada (táboa de enriba). |
@@ -130,6 +131,7 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 ## Pendente
 
 - **Dúas saídas lentas das 70 000:** unha de 5,6 s e outra de 12,4. Non son sesións atrapadas: aos 3 s xa non quedaba ningún programa, e o proceso de meiga estaba a rematar, tanto que o depurador non o puido abrir. A segunda foi nun parón de todo o *runner*; a primeira, soa. Non se sabe por que.
+- **Neste ordenador, con moita carga,** unha sesión de cada varios miles non arranca: a consola queda creando a súa xanela agochada, e nunca atende o programa. Viuse coas probas, con 80 sesións á vez, igual co ConPTY do M4 ca co do M5. Nos *runners*, ningunha de 240 000. Se a unha tab lle pasase, quedaría en branco, e abonda con pechala e abrir outra.
 - **O segundo programa dunha tab:** se a sesión se pecha mentres outro programa que lanzou a shell se conecta á consola, coma o `git` dun *prompt*, o peche pódese perder igual, e meiga remátao aos 10 s. Mírao a proba do lanzador. A saída non di cando se conecta ese programa.
 - O demais segue coma na [9.4](9.4-grella.md#pendente), agás a instrución AVX, que pechou o [M5](m5-conpty.md), e o que pecha este mantemento: as comprobacións con `PrintWindow`, as descricións emerxentes, o peche de `check-window.ps1`, as dúas carreiras de `check-away.ps1` e a caixa allea de `check-shell.ps1`.
 
