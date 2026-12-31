@@ -632,6 +632,7 @@ jobs:
             ''
           }
           $tables | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
   scenarios:
     name: Load scenarios (bash)
     if: github.event_name != 'schedule'

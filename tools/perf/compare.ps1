@@ -100,7 +100,7 @@ foreach ($file in $Meiga, $WindowsTerminal) {
 }
 $portable = Split-Path $WindowsTerminal
 if (-not (Test-Path -LiteralPath (Join-Path $portable '.portable'))) {
-    throw "$portable has no file .portable: without it, this script would change your settings of the Windows Terminal."
+    throw "$portable has no file .portable: without it, the Windows Terminal would use your settings, and not the ones of this script."
 }
 $null = New-Item -ItemType Directory -Force -Path $OutDir
 
