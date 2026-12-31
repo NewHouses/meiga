@@ -17,7 +17,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 |---|---|---|
 | [0001](0001-rust.md) | Rust como linguaxe | Aceptado |
 | [0002](0002-windows-e-renderizado-cpu.md) | Só Windows, con renderizado por CPU | Aceptado; concretado polos [0009](0009-xanela-que-non-se-ve.md) e [0010](0010-texto-con-directwrite.md) |
-| [0003](0003-nucleo-vt-alacritty-terminal.md) | `alacritty_terminal` como núcleo, detrás dunha fachada | Aceptado; concretado polo [0012](0012-fachada-do-terminal.md) |
+| [0003](0003-nucleo-vt-alacritty-terminal.md) | `alacritty_terminal` como núcleo, detrás dunha fachada | Aceptado; concretado polos [0012](0012-fachada-do-terminal.md) e [0062](0062-a-grella-compacta.md) |
 | [0004](0004-conpty-empaquetado.md) | ConPTY empaquetado con meiga | Aceptado; concretado polos [0011](0011-fin-e-peche-das-sesions.md), [0014](0014-o-teclado.md) e [0052](0052-os-grafemas-e-os-emoji-en-cor.md) |
 | [0005](0005-fios-e-fotogramas.md) | Modelo de fíos e fotogramas | Aceptado; concretado polos [0008](0008-temporizador-dos-fotogramas.md), [0011](0011-fin-e-peche-das-sesions.md), [0013](0013-da-saida-a-pantalla.md), [0017](0017-os-fotogramas-por-escritorio-remoto.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0006](0006-licenzas-e-dependencias.md) | Licenzas e dependencias | Aceptado |
@@ -76,6 +76,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0059](0059-os-perfis.md) | Os perfís | Aceptado |
 | [0060](0060-o-desprazamento-eficiente.md) | O desprazamento eficiente | Aceptado |
 | [0061](0061-a-compilacion-optimizada.md) | A compilación optimizada | Aceptado |
+| [0062](0062-a-grella-compacta.md) | A grella compacta | Aceptado |
 
 ## Como se relacionan
 
@@ -401,6 +402,9 @@ graph TD
     A6 --> A61
     A59 --> A61
     A60 --> A61
+    A3 --> A62["0062 A grella compacta"]
+    A16 --> A62
+    A57 --> A62
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
