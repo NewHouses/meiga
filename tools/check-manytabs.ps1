@@ -13,8 +13,8 @@ that the check gives it, and ends when the check tells it to; and hides the
 shells that meiga finds. meiga gets a LOCALAPPDATA of its own too, where it
 saves its session (ADR 0049). The window gets a client area of 1015 x 400
 pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside the button of
-the explorer, the buttons + and of the profiles, the room to drag the window
-and the buttons of the window, and 8 do not.
+the explorer, the buttons + and of the profiles, the room to drag the window,
+the button of the settings and the ones of the window, and 8 do not.
 
 The check computes the layout of the bar as meiga does (see
 crates/meiga-core/src/ui/tabbar.rs), and follows the tab that is shown by
@@ -959,6 +959,7 @@ $profilesSide = 0
 $scrollSide = 0
 $explorerSide = 0
 $dragSide = 0
+$settingsSide = 0
 $captionSide = 0
 $maxTab = 0
 $minTab = 0
@@ -986,10 +987,11 @@ function Get-Band {
 }
 
 # The width of the bar without what is not for the tabs: the button of the
-# explorer, four gaps, the buttons that open a tab, the narrowest room to
-# drag the window, and the three buttons of the window.
+# explorer, five gaps, the buttons that open a tab, the narrowest room to
+# drag the window, the button of the settings, and the three buttons of the
+# window.
 function Get-Room {
-    [Math]::Max(0, $barWidth - $explorerSide - 4 * $gap - $newSide - $profilesSide - $dragSide - 3 * $captionSide)
+    [Math]::Max(0, $barWidth - $explorerSide - 5 * $gap - $newSide - $profilesSide - $dragSide - $settingsSide - 3 * $captionSide)
 }
 
 # The width of the strip while the tabs do not fit.
@@ -1406,6 +1408,7 @@ try {
     $scrollSide = Get-Scaled 24
     $explorerSide = Get-Scaled 28
     $dragSide = Get-Scaled 45
+    $settingsSide = Get-Scaled 28
     $captionSide = Get-Scaled 46
     $maxTab = Get-Scaled 240
     $minTab = Get-Scaled 100

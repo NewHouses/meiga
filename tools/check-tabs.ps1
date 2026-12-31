@@ -786,8 +786,9 @@ function Get-Areas($Lines) {
 # crates/meiga-core/src/ui/tabbar.rs): after the button of the explorer, with
 # a gap on each side of it, and from a gap below the band where the window
 # is resized, to the bottom of the bar, and as wide as two tabs fit beside
-# the buttons + and of the profiles, the room to drag the window and its
-# buttons, up to 240 pixels at a scale of 100 %.
+# the buttons + and of the profiles, the room to drag the window, the button
+# of the settings and the ones of the window, up to 240 pixels at a scale of
+# 100 %.
 # The band is as high as the frame that Windows gives a window to resize it
 # (see crates/meiga-win/src/window.rs), while the window has the title bar of
 # meiga, whose client area goes up to the top of the window, and is not
@@ -807,7 +808,10 @@ function Get-FirstTab {
     else { $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi) }
     $gap = & $scale 4
     $lead = 2 * $gap + (& $scale 28)
-    $fixed = $lead + 2 * $gap + (& $scale 28) + (& $scale 24) + (& $scale 45) + 3 * (& $scale 46)
+    # The button of the settings, with a gap on its right, before the buttons
+    # of the window.
+    $settings = (& $scale 28) + $gap
+    $fixed = $lead + 2 * $gap + (& $scale 28) + (& $scale 24) + (& $scale 45) + $settings + 3 * (& $scale 46)
     $room = [Math]::Max(0, $client.Right - $fixed)
     $width = [int][Math]::Min((& $scale 240), [Math]::Floor($room / 2))
     New-Rect $lead ($band + $gap) ($lead + $width) ($band + (& $scale 32))

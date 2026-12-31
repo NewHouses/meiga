@@ -696,6 +696,7 @@ $profilesSide = 0
 $scrollSide = 0
 $explorerSide = 0
 $dragSide = 0
+$settingsSide = 0
 $captionSide = 0
 $maxTab = 0
 $minTab = 0
@@ -932,10 +933,11 @@ function Get-Band {
 }
 
 # The width of the bar without what is not for the tabs: the button of the
-# explorer, four gaps, the buttons that open a tab, the narrowest room to
-# drag the window, and the three buttons of the window.
+# explorer, five gaps, the buttons that open a tab, the narrowest room to
+# drag the window, the button of the settings, and the three buttons of the
+# window.
 function Get-Room {
-    [Math]::Max(0, $barWidth - $explorerSide - 4 * $gap - $newSide - $profilesSide - $dragSide - 3 * $captionSide)
+    [Math]::Max(0, $barWidth - $explorerSide - 5 * $gap - $newSide - $profilesSide - $dragSide - $settingsSide - 3 * $captionSide)
 }
 
 # The width of the strip while the tabs do not fit.
@@ -1005,6 +1007,14 @@ function Get-ScrollRect([string]$Side) {
 # as all of it, also over the band.
 function Get-CaptionsRect {
     New-Rect ($barWidth - 3 * $captionSide) 0 $barWidth $barHeight
+}
+
+# The button of the settings, a gap before the buttons of the window, as high
+# as the button +.
+function Get-SettingsRect {
+    $right = (Get-CaptionsRect).Left - $gap
+    $top = $band + $gap
+    New-Rect ($right - $settingsSide) $top $right ($top + $newSide)
 }
 
 # Flags of SetWindowPos, and of GetMenuState.
@@ -1122,10 +1132,10 @@ function Get-Caption([int]$Index) {
 }
 
 # A point in the middle of the room to drag the window, in the middle of the
-# row of the tabs: between the button of the profiles and the buttons of the
-# window, which always leaves that room free, and a gap.
+# row of the tabs: between the button of the profiles and the one of the
+# settings, which always leaves that room free, and a gap.
 function Get-DragPoint {
-    New-Point ([int][Math]::Floor(((Get-ProfilesRect).Right + (Get-CaptionsRect).Left) / 2)) $midY
+    New-Point ([int][Math]::Floor(((Get-ProfilesRect).Right + (Get-SettingsRect).Left) / 2)) $midY
 }
 
 # A point of the window, and what it has to be for Windows: what
@@ -1599,6 +1609,7 @@ try {
     $scrollSide = Get-Scaled 24
     $explorerSide = Get-Scaled 28
     $dragSide = Get-Scaled 45
+    $settingsSide = Get-Scaled 28
     $captionSide = Get-Scaled 46
     $maxTab = Get-Scaled 240
     $minTab = Get-Scaled 100
@@ -1658,6 +1669,7 @@ try {
     $corner = $topLeftCorner - ($origin.X - $rect.Left)
     $tabX = (Get-Middle (Get-TabRect 0)).X
     $drag = Get-DragPoint
+    $settings = Get-SettingsRect
     Assert-Hits @(
         if ($corner -gt 0) {
             New-Hit 0 0 $HTTOPLEFT
@@ -1679,6 +1691,8 @@ try {
         New-Hit (Get-Middle (Get-NewRect)).X $midY $HTCLIENT
         New-Hit (Get-Middle (Get-ProfilesRect)).X $midY $HTCLIENT
         New-Hit (Get-Middle (Get-ExplorerRect)).X $midY $HTCLIENT
+        New-Hit (Get-Middle $settings).X $midY $HTCLIENT
+        New-Hit ($settings.Right + [int][Math]::Floor($gap / 2)) $midY $HTCAPTION
         New-Hit $tabX ($barHeight + $rowHeight) $HTCLIENT
         Get-CaptionHits
     ) 'On the restored window'
@@ -1848,7 +1862,7 @@ try {
     Set-WindowSize 100 40
     Wait-OneFull $from 'The smallest size of the window'
     Update-Bar
-    $narrowest = $explorerSide + 4 * $gap + $newSide + $profilesSide + $dragSide + 3 * $captionSide + 2 * $scrollSide + $minTab
+    $narrowest = $explorerSide + 5 * $gap + $newSide + $profilesSide + $dragSide + $settingsSide + 3 * $captionSide + 2 * $scrollSide + $minTab
     $client = Get-Client
     if ($client.Right -ne $narrowest -or $client.Bottom -ne $barHeight) {
         throw "As small as it can be, the client area of the window is $($client.Right) x $($client.Bottom) pixels instead of $narrowest x $barHeight."
@@ -1880,6 +1894,7 @@ try {
         New-Hit (Get-Middle $shown).X $midY $HTCLIENT
         New-Hit (Get-Middle (Get-NewRect)).X $midY $HTCLIENT
         New-Hit (Get-Middle (Get-ProfilesRect)).X $midY $HTCLIENT
+        New-Hit (Get-Middle (Get-SettingsRect)).X $midY $HTCLIENT
         New-Hit ([int][Math]::Floor($gap / 2)) $midY $HTCAPTION
         New-Hit ($right.Right + [int][Math]::Floor($gap / 2)) $midY $HTCAPTION
         New-Hit $drag.X $drag.Y $HTCAPTION
@@ -1907,7 +1922,7 @@ try {
         throw "With its size back, the window is at $(Show-Rect $now) instead of $(Show-Rect $restored)."
     }
     Move-Pointer
-    Write-Host "OK: the window cannot be narrower than the bar with one tab between the buttons that scroll the strip, nor shorter than the bar: its client area is then $narrowest x $barHeight pixels; with two tabs, which do not fit, the buttons that scroll the strip, the tab in it, and the buttons + and of the profiles are the client area, and the gaps and the room to drag the window are the caption."
+    Write-Host "OK: the window cannot be narrower than the bar with one tab between the buttons that scroll the strip, nor shorter than the bar: its client area is then $narrowest x $barHeight pixels; with two tabs, which do not fit, the buttons that scroll the strip, the tab in it, and the buttons +, of the profiles and of the settings are the client area, and the gaps and the room to drag the window are the caption."
 
     # 12. Losing and getting the focus draws only the buttons of the window.
     Wait-Quiet 400

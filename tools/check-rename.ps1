@@ -765,10 +765,10 @@ function Get-Band {
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
 # above the row of tabs, the tabs a gap below it, after the button of the
-# explorer, and on the right of the bar the buttons of the window and the
-# room to drag it. Each tab with its area, from the band to the bottom of
-# the bar, and one pixel more on its right, where a change of the tab draws
-# (see Layout::tab_area).
+# explorer, and on the right of the bar the buttons of the window, the one
+# of the settings before them, and the room to drag it. Each tab with its
+# area, from the band to the bottom of the bar, and one pixel more on its
+# right, where a change of the tab draws (see Layout::tab_area).
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -782,7 +782,10 @@ function Get-Bar([int]$Count) {
     $profilesSide = Get-Scaled 24
     # The button of the explorer, with a gap on each side, before the tabs.
     $lead = 2 * $gap + (Get-Scaled 28)
-    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the settings, with a gap on its right, before the buttons
+    # of the window.
+    $settings = (Get-Scaled 28) + $gap
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + $settings + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
         $left = $lead + $index * $width
@@ -798,7 +801,8 @@ function Get-Bar([int]$Count) {
         Rect = New-Rect 0 0 $client.Right $height
         Height = $height
         Band = $band
-        Captions = New-Rect ($client.Right - 3 * (Get-Scaled 46)) 0 $client.Right $height
+        # Where the room to drag the window ends.
+        DragRight = $client.Right - 3 * (Get-Scaled 46) - $settings
         Tabs = @($tabs)
     }
 }
@@ -828,11 +832,11 @@ function Get-FrameMouse([int]$Message, [int]$Hit, $Point) {
     Get-Mouse $Message $Hit $screen
 }
 
-# A point of the room to drag the window of $Bar, on the left of the buttons
-# of the window, in the middle of the row of tabs: the bar leaves it free.
+# A point of the room to drag the window of $Bar, on the left of the button
+# of the settings, in the middle of the row of tabs: the bar leaves it free.
 function Get-DragPoint($Bar) {
     [pscustomobject]@{
-        X = $Bar.Captions.Left - (Get-Scaled 20)
+        X = $Bar.DragRight - (Get-Scaled 20)
         Y = [Math]::Floor(($Bar.Tabs[0].Rect.Top + $Bar.Height) / 2)
     }
 }

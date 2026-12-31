@@ -599,15 +599,19 @@ function Get-Band {
 # crates/meiga-core/src/ui/tabbar.rs), at the scale of the window: the band
 # above the row of tabs; the row, which starts after the button of the
 # explorer and a gap on each side of it; the room of the row, which the
-# buttons on its right, the room to drag the window and the buttons of the
-# window leave; the narrowest and the widest tab; and the slot of a label
-# without a name, a square chip with its margins.
+# buttons on its right, the room to drag the window, the button of the
+# settings and the ones of the window leave; the narrowest and the widest
+# tab; and the slot of a label without a name, a square chip with its
+# margins.
 function Get-Sizes {
     $band = Get-Band
     $row = Get-Scaled 32
     $gap = Get-Scaled 4
     $lead = 2 * $gap + (Get-Scaled 28)
-    $fixed = $lead + 2 * $gap + (Get-Scaled 28) + (Get-Scaled 24) + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the settings, with a gap on its right, before the buttons
+    # of the window.
+    $settings = (Get-Scaled 28) + $gap
+    $fixed = $lead + 2 * $gap + (Get-Scaled 28) + (Get-Scaled 24) + (Get-Scaled 45) + $settings + 3 * (Get-Scaled 46)
     $client = Get-Client
     [pscustomobject]@{
         Band = $band
