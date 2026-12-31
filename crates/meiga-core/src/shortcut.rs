@@ -850,6 +850,20 @@ mod tests {
         assert_eq!(pressed(VK_F4, alt), Some(Err(Refusal::NoName)));
         let alt_gr = LEFT | ControlKeys::RIGHT_ALT;
         assert_eq!(pressed(0x32, alt_gr), Some(Err(Refusal::AltGr)));
+        // What the page says of each one.
+        for (refusal, text) in [
+            (
+                Refusal::AltGr,
+                "AltGr writes characters, so no shortcut has it.",
+            ),
+            (Refusal::NoName, "config.toml has no name for that key."),
+            (
+                Refusal::Plain,
+                "The programs need that key: press it with Ctrl or Alt.",
+            ),
+        ] {
+            assert_eq!(refusal.to_string(), text);
+        }
         // Nothing yet: the modifier keys on their own, the locks, a
         // character without a key, and a key that goes up.
         for key in [0, 0x10, 0x11, 0x12, 0x14, 0x5b, 0x5c, 0x90, 0x91] {

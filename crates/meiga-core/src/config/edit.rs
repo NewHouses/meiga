@@ -437,10 +437,9 @@ fn start(text: &str, newline: &str, new: &str) -> Splice {
         .map(str::len)
         .sum();
     let is_blank = |at: usize| text[at..next_line(text, at)].trim().is_empty();
-    let at = if comment > 0 && comment < text.len() && is_blank(comment) {
+    // The end of a file that is only a comment counts as a blank line.
+    let at = if comment > 0 && is_blank(comment) {
         next_line(text, comment)
-    } else if comment == text.len() {
-        comment
     } else {
         0
     };

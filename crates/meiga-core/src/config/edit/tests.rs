@@ -98,6 +98,14 @@ fn a_new_key_without_a_commented_line_goes_below_the_last_one_of_its_table() {
         ),
         "session = false\r\nmax_fps = 30\r\n\r\n[[profiles]]\r\nname = \"a\"\r\n"
     );
+    // Also after the ones of a table that has dotted keys, and no header.
+    assert_eq!(
+        edited(
+            "session = false\nappearance.theme = \"noite\"\nappearance.gamma = 1.8 # soft\n",
+            &[set(FPS, "30")]
+        ),
+        "session = false\nappearance.theme = \"noite\"\nappearance.gamma = 1.8 # soft\nmax_fps = 30\n"
+    );
     // The last line gets the ending that it does not have.
     assert_eq!(
         edited("[appearance]\ntheme = \"noite\"", &[set(SIZE, "14")]),
@@ -231,6 +239,10 @@ fn a_key_goes_away_with_its_line_but_not_with_its_comment() {
         "appearance = { size = 12 }\n"
     );
     assert_eq!(
+        gone("appearance = { font = \"Consolas\" ,  size = 12 }\n"),
+        "appearance = { size = 12 }\n"
+    );
+    assert_eq!(
         gone("appearance = { size = 12, font = \"Consolas\" }\n"),
         "appearance = { size = 12 }\n"
     );
@@ -326,8 +338,16 @@ fn a_file_that_is_not_toml_is_not_changed() {
     );
     let mut long = b"#".repeat(MAX_SIZE + 1);
     assert_eq!(error(&long), "the file has more than 1 MiB");
-    // Nor one that would be too long after the change.
+    // Nor one that would be too long after the change; as long as a file can
+    // be, it is.
     long.pop();
+    assert_eq!(error(&long), "the file would have more than 1 MiB");
+    let added = edited("#", &[set(SIZE, "14")]).len() - 1;
+    long.truncate(MAX_SIZE - added);
+    let changed = apply(&long, &[set(SIZE, "14")]).unwrap();
+    assert_eq!(changed.len(), MAX_SIZE);
+    assert!(config::parse(&changed).is_ok());
+    long.push(b'#');
     assert_eq!(error(&long), "the file would have more than 1 MiB");
 }
 
@@ -414,6 +434,66 @@ fn what_the_page_writes_is_what_meiga_reads() {
             entry("ctrl+f4", Some(Action::CloseTab))
         ]
     );
+}
+
+/// What meiga looks at before it writes a change: the key has its new value,
+/// or is not there, and the other ones, of its table and of no table, say the
+/// same as before, whatever their values are.
+#[test]
+fn a_change_is_right_if_its_key_says_it_and_the_other_ones_say_the_same() {
+    let holds = |edit: &Edit, old: &str, new: &str| {
+        let old = table_of(old).unwrap();
+        edit.holds(old.get_ref(), new)
+    };
+    let file = |session: &str, theme: &str, size: &str| {
+        format!("session = {session}\n[appearance]\ntheme = {theme}\n{size}\n")
+    };
+    let old = file("true", "1", "size = 12");
+    let edit = set(SIZE, "14");
+    assert!(holds(&edit, &old, &file("true", "1", "size = 14")));
+    for wrong in ["size = 12", "size = \"14\"", "size = 1.4", "", "size = "] {
+        assert!(!holds(&edit, &old, &file("true", "1", wrong)), "{wrong}");
+    }
+    assert!(holds(&without(SIZE), &old, &file("true", "1", "")));
+    assert!(!holds(&without(SIZE), &old, &old));
+    let values = [
+        "\"a\"",
+        "\"b\"",
+        "10",
+        "11",
+        "0x10",
+        "1.0",
+        "1.5",
+        "true",
+        "false",
+        "2027-01-01",
+        "2027-01-02",
+        "[1, 2]",
+        "[1, 3]",
+        "[1]",
+        "{ a = 1 }",
+        "{ a = 2 }",
+        "{ b = 1 }",
+        "{ a = 1, b = 1 }",
+        "{}",
+    ];
+    for one in values {
+        for other in values {
+            let is_same = one == other;
+            let root = file(one, "1", "size = 12");
+            assert_eq!(
+                holds(&edit, &root, &file(other, "1", "size = 14")),
+                is_same,
+                "session = {one}, and then {other}"
+            );
+            let table = file("true", one, "size = 12");
+            assert_eq!(
+                holds(&edit, &table, &file("true", other, "size = 14")),
+                is_same,
+                "theme = {one}, and then {other}"
+            );
+        }
+    }
 }
 
 /// A line of a file: comments, keys of no table, and tables with theirs, as

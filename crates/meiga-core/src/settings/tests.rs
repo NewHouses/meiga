@@ -81,6 +81,10 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
+        Section::ALL.map(Section::title),
+        ["Appearance", "Terminal", "Shortcuts"]
+    );
+    assert_eq!(
         shown(Section::Appearance),
         [
             "Theme: fraga",
