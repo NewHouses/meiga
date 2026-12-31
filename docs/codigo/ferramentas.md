@@ -11,6 +11,7 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`fetch-conpty.ps1`](#toolsfetch-conptyps1) | Descargar o ConPTY que vai con meiga, comprobalo e deixalo en `target\conpty\` e nos cartafoles que se lle digan; avisar se hai unha versión nova. |
 | [`check-imports.ps1`](#toolscheck-importsps1) | Comprobar que `meiga.exe` non depende do *runtime* de Visual C++. |
 | [`check-window.ps1`](#toolscheck-windowps1) | Comprobar que `meiga.exe` abre a súa xanela, executa o seu programa e se pecha ben, sen deixar procesos. |
+| [`check-icon.ps1`](#toolscheck-iconps1) | Comprobar que `meiga.exe` leva a icona e a versión, e que a súa xanela ten as iconas da escala do seu monitor, tamén cando a escala cambia. |
 | [`check-present.ps1`](#toolscheck-presentps1) | Comprobar que `meiga.exe` presenta só o que cambia na saída dun programa e non debuxa en repouso nin minimizado. |
 | [`check-scroll.ps1`](#toolscheck-scrollps1) | Comprobar que `meiga.exe` move o texto que se despraza, en vez de debuxalo outra vez, na pantalla enteira, nunha rexión e cando un programa escribe todas as súas filas unha máis arriba ou máis abaixo; que a xanela mostra sempre o mesmo ca se se debuxase enteira, tamén despois de escribir cunha parte dela fóra da pantalla, ou co menú da tab, o panel do explorador ou unha descrición emerxente por riba, cos que nada se move; e que coa saída masiva os fotogramas van cada 100 ms. |
 | [`check-keyboard.ps1`](#toolscheck-keyboardps1) | Comprobar que as teclas que se teclean en `meiga.exe` chegan ao programa do terminal coma as le PowerShell, co teclado español e co estadounidense. |
@@ -42,6 +43,7 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-config.ps1`](#toolscheck-configps1) | Comprobar que `meiga.exe` rele `config.toml` cando a súa xanela recupera o foco, e colle no momento o que di: un tema propio de `[[themes]]` e un tamaño novo da fonte, nos píxeles da xanela, e un atallo novo; que un arquivo que non é TOML conserva a configuración de antes, e unha caixa de mensaxe dío, unha vez; que a caixa di cada problema coa súa liña e a súa columna, tamén o dunha fonte que non está instalada, e o resto colle o seu valor por defecto; e que Ctrl+Maiús+Coma crea o arquivo que non está, co exemplo de meiga, e ábreo nunha xanela. |
 | [`check-links.ps1`](#toolscheck-linksps1) | Comprobar as ligazóns da saída de `meiga.exe`: que o Ctrl+clic nunha ligazón a un arquivo o abre, sen que o programa reciba nada dese clic; que unha ligazón a un arquivo que non está non executa nada, e unha a un arquivo que executa un programa pregunta antes; que unha ligazón a outro esquema non se abre, e unha caixa de mensaxe di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente; que a liña do fin non é parte da ligazón que deixa aberta o programa; e que a xanela da consola do programa ten coma dona a de meiga. |
 | [`check-away.ps1`](#toolscheck-awayps1) | Comprobar que `meiga.exe` non debuxa nada mentres non se ve a súa xanela, aínda que non estea minimizada: noutro escritorio virtual e, en GitHub Actions, coa sesión bloqueada e desconectada; que segue respondendo, e que despois compón unha vez a xanela enteira, co que cambiou mentres, e volta debuxar. |
+| [`make-icon.ps1`](#toolsmake-iconps1) | Facer `assets/icon/meiga.ico` dos seus dous debuxos en SVG. |
 | [`set-display.ps1`](#toolsset-displayps1) | Poñer a pantalla principal nunha resolución e nunha escala, para as comprobacións con xanela ao 175 % da CI: só en GitHub Actions, ou con `-Force`. |
 | [`fuzz.ps1`](#toolsfuzzps1) | Compilar os obxectivos de *fuzzing* de `fuzz/` co *nightly* e co AddressSanitizer de MSVC, e correlos á vez o tempo que se lle diga; dicir se algún fallou, e como repetir a entrada que o fixo fallar. |
 | [`terminal-sample.ps1`](#toolsterminal-sampleps1) | Escribir unha mostra do que ten que saber mostrar un terminal (cores, estilos, caracteres anchos…), para comprobala a ollo. |
@@ -1182,6 +1184,92 @@ try {
 **Comprobado** no mantemento M3 con cinco copias de meiga cun cambio feito a propósito cada unha, compiladas noutro cartafol en *release* sen LTO, coma as de [`check-exit.ps1`](#toolscheck-exitps1), e co ConPTY ao lado. Tres son mutantes que `cargo mutants` non podía coller sen xanela: a que fai que `main` volte sen abrir a xanela falla despois dunha liña `OK:`, porque a xanela principal non é a de meiga; e a que non esperta nunca a xanela desde o lector e a que non arranca a sesión da tab, despois de tres, porque o título non chega. A cuarta pecha a sesión no momento, sen agardar a que se conecte o programa: cando o peche chega mentres a shell se conecta, falla no paso novo, despois de seis, porque meiga segue aberto 5 s despois de pecharse a xanela; e o `finally` remata meiga coa shell e a consola da tab, que quedarían bloqueadas. Ata a revisión do código, só remataba meiga, e esta copia deixaba a consola da tab. Pero ese intre depende da máquina: esta copia fallou na primeira volta das copias, e na metade das veces coa máquina ocupada; e coa sesión conectada e tranquila pasou as doce veces, e na última volta. Cóllea sempre [a proba unitaria do peche](meiga-win.md#probas-2). A quinta, que agarda sen que o lector avise da conexión, pasa: o escritor agarda 1 s, e a comprobación acéptao; cóllea tamén esa proba. E unha copia sen ningún cambio, compilada igual, pasa, coas sete liñas `OK:`.
 
 A CI executa este script en cada PR, despois de empaquetar (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)), así que o anfitrión é `OpenConsole.exe`: `package.ps1` deixou o ConPTY ao lado de `meiga.exe`. Os *runners* de Windows de GitHub teñen un escritorio, así que a xanela ábrese de verdade.
+
+## `tools/check-icon.ps1`
+
+Desde o mantemento M9. Comproba a icona de meiga, a do `.exe` e a da súa xanela ([ADR 0064](../adr/0064-a-icona.md)). É a comprobación con xanela número 32.
+
+```powershell
+.\tools\check-icon.ps1                 # comproba target\release\meiga.exe
+.\tools\check-icon.ps1 -Percent 150    # cambia tamén a escala da pantalla: só en GitHub Actions
+```
+
+Saída esperada, con `-Percent 150` nunha pantalla ao 175 %, sen a de [`set-display.ps1`](#toolsset-displayps1):
+
+```text
+OK: meiga.exe has the 18 images of the icon, from 16 to 256 pixels.
+OK: Windows knows it as 'meiga 0.1.0'.
+OK: its window has the two icons, of 28 and 56 pixels, at 175 %.
+OK: with another scale, its icons change too, of 24 and 48 pixels, at 150 %.
+```
+
+| Parámetro | Por defecto | Que fai |
+|---|---|---|
+| `-Path` | `target\release\meiga.exe` | O executábel. |
+| `-Percent` | — | Pon a pantalla a esa escala coa xanela aberta, e ao final devolve a de antes. |
+| `-TimeoutSeconds` | 10 | Canto agarda pola xanela, polas iconas novas e polo fin do proceso. |
+
+Se falla unha comprobación, o script remata cun erro que di cal, e código de saída 1, e pecha meiga.
+
+Explicación por partes:
+
+```powershell
+# RT_GROUP_ICON is 14 and RT_ICON is 3. Each entry of the group, of 14 bytes,
+# has the side of an image and, at its end, the name of its resource.
+$group = $api::Resource($Path, 14, 1)
+if (-not $group) { throw "$exe has no icon." }
+$count = [BitConverter]::ToUInt16($group, 4)
+if ($count -ne $images.Count) { throw "$exe has $count images of its icon, and not the $($images.Count) of meiga.ico." }
+for ($i = 0; $i -lt $count; $i++) {
+    $entry = 6 + 14 * $i
+    $side = if ($group[$entry]) { [int]$group[$entry] } else { 256 }
+    if (-not (Test-Same $api::Resource($Path, 3, [BitConverter]::ToUInt16($group, $entry + 12)) $images["$side"])) {
+        throw "The image of $side pixels of $exe is not the one of meiga.ico: build it again."
+    }
+}
+Write-Host "OK: $exe has the $count images of the icon, from $(@($images.Keys)[0]) to $(@($images.Keys)[-1]) pixels."
+```
+
+- **O `.exe`**: `Resource` ábreo coma datos, sen correlo (`LOAD_LIBRARY_AS_DATAFILE`), e le o grupo e cada imaxe. Teñen que ser as do `.ico` que hai en Git, byte a byte: así, un `.exe` compilado cun `.ico` de antes tamén falla.
+- **O nome e a versión** léos `FileVersionInfo`, de .NET, coma o Explorador, e compáraos cos de `Cargo.toml`.
+
+```powershell
+function Get-Problem([IntPtr]$Window) {
+    $dpi = $api::GetDpiForWindow($Window)
+    foreach ($kind in @{ Name = 'small'; Icon = 0; Metric = 49 }, @{ Name = 'large'; Icon = 1; Metric = 11 }) {
+        $size = $api::GetSystemMetricsForDpi($kind.Metric, $dpi)
+        $has = 0
+        $pixels = $api::Pixels($Window, $kind.Icon, [ref]$has)
+        if (-not $pixels) { return "the window has no $($kind.Name) icon" }
+        if ($has -ne $size) { return "the $($kind.Name) icon of the window is of $has pixels, and not of $size, at $dpi DPI" }
+        # Uncompressed: a header of 40 bytes, and then its pixels.
+        if (-not (Test-Same $pixels $images["$size"][40..(39 + $pixels.Length)])) { return "the $($kind.Name) icon of the window is not the one of $size pixels of meiga.ico" }
+    }
+}
+```
+
+- **As da xanela**: `Pixels` pídelle a icona con `WM_GETICON` e le os seus píxeles con `GetDIBits`. As iconas de Windows vense desde calquera proceso da mesma sesión.
+- Compáranse cos do `.ico` ao tamaño que pide Windows para esa escala. As dese tamaño van sen comprimir, así que despois dos 40 bytes da cabeceira están os mesmos píxeles, na mesma orde.
+
+```powershell
+if ($Percent) {
+    $before = [int][math]::Round($api::GetDpiForWindow($window) * 100 / 96)
+    if ($before -eq $Percent) { throw "The screen is at $Percent % already." }
+    & (Join-Path $PSScriptRoot 'set-display.ps1') -Width 1920 -Height 1080 -Percent $Percent
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    do {
+        Start-Sleep -Milliseconds 200
+        $moved = [math]::Round($api::GetDpiForWindow($window) * 100 / 96) -eq $Percent
+        $problem = if ($moved) { Get-Problem $window } else { 'the window did not learn the new scale' }
+    } while ($problem -and [DateTime]::UtcNow -lt $deadline)
+    if ($problem) { throw "With the screen at $Percent %, $problem." }
+    Write-Host "OK: with another scale, its icons change too, $(Get-Sizes $window)."
+}
+```
+
+- **Con outra escala**, coma cando a xanela pasa a outro monitor: cambia a da pantalla e agarda a que a xanela o saiba. Ao final, o script devolve a escala de antes, pase o que pase.
+
+**Comprobado con copias estragadas**, nun *runner*, e cada unha falla polo seu motivo: sen dar as iconas ao crear a xanela, sen cambialas coa escala, coa pequena do tamaño da grande, e sempre ao tamaño do 100 %.
 
 ## `tools/check-present.ps1`
 
@@ -45185,6 +45273,123 @@ finally {
 
 A CI executa este script en cada PR, despois de `check-links.ps1`, no paso *Check that nothing is drawn while the window cannot be seen*, a última das comprobacións con xanela do *job* de Windows, porque bloquea e desconecta a sesión (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)); e tamén no *job* de Windows 10, despois de `check-titlebar.ps1`, cun `meiga.exe` sen o ConPTY empaquetado ([› Job `windows-10`](github.md#job-windows-10)), e no do 175 %, a última da súa lista ([› Job `scale`](github.md#job-scale)).
 
+## `tools/make-icon.ps1`
+
+Desde o mantemento M9. Fai `assets\icon\meiga.ico` dos seus dous debuxos ([Código › meiga › `assets/icon/`](meiga.md#assetsicon-os-debuxos-e-o-ico)). Córrese a man despois de cambiar un, e os tres arquivos van no mesmo commit.
+
+```powershell
+.\tools\make-icon.ps1
+.\tools\make-icon.ps1 -OutFile $env:TEMP\proba.ico    # sen tocar o do repositorio
+```
+
+Saída:
+
+```text
+Wrote …\assets\icon\meiga.ico, 104972 bytes: 16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 56, 60, 64, 72, 80, 96, 128, 256.
+```
+
+Explicación por partes:
+
+```powershell
+$sizes = 16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 56, 60, 64, 72, 80, 96, 128, 256
+$largestSmall = 28
+$largestRaw = 64
+$onlyExplorer = 30, 42, 60
+```
+
+- **Os tamaños**: os das dúas iconas da xanela a cada escala, de 16 a 64 píxeles ata o 200 %; os da barra de tarefas, 24 ao 100 %; e os do Explorador, ata 256.
+- **`$largestSmall`**: ata 28 píxeles, o debuxo pequeno.
+- **`$largestRaw` e `$onlyExplorer`**: os que carga meiga van sen comprimir ([Tecnoloxías › §98](../tecnoloxias.md#98-a-icona-e-os-recursos-dun-executábel)); os outros, en PNG.
+
+```powershell
+# What is inside an element of the drawing, as a drawing of WPF.
+function Read-Drawing([Xml.XmlElement]$Parent) {
+    $group = [Windows.Media.DrawingGroup]::new()
+    foreach ($element in $Parent.SelectNodes('*')) {
+        switch ($element.LocalName) {
+            'defs' { continue }
+            'g' {
+                $child = Read-Drawing $element
+                $transform = $element.GetAttribute('transform')
+                if ($transform -notmatch '^translate\((\S+) (\S+)\)(?: scale\((\S+)\))?$') { throw "make-icon.ps1 does not know the transform '$transform'." }
+                $scale = if ($Matches[3]) { $Matches[3] } else { '1' }
+                $x, $y, $scale = $Matches[1], $Matches[2], $scale | ForEach-Object { [double]::Parse($_, [cultureinfo]::InvariantCulture) }
+                $child.Transform = [Windows.Media.MatrixTransform]::new($scale, 0, 0, $scale, $x, $y)
+                $group.Children.Add($child)
+            }
+            { $_ -in 'rect', 'path' } {
+                $shape = if ($_ -eq 'path') { [Windows.Media.Geometry]::Parse($element.GetAttribute('d')) }
+                else {
+                    $radius = Read-Number $element rx
+                    $rectangle = [Windows.Rect]::new((Read-Number $element x), (Read-Number $element y), (Read-Number $element width), (Read-Number $element height))
+                    [Windows.Media.RectangleGeometry]::new($rectangle, $radius, $radius)
+                }
+                $pen = $null
+                if ($stroke = Read-Brush $element stroke) {
+                    $pen = [Windows.Media.Pen]::new($stroke, (Read-Number $element stroke-width 1))
+                    $cap = $element.GetAttribute('stroke-linecap')
+                    if ($cap) { $pen.StartLineCap = $pen.EndLineCap = $cap }
+                    $join = $element.GetAttribute('stroke-linejoin')
+                    if ($join) { $pen.LineJoin = $join }
+                }
+                $group.Children.Add([Windows.Media.GeometryDrawing]::new((Read-Brush $element fill), $pen, $shape))
+            }
+            default { throw "make-icon.ps1 does not know the element <$_>." }
+        }
+    }
+    , $group
+}
+```
+
+- **WPF**, a biblioteca de xanelas de .NET, le a mesma linguaxe das rutas ca o SVG (`Geometry.Parse`), e debúxaas suavizadas sen abrir ningunha xanela. O script só ten que traducir os poucos elementos que teñen os dous debuxos: rectángulos, rutas, un grupo cunha transformación e un degradado.
+- **O que non coñece, párao**: un elemento novo nun debuxo daría unha icona incompleta sen dicilo.
+- `, $group` devolve o grupo enteiro: sen a coma, PowerShell devolvería os seus elementos soltos.
+
+```powershell
+$entries = foreach ($size in $sizes) {
+    $visual = [Windows.Media.DrawingVisual]::new()
+    $context = $visual.RenderOpen()
+    $context.PushTransform([Windows.Media.ScaleTransform]::new($size / 256, $size / 256))
+    $context.DrawDrawing($drawings[$(if ($size -le $largestSmall) { 'meiga-small.svg' } else { 'meiga.svg' })])
+    $context.Close()
+    $target = [Windows.Media.Imaging.RenderTargetBitmap]::new($size, $size, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
+    $target.Render($visual)
+    $icon = [Windows.Media.Imaging.FormatConvertedBitmap]::new($target, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
+
+    $data = [IO.MemoryStream]::new()
+    if ($size -gt $largestRaw -or $size -in $onlyExplorer) {
+        $png = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+        $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($icon))
+        $png.Save($data)
+    }
+    else {
+        # A BITMAPINFOHEADER, whose height is twice the one of the icon; its
+        # pixels, from the bottom row; and its mask, of a bit for each pixel,
+        # in rows of 32 bits: the transparent ones, for what does not know
+        # the alpha.
+        $pixels = [byte[]]::new(4 * $size * $size)
+        $icon.CopyPixels($pixels, 4 * $size, 0)
+        $writer = [IO.BinaryWriter]::new($data)
+        foreach ($value in 40, $size, ($size * 2)) { $writer.Write([int]$value) }
+        foreach ($value in 1, 32) { $writer.Write([int16]$value) }
+        foreach ($value in 0, 0, 0, 0, 0, 0) { $writer.Write([int]$value) }
+        for ($y = $size - 1; $y -ge 0; $y--) { $writer.Write($pixels, 4 * $size * $y, 4 * $size) }
+        for ($y = $size - 1; $y -ge 0; $y--) {
+            $row = [byte[]]::new([math]::Ceiling($size / 32) * 4)
+            for ($x = 0; $x -lt $size; $x++) {
+                if ($pixels[4 * ($size * $y + $x) + 3] -eq 0) { $row[$x -shr 3] = $row[$x -shr 3] -bor (0x80 -shr ($x -band 7)) }
+            }
+            $writer.Write($row)
+        }
+    }
+    [pscustomobject]@{ Size = $size; Data = $data.ToArray() }
+}
+```
+
+- Cada tamaño debúxase por separado, coas formas á súa escala, e non reducindo unha imaxe grande.
+- `RenderTargetBitmap` dá as cores xa multiplicadas polo alfa (`Pbgra32`), e un `.ico` quéreas sen multiplicar: `FormatConvertedBitmap` pásaas a `Bgra32`.
+- Un mapa de bits dun `.ico` empeza pola fila de abaixo, e a súa cabeceira di o dobre do alto, porque despois dos píxeles vén a máscara.
+
 ## `tools/set-display.ps1`
 
 Desde a subfase 8.6. Pon a pantalla principal nunha resolución e nunha escala, para as comprobacións con xanela noutra escala en GitHub Actions ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 10; [Subfases › 8.6](../subfases/8.6-contorno.md); [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)). A pantalla dos *runners* é de 1024 × 768 ao 100 %, e a esa resolución Windows non deixa unha escala máis grande: o *job* do 175 % da CI pona a 1920 × 1080 e ao 175 %, a escala máis grande que deixa Windows a esa resolución, antes de correr nela as comprobacións con xanela ([Código › .github](github.md#job-scale)). Cambia a resolución con `ChangeDisplaySettingsW`, a un dos modos da pantalla, e a escala con `SystemParametersInfoW` e `SPI_SETLOGICALDPIOVERRIDE`, a acción coa que a cambia a Configuración de Windows, que Microsoft non documenta: conta pasos na lista das escalas de Windows desde a que Windows recomenda para a pantalla. O script non sabe cal é esa, así que move un paso cada vez ata que a pantalla ten os puntos por polgada da escala pedida (`GetDpiForMonitor`). Non é unha comprobación: non arranca meiga.
@@ -45989,10 +46194,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 9.5, cos tres da comparación ([`perf/compare.ps1`](perf.md#toolsperfcompareps1) e os que o acompañan), son 58. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54; e na 9.3, con [`pgo.ps1`](#toolspgops1), 55:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde o mantemento M9, con [`make-icon.ps1`](#toolsmake-iconps1) e [`check-icon.ps1`](#toolscheck-iconps1), son 60. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54; na 9.3, con [`pgo.ps1`](#toolspgops1), 55; e na 9.5, cos tres da comparación ([`perf/compare.ps1`](perf.md#toolsperfcompareps1) e os que o acompañan), 58:
 
 ```text
-OK: the 58 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 60 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |

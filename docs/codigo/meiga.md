@@ -7,7 +7,7 @@
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeigacargotoml) | O crate e as súas dependencias. |
-| [`build.rs`](#cratesmeigabuildrs) | Incrusta o manifesto en `meiga.exe` ao compilar. |
+| [`build.rs`](#cratesmeigabuildrs) | Incrusta o manifesto en `meiga.exe` ao compilar e, desde o mantemento M9, a icona, o nome e a versión. |
 | [`meiga.exe.manifest`](#cratesmeigameigaexemanifest) | O manifesto da aplicación: como debe executala Windows. |
 | [`src/main.rs`](#cratesmeigasrcmainrs) | O punto de entrada: as opcións, a xanela e a mensaxe de erro. Desde o mantemento M2, tamén a espera polas sesións pechadas antes de saír. Desde a 2.9, a xanela créase sen a barra de título de Windows, salvo nos modos de medición: a súa barra de título é a barra de tabs. Desde o mantemento M3, esa espera inclúe as sesións que se estaban a crear. Desde a 3.3, declara tamén `blink` e `rename`; desde a 4.2, `integration`; e, desde a 5.2, `explorer`. Desde a 7.1, tamén `saver`. Desde a 7.2, le a configuración e a sesión gardada antes de crear a xanela, que se abre onde di a sesión. Desde a 8.3, tamén `tooltip`; e, desde a 8.5, `links`. |
 | [`src/options.rs`](#cratesmeigasrcoptionsrs) | As opcións da liña de comandos, co programa que se lanza na primeira tab. Desde a 6.2, tamén os grupos de tabs que se abren ao arrancar, despois da primeira tab (`--group`). Desde a 8.3, `--bench gradient`, o texto sobre o degradado. Desde a 8.6, `--draw-unseen`, que debuxa tamén mentres o usuario non pode ver a xanela, para as medicións. |
@@ -185,20 +185,36 @@ workspace = true
 ## `crates/meiga/build.rs`
 
 ```rust
-//! Embeds the application manifest (`meiga.exe.manifest`) in `meiga.exe`.
+//! Embeds in `meiga.exe` its manifest (`meiga.exe.manifest`), its icon
+//! (`assets/icon/meiga.ico`), and its name and version, which Windows shows
+//! in the Task Manager and in the properties of the file.
 
-use std::env;
+use std::error::Error;
+use std::path::Path;
+use std::{env, fs};
 
 const MANIFEST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "\\meiga.exe.manifest");
+const ICON: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "\\..\\..\\assets\\icon\\meiga.ico"
+);
+const COPYRIGHT: &str = "Copyright (c) 2026 Serxio Simons Casasnovas. All rights reserved.";
 
-fn main() {
+/// The types of the resources (`RT_ICON`, `RT_GROUP_ICON` and `RT_VERSION`).
+const RT_ICON: u16 = 3;
+const RT_GROUP_ICON: u16 = 14;
+const RT_VERSION: u16 = 16;
+
+fn main() -> Result<(), Box<dyn Error>> {
+    println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed=meiga.exe.manifest");
+    println!("cargo::rerun-if-changed={ICON}");
 
     // The options below belong to the MSVC linker (link.exe).
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     if target_os != "windows" || target_env != "msvc" {
-        return;
+        return Ok(());
     }
 
     println!("cargo::rustc-link-arg-bins=/MANIFEST:EMBED");
@@ -206,21 +222,197 @@ fn main() {
     // The manifest already says how to run (trustInfo); the linker must not
     // add its own copy.
     println!("cargo::rustc-link-arg-bins=/MANIFESTUAC:NO");
-}
 ```
 
-Un ***build script***: Cargo compila e executa `build.rs` antes de compilar o crate. O script fala con Cargo escribindo liñas `cargo::instrución=valor` na súa saída.
+Un ***build script***: Cargo compila e executa `build.rs` antes de compilar o crate. O script fala con Cargo escribindo liñas `cargo::instrución=valor` na súa saída. Ata o mantemento M9 só incrustaba o manifesto; desde el, tamén a icona, o nome e a versión ([ADR 0064](../adr/0064-a-icona.md)).
 
 - `env!("CARGO_MANIFEST_DIR")` lese ao compilar `build.rs`: é a ruta absoluta do cartafol do crate. `concat!` xunta os textos, tamén ao compilar. A ruta ten que ser absoluta porque o ligador non traballa no cartafol do crate.
-- `cargo::rerun-if-changed=meiga.exe.manifest`: Cargo só volta executar o script se cambia o manifesto (ou o propio `build.rs`). Sen esta liña, executaríao con calquera cambio no crate. Cando o script se volta executar, Cargo volta ligar `meiga.exe` co manifesto novo; comprobouse cambiando a data do arquivo.
+- `cargo::rerun-if-changed=…`: Cargo só volta executar o script se cambia un destes arquivos: el mesmo, o manifesto ou a icona. Sen estas liñas, executaríao con calquera cambio no crate. Cando o script se volta executar, Cargo volta ligar `meiga.exe` co manifesto novo; comprobouse cambiando a data do arquivo.
 - `CARGO_CFG_TARGET_OS` e `CARGO_CFG_TARGET_ENV`: variábeis que Cargo lle pasa ao script coa plataforma **para a que** se compila (que non ten por que ser na que se compila). As opcións son do ligador de Microsoft (`link.exe`, ver [Tecnoloxías › MSVC](../tecnoloxias.md#13-msvc-e-o-windows-sdk)), e outro ligador non as entendería.
 - `unwrap_or_default()`: se a variábel non existe, un texto baleiro. Nunca provoca un pánico, como esixen as regras do proxecto contra `unwrap()`.
+- **`main` devolve un `Result`,** desde o M9: se falta `meiga.ico`, ou está cortado, a compilación para e di por que.
 - `cargo::rustc-link-arg-bins=…`: pasa unha opción ao ligador, só ao ligar os binarios (`meiga.exe`) e non as bibliotecas.
 - `/MANIFEST:EMBED`: o ligador xera un manifesto e métello ao `.exe` como un recurso, en vez de deixalo nun arquivo á parte que se podería perder ao copiar o programa.
 - `/MANIFESTINPUT:…`: o contido do manifesto sae deste arquivo.
 - `/MANIFESTUAC:NO`: o ligador engade pola súa conta un `trustInfo` (como se executa o programa respecto ao UAC). O manifesto de meiga xa o leva, así que o do ligador desactívase: o que vai dentro do `.exe` é exactamente o que hai no arquivo.
 
 **Comprobado:** sen `build.rs`, `meiga.exe` non leva ningún manifesto. Rust non lle pide ningún ao ligador, e Windows trataría meiga como un programa que non sabe escalar: en pantallas ao 150 %, estiraría a súa imaxe e o texto veríase borroso.
+
+### Os recursos: `resource`, `icon`, `version` e `block`
+
+Desde o mantemento M9. O que é cada recurso, e por que os escribe `build.rs`, explícase en [Tecnoloxías › §98](../tecnoloxias.md#98-a-icona-e-os-recursos-dun-executábel).
+
+```rust
+    // The linker takes a compiled resource file (.res) as one more input.
+    // This writes it, instead of the resource compiler of the Windows SDK,
+    // so that the build needs nothing else.
+    let mut resources = resource(0, 0, &[]);
+    resources.extend(icon(&fs::read(ICON)?)?);
+    resources.extend(resource(RT_VERSION, 1, &version()?));
+    let file = Path::new(&env::var("OUT_DIR")?).join("meiga.res");
+    fs::write(&file, resources)?;
+    println!("cargo::rustc-link-arg-bins={}", file.display());
+    Ok(())
+}
+```
+
+- Un `.res` é unha lista de recursos, un detrás doutro. O primeiro é sempre un baleiro, de tipo 0, que di que o formato é o de 32 bits.
+- `OUT_DIR` é o cartafol que Cargo lle dá ao script para os seus arquivos, dentro de `target\`. O `.res` pásaselle ao ligador coma unha entrada máis.
+
+```rust
+fn resource(kind: u16, name: u16, data: &[u8]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(32 + data.len() + 3);
+    bytes.extend((data.len() as u32).to_le_bytes());
+    bytes.extend(32_u32.to_le_bytes());
+    for value in [0xffff, kind, 0xffff, name] {
+        bytes.extend(value.to_le_bytes());
+    }
+    // The version of the data, the flags, the language, and the version and
+    // the characteristics of the resource.
+    bytes.extend([0; 16]);
+    bytes.extend(data);
+    pad(&mut bytes);
+    bytes
+}
+```
+
+- A cabeceira ten 32 bytes: canto miden os datos, canto mide ela, o tipo e o nome, e 16 bytes de campos que quedan a 0, coma o idioma. `0xffff` diante do tipo e do nome di que son números, e non textos.
+- Cada recurso empeza nun múltiplo de 4 bytes: [`pad`](#os-recursos-resource-icon-version-e-block) enche con ceros o que falte.
+
+```rust
+fn icon(ico: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
+    let slice = |start: usize, len: usize| {
+        ico.get(start..start.saturating_add(len))
+            .ok_or("meiga.ico is cut short")
+    };
+    let number = |start: usize| -> Result<usize, Box<dyn Error>> {
+        Ok(u32::from_le_bytes(slice(start, 4)?.try_into()?) as usize)
+    };
+    if slice(0, 4)? != [0, 0, 1, 0] {
+        return Err("meiga.ico is not an icon".into());
+    }
+    let count = u16::from_le_bytes(slice(4, 2)?.try_into()?);
+    let mut resources = Vec::new();
+    // The header of the file, and its entries, with the name of each image
+    // where the file has its place.
+    let mut group = slice(0, 6)?.to_vec();
+    for image in 0..count {
+        let entry = 6 + 16 * usize::from(image);
+        let data = slice(number(entry + 12)?, number(entry + 8)?)?;
+        let name = image + 1;
+        resources.extend(resource(RT_ICON, name, data));
+        group.extend(slice(entry, 12)?);
+        group.extend(name.to_le_bytes());
+    }
+    resources.extend(resource(RT_GROUP_ICON, 1, &group));
+    Ok(resources)
+}
+```
+
+- Le o `.ico` sen fiarse del: `get` devolve `None` fóra do arquivo, e o script para cun erro, no canto de caer.
+- Cada imaxe vai nun `RT_ICON`, cos números 1, 2, 3… O grupo copia a cabeceira do `.ico` e os 12 primeiros bytes de cada entrada; no sitio dos 4 últimos, que din onde está a imaxe no arquivo, pon os 2 do seu número.
+- O grupo é o número 1, o que pide a xanela ([Código › meiga-win › `icon.rs`](meiga-win.md#cratesmeiga-winsrciconrs)).
+
+```rust
+fn version() -> Result<Vec<u8>, Box<dyn Error>> {
+    let number = |name: &str| -> Result<u32, Box<dyn Error>> { Ok(env::var(name)?.parse()?) };
+    let version = env::var("CARGO_PKG_VERSION")?;
+    let high = number("CARGO_PKG_VERSION_MAJOR")? << 16 | number("CARGO_PKG_VERSION_MINOR")?;
+    let low = number("CARGO_PKG_VERSION_PATCH")? << 16;
+    // VS_FIXEDFILEINFO: its signature and its own version, the version of
+    // the file and of the product, the flags that count and the ones that it
+    // has, a program (1) of Windows NT, and no subtype nor date.
+    let fixed: Vec<u8> = [
+        0xfeef_04bd,
+        0x0001_0000,
+        high,
+        low,
+        high,
+        low,
+        0x3f,
+        0,
+        0x0004_0004,
+        1,
+        0,
+        0,
+        0,
+    ]
+    .into_iter()
+    .flat_map(u32::to_le_bytes)
+    .collect();
+    let texts = [
+        ("FileDescription", "meiga"),
+        ("FileVersion", &version),
+        ("InternalName", "meiga"),
+        ("LegalCopyright", COPYRIGHT),
+        ("OriginalFilename", "meiga.exe"),
+        ("ProductName", "meiga"),
+        ("ProductVersion", &version),
+    ]
+    .map(|(key, text)| {
+        let text = utf16(text);
+        // The length of a text is in characters, and not in bytes.
+        block(key, 1, text.len() / 2, &text, &[])
+    });
+    let table = block("040904b0", 1, 0, &[], &texts);
+    let languages = [0x09, 0x04, 0xb0, 0x04];
+    let translation = block("Translation", 0, languages.len(), &languages, &[]);
+    Ok(block(
+        "VS_VERSION_INFO",
+        0,
+        fixed.len(),
+        &fixed,
+        &[
+            block("StringFileInfo", 1, 0, &[], &[table]),
+            block("VarFileInfo", 1, 0, &[], &[translation]),
+        ],
+    ))
+}
+```
+
+- `VS_VERSIONINFO` é unha árbore de bloques. A raíz leva os números, nunha estrutura fixa de 13 enteiros; debaixo van os textos, nunha táboa por idioma, e a lista de idiomas.
+- A versión sae de `Cargo.toml`: Cargo dálla ao script en `CARGO_PKG_VERSION` e nas súas partes.
+- `040904b0` é inglés dos Estados Unidos (`0409`) e UTF-16 (`04b0`).
+
+```rust
+fn block(key: &str, kind: u16, len: usize, value: &[u8], children: &[Vec<u8>]) -> Vec<u8> {
+    let mut bytes = vec![0; 2];
+    bytes.extend((len as u16).to_le_bytes());
+    bytes.extend(kind.to_le_bytes());
+    bytes.extend(utf16(key));
+    pad(&mut bytes);
+    bytes.extend(value);
+    for child in children {
+        pad(&mut bytes);
+        bytes.extend(child);
+    }
+    let len = bytes.len() as u16;
+    bytes[..2].copy_from_slice(&len.to_le_bytes());
+    bytes
+}
+
+/// `text` in UTF-16, with a null at its end.
+fn utf16(text: &str) -> Vec<u8> {
+    text.encode_utf16()
+        .chain(Some(0))
+        .flat_map(u16::to_le_bytes)
+        .collect()
+}
+
+/// Fills `bytes` with zeros up to a multiple of 4.
+fn pad(bytes: &mut Vec<u8>) {
+    bytes.resize(bytes.len().next_multiple_of(4), 0);
+}
+```
+
+- **`block`** escribe un bloque: a súa lonxitude, que non se sabe ata o final e por iso se enche despois; a do seu valor; se é texto; a súa chave; o valor; e os fillos, cada parte desde un múltiplo de 4 bytes. Nos textos, a lonxitude do valor vai en caracteres, e non en bytes: por iso é un parámetro.
+
+**Comprobado:** [`tools/check-icon.ps1`](ferramentas.md#toolscheck-iconps1) le os recursos de `meiga.exe` con Windows e compáraos co `.ico`.
+
+### `assets/icon/`: os debuxos e o `.ico`
+
+- **`meiga.svg`**, a icona, a pota da queimada, para os tamaños desde 30 píxeles; e **`meiga-small.svg`**, a mesma ata 28, sen bordo, coa pota máis grande e o `>_` máis groso. As cores son as do tema queimada ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), algo máis claras.
+- **`meiga.ico`**, os dezaoito tamaños, que fai [`tools/make-icon.ps1`](ferramentas.md#toolsmake-iconps1). Vai en Git, para que a compilación non precise nada máis.
 
 ## `crates/meiga/meiga.exe.manifest`
 
