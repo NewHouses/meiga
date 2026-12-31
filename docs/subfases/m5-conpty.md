@@ -6,7 +6,7 @@
 
 Poñer ao día o ConPTY que leva meiga. O do [M4](m4-conpty.md) tiña un erro do compilador, instrucións AVX sen garda, que quedou pendente desde a [8.5](8.5-ligazons.md) ata que Microsoft publicase un paquete arranxado. Está publicado desde o 22 de decembro, coma un anexo do Windows Terminal 1.25.3551.0, pero non en nuget.org, onde o miraba a CI: atopouse ao buscar a versión do Windows Terminal para a comparación da 9.5.
 
-- **Feito cando:** meiga pasa todas as comprobacións co ConPTY novo, sen gastar máis, e a CI avisa dunha versión nova en canto sae.
+- **Feito cando:** meiga pasa todas as comprobacións co ConPTY novo, sen gastar máis, e a CI avisa dunha versión nova o luns seguinte a que saia.
 
 ## Que se fixo
 
@@ -32,7 +32,7 @@ A 1.25.261221001 é a do Windows Terminal 1.25.3551.0, publicada o 22 de decembr
 
 `conpty.dll` ten unha función nova, `ConptyDuplicateHostProcessHandle`, que dá o proceso da consola: o Windows Terminal úsaa para darlles a todas as consolas da tab activa a prioridade de primeiro plano ([#20963](https://github.com/microsoft/terminal/pull/20963)). meiga non a chama (*Pendente*). Os demais cambios son do Windows Terminal. As táboas coas que a consola mide os grafemas, que meiga copiou na 8.1, non cambian. O paquete mide 1 755 295 bytes; `conpty.dll`, 119 608 (antes, 117 048), e `OpenConsole.exe`, 1 090 872 (antes, 1 084 256), os dous asinados por Microsoft.
 
-**De onde sae.** Cada versión do Windows Terminal trae o seu paquete entre os anexos, desde setembro de 2025. É o mesmo ca o de nuget.org: no do 1.25.261218001, dos seus dezanove arquivos só cambia a sinatura, porque nuget.org engade a súa; por iso o SHA-256 é outro. Chega alí antes: o 31 de decembro, nove días despois, o novo aínda non estaba en nuget.org, e o job *ConPTY version* daba por última a versión con erros.
+**De onde sae.** Cada versión do Windows Terminal trae o seu paquete entre os anexos, desde setembro de 2025. É o mesmo ca o de nuget.org: no do 1.25.261218001, dos seus dezanove arquivos só cambia a sinatura, porque nuget.org engade a súa; por iso o SHA-256 é outro. Alí están todos; en nuget.org faltan trece dos vinte e sete: o 31 de decembro, nove días despois, o novo aínda non estaba, e o job *ConPTY version* daba por última a versión con erros.
 
 ## Como se mediu
 
@@ -45,7 +45,7 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 | Decisión | Alternativa descartada | Motivo |
 |---|---|---|
 | Actualizar agora, co paquete de GitHub | Agardar a que chegue a nuget.org | Arranxa dúas caídas da consola, e unha delas pode pasar co uso de sempre, cunha IA que abre un editor. Pode tardar, ou non chegar. |
-| Coller o paquete e mirar as versións só en GitHub | Os dous sitios, ou só a descarga | Un só sitio, o que os trae todos e antes. Con nuget.org na comprobación, a CI seguiría dicindo que a versión con erros é a última. |
+| Coller o paquete e mirar as versións só en GitHub | Os dous sitios, ou só a descarga | Un só sitio, o que os trae todos. Con nuget.org na comprobación, a CI seguiría dicindo que a versión con erros é a última. |
 | Fixar tamén a versión do Windows Terminal, `$Release` | Buscala cada vez pola API | A descarga non depende da API nin dos seus límites, e o que se fixa vese no script. |
 | O *token* da execución na CI, e ningún eiquí | Sempre sen el | Os *runners* comparten enderezos, e GitHub conta as preguntas por enderezo. Eiquí abonda sen el. |
 | Unha proba de integración que falla co ConPTY de antes | Ningunha, ou unha que faga caer a consola | Garda o comportamento nos ConPTY que veñan. A caída non se repite sempre: depende do que ocupe a memoria borrada. |

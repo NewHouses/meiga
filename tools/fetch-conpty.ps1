@@ -45,7 +45,7 @@ $Package = 'Microsoft.Windows.Console.ConPTY'
 $Version = '1.25.261221001'
 $Sha256 = '96FED34FB8BC8B48ECA8B092CA5A11EA39235938AD92827490A108877DCFF237'
 # Each release of the Windows Terminal brings the package of its ConPTY, which
-# gets to nuget.org later, or never.
+# does not always get to nuget.org.
 $Repository = 'microsoft/terminal'
 $Release = 'v1.25.3551.0'
 # The files for x64, as they are in the package.
