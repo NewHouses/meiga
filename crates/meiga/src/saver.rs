@@ -522,11 +522,13 @@ fn latest(texts: &Receiver<String>) -> impl Iterator<Item = String> + '_ {
     })
 }
 
-/// Writes `text` at `path` through a file of its own next to it, with the
-/// identifier of the process of meiga in its name, which goes to the disk
-/// and then takes the place of `path`. If it cannot, `path` stays as it was,
-/// and the file of its own goes.
-fn write(path: &Path, text: &str) -> io::Result<()> {
+/// Writes `contents` at `path` through a file of its own next to it, with
+/// the identifier of the process of meiga in its name, which goes to the disk
+/// and then takes the place of `path`. If it cannot, as with a file that is
+/// read-only or that another program keeps open, `path` stays as it was, and
+/// the file of its own goes. The settings page writes `config.toml` this way
+/// too (ADR 0066).
+pub(crate) fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
     let folder = path
         .parent()
         .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
@@ -534,19 +536,20 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
     let mut temporary = path.as_os_str().to_owned();
     temporary.push(format!(".{}.tmp", process::id()));
     let temporary = PathBuf::from(temporary);
-    let result = write_new(&temporary, text).and_then(|()| fs::rename(&temporary, path));
+    let result =
+        write_new(&temporary, contents.as_ref()).and_then(|()| fs::rename(&temporary, path));
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
     }
     result
 }
 
-/// Writes `text` in a new file at `path`, and takes it to the disk
+/// Writes `contents` in a new file at `path`, and takes it to the disk
 /// (`FlushFileBuffers`), so that it is whole before it takes the place of
 /// the old one.
-fn write_new(path: &Path, text: &str) -> io::Result<()> {
+fn write_new(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut file = File::create(path)?;
-    file.write_all(text.as_bytes())?;
+    file.write_all(contents)?;
     file.sync_all()
 }
 

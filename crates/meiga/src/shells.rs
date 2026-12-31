@@ -15,6 +15,11 @@
 //! is wrong, or the whole file if it cannot read it, and goes on: with the
 //! default values when it starts, and with the configuration that it had
 //! when it reads the file again.
+//!
+//! The settings page changes that file too (subphase 10.1, ADR 0066): only
+//! the values that the user changes in it, and the rest stays as it is, with
+//! its comments. The new file takes the place of the old one at once, and
+//! meiga takes what it says, as when it changes in an editor.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -22,6 +27,7 @@ use std::mem;
 use std::path::Path;
 use std::time::SystemTime;
 
+use meiga_core::config::edit::{self, Edit};
 use meiga_core::config::{self, Appearance, Bell, CloseOnExit, Config, MAX_SIZE, MaxFps, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
@@ -32,6 +38,7 @@ use meiga_core::shortcut::Shortcuts;
 use meiga_win::profiles;
 
 use crate::integration;
+use crate::saver;
 
 /// The most problems that the message box shows: the others are only
 /// counted.
@@ -114,7 +121,7 @@ impl Shells {
     /// meiga takes the default values. The problems of each version of the
     /// file are told once.
     pub fn reload(&mut self) -> Reload {
-        let (config, mut problems) = match self.file.look() {
+        let (config, problems) = match self.file.look() {
             Change::Same => return Reload::Unchanged,
             Change::Missing => (Config::default(), Vec::new()),
             Change::Unreadable(error) => {
@@ -129,6 +136,42 @@ impl Shells {
                 }
             },
         };
+        let problems = self.take(config, problems);
+        Reload::Changed(self.file.report(problems, Outcome::Took))
+    }
+
+    /// Changes the configuration file with `edits`, the ones of the settings
+    /// page, and takes what it says then (subphase 10.1). The file may have
+    /// changed since meiga last read it: its other values count too. Without
+    /// a file, meiga creates it first, with the example, as
+    /// [`Self::config_to_open`] does. If meiga cannot change it, as when it
+    /// is not TOML, the file and the configuration stay as they were, and
+    /// the problem tells why. What else is wrong in the file is not told
+    /// again: it was when meiga read it.
+    pub fn change(&mut self, edits: &[Edit]) -> Result<(), Problem> {
+        let path = self.file.path.as_deref().ok_or_else(|| {
+            Problem::new(
+                None,
+                "there is no folder of application data to write it in",
+            )
+        })?;
+        let bytes = change_file(path, edits)?;
+        let (config, problems) = config::parse(&bytes)?;
+        // meiga knows what the file has, but not its time: the next look
+        // reads it once, and finds the same.
+        self.file.last = Last::Read {
+            modified: None,
+            size: bytes.len() as u64,
+            bytes,
+        };
+        self.take(config, problems);
+        Ok(())
+    }
+
+    /// Takes `config`, which the file has now, and finds the shells again
+    /// with it. Returns `problems`, the ones of the file, and those of its
+    /// profiles after them.
+    fn take(&mut self, config: Config, mut problems: Vec<Problem>) -> Vec<Problem> {
         let taken = Taken::new(&config, &self.environment, &self.system);
         problems.extend(taken.problems);
         self.config = config;
@@ -136,7 +179,12 @@ impl Shells {
         self.script = taken.script;
         self.prompt = taken.prompt;
         self.block = taken.block;
-        Reload::Changed(self.file.report(problems, Outcome::Took))
+        problems
+    }
+
+    /// The configuration that meiga has now, which the settings page shows.
+    pub const fn config(&self) -> &Config {
+        &self.config
     }
 
     /// `report`, the problems of the configuration that meiga read last, or
@@ -578,6 +626,27 @@ fn create_example(path: &Path) -> io::Result<()> {
     }
 }
 
+/// Changes the configuration file at `path` with `edits`, and returns what it
+/// has then: if it is not there, meiga creates it first, with the example.
+/// The new file takes the place of the old one at once ([`saver::write`]):
+/// another meiga, or an editor, finds one of the two, whole. If `path` is a
+/// link, as with the configurations that a user keeps in a repository, it
+/// stays as one, and the file that changes is the one that it points to.
+fn change_file(path: &str, edits: &[Edit]) -> Result<Vec<u8>, Problem> {
+    let failed = |what: &str, error: io::Error| {
+        Problem::new(None, format!("could not {what} the file: {error}"))
+    };
+    let link = Path::new(path);
+    create_example(link).map_err(|error| failed("create", error))?;
+    let bytes = read_file(path).map_err(|error| unreadable(&error))?;
+    let changed = edit::apply(&bytes, edits)?;
+    if changed != bytes {
+        let file = fs::canonicalize(link).unwrap_or_else(|_| link.to_owned());
+        saver::write(&file, &changed).map_err(|error| failed("write", error))?;
+    }
+    Ok(changed)
+}
+
 /// The contents of the file at `path`, up to a byte more than the largest
 /// configuration, which is enough to know that it is too large.
 fn read_file(path: &str) -> io::Result<Vec<u8>> {
@@ -590,7 +659,10 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::windows::fs::OpenOptionsExt;
+
     use meiga_core::config::Position;
+    use meiga_core::config::edit::Place;
     use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
 
     use super::*;
@@ -1045,6 +1117,148 @@ mod tests {
             ..shells
         };
         assert_eq!(shells.config_to_open().unwrap(), None);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// The change that gives `value` to `key`, one of the first keys of the
+    /// file.
+    fn edit(key: &'static str, value: &str) -> Edit {
+        Edit {
+            place: Place::Root(key),
+            value: Some(value.to_owned()),
+        }
+    }
+
+    #[test]
+    fn a_change_of_the_settings_page_keeps_the_rest_of_the_file_and_meiga_takes_it() {
+        let folder =
+            std::env::temp_dir().join(format!("meiga-config-change-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        // Without a file, nor its folder, the example is there first.
+        let path = folder.join("meiga").join("config.toml");
+        let mut shells = reading(&path);
+        shells.change(&[edit("max_fps", "30")]).unwrap();
+        assert_eq!(shells.max_fps(), MaxFps::Thirty);
+        assert_eq!(shells.config().max_fps, MaxFps::Thirty);
+        let text = fs::read_to_string(&path).unwrap();
+        assert_eq!(text.replacen("\nmax_fps = 30", "", 1), config::EXAMPLE);
+        // meiga already has what it wrote.
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        // What someone else wrote since then stays, and meiga takes it too,
+        // but it does not tell again what is wrong in it.
+        write_at(
+            &path,
+            "# Mine.\nsession = false # Why not.\nmax_fps = 60\nbell = 3\n",
+            0,
+        );
+        shells.change(&[edit("max_fps", "30")]).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "# Mine.\nsession = false # Why not.\nmax_fps = 30\nbell = 3\n"
+        );
+        assert_eq!(
+            (shells.session(), shells.max_fps(), shells.bell()),
+            (false, MaxFps::Thirty, Bell::TASKBAR)
+        );
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        // A change that leaves the file as it is does not write it.
+        write_at(&path, "max_fps = 30\n", 2);
+        let written = fs::metadata(&path).unwrap().modified().unwrap();
+        shells.change(&[edit("max_fps", "30")]).unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), written);
+        assert!(shells.session());
+        // Nothing of meiga stays next to the file.
+        assert_eq!(fs::read_dir(folder.join("meiga")).unwrap().count(), 1);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_the_settings_page_cannot_change_stays_as_it_was() {
+        let folder =
+            std::env::temp_dir().join(format!("meiga-config-refused-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("config.toml");
+        let mut shells = reading(&path);
+        write_at(&path, "max_fps = 30\n", 0);
+        assert!(matches!(shells.reload(), Reload::Changed(None)));
+        // It is not TOML: the problem says where.
+        write_at(&path, "session = \n", 2);
+        let problem = shells.change(&[edit("max_fps", "60")]).unwrap_err();
+        assert!(
+            problem.to_string().starts_with("Line 1, column 11: "),
+            "{problem}"
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), "session = \n");
+        assert_eq!(shells.max_fps(), MaxFps::Thirty);
+        // It is read-only.
+        write_at(&path, "max_fps = 30 # Mine.\n", 4);
+        let writable = fs::metadata(&path).unwrap().permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        fs::set_permissions(&path, read_only).unwrap();
+        let problem = shells.change(&[edit("max_fps", "60")]).unwrap_err();
+        fs::set_permissions(&path, writable).unwrap();
+        assert!(
+            problem
+                .to_string()
+                .starts_with("could not write the file: "),
+            "{problem}"
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), "max_fps = 30 # Mine.\n");
+        assert_eq!(shells.max_fps(), MaxFps::Thirty);
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+        // Another program has it open only for itself.
+        let alone = File::options().read(true).share_mode(0).open(&path);
+        let problem = shells.change(&[edit("max_fps", "60")]).unwrap_err();
+        drop(alone.unwrap());
+        assert!(
+            problem.to_string().starts_with("could not read the file: "),
+            "{problem}"
+        );
+        // A file is in the place of its folder.
+        let mut shells = reading(&path.join("config.toml"));
+        let problem = shells.change(&[edit("max_fps", "60")]).unwrap_err();
+        assert!(
+            problem
+                .to_string()
+                .starts_with("could not create the file: "),
+            "{problem}"
+        );
+        // Without a folder of application data, there is nowhere to write it.
+        let mut shells = Shells {
+            file: ConfigFile::new(None),
+            ..shells
+        };
+        assert_eq!(
+            shells.change(&[edit("max_fps", "60")]),
+            Err(Problem::new(
+                None,
+                "there is no folder of application data to write it in"
+            ))
+        );
+        assert_eq!(shells.max_fps(), MaxFps::Auto);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_configuration_that_is_a_link_stays_as_one_when_the_settings_page_changes_it() {
+        let folder = std::env::temp_dir().join(format!("meiga-config-link-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(folder.join("mine")).unwrap();
+        let file = folder.join("mine").join("meiga.toml");
+        fs::write(&file, "max_fps = 60\n").unwrap();
+        let link = folder.join("config.toml");
+        // Windows only lets administrators create them, and everyone in the
+        // developer mode.
+        if std::os::windows::fs::symlink_file(&file, &link).is_ok() {
+            let mut shells = reading(&link);
+            shells.change(&[edit("max_fps", "30")]).unwrap();
+            assert_eq!(shells.max_fps(), MaxFps::Thirty);
+            assert_eq!(fs::read_to_string(&file).unwrap(), "max_fps = 30\n");
+            assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        }
         fs::remove_dir_all(&folder).unwrap();
     }
 }
