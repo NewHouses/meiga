@@ -338,6 +338,11 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
         if ($script:said.Trim() -cne $Answer) {
             throw "The tab of $Program answers $($script:said.Trim()), instead of $Answer."
         }
+        # The thread of the window, for its message boxes, while the window is
+        # there: afterwards it would be 0, for which Windows gives the boxes of
+        # other programs too.
+        $owner = [uint32]0
+        $thread = $dialogs::GetWindowThreadProcessId($window, [ref]$owner)
         # CloseMainWindow sends WM_CLOSE, as the X button does. If the shell
         # has not shown its prompt after the command yet, which the check
         # does not wait for, meiga asks first whether to close the tab (ADR
@@ -345,8 +350,6 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
         if (-not $process.CloseMainWindow()) {
             throw "Could not ask the window of $exe to close."
         }
-        $owner = [uint32]0
-        $thread = $dialogs::GetWindowThreadProcessId($window, [ref]$owner)
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         while (-not $process.WaitForExit(100)) {
             foreach ($dialog in @($dialogs::DialogsOf($thread))) {
