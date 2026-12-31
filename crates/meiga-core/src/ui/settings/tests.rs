@@ -583,6 +583,9 @@ fn the_parts_grow_with_the_scale() {
     assert_eq!(layout.page(), page);
     assert_eq!(layout.column().width(), 160 + 2 * (6 + 17));
     assert_eq!(layout.section(Section::Appearance).height(), 42 + 2 * 3);
+    // As far from the bottom of the column as from its side.
+    let file = layout.highlight(layout.file());
+    assert_eq!((file.left, file.bottom), (6, 1050 - 6));
     assert_eq!((layout.stroke(), layout.radius()), (2, 6));
     assert_eq!(layout.wheel_line(), 48);
     let room = Rect::new(100, 100, 200, 140);

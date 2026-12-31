@@ -26125,7 +26125,7 @@ fn items(layout: &Layout, index: usize) -> Vec<(Item, Rect)> {
 | `the_rows_scroll_as_far_as_they_go` | O desprazamento ata os dous finais, as filas que se ven en cada sitio, e que non se despraza o que cabe. |
 | `a_row_shows_whole_when_the_keyboard_goes_to_it` | `reveal`: só o que fai falta, desde arriba e desde abaixo, a primeira fila co texto da sección, e a parte se a fila non cabe. |
 | `the_pointer_is_on_what_it_can_press` | `part_at` en cada parte; o × enriba do seu atallo; e o que se desprazou fóra da vista non está debaixo da barra nin da nota. |
-| `the_parts_grow_with_the_scale` | As medidas ao 150 %, e que o lado dun signo e a súa liña son os dous pares ou os dous impares. |
+| `the_parts_grow_with_the_scale` | As medidas ao 150 %, que o lugar do arquivo queda tan lonxe do fondo da columna coma do seu lado, e que o lado dun signo e a súa liña son os dous pares ou os dous impares. |
 | `the_parts_of_every_page_stay_in_their_room` | **Todas as páxinas**: as tres seccións a catro escalas e en sete anchos de xanela, con e sen un atallo agardando, ao principio e ao final do desprazamento. Cada parte está dentro da súa fila, ningunha toca outra nin o texto, e o texto cabe no seu sitio (`check`). |
 | `a_window_without_room_has_a_page_all_the_same` | Unha xanela sen sitio, de 0 × 0 ou cunha fonte sen celas, tampouco rompe nada. |
 
