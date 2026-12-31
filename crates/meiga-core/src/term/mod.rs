@@ -7,6 +7,7 @@
 
 mod cluster;
 mod handler;
+mod keyboard;
 mod limit;
 mod link;
 mod moves;
@@ -53,6 +54,7 @@ use crate::color::{Palette, Rgb};
 use crate::geometry::{GridPoint, GridSize, Size};
 use crate::text::{self, CellChar, Grapheme};
 use handler::Hooked;
+use keyboard::Keyboard;
 use title::Titles;
 
 /// Lines of history kept above the screen, which the view can show, unless
@@ -153,6 +155,10 @@ pub struct History {
 pub struct Modes {
     /// win32-input-mode (`?9001`): keys as whole key events.
     pub win32_input: bool,
+    /// The kitty keyboard protocol, with its flag *disambiguate escape
+    /// codes* (`CSI > 1 u` or `CSI = 1 u`): keys that a VT terminal sends the
+    /// same can be told apart. It goes before win32-input-mode.
+    pub kitty_keyboard: bool,
     /// Focus events (`?1004`): tell the program when the window gains or
     /// loses the focus.
     pub focus_events: bool,
@@ -194,6 +200,14 @@ struct Pending {
     clipboard: Option<String>,
 }
 
+impl Pending {
+    /// Adds an answer for the program, after the ones that wait.
+    fn respond(&mut self, answer: &str) {
+        self.responses.extend_from_slice(answer.as_bytes());
+        self.changes.responses = true;
+    }
+}
+
 /// A question of the program that needs what `alacritty_terminal` does not
 /// know.
 enum Question {
@@ -217,10 +231,7 @@ impl EventListener for Listener {
         match event {
             // Answers to the program: device attributes (DA1), status and
             // cursor position (DSR), size in cells…
-            Event::PtyWrite(text) => {
-                pending.responses.extend_from_slice(text.as_bytes());
-                pending.changes.responses = true;
-            }
+            Event::PtyWrite(text) => pending.respond(&text),
             // The terminal answers them once the output is read, in the
             // same order: some programs ask the attributes (DA1) after
             // another question, and take an answer to DA1 first as a
@@ -277,6 +288,9 @@ pub struct Terminal {
     region_below_top: bool,
     /// win32-input-mode is on ([`Hooked`]).
     win32_input: bool,
+    /// What the program asked for with the kitty keyboard protocol
+    /// ([`Hooked`]).
+    keyboard: Keyboard,
     parser: Processor,
     /// Finds what the shell says in the output, before the parser.
     scanner: Scanner,
@@ -344,6 +358,7 @@ impl Terminal {
             primary: None,
             region_below_top: false,
             win32_input: false,
+            keyboard: Keyboard::default(),
             parser: Processor::new(),
             scanner: Scanner::new(),
             intake: Intake::new(),
@@ -454,6 +469,8 @@ impl Terminal {
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
+            keyboard: &mut self.keyboard,
+            pending: &self.pending,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
@@ -534,8 +551,10 @@ impl Terminal {
 
     pub fn modes(&self) -> Modes {
         let mode = *self.term.mode();
+        let alt_screen = mode.contains(TermMode::ALT_SCREEN);
         Modes {
             win32_input: self.win32_input,
+            kitty_keyboard: self.keyboard.of(alt_screen).disambiguate(),
             focus_events: mode.contains(TermMode::FOCUS_IN_OUT),
             bracketed_paste: mode.contains(TermMode::BRACKETED_PASTE),
             app_cursor: mode.contains(TermMode::APP_CURSOR),
@@ -546,7 +565,7 @@ impl Terminal {
             sgr_mouse: mode.contains(TermMode::SGR_MOUSE),
             utf8_mouse: mode.contains(TermMode::UTF8_MOUSE),
             alternate_scroll: mode.contains(TermMode::ALTERNATE_SCROLL),
-            alt_screen: mode.contains(TermMode::ALT_SCREEN),
+            alt_screen,
             show_cursor: mode.contains(TermMode::SHOW_CURSOR),
             line_feed_new_line: mode.contains(TermMode::LINE_FEED_NEW_LINE),
         }
@@ -631,6 +650,8 @@ impl Terminal {
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
+            keyboard: &mut self.keyboard,
+            pending: &self.pending,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
@@ -672,6 +693,9 @@ impl Terminal {
         tabs.extend_from_slice(b"\x1b[H\x1b7");
         self.feed(&tabs);
         self.scroll(Scroll::Bottom);
+        // Also what the last program saved of the keyboard, which no
+        // sequence drops whole.
+        self.keyboard = Keyboard::default();
         self.titles = Titles::default();
         self.shell = ShellState::default();
         self.prompt_start = None;
@@ -911,6 +935,7 @@ fn config(history: usize) -> Config {
         scrolling_history: history,
         default_cursor_style: DEFAULT_CURSOR,
         osc52: Osc52::OnlyCopy,
+        // Its flags are kept in `keyboard` instead.
         kitty_keyboard: false,
         semantic_escape_chars: selection::WORD_DELIMITERS.to_owned(),
         ..Config::default()

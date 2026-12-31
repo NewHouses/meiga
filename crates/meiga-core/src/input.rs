@@ -8,6 +8,13 @@
 //! Enter. Until the ConPTY asks for them, or if it turns the mode off,
 //! meiga sends what a VT terminal sends: the character of the key, or the
 //! sequence of a key without one, such as an arrow.
+//!
+//! A program that reads what a VT terminal sends gets it from the ConPTY,
+//! which makes it from the key events: Shift+Enter is then the same as
+//! Enter. The program can ask meiga for the kitty keyboard protocol, which
+//! tells them apart, and the ConPTY gives it as it is ([`kitty`]).
+
+mod kitty;
 
 use std::ops::{BitOr, BitOrAssign};
 
@@ -69,6 +76,13 @@ impl ControlKeys {
         let all = Self::LEFT_ALT.0 | Self::RIGHT_ALT.0 | Self::LEFT_CTRL.0 | Self::RIGHT_CTRL.0;
         self.0 & all == Self::LEFT_CTRL.0 | Self::RIGHT_ALT.0
     }
+
+    /// The parameter of the modifier keys in the sequences of xterm, and in
+    /// the ones of the kitty keyboard protocol: 1, plus 1 for Shift, 2 for
+    /// Alt and 4 for Ctrl.
+    fn parameter(self) -> u16 {
+        1 + u16::from(self.shift()) + 2 * u16::from(self.alt()) + 4 * u16::from(self.ctrl())
+    }
 }
 
 impl BitOr for ControlKeys {
@@ -97,6 +111,11 @@ pub struct KeyEvent {
     /// character outside the Basic Multilingual Plane, as most emoji, comes
     /// in two events, one with each half (surrogate).
     pub character: u16,
+    /// The character that the key writes without any modifier key, as a
+    /// UTF-16 code unit: `a` for Shift+A and for Ctrl+A. 0 for a key that
+    /// writes none, such as Enter or an arrow, and for a character without a
+    /// key.
+    pub unshifted: u16,
     /// Whether the key went down. Each key that goes down also goes up,
     /// with another event.
     pub down: bool,
@@ -109,7 +128,8 @@ pub struct KeyEvent {
 /// Turns key events into the bytes that the program reads.
 ///
 /// It keeps the first half of a character outside the Basic Multilingual
-/// Plane until the second one arrives, for the VT encoding.
+/// Plane until the second one arrives, for the VT encoding and the kitty
+/// keyboard protocol.
 #[derive(Debug, Default)]
 pub struct KeyEncoder {
     high_surrogate: Option<u16>,
@@ -121,9 +141,11 @@ impl KeyEncoder {
     }
 
     /// Adds to `out` what the program reads for `event`, with the input
-    /// modes that it turned on.
+    /// modes that it turned on. The kitty keyboard protocol goes first: a
+    /// program asked for it, and win32-input-mode, which is always on, is
+    /// what the ConPTY asks for.
     pub fn encode(&mut self, event: &KeyEvent, modes: &Modes, out: &mut Vec<u8>) {
-        if modes.win32_input {
+        if modes.win32_input && !modes.kitty_keyboard {
             // The ConPTY joins the two halves of a character by itself.
             self.high_surrogate = None;
             push_win32(event, out);
@@ -143,8 +165,14 @@ impl KeyEncoder {
             }
             return;
         }
+        // The first half of a character only waits for the second one.
+        let high_surrogate = self.high_surrogate.take();
         let start = out.len();
-        self.push_vt(event, modes, out);
+        if modes.kitty_keyboard {
+            self.push_kitty(event, high_surrogate, modes, out);
+        } else {
+            self.push_vt(event, high_surrogate, modes, out);
+        }
         let end = out.len();
         for _ in 1..event.repeat {
             out.extend_from_within(start..end);
@@ -152,9 +180,13 @@ impl KeyEncoder {
     }
 
     /// What a VT terminal sends when the key of `event` goes down once.
-    fn push_vt(&mut self, event: &KeyEvent, modes: &Modes, out: &mut Vec<u8>) {
-        // The first half of a character only waits for the second one.
-        let high_surrogate = self.high_surrogate.take();
+    fn push_vt(
+        &mut self,
+        event: &KeyEvent,
+        high_surrogate: Option<u16>,
+        modes: &Modes,
+        out: &mut Vec<u8>,
+    ) {
         // A key that brings a character that is not its own sends the
         // character, not its sequence.
         if !own_character(event.key, event.character) {
@@ -163,9 +195,7 @@ impl KeyEncoder {
         }
         let controls = event.controls;
         let (alt, ctrl) = (controls.alt(), controls.ctrl());
-        // The parameter of the modifiers in the sequences of xterm: 1, plus
-        // 1 for Shift, 2 for Alt and 4 for Ctrl.
-        let modifiers = 1 + u16::from(controls.shift()) + 2 * u16::from(alt) + 4 * u16::from(ctrl);
+        let modifiers = controls.parameter();
         // Alt adds ESC before the keys that have no parameter for it.
         let with_alt = |out: &mut Vec<u8>, bytes: &[u8]| {
             if alt {
@@ -280,11 +310,12 @@ pub fn focus_sequence(focused: bool, modes: &Modes) -> &'static [u8] {
     }
 }
 
-/// The virtual-key codes of Windows that the VT encoding treats apart.
+/// The virtual-key codes of Windows that the encodings treat apart.
 mod vk {
     pub const CANCEL: u16 = 0x03;
     pub const BACK: u16 = 0x08;
     pub const TAB: u16 = 0x09;
+    pub const CLEAR: u16 = 0x0c;
     pub const RETURN: u16 = 0x0d;
     pub const MENU: u16 = 0x12;
     pub const PAUSE: u16 = 0x13;
@@ -300,10 +331,24 @@ mod vk {
     pub const DOWN: u16 = 0x28;
     pub const INSERT: u16 = 0x2d;
     pub const DELETE: u16 = 0x2e;
+    pub const APPS: u16 = 0x5d;
+    pub const NUMPAD0: u16 = 0x60;
+    pub const NUMPAD9: u16 = 0x69;
+    pub const MULTIPLY: u16 = 0x6a;
+    pub const ADD: u16 = 0x6b;
+    pub const SEPARATOR: u16 = 0x6c;
+    pub const SUBTRACT: u16 = 0x6d;
+    pub const DECIMAL: u16 = 0x6e;
+    pub const DIVIDE: u16 = 0x6f;
     pub const F1: u16 = 0x70;
+    pub const F3: u16 = 0x72;
     pub const F4: u16 = 0x73;
     pub const F5: u16 = 0x74;
     pub const F12: u16 = 0x7b;
+    pub const F13: u16 = 0x7c;
+    pub const F24: u16 = 0x87;
+    /// A character that a program sends as a key.
+    pub const PACKET: u16 = 0xe7;
 }
 
 /// The numbers of F5 to F12 in their sequences, `ESC [ n ~`, which skip
@@ -372,13 +417,18 @@ fn push_cursor_key(out: &mut Vec<u8>, last: u8, modifiers: u16, application: boo
 /// Insert, Delete, Page Up, Page Down and F5 to F12: `ESC [ n ~`, and
 /// `ESC [ n ; m ~` with modifiers.
 fn push_tilde_key(out: &mut Vec<u8>, number: u16, modifiers: u16) {
+    push_numbered_key(out, number, modifiers, b'~');
+}
+
+/// `ESC [ n X`, with `last` as the X, and `ESC [ n ; m X` with modifiers.
+fn push_numbered_key(out: &mut Vec<u8>, number: u16, modifiers: u16, last: u8) {
     out.extend_from_slice(b"\x1b[");
     push_decimal(out, number);
     if modifiers > 1 {
         out.push(b';');
         push_decimal(out, modifiers);
     }
-    out.push(b'~');
+    out.push(last);
 }
 
 /// The control code of a VT terminal for Ctrl and `key`, for the keys that
@@ -432,6 +482,7 @@ mod tests {
             key,
             scan,
             character,
+            unshifted: 0,
             down: true,
             controls,
             repeat: 1,

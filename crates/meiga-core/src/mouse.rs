@@ -361,6 +361,7 @@ pub const fn arrow_keys(wheel: Wheel) -> [KeyEvent; 2] {
         key,
         scan,
         character: 0,
+        unshifted: 0,
         down: true,
         controls: ControlKeys::ENHANCED,
         repeat: 1,
@@ -647,5 +648,11 @@ mod tests {
         let app_cursor = modes(|modes| modes.app_cursor = true);
         encoder.encode(&arrow_keys(Wheel::Down)[0], &app_cursor, &mut out);
         assert_eq!(out, b"\x1bOB");
+        // In the kitty keyboard protocol, the ones of the keyboard and not
+        // the ones of the numeric keypad.
+        out.clear();
+        let kitty = modes(|modes| modes.kitty_keyboard = true);
+        encoder.encode(&arrow_keys(Wheel::Down)[0], &kitty, &mut out);
+        assert_eq!(out, b"\x1b[B");
     }
 }

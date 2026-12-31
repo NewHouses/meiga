@@ -90,3 +90,4 @@ Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: p
 | M7 | 9.4 | A caída ao preguntar por unha ligazón | [PR #84](https://github.com/NewHouses/meiga/pull/84) | [m7-ligazons.md](m7-ligazons.md) |
 | M8 | 9.4 | A memoria ao agrandar a xanela | [PR #85](https://github.com/NewHouses/meiga/pull/85) | [m8-memoria.md](m8-memoria.md) |
 | M9 | 9.5 | A icona | [PR #87](https://github.com/NewHouses/meiga/pull/87) | [m9-icona.md](m9-icona.md) |
+| M10 | 9.5 | O teclado de kitty | [PR #88](https://github.com/NewHouses/meiga/pull/88) | [m10-teclado-de-kitty.md](m10-teclado-de-kitty.md) |

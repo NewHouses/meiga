@@ -197,6 +197,7 @@ fn show_screen(terminal: &mut Terminal, answers: &mut Vec<u8>) {
     let modes = terminal.modes();
     let on: Vec<&str> = [
         ("win32_input", modes.win32_input),
+        ("kitty_keyboard", modes.kitty_keyboard),
         ("focus_events", modes.focus_events),
         ("bracketed_paste", modes.bracketed_paste),
         ("app_cursor", modes.app_cursor),

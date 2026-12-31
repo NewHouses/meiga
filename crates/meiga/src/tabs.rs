@@ -743,6 +743,7 @@ impl Tab {
                 key: VK_C,
                 scan: SCAN_C,
                 character: 0x03,
+                unshifted: u16::from(b'c'),
                 down,
                 controls: ControlKeys::LEFT_CTRL,
                 repeat: 1,

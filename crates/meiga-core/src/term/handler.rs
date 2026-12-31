@@ -20,7 +20,10 @@
 //! again after each reset, so that meiga sends it whole key events
 //! ([`crate::input`]), is followed here too: `alacritty_terminal` ignores
 //! it. `vte` gives it here in its order, with the other modes and the reset
-//! (ADR 0032).
+//! (ADR 0032). So are the flags of the kitty keyboard protocol, which the
+//! programs ask for ([`super::keyboard`]).
+
+use std::sync::Mutex;
 
 use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
 use alacritty_terminal::index::{Column, Line};
@@ -34,8 +37,9 @@ use alacritty_terminal::vte::ansi::{
 };
 
 use super::cluster::{self, Run};
+use super::keyboard::{self, Keyboard};
 use super::title::Titles;
-use super::{Listener, link, resize};
+use super::{Listener, Pending, link, lock, resize};
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
@@ -64,6 +68,11 @@ pub(super) struct Hooked<'a> {
     pub titles: &'a mut Titles,
     /// win32-input-mode is on.
     pub win32_input: &'a mut bool,
+    /// What the program asked for with the kitty keyboard protocol.
+    pub keyboard: &'a mut Keyboard,
+    /// Where the answers for the program wait, in order, also the ones of
+    /// `alacritty_terminal` ([`Listener`]).
+    pub pending: &'a Mutex<Pending>,
     /// The program wrote a character or a new line, which the terminal
     /// clears at each mark B, where the command line of a prompt starts.
     pub written: &'a mut bool,
@@ -192,6 +201,13 @@ impl Hooked<'_> {
         }
         <Term<Listener> as Handler>::set_hyperlink(self.term, None);
     }
+
+    /// The flags of the kitty keyboard protocol of the screen that is shown.
+    #[inline]
+    fn keyboard_flags(&mut self) -> &mut keyboard::Flags {
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        self.keyboard.of_mut(alternate)
+    }
 }
 
 /// The methods of [`Handler`] that only pass the action to the terminal, and
@@ -258,13 +274,46 @@ impl Handler for Hooked<'_> {
         fn text_area_size_pixels(&mut self);
         fn text_area_size_chars(&mut self);
         fn set_mouse_cursor_icon(&mut self, icon: CursorIcon);
-        fn report_keyboard_mode(&mut self);
-        fn push_keyboard_mode(&mut self, mode: KeyboardModes);
-        fn pop_keyboard_modes(&mut self, count: u16);
-        fn set_keyboard_mode(&mut self, mode: KeyboardModes, behavior: KeyboardModesApplyBehavior);
         fn set_modify_other_keys(&mut self, mode: ModifyOtherKeys);
         fn report_modify_other_keys(&mut self);
         fn set_scp(&mut self, path: ScpCharPath, update: ScpUpdateMode);
+    }
+
+    /// `CSI ? u`: the program asks for the flags of the kitty keyboard
+    /// protocol, which is also how it learns that the terminal has it. The
+    /// answer goes in the order of the questions: a program that asks for
+    /// the device attributes after it knows with their answer that there is
+    /// no other one to wait for.
+    #[inline]
+    fn report_keyboard_mode(&mut self) {
+        self.run.end();
+        let answer = if self.keyboard_flags().disambiguate() {
+            "\x1b[?1u"
+        } else {
+            "\x1b[?0u"
+        };
+        lock(self.pending).respond(answer);
+    }
+
+    /// `CSI > flags u`: the program saves the flags, and puts others.
+    #[inline]
+    fn push_keyboard_mode(&mut self, flags: KeyboardModes) {
+        self.run.end();
+        self.keyboard_flags().push(flags);
+    }
+
+    /// `CSI < count u`: the program gives back the flags that it saved.
+    #[inline]
+    fn pop_keyboard_modes(&mut self, count: u16) {
+        self.run.end();
+        self.keyboard_flags().pop(count);
+    }
+
+    /// `CSI = flags ; behavior u`: the program changes the flags in use.
+    #[inline]
+    fn set_keyboard_mode(&mut self, flags: KeyboardModes, behavior: KeyboardModesApplyBehavior) {
+        self.run.end();
+        self.keyboard_flags().set(flags, behavior);
     }
 
     /// OSC 0 and 2: the title of the tab.
@@ -472,7 +521,8 @@ impl Handler for Hooked<'_> {
     /// wrap that it saved, as DECRC, also when the primary screen comes back
     /// from where a resize set it aside; on the primary one, where
     /// `alacritty_terminal` does nothing, it gives the cursor back, as
-    /// DECRC, as ConPTY. A new size also resets the scrolling region. `?7l`
+    /// DECRC, as ConPTY. A new size also resets the scrolling region. The
+    /// flags of the keyboard of the alternate screen go with it. `?7l`
     /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
@@ -485,6 +535,7 @@ impl Handler for Hooked<'_> {
         if mode == ALTERNATE_SCREEN && alternate {
             let charset = self.run.restore_charset(false);
             <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+            self.keyboard.leave_alternate();
         }
         if mode == AUTOWRAP {
             self.term.grid_mut().cursor.input_needs_wrap = false;
@@ -515,7 +566,8 @@ impl Handler for Hooked<'_> {
 
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
-    /// screen again, and win32-input-mode is off, as every mode; the
+    /// screen again, and win32-input-mode is off, as every mode, and so are
+    /// the flags of the keyboard, also the ones that programs saved; the
     /// character set that maps the characters is G0 again, also the one
     /// that the cursor saved in each screen. The title, and the ones that
     /// the program saved, stay. The command line of the last prompt is not
@@ -527,6 +579,7 @@ impl Handler for Hooked<'_> {
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
+        *self.keyboard = Keyboard::default();
         *self.written = true;
         if self.primary.take().is_some() {
             resize::new_primary(self.term, self.history_size);

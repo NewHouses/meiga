@@ -398,6 +398,21 @@ fn a_prompt_with_the_folder_of_windows_terminal_gets_only_the_marks_of_the_promp
 }
 
 #[test]
+fn each_prompt_turns_off_the_kitty_keyboard_protocol_that_a_program_left_on() {
+    let folders = Folders::new("keyboard");
+    folders.batch("dies.bat", "@echo \x1b[=1u\r\n");
+    let mut session = Session::start(&folders.start, &environment(None));
+    session.prompts(1);
+    session.run(r".\dies.bat", 2);
+    let output = String::from_utf8_lossy(&session.output).into_owned();
+    let (_, after) = output.split_once("\x1b[=1u").unwrap();
+    assert!(after.contains("\x1b[=0u\x1b]133;A"), "{output:?}");
+    assert!(!session.terminal().modes().kitty_keyboard);
+    session.write("exit\r");
+    assert_eq!(session.end(), Some(0));
+}
+
+#[test]
 fn a_script_that_adds_to_the_prompt_keeps_the_marks() {
     // As activate.bat of a virtual environment of Python does, with the
     // quotes of `set "NAME=value"`, which end at the last one of the line.

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Checks that the keys typed in meiga.exe reach the program in its terminal as
-PowerShell reads them.
+PowerShell reads them, and as Copilot CLI does.
 
 .DESCRIPTION
 Starts meiga.exe with a PowerShell script in its terminal that reads keys
@@ -16,8 +16,13 @@ layout of its thread.
 
 What a key writes depends on the layout. The check knows two: Spanish, with
 its dead keys (´ and ¨) and AltGr, and US. For each key, it checks the
-character, the key and the modifier keys that the program reads, and at the
-end that meiga.exe ends with exit code 0 when its window closes.
+character, the key and the modifier keys that the program reads.
+
+Then the script reads the keys as VT, as Copilot CLI does, and asks meiga.exe
+for the kitty keyboard protocol, which tells Shift+Enter from Enter (ADR
+0065): the check types other keys, and checks the sequences that it reads. At
+the end, it checks that meiga.exe ends with exit code 0 when its window
+closes.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal.
 
@@ -181,6 +186,46 @@ $cases = @{
     )
 }
 
+# The keys that each case presses with the kitty keyboard protocol, and what
+# the program reads for them, with \e for ESC and \x and two digits for the
+# other control characters. The modifier keys are a number: 1, plus 1 for
+# Shift, 2 for Alt and 4 for Ctrl. A dead key sends nothing. The letters out
+# of ASCII go by their code points: Windows PowerShell 5.1, which must parse
+# the script too, would take a byte of the euro sign for a quote.
+$kittyCommon = @(
+    @{ Press = 'Enter'; Reads = '\x0D' }
+    @{ Press = 'Shift+Enter'; Reads = '\e[13;2u' }
+    @{ Press = 'Alt+Enter'; Reads = '\e[13;3u' }
+    @{ Press = 'Ctrl+Enter'; Reads = '\e[13;5u' }
+    @{ Press = 'Tab'; Reads = '\x09' }
+    @{ Press = 'Shift+Tab'; Reads = '\e[9;2u' }
+    @{ Press = 'Backspace'; Reads = '\x7F' }
+    @{ Press = 'Ctrl+Backspace'; Reads = '\e[127;5u' }
+    @{ Press = 'Escape'; Reads = '\e[27u' }
+    @{ Press = 'A'; Reads = 'a' }
+    @{ Press = 'Shift+A'; Reads = 'A' }
+    @{ Press = 'Ctrl+C'; Reads = '\e[99;5u' }
+    @{ Press = 'Alt+F'; Reads = '\e[102;3u' }
+    @{ Press = 'Ctrl+Spacebar'; Reads = '\e[32;5u' }
+    @{ Press = 'UpArrow'; Reads = '\e[A' }
+    @{ Press = 'Ctrl+LeftArrow'; Reads = '\e[1;5D' }
+    @{ Press = 'F5'; Reads = '\e[15~' }
+)
+$kittyCases = @{
+    Spanish = $kittyCommon + @(
+        @{ Press = 'Oem7', 'A'; Reads = "`u{00E1}" }
+        @{ Press = 'Oem3'; Reads = "`u{00F1}" }
+        @{ Press = 'Ctrl+Oem3'; Reads = '\e[241;5u' }
+        @{ Press = 'AltGr+D2'; Reads = '@' }
+        @{ Press = 'AltGr+E'; Reads = "`u{20AC}" }
+    )
+    US = $kittyCommon + @(
+        @{ Press = 'Shift+D2'; Reads = '@' }
+        @{ Press = 'Ctrl+Oem4'; Reads = '\e[91;5u' }
+        @{ Press = 'Alt+Shift+D2'; Reads = '\e[50;4u' }
+    )
+}
+
 # The keys that each modifier sets down, as virtual-key codes: Shift and the
 # left Shift; Ctrl and the left Ctrl; Alt and the left Alt; and AltGr, the
 # right Alt, with the left Ctrl that Windows adds to it.
@@ -200,7 +245,9 @@ $VK_F10 = 0x79
 $MAPVK_VK_TO_VSC = 0
 
 # The script that runs in the terminal: it writes each key that it reads.
-# With TreatControlCAsInput, Ctrl+C is a key, as in PSReadLine.
+# With TreatControlCAsInput, Ctrl+C is a key, as in PSReadLine. From F12, it
+# turns the kitty keyboard protocol on, asks whether it is on, and writes what
+# it reads as VT: first, the answer.
 $program = @'
 param([Parameter(Mandatory)][string]$Log)
 $ErrorActionPreference = 'Stop'
@@ -208,7 +255,43 @@ $ErrorActionPreference = 'Stop'
 [IO.File]::AppendAllText($Log, "ready`n")
 while ($true) {
     $key = [Console]::ReadKey($true)
+    if ($key.Key -eq 'F12') { break }
     $line = 'U+{0:X4} {1} {2}' -f [int]$key.KeyChar, $key.Key, [int]$key.Modifiers
+    [IO.File]::AppendAllText($Log, "$line`n")
+}
+Add-Type -Namespace Meiga.Tools -Name VtInput -MemberDefinition @"
+[DllImport("kernel32.dll")]
+public static extern IntPtr GetStdHandle(int id);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetConsoleMode(IntPtr console, uint mode);
+
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ReadConsoleW(IntPtr console, [Out] char[] text, uint size, out uint read, IntPtr control);
+"@
+$console = [Meiga.Tools.VtInput]
+$STD_INPUT_HANDLE = -10
+$STD_OUTPUT_HANDLE = -11
+$ENABLE_VIRTUAL_TERMINAL_INPUT = 0x0200
+# ENABLE_PROCESSED_OUTPUT and ENABLE_VIRTUAL_TERMINAL_PROCESSING.
+$VT_OUTPUT = 0x0005
+$in = $console::GetStdHandle($STD_INPUT_HANDLE)
+if (-not $console::SetConsoleMode($in, $ENABLE_VIRTUAL_TERMINAL_INPUT) -or
+    -not $console::SetConsoleMode($console::GetStdHandle($STD_OUTPUT_HANDLE), $VT_OUTPUT)) {
+    throw "SetConsoleMode failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+}
+[Console]::Write("`e[=1u`e[?u")
+$buffer = [char[]]::new(64)
+while ($true) {
+    $read = [uint32]0
+    if (-not $console::ReadConsoleW($in, $buffer, $buffer.Length, [ref]$read, [IntPtr]::Zero)) {
+        throw "ReadConsoleW failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $line = [regex]::Replace([string]::new($buffer, 0, $read), '[\x00-\x1F\x7F]', {
+            param($control) '\x{0:X2}' -f [int]$control.Value[0]
+        }).Replace('\x1B', '\e')
     [IO.File]::AppendAllText($Log, "$line`n")
 }
 '@
@@ -250,6 +333,18 @@ function Wait-Lines([int]$Count) {
         }
         if ([DateTime]::UtcNow -gt $deadline) { return $lines }
         Start-Sleep -Milliseconds 20
+    }
+}
+
+# Waits until what the script wrote after its first $Start lines is as long
+# as $Expected, and returns it: the console can give a sequence in two reads.
+function Wait-Text([int]$Start, [string]$Expected) {
+    $count = $Start + 1
+    while ($true) {
+        $lines = @(Wait-Lines $count)
+        $text = -join @($lines | Select-Object -Skip $Start)
+        if ($text.Length -ge $Expected.Length -or $lines.Count -lt $count) { return $text }
+        $count = $lines.Count + 1
     }
 }
 
@@ -380,6 +475,32 @@ try {
         throw "$($wrong.Count) of $(@($results).Count) keys did not reach the program as expected."
     }
     Write-Host "OK: the $(@($results).Count) keys reached the program with their characters, keys and modifier keys."
+
+    # The script asks for the kitty keyboard protocol, and meiga says that it
+    # is on.
+    $start = @(Get-Lines).Count
+    Send-Key 'F12'
+    $answer = Wait-Text $start '\e[?1u'
+    if ($answer -cne '\e[?1u') {
+        throw "$exe answered '$answer' instead of '\e[?1u' to a program that asked for the kitty keyboard protocol."
+    }
+    $results = foreach ($case in $kittyCases[$layoutName]) {
+        $start = @(Get-Lines).Count
+        foreach ($key in @($case.Press)) {
+            Send-Key $key
+        }
+        [pscustomobject]@{
+            Keys = @($case.Press) -join ', '
+            Expected = $case.Reads
+            Read = Wait-Text $start $case.Reads
+        }
+    }
+    $wrong = @($results | Where-Object { $_.Read -cne $_.Expected })
+    if ($wrong.Count -gt 0) {
+        $wrong | Format-Table -AutoSize -Wrap | Out-Host
+        throw "$($wrong.Count) of $(@($results).Count) keys did not reach the program as expected with the kitty keyboard protocol."
+    }
+    Write-Host "OK: with the kitty keyboard protocol, the $(@($results).Count) keys reached the program with their sequences: Shift+Enter with \e[13;2u, and Enter as before."
 
     $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
     $attached = $false

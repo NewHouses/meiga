@@ -61,6 +61,7 @@ fn down(key: u16, character: u16, controls: ControlKeys) -> KeyEvent {
         key,
         scan: 0,
         character,
+        unshifted: 0,
         down: true,
         controls,
         repeat: 1,

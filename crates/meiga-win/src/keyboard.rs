@@ -5,9 +5,9 @@ use std::cell::Cell;
 use meiga_core::input::{ControlKeys, KeyEvent};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyboardLayout, GetKeyboardState, MAPVK_VSC_TO_VK_EX, MapVirtualKeyW, ToUnicodeEx,
-    VK_CAPITAL, VK_F4, VK_LCONTROL, VK_LMENU, VK_LWIN, VK_MENU, VK_NUMLOCK, VK_PROCESSKEY,
-    VK_RCONTROL, VK_RMENU, VK_RWIN, VK_SCROLL, VK_SHIFT, VK_SPACE,
+    GetKeyboardLayout, GetKeyboardState, MAPVK_VK_TO_CHAR, MAPVK_VSC_TO_VK_EX, MapVirtualKeyW,
+    ToUnicodeEx, VK_CAPITAL, VK_F4, VK_LCONTROL, VK_LMENU, VK_LWIN, VK_MENU, VK_NUMLOCK,
+    VK_PROCESSKEY, VK_RCONTROL, VK_RMENU, VK_RWIN, VK_SCROLL, VK_SHIFT, VK_SPACE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     MSG, PM_NOREMOVE, PM_REMOVE, PeekMessageW, WM_CHAR, WM_DEADCHAR, WM_KEYDOWN, WM_KEYUP,
@@ -133,6 +133,7 @@ impl Keyboard {
             key,
             scan: bits.scan(),
             character: 0,
+            unshifted: unshifted(system.mapped_character(key)),
             down: !bits.up(),
             controls,
             repeat: bits.repeat(),
@@ -195,6 +196,7 @@ impl Keyboard {
                 key,
                 scan,
                 character,
+                unshifted: unshifted(system.mapped_character(key)),
                 down: !bits.up(),
                 controls: control_keys(&system.key_state(), bits.extended()),
                 repeat: bits.repeat(),
@@ -250,6 +252,21 @@ fn control_keys(keys: &KeyState, extended: bool) -> ControlKeys {
         controls |= ControlKeys::ENHANCED;
     }
     controls
+}
+
+/// The character that a key writes without any modifier key, from what
+/// Windows says of it ([`System::mapped_character`]), or 0 for none.
+///
+/// Windows gives the letters from A to Z in upper case, and sets the top bit
+/// for a dead key. The control codes, such as the one of Enter, are not
+/// text, and the private use of Unicode has the codes of other keys in the
+/// kitty keyboard protocol.
+const fn unshifted(mapped: u32) -> u16 {
+    match mapped as u16 {
+        letter @ 0x41..=0x5a => letter + 0x20,
+        0..=0x1f | 0x7f..=0x9f | 0xd800..=0xf8ff => 0,
+        unit => unit,
+    }
 }
 
 /// The `lParam` of a key or character message.
@@ -308,6 +325,10 @@ trait System {
 
     /// What a key writes, with the modifier and lock keys of `keys`, or 0.
     fn character(&self, key: u16, scan: u16, keys: &KeyState) -> u16;
+
+    /// What a key writes without modifier keys, as `MapVirtualKeyW` says it
+    /// ([`unshifted`]).
+    fn mapped_character(&self, key: u16) -> u32;
 
     /// The virtual-key code of the key at a scan code, or 0.
     fn key_at(&self, scan: u16, extended: bool) -> u16;
@@ -389,6 +410,12 @@ impl System for Windows {
         }
     }
 
+    fn mapped_character(&self, key: u16) -> u32 {
+        // SAFETY: MapVirtualKeyW has no preconditions, and returns 0 if the
+        // key writes nothing in the layout of this thread.
+        unsafe { MapVirtualKeyW(u32::from(key), MAPVK_VK_TO_CHAR) }
+    }
+
     fn key_at(&self, scan: u16, extended: bool) -> u16 {
         // The scan codes of the extended keys start with E0.
         let code = u32::from(scan) | if extended { 0xe000 } else { 0 };
@@ -404,7 +431,9 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::VecDeque;
 
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_F10, VK_LEFT, VK_OEM_7};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        VK_BACK, VK_CONTROL, VK_ESCAPE, VK_F10, VK_LEFT, VK_OEM_7, VK_RETURN, VK_TAB,
+    };
 
     use super::*;
 
@@ -418,6 +447,8 @@ mod tests {
         queue: RefCell<VecDeque<(u32, u16)>>,
         /// What every key writes when it goes up.
         character: u16,
+        /// What every key writes without modifier keys, for Windows.
+        mapped_character: u32,
         /// The key of every scan code.
         key_at: u16,
     }
@@ -473,6 +504,10 @@ mod tests {
 
         fn character(&self, _key: u16, _scan: u16, _keys: &KeyState) -> u16 {
             self.character
+        }
+
+        fn mapped_character(&self, _key: u16) -> u32 {
+            self.mapped_character
         }
 
         fn key_at(&self, _scan: u16, _extended: bool) -> u16 {
@@ -531,6 +566,7 @@ mod tests {
             key,
             scan,
             character,
+            unshifted: 0,
             down,
             controls: ControlKeys::empty(),
             repeat: 1,
@@ -755,6 +791,72 @@ mod tests {
         }
         let keys: Vec<_> = test.take().iter().map(|event| event.key).collect();
         assert_eq!(keys, [VK_MENU, VK_F10, VK_F4]);
+    }
+
+    #[test]
+    fn a_key_also_says_what_it_writes_without_modifier_keys() {
+        // As Windows says it for the Spanish layout and others.
+        for (mapped, character) in [
+            // The letters from A to Z come in upper case.
+            (0x40, '@'),
+            (0x41, 'a'),
+            (0x5a, 'z'),
+            (0x5b, '['),
+            (0x20, ' '),
+            (0x7e, '~'),
+            (0xa0, '\u{a0}'),
+            (0xf1, 'ñ'),
+            // A dead key, with the top bit.
+            (0x8000_00b4, '´'),
+            // A key that writes nothing, and the control codes of Enter, Esc
+            // and others.
+            (0, '\0'),
+            (0x0d, '\0'),
+            (0x1f, '\0'),
+            (0x7f, '\0'),
+            (0x9f, '\0'),
+            // Halves of a character, and the private use of Unicode.
+            (0xd7fb, '\u{d7fb}'),
+            (0xd800, '\0'),
+            (0xf000, '\0'),
+            (0xf8ff, '\0'),
+            (0xf900, '\u{f900}'),
+        ] {
+            assert_eq!(unshifted(mapped), character as u16, "{mapped:#x}");
+        }
+
+        // The event has it when the key goes down and up, and also when only
+        // its character comes.
+        let mut test = Test::default();
+        let shift = Fake {
+            mapped_character: 0x41,
+            key_at: 0x41,
+            ..Fake::default()
+        };
+        test.handle(&shift, WM_KEYDOWN, 0x41, down(30));
+        test.handle(&shift, WM_KEYUP, 0x41, up(30));
+        test.handle(&shift, WM_CHAR, 0x41, down(30));
+        let events: Vec<_> = test
+            .take()
+            .iter()
+            .map(|event| (event.key, event.unshifted))
+            .collect();
+        assert_eq!(events, [(0x41, 0x61); 3]);
+    }
+
+    #[test]
+    fn windows_says_what_the_keys_write_without_modifier_keys() {
+        // The same in all the layouts of the keyboard, also the ones without
+        // Latin letters.
+        let windows = Windows(std::ptr::null_mut());
+        for letter in b'A'..=b'Z' {
+            let unit = unshifted(windows.mapped_character(letter.into()));
+            assert_eq!(unit, letter.to_ascii_lowercase().into());
+        }
+        assert_eq!(unshifted(windows.mapped_character(VK_SPACE)), 0x20);
+        for key in [0, VK_LEFT, VK_F10, VK_RETURN, VK_BACK, VK_ESCAPE, VK_TAB] {
+            assert_eq!(unshifted(windows.mapped_character(key)), 0, "{key:#x}");
+        }
     }
 
     #[test]

@@ -231,6 +231,7 @@ fn key_with(key: u16, controls: ControlKeys) -> KeyEvent {
         key,
         scan: 0,
         character: 0,
+        unshifted: 0,
         down: true,
         controls,
         repeat: 1,

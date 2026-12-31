@@ -12,7 +12,8 @@ the sequences that they write (ADR 0035):
   accents, percent signs and control characters; A and B around the prompt,
   with the shell in B, meiga=bash (ADR 0041); C before each command that
   runs, and D with its exit code after it, but neither after an empty line,
-  a comment or a syntax error; and D when bash ends;
+  a comment or a syntax error; and D when bash ends; and, before all of them,
+  at each prompt, what turns the kitty keyboard protocol off (ADR 0065);
 - the prompt commands of the user, as text or as an array, still see the
   real $?, PIPESTATUS and $_, and the one of meiga goes last; and the trap
   of EXIT of the user still runs after the D of the end, with the real $?,
@@ -276,6 +277,13 @@ PS1='\$ '
         & $ran 0
         $end
     )
+    # What turns the kitty keyboard protocol off, once at each of its eight
+    # prompts, before their marks.
+    $first = [regex]::Matches($result.Output, '\e\[=0u(?:\e\]133;D;\d+\e\\)?\e\]7;').Count
+    $all = [regex]::Matches($result.Output, '\e\[=0u').Count
+    if ($first -ne 8 -or $all -ne 8) {
+        throw "A shell with meiga.bash wrote \e[=0u $all times, $first of them before the marks of a prompt, instead of once at each of its 8 prompts. Its output:`n$(Show $result.Output)"
+    }
     # The same folder where printf "'c" gives the bytes from 0x80 as on
     # musl, as in Alpine: 0xDF80 to 0xDFFF.
     Set-WorkFile 'musl.bash' @'
@@ -302,7 +310,7 @@ PS1='\$ '
         'exit'
     )
     Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
-    Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
+    Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; and before them, at each prompt, what turns the kitty keyboard protocol off; exit 4 ends it with 4."
 
     # 2. The prompt commands of the user.
     Set-WorkFile 'text.bash' @'

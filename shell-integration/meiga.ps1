@@ -8,6 +8,9 @@
 # function through which PSReadLine reads each command, to tell the terminal
 # what the shell does:
 #
+#   ESC [ = 0 u                    the keys go as PowerShell reads them, if a
+#                                  program left the kitty keyboard protocol on
+#                                  (ADR 0065)
 #   ESC ] 133 ; D ; <code> ESC \   the last command ended, with this exit code
 #   ESC ] 133 ; A ESC \            the prompt starts
 #   ESC ] 9 ; 9 ; "<folder>" ESC \ the folder, as Windows Terminal reads it
@@ -61,7 +64,7 @@
         $exitCode = $ExecutionContext.SessionState.PSVariable.Get('LASTEXITCODE')
         $exit = if ($exitCode) { $exitCode.Value } else { $null }
         $esc = [char]0x1b
-        $marks = ''
+        $marks = "$esc[=0u"
         if ($state.Running) {
             $state.Running = $false
             $last = if ($Error.Count -gt 0) { $Error[0] } else { $null }

@@ -4,10 +4,13 @@
 /// The variable of the prompt of cmd.
 pub const PROMPT: &str = "PROMPT";
 
-/// The marks of the shell integration of cmd, in the codes of `PROMPT`,
-/// where `$E` is the escape, each ended with ST: A, the start of the prompt;
-/// the folder, `$P`, in quotes, as OSC 9;9; and B, the start of the command,
-/// which says that cmd wrote it, for the explorer (ADR 0041).
+/// What the shell integration of cmd writes, in the codes of `PROMPT`, where
+/// `$E` is the escape: what turns the kitty keyboard protocol off, if a
+/// program left it on (ADR 0065); and the marks, each ended with ST: A, the
+/// start of the prompt; the folder, `$P`, in quotes, as OSC 9;9; and B, the
+/// start of the command, which says that cmd wrote it, for the explorer (ADR
+/// 0041).
+const CMD_KEYBOARD: &str = "$E[=0u";
 const CMD_START: &str = r"$E]133;A$E\";
 const CMD_FOLDER: &str = r#"$E]9;9;"$P"$E\"#;
 const CMD_END: &str = r"$E]133;B;meiga=cmd$E\";
@@ -17,7 +20,9 @@ const CMD_END: &str = r"$E]133;B;meiga=cmd$E\";
 const CMD_DEFAULT: &str = "$P$G";
 
 /// The sequences that a `PROMPT` may already write, as cmd writes them, with
-/// the escape: the mark A; the folder, with OSC 9;9 or OSC 7; and the mark B.
+/// the escape: the one of the keyboard; the mark A; the folder, with OSC 9;9
+/// or OSC 7; and the mark B.
+const KEYBOARD: &str = "\x1b[=0u";
 const START: &str = "\x1b]133;A";
 const FOLDERS: [&str; 2] = ["\x1b]9;9;", "\x1b]7;"];
 const END: &str = "\x1b]133;B";
@@ -159,23 +164,28 @@ pub(crate) fn push_powershell_literal(out: &mut String, text: &str) {
 /// write yet, as Clink does with its prompt: A and the folder, with OSC 9;9,
 /// before it, and B after it, which says that cmd wrote it (ADR 0041). A
 /// folder with OSC 7 counts too. cmd tells neither the exit code of a
-/// command nor when the command starts, so there is no D nor C. `None` if
-/// `current` already writes them all, as the `PROMPT` of meiga, in a meiga
-/// started from a tab of cmd, or the recipe of Windows Terminal: meiga
-/// leaves it as it is, and the explorer does not write after a B that says
-/// no shell.
+/// command nor when the command starts, so there is no D nor C. Before the
+/// marks, it turns off the kitty keyboard protocol, which cmd does not read,
+/// if the last program left it on (ADR 0065). `None` if `current` already
+/// writes it all, as the `PROMPT` of meiga, in a meiga started from a tab of
+/// cmd. The explorer does not write after a B that says no shell, as the one
+/// of the recipe of Windows Terminal.
 pub fn cmd_prompt(current: Option<&str>) -> Option<String> {
     let current = current
         .filter(|prompt| !prompt.is_empty())
         .unwrap_or(CMD_DEFAULT);
     let written = written(current);
+    let keyboard = !written.contains(KEYBOARD);
     let start = !written.contains(START);
     let folder = !FOLDERS.iter().any(|folder| written.contains(folder));
     let end = !written.contains(END);
-    if !(start || folder || end) {
+    if !(keyboard || start || folder || end) {
         return None;
     }
-    let mut prompt = String::with_capacity(current.len() + 48);
+    let mut prompt = String::with_capacity(current.len() + 56);
+    if keyboard {
+        prompt.push_str(CMD_KEYBOARD);
+    }
     if start {
         prompt.push_str(CMD_START);
     }
@@ -506,9 +516,9 @@ mod tests {
         assert_eq!(quote(r#"say "ola""#), r#""say \"ola\"""#);
     }
 
-    /// `prompt` between the marks of the shell integration of cmd.
+    /// `prompt` with all that the shell integration of cmd writes.
     fn marked(prompt: &str) -> String {
-        format!(r#"$E]133;A$E\$E]9;9;"$P"$E\{prompt}$E]133;B;meiga=cmd$E\"#)
+        format!(r#"$E[=0u$E]133;A$E\$E]9;9;"$P"$E\{prompt}$E]133;B;meiga=cmd$E\"#)
     }
 
     #[test]
@@ -532,11 +542,11 @@ mod tests {
     #[test]
     fn a_prompt_gets_only_the_marks_that_it_does_not_write() {
         // All of them: the one of meiga, in a meiga started from a tab of
-        // cmd, and the recipe of Windows Terminal, in any case.
+        // cmd, and another one, in any case.
         let meiga = cmd_prompt(None).unwrap();
         assert_eq!(cmd_prompt(Some(&meiga)), None);
-        let windows_terminal = r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\";
-        assert_eq!(cmd_prompt(Some(windows_terminal)), None);
+        let all = "$e[=0u$e]133;A$e\\$e]9;9;$P$e\\$P$G\x1b]133;B$e\\";
+        assert_eq!(cmd_prompt(Some(all)), None);
         // The others, what they lack: a B of their own says no shell.
         let (a, folder, b) = (
             r"$E]133;A$E\",
@@ -548,16 +558,28 @@ mod tests {
             // The folder, in the recipes of Windows Terminal and of WezTerm.
             (r"$e]9;9;$P$e\$P$G", a, b),
             (r"$E]7;file://localhost/$P$E\$P$G", a, b),
+            // The marks, in the one of Windows Terminal, with all of them.
+            (r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\", "", ""),
             // A, with the escape as it is and BEL; B; and both.
             ("\x1b]133;A\x07$P$G", folder, b),
             (r"$P$G$E]133;B$E\", &a_and_folder, ""),
             (r"$E]133;A$E\$P$G$E]133;B$E\", folder, ""),
             // $+ and $M can write nothing.
             (r"$E$+]133;A$E\$P$G$E$m]133;B$E\", folder, ""),
+            // None.
+            ("$P$G", &a_and_folder, b),
         ] {
             assert_eq!(
                 cmd_prompt(Some(prompt)),
-                Some(format!("{before}{prompt}{after}")),
+                Some(format!("$E[=0u{before}{prompt}{after}")),
+                "{prompt:?}"
+            );
+            // The same, if it already turns the kitty keyboard protocol off.
+            let prompt = format!("{prompt}$E[=0u");
+            let lacks_some = !(before.is_empty() && after.is_empty());
+            assert_eq!(
+                cmd_prompt(Some(&prompt)),
+                lacks_some.then(|| format!("{before}{prompt}{after}")),
                 "{prompt:?}"
             );
         }
@@ -565,6 +587,8 @@ mod tests {
         // the marks.
         for prompt in [
             r"$E]133;D$E\$P$G",
+            "$E[=1u$P$G",
+            "$E[0u$P$G",
             r"$E]0;title$E\$P$G",
             r"$E]9;4;1$E\$P$G",
             r"$E]1337;x$E\$P$G",

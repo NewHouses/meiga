@@ -12,6 +12,9 @@
 #
 # Loaded, it tells the terminal what the shell does, at each prompt:
 #
+#   ESC [ = 0 u                      the keys go as bash reads them, if a
+#                                    program left the kitty keyboard protocol on
+#                                    (ADR 0065)
 #   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
 #   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded, without
 #                                    the links of Linux in it (ADR 0042)
@@ -223,6 +226,7 @@ __meiga_physical() {
 __meiga_prompt() {
     local code=$? number='\#'
     number=${number@P}
+    printf '\e[=0u'
     # Only after a command, which made the number go up: not after an empty
     # line, a comment, Ctrl+C or a line with a syntax error.
     if [[ -n $__meiga_number && $number != "$__meiga_number" ]]; then
