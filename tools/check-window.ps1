@@ -17,9 +17,10 @@ sets its title, and checks that:
 Then it starts meiga.exe again, with the default shell of its default
 profile, and closes its window as soon as it is painted, while the program
 of its tab starts and connects to its console: meiga ends with exit code 0
-within a few seconds, and leaves nothing of its tab. If ConPTY got the close
-while the program connected, it would lose it, the session would get stuck,
-and meiga would wait for it at least 10 s (ADR 0026 and ADR 0028).
+within a few seconds, and leaves nothing of its tab. ConPTY sends the close
+only once, and a program that is starting does not react to it: the session
+would get stuck, and meiga would wait for it at least 10 s (ADR 0026 and
+ADR 0028).
 
 If a check fails, the script ends meiga.exe, so that it never stays open.
 

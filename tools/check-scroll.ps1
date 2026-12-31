@@ -20,7 +20,9 @@ PrintWindow, meiga would paint them again), and checks that (ADR 0060):
   the explorer over the terminal, whose rows do not move then, nor in the
   frame in which it closes, the window is right too;
 - while a program writes as fast as it can, the frames come every 100 ms, at
-  most, and the last lines are on the screen at the end.
+  most, and the last lines are on the screen at the end;
+- with a tooltip over the terminal, the one of the button that opens a tab or
+  the one of a link above a region that scrolls, it is as with the menu.
 
 After each step, what the window shows has to be what the framebuffer has:
 Windows asks to paint all of it again, and nothing changes; and what the
@@ -28,8 +30,12 @@ framebuffer has, what meiga draws when it draws everything: it is minimized
 and restored, and nothing changes either.
 
 Do not use the mouse nor the keyboard while it runs: the frames come at their
-usual pace while the user does something in the window. It needs PowerShell 7
-(pwsh) in the PATH, for the script in the terminal.
+usual pace while the user does something in the window, and the check moves
+the pointer of the system, out of the window and, for the tooltips, to what
+has them; it puts it back at the end. Where Windows does not let a program
+move it, as with the client of the Remote Desktop minimized, it says that it
+did not check the tooltips. It needs PowerShell 7 (pwsh) in the PATH, for the
+script in the terminal.
 
 If a check fails, the script ends meiga.exe and keeps the frame log.
 
@@ -76,6 +82,9 @@ if (-not ('Meiga.Tools.ScrollCheck' -as [type])) {
 public struct RECT { public int Left, Top, Right, Bottom; }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
 struct BITMAPINFOHEADER {
     public uint Size; public int Width, Height; public ushort Planes, BitCount;
     public uint Compression, SizeImage; public int XPelsPerMeter, YPelsPerMeter;
@@ -112,6 +121,27 @@ public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wPar
 
 [DllImport("user32.dll")]
 public static extern int GetSystemMetrics(int index);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll")]
+public static extern IntPtr WindowFromPoint(POINT point);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetAncestor(IntPtr window, uint which);
+
+[DllImport("user32.dll")]
+public static extern IntPtr MonitorFromPoint(POINT point, uint which);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetCursorPos(out POINT point);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetCursorPos(int x, int y);
 
 [DllImport("user32.dll")]
 public static extern uint GetDpiForWindow(IntPtr window);
@@ -267,6 +297,9 @@ $SW_MINIMIZE = 6
 $SW_RESTORE = 9
 # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
 $SWP_MOVE_ONLY = 0x0001 -bor 0x0004 -bor 0x0010 -bor 0x4000
+$HWND_TOPMOST = [IntPtr]::new(-1)
+# SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+$SWP_ORDER_ONLY = 0x0001 -bor 0x0002 -bor 0x0010
 $WM_LBUTTONDOWN = 0x0201
 $WM_LBUTTONUP = 0x0202
 $WM_RBUTTONDOWN = 0x0204
@@ -341,7 +374,15 @@ $steps = @(
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while ($clock.ElapsedMilliseconds -lt 2200) { $out.Write($block) }
         $out.Write("`e[7mthe end`e[m$hide")
-    }
+    },
+    # With the tooltip of a button over the first rows, as with the menu.
+    { $out.Write($show); Write-Lines 650 6; $out.Write($hide) },
+    { $out.Write("$show`e[H`eM`eM`eM$((660..662 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[${rows};1H$hide") },
+    # A link in the first row, which stays, and the other ones in a region
+    # that scrolls, below its tooltip.
+    { $out.Write("$show`e[1;1H`e]8;;https://example.com/`e\a link`e]8;;`e\`e[K`e[2;${rows}r`e[${rows};1H$hide") },
+    { $out.Write($show); Write-Lines 670 6; $out.Write($hide) },
+    { $out.Write("$show`e[2;1H`eM`eM`eM$((680..682 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[r`e[${rows};1H$hide") }
 )
 foreach ($step in $steps) {
     if (-not $go.WaitOne(60000)) { exit 1 }
@@ -369,6 +410,60 @@ $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::Aut
 # as in its log.
 $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
 
+# Where the pointer of the system is, to put it back at the end; or nothing
+# if Windows does not let a program read it, as with the client of the
+# Remote Desktop minimized: then the check cannot show the tooltips.
+$pointer = [Meiga.Tools.ScrollCheck+POINT]::new()
+if (-not $api::GetCursorPos([ref]$pointer)) { $pointer = $null }
+
+# Puts the window above the other ones, without activating it, as
+# tools\check-theme.ps1: another one would get the pointer.
+function Set-OnTop {
+    if (-not $api::SetWindowPos($window, $HWND_TOPMOST, 0, 0, 0, 0, $SWP_ORDER_ONLY)) {
+        throw "Could not put the window of $exe above the other ones: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# Moves the pointer of the system to the point ($X, $Y) of the client area,
+# which has to be on the window, and not under another one.
+function Set-Pointer([int]$X, [int]$Y) {
+    $point = [Meiga.Tools.ScrollCheck+POINT]::new()
+    $point.X, $point.Y = $X, $Y
+    if (-not $api::ClientToScreen($window, [ref]$point)) {
+        throw "Could not read where the window of $exe is."
+    }
+    # GA_ROOT: the window of the point, not a child of it.
+    if ($api::GetAncestor($api::WindowFromPoint($point), 2) -ne $window) {
+        throw "Another window covers the point ($X, $Y) of the window of $exe."
+    }
+    if (-not $api::SetCursorPos($point.X, $point.Y)) {
+        throw "Could not move the pointer: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# Moves the pointer of the system out of the window, to the first place next
+# to it that is on a monitor: above it, on its left, on its right or below
+# it. Without a pointer, there is nothing to move.
+function Move-Out {
+    if ($null -eq $pointer) { return }
+    $rect = [Meiga.Tools.ScrollCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect)) {
+        throw "Could not read where the window of $exe is."
+    }
+    $middleX = [int][Math]::Floor(($rect.Left + $rect.Right) / 2)
+    $middleY = [int][Math]::Floor(($rect.Top + $rect.Bottom) / 2)
+    foreach ($place in @($middleX, ($rect.Top - 20)), @(($rect.Left - 20), $middleY),
+        @(($rect.Right + 20), $middleY), @($middleX, ($rect.Bottom + 20))) {
+        $point = [Meiga.Tools.ScrollCheck+POINT]::new()
+        $point.X, $point.Y = $place
+        # MONITOR_DEFAULTTONULL: zero out of the monitors.
+        if ($api::MonitorFromPoint($point, 0) -eq [IntPtr]::Zero) { continue }
+        if ($api::GetAncestor($api::WindowFromPoint($point), 2) -eq $window) { continue }
+        if ($api::SetCursorPos($point.X, $point.Y)) { return }
+    }
+    throw "There is no place on a monitor next to the window of $exe for the pointer."
+}
+
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.Environment['APPDATA'] = $appdata
@@ -390,6 +485,8 @@ try {
     }
     $process.Refresh()
     $window = $process.MainWindowHandle
+    # Nothing of the window under the pointer of the system.
+    Move-Out
     # The tab bar has 40 pixels at 100 %.
     $scale = $api::GetDpiForWindow($window) / 96
     $bar = [int][Math]::Ceiling(40 * $scale)
@@ -400,10 +497,10 @@ try {
         Get-Content -LiteralPath $log | ConvertFrom-Csv
     }
 
-    # Waits until meiga has written nothing for 0.4 s, four times the longest
-    # interval between frames, and returns the lines that it wrote after the
-    # first $From.
-    function Wait-Quiet([int]$From) {
+    # Waits until meiga has written nothing for $For milliseconds, by default
+    # four times the longest interval between frames, and returns the lines
+    # that it wrote after the first $From.
+    function Wait-Quiet([int]$From, [int]$For = 400) {
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         $count = -1
         $since = [DateTime]::UtcNow
@@ -413,7 +510,7 @@ try {
                 $count = $lines.Count
                 $since = [DateTime]::UtcNow
             }
-            elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge 400) {
+            elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge $For) {
                 return $lines | Select-Object -Skip $From
             }
             if ([DateTime]::UtcNow -gt $deadline) {
@@ -555,9 +652,9 @@ try {
     # 6. With something over the terminal: the menu of the tab, which opens
     # with a right click on it, and the panel of the explorer, with a click on
     # its button. At 100 %, the button is at 4 pixels from the left, and the
-    # tab at 36. A click on the text closes both. The second time, in the same
-    # frame in which the text goes down: the thread of the window stops until
-    # the terminal has it.
+    # tab at 36. A click on the text closes both. They open twice: the second
+    # time, they close in the same frame in which the text goes down: the
+    # thread of the window stops until the terminal has it.
     $client = [Meiga.Tools.ScrollCheck+RECT]::new()
     $null = $api::GetClientRect($window, [ref]$client)
     function Send-Click([int]$X, [int]$Y, [switch]$Right) {
@@ -566,42 +663,47 @@ try {
         $null = $api::PostMessageW($window, $down, [UIntPtr]::new($button), $at)
         $null = $api::PostMessageW($window, $up, [UIntPtr]::Zero, $at)
     }
-    # Whether something was drawn after the line $From of the log.
-    function Test-Drawn([int]$From) {
-        [bool](Wait-Quiet $From | Where-Object kind -EQ 'frame')
+    # Whether something was drawn after the line $From of the log, once
+    # nothing is for $For milliseconds.
+    function Test-Drawn([int]$From, [int]$For = 400) {
+        [bool](Wait-Quiet $From $For | Where-Object kind -EQ 'frame')
     }
-    $thread = $api::GetWindowThreadProcessId($window, [IntPtr]::Zero)
-    foreach ($cover in 'the menu of the tab', 'the panel of the explorer') {
-        $right = $cover -eq 'the menu of the tab'
-        $open = @{ X = [int]($(if ($right) { 60 } else { 18 }) * $scale); Y = [int](20 * $scale); Right = $right }
-        $text = @{ X = $client.Right - 80; Y = $client.Bottom - 60 }
+    # The script in the terminal writes below $Cover, which $Open opens and
+    # $Close closes: its rows do not move, and the window is right. A tooltip
+    # opens some time after the pointer stops, 400 ms by default.
+    function Test-Covered([string]$Cover, [scriptblock]$Open, [scriptblock]$Close) {
         $start = @(Get-Log).Count
-        Send-Click @open
-        if (-not (Test-Drawn $start)) { throw "$cover did not open." }
-        $frames = Invoke-Step "write lines below $cover"
+        & $Open
+        if (-not (Test-Drawn $start 1000)) { throw "$Cover did not open." }
+        $frames = Invoke-Step "write lines below $Cover"
         if (-not $frames -or ($frames | Where-Object { [long]$_.scrolled -gt 0 -or [long]$_.composed -lt [long]$_.pixels })) {
             Show-Lines $frames
-            throw "With $cover over the terminal, its rows moved, or nothing was drawn."
+            throw "With $Cover over the terminal, its rows moved, or nothing was drawn."
         }
         $start = @(Get-Log).Count
-        Send-Click @text
-        if (-not (Test-Drawn $start)) { throw "$cover did not close." }
-        Test-Picture "After some lines with $cover open"
+        & $Close
+        if (-not (Test-Drawn $start)) { throw "$Cover did not close." }
+        Test-Picture "After some lines with $Cover open"
 
         $start = @(Get-Log).Count
-        Send-Click @open
-        if (-not (Test-Drawn $start)) { throw "$cover did not open again." }
+        & $Open
+        if (-not (Test-Drawn $start 1000)) { throw "$Cover did not open again." }
         $start = @(Get-Log).Count
         $stopped = $api::Suspend($thread)
         try {
-            Send-Click @text
-            $null = Invoke-Step "write lines above as $cover closes"
+            & $Close
+            $null = Invoke-Step "write lines above as $Cover closes"
         }
         finally { $api::Resume($stopped) }
-        if (-not (Test-Drawn $start)) { throw "$cover did not close with the lines above." }
-        Test-Picture "After some lines above as $cover closed"
-        Write-Host "OK: with $cover over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames), also in the frame in which the text goes down."
+        if (-not (Test-Drawn $start)) { throw "$Cover did not close with the lines above." }
+        Test-Picture "After some lines above as $Cover closed"
+        Write-Host "OK: with $Cover over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames), also in the frame in which the text goes down."
     }
+    $thread = $api::GetWindowThreadProcessId($window, [IntPtr]::Zero)
+    $barY = [int](20 * $scale)
+    $closeOnText = { Send-Click ($client.Right - 80) ($client.Bottom - 60) }
+    Test-Covered 'the menu of the tab' { Send-Click ([int](60 * $scale)) $barY -Right } $closeOnText
+    Test-Covered 'the panel of the explorer' { Send-Click ([int](18 * $scale)) $barY } $closeOnText
 
     # 7. As fast as it can. The user has not touched the window for a second.
     Start-Sleep -Milliseconds 1100
@@ -625,6 +727,20 @@ try {
     Test-Picture 'After writing as fast as it can'
     Write-Host "OK: while the output goes by too fast to read, the frames come every 100 ms: $slow of $($frames.Count) in $seconds s."
 
+    # 8. With a tooltip over the terminal, which shows while the pointer of
+    # the system stays on what has it. At 100 %, the button that opens a tab
+    # is a square of 28 pixels, 280 from the left, after the only tab; and the
+    # text starts 8 pixels from the left and 48 from the top.
+    if ($null -ne $pointer) {
+        Set-OnTop
+        Test-Covered 'the tooltip of the button that opens a tab' { Set-Pointer ([int](294 * $scale)) $barY } { Move-Out }
+        $null = Invoke-Step 'write a link'
+        Test-Covered 'the tooltip of a link' { Set-Pointer ([int](20 * $scale)) ([int](56 * $scale)) } { Move-Out }
+    }
+    else {
+        Write-Host 'Not checked here: the tooltips over the terminal. They need the pointer of the system, which Windows does not let a program move.'
+    }
+
     # CloseMainWindow sends WM_CLOSE, as the X button does.
     if (-not $process.CloseMainWindow()) {
         throw "Could not ask the window of $exe to close."
@@ -639,6 +755,7 @@ try {
     $passed = $true
 }
 finally {
+    if ($null -ne $pointer) { $null = $api::SetCursorPos($pointer.X, $pointer.Y) }
     $null = $api::SetThreadDpiAwarenessContext($previousDpi)
     if ($process) {
         if (-not $process.HasExited) {
