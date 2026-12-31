@@ -16,7 +16,7 @@ use std::{mem, ptr};
 use meiga_core::link;
 use windows_sys::Win32::Storage::FileSystem::GetFullPathNameW;
 
-use crate::open::load;
+use crate::open::{load, with_com};
 use crate::wide;
 
 #[link(name = "kernel32.dll", kind = "raw-dylib", modifiers = "+verbatim")]
@@ -90,13 +90,21 @@ pub fn runs_program(path: &str) -> bool {
 /// Whether Windows says that the type of `extension`, with its dot, is
 /// dangerous, or cannot say it.
 fn dangerous_type(extension: &str) -> bool {
-    let Some(dangerous) = dangerous_function() else {
-        return true;
-    };
+    dangerous_function().is_none_or(|dangerous| ask(dangerous, extension))
+}
+
+/// What `dangerous`, `AssocIsDangerous`, says of the type of `extension`.
+/// The thread takes COM while it asks, which the one of the window does not
+/// have: without it, Windows uses the COM of the other threads, and crashes
+/// now and then if one of them leaves it meanwhile, as the one that opens
+/// another link (maintenance M7).
+fn ask(dangerous: DangerousFn, extension: &str) -> bool {
     let extension = wide(extension);
-    // SAFETY: the function is AssocIsDangerous, and the extension is
-    // null-terminated.
-    unsafe { dangerous(extension.as_ptr()) != 0 }
+    with_com(|| {
+        // SAFETY: the function is AssocIsDangerous, and the extension is
+        // null-terminated.
+        unsafe { dangerous(extension.as_ptr()) != 0 }
+    })
 }
 
 /// `AssocIsDangerous`, in `shlwapi.dll`, which meiga loads the first time
@@ -145,9 +153,38 @@ mod tests {
 
     use super::*;
 
+    #[link(name = "ole32.dll", kind = "raw-dylib", modifiers = "+verbatim")]
+    unsafe extern "system" {
+        fn CoGetApartmentType(apartment: *mut i32, qualifier: *mut i32) -> i32;
+    }
+
+    /// In the place of `AssocIsDangerous`: whether the thread that asks has
+    /// COM, in an apartment of its own (`APTTYPE_STA` or `APTTYPE_MAINSTA`).
+    /// A thread without it is in the one of all the threads, if the process
+    /// has it.
+    unsafe extern "system" fn has_com(_: *const u16) -> i32 {
+        let (mut apartment, mut qualifier) = (0, 0);
+        // SAFETY: both are valid for CoGetApartmentType to fill in.
+        let result = unsafe { CoGetApartmentType(&mut apartment, &mut qualifier) };
+        i32::from(result >= 0 && matches!(apartment, 0 | 3))
+    }
+
+    #[test]
+    fn the_thread_that_asks_has_com_only_while_it_asks() {
+        thread::spawn(|| {
+            // SAFETY: the function does not read its parameter.
+            let now = || unsafe { has_com(ptr::null()) } != 0;
+            assert!(!now());
+            assert!(ask(has_com, ".txt"));
+            assert!(!now());
+        })
+        .join()
+        .unwrap();
+    }
+
     #[test]
     fn a_program_or_a_dangerous_type_runs_a_program() {
-        // On a thread without COM.
+        // On a thread without COM, as the one of the window.
         thread::spawn(|| {
             for path in [
                 r"C:\meiga\a.exe",

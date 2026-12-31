@@ -208,7 +208,7 @@ fn has_program(path: &str) -> bool {
 
 /// Does `work` with COM on this thread, in the apartment of [`COINIT`], and
 /// then gives COM back, if it took it: each call leaves COM as it found it.
-fn with_com<T>(work: impl FnOnce() -> T) -> T {
+pub(crate) fn with_com<T>(work: impl FnOnce() -> T) -> T {
     // SAFETY: the reserved parameter is null, as it has to be.
     let com = unsafe { CoInitializeEx(ptr::null(), COINIT) };
     let done = work();
