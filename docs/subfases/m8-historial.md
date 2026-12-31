@@ -16,6 +16,7 @@ Que a memoria dunha tab dependa das súas liñas e do ancho da xanela, e non de 
 | `crates/meiga-core/src/term/mod.rs` e `term/handler.rs` | Lembrar o sitio que teñen as filas, e esquecelo cando `cls` ou un reinicio baleiran o historial. | [Código › meiga-core › `Terminal`](../codigo/meiga-core.md#terminal) e [› Os métodos de `Handler`](../codigo/meiga-core.md#os-métodos-de-handler) |
 | `crates/meiga-core/tests/memory.rs` | Cinco probas que contan a memoria que pide o terminal. | [Código › meiga-core › `tests/memory.rs`](../codigo/meiga-core.md#cratesmeiga-coretestsmemoryrs) |
 | `docs/tecnoloxias.md`, `docs/arquitectura.md` e `docs/adr/0016-o-historial-o-tamano-e-o-zoom.md` | Canta memoria ocupan as filas cando a xanela se ensancha. | [Tecnoloxías › §49](../tecnoloxias.md#49-o-historial-de-alacritty_terminal-a-vista-e-o-reflow) e [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md) |
+| `docs/adr/0062-a-grella-compacta.md` e `docs/subfases/9.4-grella.md` | A memoria de dez tabs cheas, medida. | [ADR 0062](../adr/0062-a-grella-compacta.md) |
 | `docs/subfases/README.md` | Esta fila, na táboa do mantemento. | [Subfases › Mantemento](README.md#mantemento) |
 
 ## O erro
@@ -26,15 +27,18 @@ Pasaba con calquera cambio que ensanchase a grella: arrastrar o bordo, maximizar
 
 ## Canta memoria é
 
-Medido nun *runner* da CI (1920 × 1080 ao 150 %), cunha tab co historial cheo, de 10 000 liñas. Memoria privada de meiga, en MB:
+Medido nun *runner* da CI (1920 × 1080 ao 150 %), con historiais cheos, de 10 000 liñas. Memoria privada de meiga, en MB:
 
-| Xanela | Antes | Agora |
+| Tabs e xanela | Antes | Agora |
 |---|---|---|
-| A de por defecto | 34 | 34 |
-| Un pouco máis larga | 60 | 38 |
-| Maximizada | 68 | 54 |
+| Unha tab, na xanela por defecto | 34 | 34 |
+| A mesma, nunha xanela un pouco máis larga | 60 | 38 |
+| A mesma, maximizada | 68 | 54 |
+| Dez tabs, mostradas todas despois de maximizar | 600 | 458 |
 
-O que se aforra é por cada tab chea, e canto máis larga é a xanela, máis: de 207 a 209 columnas, o historial pasaba de 48 a 98 MB, e agora queda en 51.
+Canto máis larga é a xanela, máis se aforra en cada tab: de 207 a 209 columnas, o historial pasaba de 48 a 98 MB, e agora queda en 51.
+
+O [ADR 0062](../adr/0062-a-grella-compacta.md), a decisión da 9.4 sobre a grella, estimaba uns 360 MB para dez tabs cheas mostradas todas, porque non contaba con este erro. Queda corrixido. A decisión non cambia: saíu da memoria nun día de traballo, no que os historiais non se enchen.
 
 ## Decisións e alternativas descartadas
 
