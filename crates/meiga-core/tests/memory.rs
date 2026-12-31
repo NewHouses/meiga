@@ -129,6 +129,23 @@ fn the_history_of_a_screen_set_aside_gets_room_when_it_comes_back() {
 }
 
 #[test]
+fn a_history_cleared_and_full_again_gets_room_too() {
+    // As `cls` clears it, and with a reset. The new history has the rows of
+    // the old one, which had room.
+    for clear in ["\x1b[H\x1b[2J\x1b[3J", "\x1bc"] {
+        let mut tab = Tab::new(130, HISTORY + 100);
+        tab.widen(135);
+        tab.widen(130);
+        tab.terminal.feed(clear.as_bytes());
+        assert_eq!(tab.terminal.history().rows, 0);
+        tab.write(HISTORY + 100);
+        tab.widen(135);
+        let wide = tab.times();
+        assert!(wide < 1.2, "{clear:?}: {wide:.2}");
+    }
+}
+
+#[test]
 fn dragging_the_edge_of_the_window_copies_the_history_only_now_and_then() {
     let mut tab = Tab::new(107, HISTORY + 100);
     // How many times the rows are allocated from 107 columns to 135, a
