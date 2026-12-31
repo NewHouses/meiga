@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- meiga.svg for the sizes of up to 28 pixels: without the border, and
+       with a larger pot and a thicker prompt. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3173"/>
+      <stop offset="1" stop-color="#110f2e"/>
+    </linearGradient>
+  </defs>
+  <rect fill="url(#night)" width="256" height="256" rx="46"/>
+  <g transform="translate(-14.1 -1) scale(1.11)">
+    <path fill="#a9bdff" d="M84 108 C62 82 88 62 82 32 C104 46 110 63 108 77 C118 59 114 36 130 12 C148 36 150 58 147 75 C157 65 160 51 157 35 C184 57 194 84 172 108 Z"/>
+    <path fill="#eaf0ff" d="M106 108 C96 91 108 79 110 65 C120 75 122 83 122 90 C129 79 129 67 133 55 C147 71 152 91 149 108 Z"/>
+    <rect fill="#eef5f3" x="32" y="98" width="192" height="27" rx="13.5"/>
+    <path fill="#eef5f3" d="M46 112 H210 C210 172 196 217 158 217 H98 C60 217 46 172 46 112 Z"/>
+    <path fill="none" stroke="#1b1738" stroke-width="24" stroke-linecap="square" d="M84 146 L102 163 L84 180"/>
+    <rect fill="#1b1738" x="126" y="173" width="50" height="21"/>
+  </g>
+</svg>

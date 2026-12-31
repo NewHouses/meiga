@@ -62,6 +62,7 @@ use crate::event::{
     Event, Handler, HandlerError, NonClient, WM_MOUSELEAVE, WM_WAKE, decode, decode_nonclient,
     point,
 };
+use crate::icon::{Icon, Kind};
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
 use crate::taskbars::{self, WM_TASKBARS};
 use crate::visibility::{Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
@@ -169,6 +170,10 @@ pub struct Window {
     /// covers: on Windows 10, with the title bar of meiga, while the window
     /// is not maximized ([`Window::frame_rows`]).
     frame_rows: Cell<u32>,
+    /// The icons that the window has, if the program has one, at the scale
+    /// of its monitor ([`Window::update_icons`]).
+    small_icon: Cell<Option<Icon>>,
+    large_icon: Cell<Option<Icon>>,
 }
 
 /// Whether the window watches for the pointer to leave it, for
@@ -280,8 +285,11 @@ impl Window {
             visibility: Cell::new(Visibility::default()),
             watch: Cell::new(None),
             frame_rows: Cell::new(0),
+            small_icon: Cell::new(None),
+            large_icon: Cell::new(None),
         };
         window.update_frame();
+        window.update_icons(window.dpi());
         Ok(window)
     }
 
@@ -397,6 +405,23 @@ impl Window {
         };
         if rows != self.frame_rows.get() && dwm::extend_frame(self.handle, rows) {
             self.frame_rows.set(rows);
+        }
+    }
+
+    /// Gives the window the icon of the program at `dpi`, the scale of its
+    /// monitor: when it is created, still hidden, so that the taskbar shows
+    /// it from the start, and when the scale changes (maintenance M9).
+    fn update_icons(&self, dpi: u32) {
+        for (kind, kept) in [
+            (Kind::Small, &self.small_icon),
+            (Kind::Large, &self.large_icon),
+        ] {
+            if let Some(icon) = Icon::of_program(kind, dpi) {
+                icon.give(self.handle, kind);
+                // The one before is destroyed here, when the window no
+                // longer has it.
+                kept.set(Some(icon));
+            }
         }
     }
 
@@ -1567,6 +1592,7 @@ unsafe extern "system" fn window_proc(
                 // Both words of wParam have the new DPI: horizontal and
                 // vertical, which are the same.
                 let dpi = u32::from(wparam as u16);
+                state.window.update_icons(dpi);
                 state.dispatch(Event::DpiChanged { dpi });
             }
             // SAFETY: for WM_DPICHANGED, `lparam` points to a RECT that is
