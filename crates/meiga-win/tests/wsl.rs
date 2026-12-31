@@ -407,6 +407,27 @@ fn bash_says_that_it_ended_also_with_ctrl_d() {
 }
 
 #[test]
+fn each_prompt_turns_off_the_kitty_keyboard_protocol_that_a_program_left_on() {
+    let (line, _) = match wsl() {
+        Ok(found) => found,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("keyboard");
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    session.run(r"printf '\e[=1u'", 2);
+    let output = String::from_utf8_lossy(&session.output).into_owned();
+    let (_, after) = output.split_once("\x1b[=1u").unwrap();
+    assert!(after.contains("\x1b[=0u"), "{output:?}");
+    assert!(!session.terminal().modes().kitty_keyboard);
+    session.write("exit\r");
+    assert_eq!(session.end(), Some(0));
+}
+
+#[test]
 fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
     let (line, _) = match wsl() {
         Ok(found) => found,

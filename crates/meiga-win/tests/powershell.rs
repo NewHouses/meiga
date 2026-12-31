@@ -531,6 +531,24 @@ fn the_prompt_of_the_user_keeps_its_status_and_its_strict_mode() {
 }
 
 #[test]
+fn each_prompt_turns_off_the_kitty_keyboard_protocol_that_a_program_left_on() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("keyboard", &name);
+        let line = folders.command_line(&program, "", "");
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        session.write("[Console]::Write([char]27 + '[=1u')\r");
+        session.prompts(2);
+        let output = String::from_utf8_lossy(&session.output).into_owned();
+        let (_, after) = output.split_once("\x1b[=1u").unwrap();
+        assert!(after.contains("\x1b[=0u"), "{name}: {output:?}");
+        assert!(!session.terminal().modes().kitty_keyboard, "{name}");
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+    }
+}
+
+#[test]
 fn the_script_loads_once() {
     for (name, program) in powershells() {
         let folders = Folders::new("twice", &name);
