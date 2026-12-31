@@ -166,11 +166,18 @@ fn a_taller_window_only_takes_the_rows_that_it_shows() {
 #[test]
 fn dragging_the_edge_of_the_window_copies_the_history_only_now_and_then() {
     let mut tab = Tab::new(107, HISTORY + 100);
-    let before = ALLOCATIONS.get();
-    for columns in 108..=135 {
-        tab.resize(columns);
-    }
-    // The rows get room for 112 columns, for 128 and for 144.
-    let copies = (ALLOCATIONS.get() - before) as f64 / HISTORY as f64;
-    assert!((2.5..3.5).contains(&copies), "{copies:.2} copies");
+    // How many times the rows are copied.
+    let copies = |tab: &mut Tab, sizes: &mut dyn Iterator<Item = GridSize>| {
+        let before = ALLOCATIONS.get();
+        sizes.for_each(|size| tab.terminal.resize(size));
+        (ALLOCATIONS.get() - before) as f64 / HISTORY as f64
+    };
+    let shorter = copies(&mut tab, &mut std::iter::once(GridSize::new(107, ROWS - 1)));
+    assert!(shorter < 0.5, "{shorter:.2} copies");
+    // They get room for 112 columns, for 128 and for 144.
+    let wider = copies(
+        &mut tab,
+        &mut (108..=135).map(|columns| GridSize::new(columns, ROWS - 1)),
+    );
+    assert!((2.5..3.5).contains(&wider), "{wider:.2} copies");
 }

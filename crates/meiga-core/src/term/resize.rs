@@ -62,18 +62,20 @@ const ROOM_STEP: usize = 16;
 /// that gets wider without it looks for twice the room that it had, as every
 /// `Vec`, and keeps it: a history would take twice the memory of its cells,
 /// also for a single column more (maintenance M8).
-fn fit_rows(grid: &mut Grid<Cell>, columns: usize) {
+///
+/// All its cells count as written from then on, and the next time that it is
+/// cleared, all are. alacritty_terminal took for clean a row that was cleared
+/// with a colour and then got wider, and the colour stayed.
+pub(super) fn fit_rows(grid: &mut Grid<Cell>, columns: usize) {
     let room = columns.next_multiple_of(ROOM_STEP);
     for line in grid.topmost_line().0..grid.screen_lines() as i32 {
         let row = &mut grid[Line(line)];
         let len = row.len();
         // Its vector only comes out through a split: here, whole.
         let mut cells = row.front_split_off(len);
-        if cells.capacity() < columns {
-            cells.reserve_exact(room - len);
-        } else {
-            cells.shrink_to(room);
-        }
+        // With that room already, neither does anything.
+        cells.reserve_exact(room - len);
+        cells.shrink_to(room);
         *row = Row::from_vec(cells, len);
     }
 }
@@ -88,10 +90,10 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
     // The width first, with the same rows: alacritty_terminal removes no row
     // when it reflows.
     let columns = usize::from(size.columns);
+    if columns > term.grid().columns() {
+        fit_rows(term.grid_mut(), columns);
+    }
     if columns != term.grid().columns() {
-        if columns > term.grid().columns() {
-            fit_rows(term.grid_mut(), columns);
-        }
         term.resize(TermSize(GridSize::new(size.columns, old_rows)));
         // The rows that continue a long line are new, and the ones of a
         // narrower screen have room of the wider one.
@@ -136,9 +138,11 @@ pub(super) fn drop_spare_rows(term: &mut Term<Listener>) {
     term.grid_mut().truncate();
     // The one that is not shown only comes through swap_alt, which changes
     // the other one: it goes out before, and comes back after.
+    let columns = term.columns();
     let shown = mem::replace(term.grid_mut(), Grid::new(1, 1, 0));
     term.swap_alt();
     term.grid_mut().truncate();
+    fit_rows(term.grid_mut(), columns);
     term.swap_alt();
     *term.grid_mut() = shown;
 }

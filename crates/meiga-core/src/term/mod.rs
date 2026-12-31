@@ -574,6 +574,7 @@ impl Terminal {
             // screen.
             self.term.resize(TermSize(size));
             self.term.selection = None;
+            resize::fit_rows(self.term.grid_mut(), size.columns.into());
             resize::drop_spare_rows(&mut self.term);
         } else {
             resize::resize(&mut self.term, size);
