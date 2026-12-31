@@ -31,7 +31,7 @@ use windows::Win32::Graphics::DirectWrite::{
     IDWriteTextAnalysisSink, IDWriteTextAnalysisSink_Impl, IDWriteTextAnalysisSource,
     IDWriteTextAnalysisSource_Impl, IDWriteTextAnalyzer,
 };
-use windows::core::{BOOL, HRESULT, HSTRING, Interface, PCWSTR};
+use windows::core::{BOOL, HRESULT, HSTRING, Interface, PCWSTR, w};
 use windows_core::{OutRef, Ref, implement};
 
 use crate::Error;
@@ -125,6 +125,18 @@ impl FontSystem {
             locale: user_locale(),
             faces: Rc::default(),
         })
+    }
+
+    /// The installed families that the cells can have, in no order: the
+    /// ones whose characters advance the same, with letters among them.
+    /// Reading a font of each family takes some time, so this is only for
+    /// the list of the settings page (subphase 10.1).
+    pub fn monospaced_families(&self) -> Vec<String> {
+        // SAFETY: GetFontFamilyCount has no parameters.
+        let count = unsafe { self.collection.GetFontFamilyCount() };
+        (0..count)
+            .filter_map(|index| monospaced_family(&self.collection, index))
+            .collect()
     }
 
     /// The face of `font`, which the fallback chose, and whether it has
@@ -927,6 +939,47 @@ fn find(
     Some((name.to_owned(), face))
 }
 
+/// The name of the family at `index` of `collection`, which has it, if the
+/// cells can have its font: if it is monospaced, and has letters, which the
+/// fonts of icons lack.
+fn monospaced_family(collection: &IDWriteFontCollection, index: u32) -> Option<String> {
+    // SAFETY: the collection says whether it has a family at `index`.
+    let family = unsafe { collection.GetFontFamily(index) }.ok()?;
+    // SAFETY: GetFirstMatchingFont only takes the three properties.
+    let font = unsafe {
+        family.GetFirstMatchingFont(
+            DWRITE_FONT_WEIGHT_NORMAL,
+            DWRITE_FONT_STRETCH_NORMAL,
+            DWRITE_FONT_STYLE_NORMAL,
+        )
+    }
+    .ok()?;
+    // Every font is one since Windows 10.
+    let font: IDWriteFont3 = font.cast().ok()?;
+    // SAFETY: IsMonospacedFont has no parameters, and HasCharacter takes
+    // any code point.
+    let has_cells =
+        unsafe { font.IsMonospacedFont().as_bool() && font.HasCharacter('a'.into()).as_bool() };
+    if !has_cells {
+        return None;
+    }
+    // SAFETY: GetFamilyNames has no parameters.
+    let names = unsafe { family.GetFamilyNames() }.ok()?;
+    let (mut index, mut exists) = (0, BOOL(0));
+    // SAFETY: the locale is a text with its null, and the two out
+    // parameters receive the result.
+    unsafe { names.FindLocaleName(w!("en-us"), &mut index, &mut exists) }.ok()?;
+    // Without a name in English, the first one that it has.
+    let index = if exists.as_bool() { index } else { 0 };
+    // SAFETY: `index` is the one of a name.
+    let length = unsafe { names.GetStringLength(index) }.ok()?;
+    let length = usize::try_from(length).ok()?;
+    let mut name = vec![0; length + 1];
+    // SAFETY: the buffer has room for the name and its null.
+    unsafe { names.GetString(index, &mut name) }.ok()?;
+    String::from_utf16(&name[..length]).ok()
+}
+
 /// Where the underline and the strikeout go in a cell of `cell` pixels, with
 /// the baseline at `baseline`, from the `metrics` of the font in its units,
 /// `units` pixels each. Both have at least one pixel, and stay in the cell.
@@ -1178,6 +1231,32 @@ mod tests {
             "None of these fonts is installed: No Such Font 1.3."
         );
         assert!(FAMILIES.contains(&typeface(96).family()));
+    }
+
+    #[test]
+    fn the_monospaced_families_are_fonts_that_the_cells_can_have() {
+        let system = FontSystem::new().unwrap();
+        let families = system.monospaced_families();
+        // The ones that every Windows has, and not the ones of its texts,
+        // nor the ones of its icons.
+        for family in ["Consolas", "Courier New"] {
+            assert!(families.iter().any(|name| name == family), "{family}");
+        }
+        for family in ["Arial", "Segoe UI", "Segoe MDL2 Assets", "Marlett"] {
+            assert!(!families.iter().any(|name| name == family), "{family}");
+        }
+        // Each one once, with a name that finds it again, whose letters are
+        // as wide as its digits.
+        for (index, family) in families.iter().enumerate() {
+            assert!(!families[..index].contains(family), "{family}");
+            let typeface = Typeface::new(&system, &[family], 12.0, 96).unwrap();
+            assert_eq!(typeface.family(), family);
+            let advance = |c| {
+                let glyph = glyph_index(&typeface.face, c).unwrap();
+                advance(&typeface.face, glyph, typeface.em).unwrap()
+            };
+            assert!((advance('i') - advance('M')).abs() < 0.01, "{family}");
+        }
     }
 
     #[test]
