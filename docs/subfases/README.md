@@ -74,6 +74,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 9.3 | Compilación optimizada | [PR #80](https://github.com/NewHouses/meiga/pull/80) | [9.3-compilacion.md](9.3-compilacion.md) |
 | 9.4 | Decisión sobre a grella compacta | [PR #81](https://github.com/NewHouses/meiga/pull/81) | [9.4-grella.md](9.4-grella.md) |
 | 9.5 | Informe final | [PR #86](https://github.com/NewHouses/meiga/pull/86) | [9.5-informe.md](9.5-informe.md) |
+| 10.1 | Páxina de configuración | [PR #89](https://github.com/NewHouses/meiga/pull/89) | [10.1-a-paxina-de-configuracion.md](10.1-a-paxina-de-configuracion.md) |
 
 ## Mantemento
 
