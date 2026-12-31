@@ -24,7 +24,7 @@ Que a memoria dunha tab dependa das súas liñas e do tamaño da xanela, e non d
 Os tres erros veñen de `alacritty_terminal`, o núcleo do terminal, e pasaban con calquera cambio que agrandase a grella: maximizar, arrastrar o bordo, achicar a letra, ou mostrar unha tab que nacera co tamaño de antes.
 
 - **Filas co dobre do sitio.** Cada fila do historial é unha lista de celas que pode medrar. Cando a unha lista así non lle caben máis, Rust búscalle sitio polo menos para o dobre, para non ter que buscar outra vez en seguida. Ao ensanchar a xanela, aínda que fose unha soa columna, cada fila quedaba co dobre do sitio, e o que sobraba non o usaba ninguén.
-- **Filas de reserva.** Cando a xanela é máis alta, `alacritty_terminal` engade 1 000 filas de golpe, para non facelas unha a unha mentres o historial medra. Pero faino nas dúas pantallas que ten cada tab: a normal e a dos programas a pantalla completa, coma vim. Esa non ten historial, e non as usa nunca.
+- **Filas de reserva.** Cando a xanela é máis alta, `alacritty_terminal` engade 1 000 filas de golpe, para non facelas unha a unha mentres o historial medra. Pero faino nas dúas pantallas que ten cada tab: a normal e a dos programas a pantalla completa, coma vim. Esa non ten historial, e non lle fan falta.
 - **Cores que quedaban.** Se unha pantalla se borraba cunha cor de fondo e despois a xanela se ensanchaba, a seguinte vez que se borraba quedaban nela celas coa cor vella: nas liñas novas, ou ao abrir outro programa a pantalla completa.
 
 ## Canta memoria é

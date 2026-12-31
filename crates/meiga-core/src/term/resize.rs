@@ -133,7 +133,7 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
 
 /// Frees the rows that the two screens of `term` keep ready:
 /// alacritty_terminal adds a thousand when a screen gets taller, also to the
-/// alternate one, which has no history and never uses them.
+/// alternate one, which has no history and does not need them.
 pub(super) fn drop_spare_rows(term: &mut Term<Listener>) {
     term.grid_mut().truncate();
     // The one that is not shown only comes through swap_alt, which changes
