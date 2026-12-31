@@ -89,3 +89,4 @@ Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: p
 | M6 | 9.4 | As comprobacións con xanela e o peche ao abrir | [PR #83](https://github.com/NewHouses/meiga/pull/83) | [m6-comprobacions.md](m6-comprobacions.md) |
 | M7 | 9.4 | A caída ao preguntar por unha ligazón | [PR #84](https://github.com/NewHouses/meiga/pull/84) | [m7-ligazons.md](m7-ligazons.md) |
 | M8 | 9.4 | A memoria ao agrandar a xanela | [PR #85](https://github.com/NewHouses/meiga/pull/85) | [m8-memoria.md](m8-memoria.md) |
+| M9 | 9.5 | A icona | [PR #87](https://github.com/NewHouses/meiga/pull/87) | [m9-icona.md](m9-icona.md) |

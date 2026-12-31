@@ -12,6 +12,7 @@ mod dwm;
 mod error;
 pub mod event;
 pub mod folders;
+mod icon;
 mod keyboard;
 pub mod link;
 pub mod lock;

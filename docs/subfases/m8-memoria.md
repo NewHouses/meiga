@@ -105,7 +105,7 @@ Tomounas a sesión, a mañá do 31 de decembro.
 
 ## Pendente
 
-- Propoñerlle os arranxos a `alacritty_terminal`: a Alacritty tamén lle pasa.
+- Os tres erros seguen en `alacritty_terminal`. Non se lle propoñen os arranxos: as súas [normas](https://github.com/alacritty/alacritty/blob/master/CONTRIBUTING.md#llmai-contributions) non admiten contribucións feitas con IA.
 - O demais segue coma no [M6](m6-comprobacions.md#pendente).
 
 ## Seguinte paso

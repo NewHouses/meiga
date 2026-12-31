@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- The icon of meiga: the pot of a queimada, the Galician drink that is
+       set on fire, with its blue flames and the prompt of a terminal.
+       meiga-small.svg is the one for the small sizes; tools/make-icon.ps1
+       makes meiga.ico of both. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3173"/>
+      <stop offset="1" stop-color="#110f2e"/>
+    </linearGradient>
+  </defs>
+  <rect fill="url(#night)" x="8" y="8" width="240" height="240" rx="54"/>
+  <rect fill="none" stroke="#7a71cc" stroke-opacity=".55" stroke-width="6" x="11" y="11" width="234" height="234" rx="51"/>
+  <g transform="translate(0 10)">
+    <path fill="#9db4ff" d="M84 108 C62 82 88 62 82 32 C104 46 110 63 108 77 C118 59 114 36 130 12 C148 36 150 58 147 75 C157 65 160 51 157 35 C184 57 194 84 172 108 Z"/>
+    <path fill="#eaf0ff" d="M106 108 C96 91 108 79 110 65 C120 75 122 83 122 90 C129 79 129 67 133 55 C147 71 152 91 149 108 Z"/>
+    <rect fill="#eef5f3" x="32" y="98" width="192" height="27" rx="13.5"/>
+    <path fill="#eef5f3" d="M46 112 H210 C210 172 196 217 158 217 H98 C60 217 46 172 46 112 Z"/>
+    <path fill="none" stroke="#1b1738" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" d="M86 141 L110 163 L86 185"/>
+    <rect fill="#1b1738" x="124" y="178" width="48" height="16" rx="8"/>
+  </g>
+</svg>
