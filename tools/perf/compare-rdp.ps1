@@ -52,7 +52,7 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if (-not $env:GITHUB_ACTIONS) { throw 'It only runs on a runner of GitHub Actions: it changes the settings of the machine.' }
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'It only runs on a runner of GitHub, which is thrown away afterwards: it changes the settings of the machine.' }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $root '.perf\compare' }

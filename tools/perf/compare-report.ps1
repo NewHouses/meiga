@@ -65,10 +65,12 @@ $pairs = foreach ($file in $Path) {
     $rows = @(Import-Csv -LiteralPath $file | ForEach-Object {
             $row = @{ Scenario = $_.scenario; Key = "$($_.scenario) $($_.round) $($_.run)"; Terminal = $_.terminal }
             $row.Seconds = [double]::Parse($_.seconds, $invariant)
+            $row.Print = if ($_.print_s) { [double]::Parse($_.print_s, $invariant) }
             $row.Memory = [double]::Parse($_.private_mb, $invariant)
             $row.Percent = [double]::Parse($_.terminal_pct, $invariant)
-            # measure.ps1 writes them with three decimals: less than that is 0.
-            $row.Cycles = [math]::Max(0.001, [double]::Parse($_.terminal_mcycles_per_s, $invariant))
+            # measure.ps1 writes them with two decimals: a terminal that does
+            # nothing has 0, and counts as the least that it can write.
+            $row.Cycles = [math]::Max(0.01, [double]::Parse($_.terminal_mcycles_per_s, $invariant))
             $row.AllCycles = 0.0
             foreach ($group in $groups) { $row.AllCycles += [double]::Parse($_."${group}_mcycles_per_s", $invariant) }
             $row
@@ -93,7 +95,7 @@ foreach ($name in 'idle', 'spinner', 'spinner-5', 'ai-stream', 'bigfile') {
     if (-not $group) { continue }
     $cells = @($name)
     foreach ($terminal in 'Meiga', 'Other') {
-        $cells += if ($name -eq 'bigfile') { "$(Format-Number (Get-Median $group.$terminal.Seconds)) s" }
+        $cells += if ($name -eq 'bigfile') { "$(Format-Number (Get-Median $group.$terminal.Print)) s" }
         else { "$(Format-Number (Get-Median $group.$terminal.Percent)) %" }
     }
     foreach ($cycles in 'Cycles', 'AllCycles') {

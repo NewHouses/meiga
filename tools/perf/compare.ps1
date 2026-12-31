@@ -19,7 +19,8 @@ each round in the opposite order of the one before:
 meiga runs with an APPDATA and a LOCALAPPDATA of its own. The Windows
 Terminal has to be portable: the zip file of its releases, with an empty file
 .portable next to WindowsTerminal.exe. Then its settings are the ones in its
-folder, where this script writes them.
+folder: this script writes its own there, and gives back at the end the ones
+that it had.
 
 It opens windows and closes them: leave the computer alone meanwhile, about 45
 minutes with the default values. The measurements go to -OutDir\<label>.csv,
@@ -104,7 +105,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $portable '.portable'))) {
 $null = New-Item -ItemType Directory -Force -Path $OutDir
 
 $invariant = [cultureinfo]::InvariantCulture
-$controller = Join-Path $root '.perf\run\controller'
+$runFolder = Join-Path $root '.perf\run'
+$controller = Join-Path $runFolder 'controller'
 $pwsh = (Get-Process -Id $PID).Path
 $shell = "`"$pwsh`" -NoLogo -NoProfile"
 
@@ -138,8 +140,13 @@ command = '$Others'
     [Diagnostics.Process]::Start($start)
 }
 
+# The settings that the portable one had go aside, and come back at the end.
+$settings = Join-Path $portable 'settings'
+$aside = Join-Path $portable 'settings-before-compare'
+if ((Test-Path -LiteralPath $settings) -and -not (Test-Path -LiteralPath $aside)) {
+    Move-Item -LiteralPath $settings $aside
+}
 function Start-WindowsTerminal([string]$First, [string]$Others) {
-    $settings = Join-Path $portable 'settings'
     $null = New-Item -ItemType Directory -Force -Path $settings
     # Without the tabs of the last time.
     Remove-Item -LiteralPath (Join-Path $settings 'state.json') -ErrorAction Ignore
@@ -193,11 +200,18 @@ function Measure-Terminal([string]$Terminal, [string]$Scenario, [int]$Round) {
     foreach ($file in Get-ChildItem -LiteralPath $folder -Filter 'measure-*.csv' | Sort-Object Name) {
         $run++
         $groups = Import-Csv -LiteralPath $file.FullName | Where-Object kind -EQ 'group'
+        # run-scenario.ps1 cannot tell: it did not start the terminal.
+        if ([int]($groups | Where-Object group -EQ 'terminal').exited) { throw "$Terminal ended in the middle of $Scenario." }
+        $tabs = [int]($groups | Where-Object group -EQ 'console').processes
+        if ($tabs -ne 5) { throw "$Terminal has $tabs tabs in $Scenario, and not 5." }
         $row = [ordered]@{ scenario = $Scenario; round = $Round; run = $run; terminal = $Terminal }
         foreach ($group in 'terminal', 'console', 'dwm', 'termservice') {
             $values = $groups | Where-Object group -EQ $group
             if ($group -eq 'terminal') {
                 $row.seconds = $values.seconds
+                # What printing took, which bigfile leaves in the run folder:
+                # the measurement lasts 1 s more.
+                $row.print_s = if ($name -eq 'bigfile') { (Get-Content -LiteralPath (Join-Path $runFolder "finished-$run") -Raw).Trim() }
                 $row.private_mb = $values.private_mb_max
             }
             $row["${group}_pct"] = $values.cpu_pct
@@ -218,7 +232,8 @@ try {
             foreach ($terminal in $terminals) {
                 foreach ($row in Measure-Terminal $terminal $scenario $round) {
                     $rows.Add($row)
-                    Write-Host ([string]::Format($invariant, '{0:HH:mm:ss} {1,-9} {2} {3,-15} {4,7} % of a core, {5,5:0.0} s, {6,6} MB', (Get-Date), $scenario, $round, $terminal, $row.terminal_pct, [double]::Parse($row.seconds, $invariant), $row.private_mb))
+                    $printed = if ($row.print_s) { ", printed in $($row.print_s) s" }
+                    Write-Host ([string]::Format($invariant, '{0:HH:mm:ss} {1,-9} {2} {3,-15} {4,7} % of a core, {5,6} MB{6}', (Get-Date), $scenario, $round, $terminal, $row.terminal_pct, $row.private_mb, $printed))
                 }
             }
         }
@@ -226,7 +241,8 @@ try {
 }
 finally {
     $rows | Export-Csv -LiteralPath $csv
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction Ignore
+    Remove-Item -LiteralPath $work, $settings -Recurse -Force -ErrorAction Ignore
+    if (Test-Path -LiteralPath $aside) { Move-Item -LiteralPath $aside $settings }
 }
 Write-Host "Saved to $csv."
 & (Join-Path $PSScriptRoot 'compare-report.ps1') $csv
