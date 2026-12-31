@@ -1,6 +1,6 @@
 # ADR 0034 · A integración de cmd
 
-- **Estado:** Aceptado; concretado polo [ADR 0041](0041-as-accions-do-explorador.md)
+- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md) e [ADR 0065](0065-o-protocolo-de-teclado-de-kitty.md)
 - **Data:** 2026-11-29
 - **Relacionados:** [ADR 0007](0007-integracion-coa-shell.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0033](0033-a-integracion-de-powershell.md)
 
