@@ -338,9 +338,9 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::AltGr => "AltGr writes characters, so no shortcut has it",
-            Self::NoName => "config.toml has no name for that key",
-            Self::Plain => "the programs need that key: press it with Ctrl or Alt",
+            Self::AltGr => "AltGr writes characters, so no shortcut has it.",
+            Self::NoName => "config.toml has no name for that key.",
+            Self::Plain => "The programs need that key: press it with Ctrl or Alt.",
         })
     }
 }

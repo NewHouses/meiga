@@ -2727,7 +2727,7 @@ fn split_title(
 /// its bottom, `stroke` pixels thick, as steps of a pixel: at 45 degrees
 /// they are as sharp as straight ones. In a square, they make a cross; in a
 /// rectangle twice as wide as it is high, a chevron that points down.
-fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A cross or a chevron is a few pixels.
     let (height, stroke) = (rect.height() as i32, stroke as i32);
     for step in 0..=height - stroke {
@@ -2784,7 +2784,7 @@ pub(crate) fn draw_side_chevron(
 }
 
 /// Draws a plus in the square `rect`, with lines `stroke` pixels thick.
-fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A plus is a few pixels.
     let (side, stroke) = (rect.width() as i32, stroke as i32);
     let middle = (side - stroke) / 2;
@@ -2795,7 +2795,7 @@ fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
 
 /// Draws the glyph of minimize in the square `rect`: a line across its
 /// middle, `stroke` pixels thick.
-fn draw_minimize(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_minimize(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A glyph is a few pixels.
     let stroke = stroke as i32;
     let middle = rect.top + (rect.height() as i32 - stroke) / 2;
