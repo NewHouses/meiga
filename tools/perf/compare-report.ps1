@@ -67,7 +67,8 @@ $pairs = foreach ($file in $Path) {
             $row.Seconds = [double]::Parse($_.seconds, $invariant)
             $row.Memory = [double]::Parse($_.private_mb, $invariant)
             $row.Percent = [double]::Parse($_.terminal_pct, $invariant)
-            $row.Cycles = [double]::Parse($_.terminal_mcycles_per_s, $invariant)
+            # measure.ps1 writes them with three decimals: less than that is 0.
+            $row.Cycles = [math]::Max(0.001, [double]::Parse($_.terminal_mcycles_per_s, $invariant))
             $row.AllCycles = 0.0
             foreach ($group in $groups) { $row.AllCycles += [double]::Parse($_."${group}_mcycles_per_s", $invariant) }
             $row
