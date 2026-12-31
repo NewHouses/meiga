@@ -119,6 +119,36 @@ fn the_rows_written_after_a_resize_get_room_too() {
 }
 
 #[test]
+fn the_rows_written_before_a_resize_that_is_not_wider_get_room_too() {
+    let mut tab = Tab::new(130, 10);
+    tab.widen(135);
+    tab.widen(130);
+    // These have room for 130 columns, also after another resize.
+    tab.write(HISTORY + 100);
+    tab.terminal.resize(GridSize::new(130, ROWS - 1));
+    tab.widen(135);
+    let wide = tab.times();
+    assert!(wide < 1.2, "{wide:.2}");
+}
+
+#[test]
+fn the_rows_of_the_long_lines_get_room_too() {
+    let mut tab = Tab::new(130, 0);
+    let line = "x".repeat(1_300) + "\r\n";
+    for _ in 0..HISTORY / 10 + 10 {
+        tab.terminal.feed(line.as_bytes());
+    }
+    // Reflowed, each line still takes ten rows.
+    tab.widen(135);
+    let wide = tab.times();
+    assert!(wide < 1.2, "{wide:.2}");
+    // And one row fewer.
+    tab.widen(150);
+    let wide = tab.times();
+    assert!(wide < 1.2, "{wide:.2}");
+}
+
+#[test]
 fn the_history_of_a_screen_set_aside_gets_room_when_it_comes_back() {
     let mut tab = Tab::new(130, HISTORY + 100);
     tab.terminal.feed(b"\x1b[?1049h");
@@ -142,6 +172,21 @@ fn a_history_cleared_and_full_again_gets_room_too() {
         tab.widen(135);
         let wide = tab.times();
         assert!(wide < 1.2, "{clear:?}: {wide:.2}");
+    }
+}
+
+#[test]
+fn a_taller_window_only_takes_the_rows_that_it_shows() {
+    // On the primary screen and on the alternate one.
+    for start in ["", "\x1b[?1049h"] {
+        let mut terminal = Terminal::new(GridSize::new(130, ROWS));
+        terminal.feed(start.as_bytes());
+        let before = BYTES.get();
+        terminal.resize(GridSize::new(130, ROWS + 10));
+        let rows = (BYTES.get() - before) / (130 * 24);
+        // Ten more in each screen, and the ones of the empty screen that takes
+        // the place of the primary one while it is set aside: not a thousand.
+        assert!(rows < 100, "{start:?}: {rows} rows");
     }
 }
 

@@ -75,16 +75,36 @@ impl Room {
     /// Gives the rows of `grid` room for `columns`, unless they have it.
     fn make(&mut self, grid: &mut Grid<Cell>, columns: usize) {
         let now = grid.columns();
-        if columns <= now || (columns <= self.columns && grid.total_lines() == self.rows) {
+        if grid.total_lines() != self.rows {
+            self.columns = min(self.columns, now);
+        }
+        if columns <= max(self.columns, now) {
             return;
         }
         self.columns = columns.next_multiple_of(ROOM_STEP);
-        for line in -(grid.history_size() as i32)..grid.screen_lines() as i32 {
-            let row = &mut grid[Line(line)];
-            let mut cells = Vec::with_capacity(self.columns);
-            cells.extend(row.into_iter().map(mem::take));
-            *row = Row::from_vec(cells, now);
+        for line in grid.topmost_line().0..grid.screen_lines() as i32 {
+            self.give(&mut grid[Line(line)]);
         }
+    }
+
+    /// Gives it again to the rows of `grid` that continue a long line:
+    /// alacritty_terminal makes them again when it reflows the line, and they
+    /// look for twice their room, as any other.
+    fn make_again(&self, grid: &mut Grid<Cell>) {
+        let last = grid.last_column();
+        for line in grid.topmost_line().0 + 1..grid.screen_lines() as i32 {
+            if grid[Line(line - 1)][last].flags.contains(Flags::WRAPLINE) {
+                self.give(&mut grid[Line(line)]);
+            }
+        }
+    }
+
+    /// Moves the cells of `row` to a vector with the room.
+    fn give(&self, row: &mut Row<Cell>) {
+        let len = row.len();
+        let mut cells = Vec::with_capacity(self.columns);
+        cells.extend(row.into_iter().map(mem::take));
+        *row = Row::from_vec(cells, len);
     }
 }
 
@@ -98,8 +118,12 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize, room: &mut Room)
     let marks = Marks::set(term.grid_mut());
     // The width first, with the same rows: alacritty_terminal removes no row
     // when it reflows.
-    if usize::from(size.columns) != term.grid().columns() {
+    let columns = term.grid().columns();
+    if usize::from(size.columns) != columns {
         term.resize(TermSize(GridSize::new(size.columns, old_rows)));
+    }
+    if usize::from(size.columns) > columns {
+        room.make_again(term.grid_mut());
     }
     if let Some(cursor) = marks.find(term.grid()).cursor {
         term.grid_mut().cursor.point = cursor;
@@ -131,6 +155,21 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize, room: &mut Room)
         Scroll::Delta(0)
     });
     room.rows = grid.total_lines();
+    drop_spare_rows(term);
+}
+
+/// Frees the rows that the two screens of `term` keep ready:
+/// alacritty_terminal adds a thousand when a screen gets taller, also to the
+/// alternate one, which has no history and never uses them.
+pub(super) fn drop_spare_rows(term: &mut Term<Listener>) {
+    term.grid_mut().truncate();
+    // The one that is not shown only comes through swap_alt, which changes
+    // the other one: it goes out before, and comes back after.
+    let shown = mem::replace(term.grid_mut(), Grid::new(1, 1, 0));
+    term.swap_alt();
+    term.grid_mut().truncate();
+    term.swap_alt();
+    *term.grid_mut() = shown;
 }
 
 /// Sets the primary screen of `term` aside, while the alternate one is

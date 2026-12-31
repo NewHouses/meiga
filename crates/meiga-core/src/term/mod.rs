@@ -578,6 +578,7 @@ impl Terminal {
             // screen.
             self.term.resize(TermSize(size));
             self.term.selection = None;
+            resize::drop_spare_rows(&mut self.term);
         } else {
             resize::resize(&mut self.term, size, &mut self.room);
         }
