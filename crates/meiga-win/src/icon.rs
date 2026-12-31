@@ -1,91 +1,116 @@
 //! The icon of a window, from the resources of its program (maintenance M9).
+//!
+//! The window does not give Windows an icon (`WM_SETICON`): it answers when
+//! it is asked for one (`WM_GETICON`). The taskbar of each monitor asks at
+//! its own scale, and gets the image of its size, instead of having to scale
+//! the only one that the window would have.
 
+use std::cell::RefCell;
+use std::ops::RangeInclusive;
 use std::ptr;
 
-use windows_sys::Win32::Foundation::{HINSTANCE, HWND};
+use windows_sys::Win32::Foundation::{HINSTANCE, LPARAM, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::HiDpi::GetSystemMetricsForDpi;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DestroyIcon, HICON, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, SM_CXICON,
-    SM_CXSMICON, SendMessageW, WM_SETICON,
+    DestroyIcon, HICON, ICON_BIG, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, USER_DEFAULT_SCREEN_DPI,
 };
 
 /// The name of the icon in the resources of `meiga.exe`, a number, which the
 /// `build.rs` of the program writes.
 const RESOURCE: u16 = 1;
 
-/// The two icons that Windows asks of a window.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
-    /// The one of its title bar and of the lists of windows.
-    Small,
-    /// The one of the taskbar and of Alt+Tab.
-    Large,
+/// The side of the small icon at a scale of 100 %, in pixels.
+const SMALL: u32 = 16;
+
+/// The side of the large one, as the taskbar shows it. `SM_CXICON`, the size
+/// that Windows gives for it, is 32, which the taskbar reduces.
+const LARGE: u32 = 24;
+
+/// The DPI that a monitor can have, from 100 % to 500 %.
+const SCALES: RangeInclusive<u32> = 96..=480;
+
+/// The icon of a program, at each size that a window of it was asked for.
+///
+/// Windows does not copy the icon that a window answers with: each one lives
+/// as long as this.
+#[derive(Debug)]
+pub(crate) struct Icons {
+    program: HINSTANCE,
+    name: u16,
+    loaded: RefCell<Vec<Icon>>,
 }
 
-impl Kind {
-    /// The side of the icon at `dpi`, in pixels: 16 and 32 at a scale of
-    /// 100 %, and 24 and 48 at 150 %.
-    fn size(self, dpi: u32) -> i32 {
-        let metric = match self {
-            Self::Small => SM_CXSMICON,
-            Self::Large => SM_CXICON,
+impl Icons {
+    /// The icon of this program.
+    pub(crate) fn of_program() -> Self {
+        // SAFETY: a null name returns the handle of the executable of this
+        // process, which stays loaded while the process runs.
+        let program = unsafe { GetModuleHandleW(ptr::null()) };
+        Self::new(program, RESOURCE)
+    }
+
+    fn new(program: HINSTANCE, name: u16) -> Self {
+        Self {
+            program,
+            name,
+            loaded: RefCell::default(),
+        }
+    }
+
+    /// The answer of a window to `WM_GETICON`: `kind` and `dpi` are the
+    /// parameters of the message. Some programs ask without a DPI, 0: then,
+    /// or with one that no monitor has, the icon is the one for
+    /// `window_dpi`. `None` if the program has no icon, as the ones of the
+    /// tests.
+    pub(crate) fn answer(&self, kind: WPARAM, dpi: LPARAM, window_dpi: u32) -> Option<HICON> {
+        let dpi = u32::try_from(dpi)
+            .ok()
+            .filter(|dpi| SCALES.contains(dpi))
+            .unwrap_or(window_dpi);
+        let side = if kind == ICON_BIG as WPARAM {
+            LARGE
+        } else {
+            SMALL
         };
-        // SAFETY: GetSystemMetricsForDpi has no preconditions, and gives 0
-        // for a metric that it does not know, with which LoadImageW takes
-        // the size of the resource.
-        unsafe { GetSystemMetricsForDpi(metric, dpi) }
+        let size = side * dpi / USER_DEFAULT_SCREEN_DPI;
+        if let Some(icon) = self.loaded.borrow().iter().find(|icon| icon.size == size) {
+            return Some(icon.handle);
+        }
+        let icon = Icon::load(self.program, self.name, size)?;
+        let handle = icon.handle;
+        self.loaded.borrow_mut().push(icon);
+        Some(handle)
     }
 }
 
 /// An icon of this process, which is destroyed with it.
-///
-/// Windows does not copy the icon that a window gets: it has to live as long
-/// as the window has it.
 #[derive(Debug)]
-pub(crate) struct Icon(HICON);
+struct Icon {
+    size: u32,
+    handle: HICON,
+}
 
 impl Icon {
-    /// The icon of this program at `dpi`; `None` if the program has none, as
-    /// the ones of the tests, and then the window keeps the one of Windows.
-    pub(crate) fn of_program(kind: Kind, dpi: u32) -> Option<Self> {
-        // SAFETY: a null name returns the handle of the executable of this
-        // process, which stays loaded while the process runs.
-        let program = unsafe { GetModuleHandleW(ptr::null()) };
-        Self::load(program, RESOURCE, kind.size(dpi))
-    }
-
     /// The icon `name` of `module`, `size` pixels wide and high: the image
     /// of that size, or the nearest one, scaled.
-    fn load(module: HINSTANCE, name: u16, size: i32) -> Option<Self> {
+    fn load(module: HINSTANCE, name: u16, size: u32) -> Option<Self> {
+        let side = i32::try_from(size).ok()?;
         // Not shared (LR_SHARED): Windows documents that it may give the
         // size that it loaded first, whatever the one that it is asked for.
         // SAFETY: a name below 65 536 is a number, and not a pointer
         // (MAKEINTRESOURCE). LoadImageW fails without effects for a resource
         // that the module does not have.
-        let icon = unsafe {
+        let handle = unsafe {
             LoadImageW(
                 module,
                 ptr::without_provenance(usize::from(name)),
                 IMAGE_ICON,
-                size,
-                size,
+                side,
+                side,
                 LR_DEFAULTCOLOR,
             )
         };
-        (!icon.is_null()).then_some(Self(icon))
-    }
-
-    /// Gives the icon to `window`, which must have another one, or be
-    /// destroyed, before this one is dropped.
-    pub(crate) fn give(&self, window: HWND, kind: Kind) {
-        let kind = match kind {
-            Kind::Small => ICON_SMALL,
-            Kind::Large => ICON_BIG,
-        };
-        // SAFETY: the icon lives while the window has it, as the caller
-        // ensures; the message only keeps its handle.
-        unsafe { SendMessageW(window, WM_SETICON, kind as usize, self.0 as isize) };
+        (!handle.is_null()).then(|| Self { size, handle })
     }
 }
 
@@ -93,27 +118,31 @@ impl Drop for Icon {
     fn drop(&mut self) {
         // SAFETY: LoadImageW gave the icon to this value, not shared, and
         // nothing else destroys it.
-        unsafe { DestroyIcon(self.0) };
+        unsafe { DestroyIcon(self.handle) };
     }
 }
 
 #[cfg(test)]
 mod tests {
     use windows_sys::Win32::Graphics::Gdi::{BITMAP, DeleteObject, GetObjectW};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetIconInfo, ICONINFO, WM_GETICON};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetIconInfo, ICON_SMALL, ICON_SMALL2, ICONINFO,
+    };
 
     use super::*;
     use crate::wide;
-    use crate::window::{Window, WindowOptions};
 
-    /// The icon of a program for Windows, in user32.dll.
-    fn icon_of_windows(size: i32) -> Icon {
-        let name = wide("user32.dll");
-        // SAFETY: the name is null-terminated, and user32.dll stays loaded:
-        // this program is linked with it.
-        let user32 = unsafe { GetModuleHandleW(name.as_ptr()) };
-        assert!(!user32.is_null());
-        Icon::load(user32, 100, size).unwrap()
+    impl Icons {
+        /// The icon of a program for Windows, in user32.dll: the program of
+        /// the tests has none.
+        pub(crate) fn of_windows() -> Self {
+            let name = wide("user32.dll");
+            // SAFETY: the name is null-terminated, and user32.dll stays
+            // loaded: this program is linked with it.
+            let user32 = unsafe { GetModuleHandleW(name.as_ptr()) };
+            assert!(!user32.is_null());
+            Self::new(user32, 100)
+        }
     }
 
     /// The width and the height of an icon, as Windows has it, or `None` if
@@ -141,63 +170,57 @@ mod tests {
     }
 
     #[test]
-    fn each_icon_has_the_size_of_its_scale() {
+    fn each_scale_gets_an_icon_of_its_size() {
+        let icons = Icons::of_windows();
+        let size = |kind: u32, dpi: LPARAM| {
+            let icon = icons.answer(kind as WPARAM, dpi, 120).unwrap();
+            size_of_icon(icon).unwrap()
+        };
         for (dpi, small, large) in [
-            (96, 16, 32),
-            (120, 20, 40),
-            (144, 24, 48),
-            (168, 28, 56),
-            (192, 32, 64),
+            (96, 16, 24),
+            (120, 20, 30),
+            (144, 24, 36),
+            (168, 28, 42),
+            (192, 32, 48),
+            (480, 80, 120),
         ] {
-            assert_eq!(Kind::Small.size(dpi), small, "at {dpi} DPI");
-            assert_eq!(Kind::Large.size(dpi), large, "at {dpi} DPI");
+            assert_eq!(size(ICON_SMALL, dpi), (small, small), "at {dpi} DPI");
+            assert_eq!(size(ICON_SMALL2, dpi), (small, small), "at {dpi} DPI");
+            assert_eq!(size(ICON_BIG, dpi), (large, large), "at {dpi} DPI");
+        }
+        // The one of the window, of 120 DPI, for what is not a scale.
+        for dpi in [0, 95, 481, -96, LPARAM::MIN, LPARAM::MAX] {
+            assert_eq!(size(ICON_SMALL, dpi), (20, 20), "at {dpi} DPI");
+            assert_eq!(size(ICON_BIG, dpi), (30, 30), "at {dpi} DPI");
         }
     }
 
     #[test]
-    fn an_icon_loads_at_each_size_and_not_only_at_the_first_one() {
-        // All of them live at once.
-        let sizes = [16, 32, 24, 48];
-        let icons = sizes.map(icon_of_windows);
-        assert_eq!(
-            icons.each_ref().map(|icon| size_of_icon(icon.0)),
-            sizes.map(|size| Some((size, size)))
-        );
-    }
-
-    #[test]
-    fn a_window_has_the_icon_that_it_gets_until_it_is_dropped() {
-        let window = Window::create(&WindowOptions {
-            title: "meiga",
-            title_bar: false,
-            placement: None,
-        })
-        .unwrap();
-        let icon_of_window = |kind: u32| {
-            // SAFETY: the window is of this thread, and the message has no
-            // pointers.
-            unsafe { SendMessageW(window.handle(), WM_GETICON, kind as usize, 0) as HICON }
-        };
-        let (small, large) = (icon_of_windows(16), icon_of_windows(32));
-        small.give(window.handle(), Kind::Small);
-        assert_eq!(icon_of_window(ICON_SMALL), small.0);
-        assert_ne!(icon_of_window(ICON_BIG), small.0);
-        large.give(window.handle(), Kind::Large);
-        assert_eq!(icon_of_window(ICON_SMALL), small.0);
-        assert_eq!(icon_of_window(ICON_BIG), large.0);
-
-        // The window first, as in its fields.
-        drop(window);
-        let handles = [small.0, large.0];
-        assert_eq!(handles.map(size_of_icon), [Some((16, 16)), Some((32, 32))]);
-        drop((small, large));
-        assert_eq!(handles.map(size_of_icon), [None, None]);
+    fn an_icon_is_loaded_once_and_lives_with_the_others() {
+        let icons = Icons::of_windows();
+        let ask = |kind: u32, dpi| icons.answer(kind as WPARAM, dpi, 96).unwrap();
+        // The small one at 150 % and the large one at 100 % are the same.
+        let handles = [
+            ask(ICON_SMALL, 144),
+            ask(ICON_BIG, 96),
+            ask(ICON_BIG, 144),
+            ask(ICON_BIG, 0),
+        ];
+        assert_eq!(handles[0], handles[1]);
+        assert_eq!(handles[0], handles[3]);
+        assert_ne!(handles[0], handles[2]);
+        assert_eq!(icons.loaded.borrow().len(), 2);
+        assert_eq!(size_of_icon(handles[0]), Some((24, 24)));
+        assert_eq!(size_of_icon(handles[2]), Some((36, 36)));
+        drop(icons);
+        assert_eq!(handles.map(size_of_icon), [None; 4]);
     }
 
     #[test]
     fn a_program_without_an_icon_has_none() {
         // The one of these tests: only meiga.exe has the resource.
-        assert!(Icon::of_program(Kind::Small, 96).is_none());
-        assert!(Icon::of_program(Kind::Large, 144).is_none());
+        let icons = Icons::of_program();
+        assert!(icons.answer(ICON_BIG as WPARAM, 96, 96).is_none());
+        assert!(icons.loaded.borrow().is_empty());
     }
 }

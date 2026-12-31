@@ -3099,7 +3099,7 @@ O código explícase en [Código › ferramentas › `pgo.ps1`](codigo/ferrament
 | Formato | Canto ocupa a de 48 píxeles de meiga | Ao cargala |
 |---|---|---|
 | Un mapa de bits de 32 bits por píxel, cunha máscara | 9,6 KB | Windows cópiao tal cal. |
-| Un PNG, desde Windows Vista | 2,4 KB | Windows carga no proceso `windowscodecs.dll` e `iconcodecservice.dll`, que o descomprimen. |
+| Un PNG, desde Windows Vista | 2,6 KB | Windows carga no proceso `windowscodecs.dll` e `iconcodecservice.dll`, que o descomprimen. |
 
 Hai varios tamaños porque reducir ou agrandar unha imaxe tan pequena emborróaa. Windows colle a do tamaño que precisa ou, se non está, a máis próxima, e escálaa.
 
@@ -3109,7 +3109,14 @@ Hai varios tamaños porque reducir ou agrandar unha imaxe tan pequena emborróaa
 
 **O ligador** non le `.ico`: colle un `.res`, os recursos xa compilados, unha cabeceira e os seus datos por cada un. Normalmente faino `rc.exe`, do Windows SDK, desde un `.rc`. O `build.rs` de meiga escríbeo el mesmo, porque os datos xa están feitos.
 
-**A icona dunha xanela.** A barra de tarefas e Alt+Tab pídenlla á xanela, que ten dúas: a pequena, de 16 píxeles ao 100 %, e a grande, de 32. O programa cárgaas dos seus recursos con [`LoadImageW`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-loadimagew), ao tamaño que di `GetSystemMetricsForDpi` para a escala do monitor, e dállas con [`WM_SETICON`](https://learn.microsoft.com/windows/win32/winmsg/wm-seticon). Windows non as copia: teñen que existir mentres a xanela as usa, e o programa destrúeas despois. Con `LR_SHARED` destrúeas Windows, pero a súa documentación di que pode dar o primeiro tamaño que cargou, e non o que se lle pide.
+**A icona dunha xanela.** A barra de tarefas e Alt+Tab pídenlla á xanela con [`WM_GETICON`](https://learn.microsoft.com/windows/win32/winmsg/wm-geticon), que leva cal das dúas queren, a pequena ou a grande, e os puntos por polgada do seu monitor. Un programa pode facer dúas cousas:
+
+- **Darllas antes a Windows,** con [`WM_SETICON`](https://learn.microsoft.com/windows/win32/winmsg/wm-seticon), e Windows contesta sempre con esas, sexa cal sexa o monitor que pregunta. É o que fai o Windows Terminal.
+- **Contestar el mesmo,** coa do tamaño de quen pregunta. É o que fai meiga.
+
+Cárgase dos recursos con [`LoadImageW`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-loadimagew), que dá a imaxe do tamaño que se lle pide. Windows non a copia: ten que existir mentres a xanela a usa, e o programa destrúea despois. Con `LR_SHARED` destrúea Windows, pero a súa documentación di que pode dar o primeiro tamaño que cargou, e non o que se lle pide.
+
+A pequena mide 16 píxeles ao 100 %. Da grande, `GetSystemMetrics` di 32, pero a barra de tarefas mostra 24: se é de 32, redúcea.
 
 **En meiga** ([ADR 0064](adr/0064-a-icona.md)):
 
@@ -3117,7 +3124,8 @@ Hai varios tamaños porque reducir ou agrandar unha imaxe tan pequena emborróaa
 |---|---|
 | Dous SVG, un ata 28 píxeles e outro para o resto | A 16 píxeles, o debuxo grande non se le |
 | `tools/make-icon.ps1` debuxa os dezaoito tamaños con WPF | Vén con .NET, e dá sempre os mesmos bytes |
-| Os tamaños da xanela, sen comprimir | Nin unha DLL máis en cada meiga aberto |
-| As iconas da xanela, á escala do seu monitor, e outra vez cando cambia | Nítidas en cada monitor |
+| Os tamaños de ata 48 píxeles, sen comprimir | Ata o 200 %, nin unha DLL máis en cada meiga aberto |
+| A xanela contesta coa icona da escala de quen pregunta | Cada barra de tarefas ten a do seu monitor |
+| A grande, de 24 píxeles ao 100 % | A barra móstraa sen reducila |
 
 O código explícase en [Código › meiga › `build.rs`](codigo/meiga.md#cratesmeigabuildrs), [Código › meiga-win › `icon.rs`](codigo/meiga-win.md#cratesmeiga-winsrciconrs) e [Código › ferramentas › `make-icon.ps1`](codigo/ferramentas.md#toolsmake-iconps1).

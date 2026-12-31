@@ -9,9 +9,9 @@ build.rs embeds in meiga.exe. .NET draws them (WPF), without a browser: this
 script knows the few elements of SVG that the two drawings have, and stops at
 any other.
 
-The sizes that the window of meiga loads, up to a scale of 200 %, are not
-compressed: to read a PNG, Windows loads two more libraries in the program.
-The others, which only the Explorer reads, are.
+The sizes of up to 48 pixels, which are the ones that meiga loads for its
+window up to a scale of 200 %, are not compressed: to read a PNG, Windows
+loads two more libraries in the program. The larger ones are.
 
 Run it after changing a drawing, and commit the three files together.
 
@@ -43,13 +43,12 @@ if (-not $OutFile) { $OutFile = Join-Path $folder 'meiga.ico' }
 $OutFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
 Add-Type -AssemblyName PresentationCore, WindowsBase
 
-# The small and the large icon of a window at each scale of Windows, the one
-# of the taskbar, which is of 24 pixels at 100 %, and the ones of the views of
-# the Explorer.
+# The small icon of a window, of 16 pixels at 100 %, and the one of the
+# taskbar, of 24, at each scale of Windows up to 200 %, and the ones of the
+# views of the Explorer.
 $sizes = 16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 56, 60, 64, 72, 80, 96, 128, 256
 $largestSmall = 28
-$largestRaw = 64
-$onlyExplorer = 30, 42, 60
+$largestRaw = 48
 
 function Read-Number([Xml.XmlElement]$Element, [string]$Name, [double]$Default = 0) {
     $value = $Element.GetAttribute($Name)
@@ -133,7 +132,7 @@ $entries = foreach ($size in $sizes) {
     $icon = [Windows.Media.Imaging.FormatConvertedBitmap]::new($target, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
 
     $data = [IO.MemoryStream]::new()
-    if ($size -gt $largestRaw -or $size -in $onlyExplorer) {
+    if ($size -gt $largestRaw) {
         $png = [Windows.Media.Imaging.PngBitmapEncoder]::new()
         $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($icon))
         $png.Save($data)

@@ -6,7 +6,7 @@
 
 Que meiga se recoñeza. Non tiña ningunha icona, e Windows mostraba na barra de tarefas a dos programas que non a teñen. Pedíchelo ti, cun acceso directo para abrilo cun clic, sen escribir ningunha orde.
 
-- **Feito cando:** a barra de tarefas, Alt+Tab e o acceso directo mostran a icona de meiga, nítida a cada escala.
+- **Feito cando:** a barra de tarefas, Alt+Tab e o acceso directo mostran a icona de meiga; na barra, nítida a cada escala.
 
 ## Que se fixo
 
@@ -15,8 +15,8 @@ Que meiga se recoñeza. Non tiña ningunha icona, e Windows mostraba na barra de
 | `assets/icon/meiga.svg` e `meiga-small.svg` (novos) | O debuxo, e outro máis simple para os tamaños de ata 28 píxeles. | [Código › meiga › `assets/icon/`](../codigo/meiga.md#assetsicon-os-debuxos-e-o-ico) |
 | `assets/icon/meiga.ico` e `tools/make-icon.ps1` (novos) | Os dezaoito tamaños, e o script que os fai. | [Código › ferramentas › `make-icon.ps1`](../codigo/ferramentas.md#toolsmake-iconps1) |
 | `crates/meiga/build.rs` | Mete no `.exe` a icona, o nome e a versión. | [Código › meiga › `build.rs`](../codigo/meiga.md#cratesmeigabuildrs) |
-| `crates/meiga-win/src/icon.rs` (novo) e `src/window.rs` | As dúas iconas da xanela, á escala do seu monitor, e outra vez cando cambia. | [Código › meiga-win › `icon.rs`](../codigo/meiga-win.md#cratesmeiga-winsrciconrs) e [› `update_icons`](../codigo/meiga-win.md#a-icona-update_icons) |
-| `tools/check-icon.ps1` (novo) e `.github/workflows/ci.yml` | A comprobación con xanela número 32, tamén na CI ao 100 % e ao 175 %. | [Código › ferramentas › `check-icon.ps1`](../codigo/ferramentas.md#toolscheck-iconps1) |
+| `crates/meiga-win/src/icon.rs` (novo) e `src/window.rs` | A icona da xanela, á escala de cada barra de tarefas que lla pide. | [Código › meiga-win › `icon.rs`](../codigo/meiga-win.md#cratesmeiga-winsrciconrs) |
+| `tools/check-icon.ps1` (novo) e `.github/workflows/ci.yml` | A comprobación con xanela número 32, tamén na CI, coa pantalla ao 100 % e ao 175 %. | [Código › ferramentas › `check-icon.ps1`](../codigo/ferramentas.md#toolscheck-iconps1) |
 | `README.md` | O logo, e como facer un acceso directo. | [README](../../README.md) |
 | `docs/adr/0064-a-icona.md` (novo), `docs/tecnoloxias.md` e os índices | As decisións, e como leva Windows as iconas. | [ADR 0064](../adr/0064-a-icona.md) e [Tecnoloxías › §98](../tecnoloxias.md#98-a-icona-e-os-recursos-dun-executábel) |
 | `docs/subfases/m8-memoria.md` | Os arranxos do M8 non se lle propoñen a Alacritty. | [M8 › Pendente](m8-memoria.md#pendente) |
@@ -30,7 +30,9 @@ O debuxo escolléchelo ti entre tres. O resto está no [ADR 0064](../adr/0064-a-
 | A pota da queimada, co `>_` (decidido contigo) | Un chapeu de meiga, só ou no sitio do cursor dun `>_` | Escolléchela ti. |
 | Dous debuxos | Un só | A 16 píxeles, o grande non se lía. |
 | Os recursos, escritos por `build.rs` | `rc.exe`, cun crate | Unha dependencia menos. |
-| As iconas da xanela, sen comprimir | En PNG | Windows cargaría dúas DLL máis en cada meiga aberto. |
+| A xanela contesta coa icona da escala de quen pregunta | Darlle unha a Windows, coma o Windows Terminal | Con dous monitores a escalas distintas, unha soa non vale para as dúas barras. |
+| A grande, de 24 píxeles ao 100 % | De 32, a que di Windows | A barra de tarefas redúcea, e queda algo borrosa. |
+| Sen comprimir, as que carga a xanela ata o 200 % | En PNG | Windows cargaría dúas DLL máis en cada meiga aberto. |
 | Que o acceso directo o faga quen usa meiga | Que o cree meiga a primeira vez | Un programa que escribe no escritorio sen preguntar molesta. |
 
 ## Como comprobar que todo está ben
@@ -39,7 +41,7 @@ O debuxo escolléchelo ti entre tres. O resto está no [ADR 0064](../adr/0064-a-
 
 ### No navegador
 
-1. **O logo.** Abre o [README](https://github.com/NewHouses/meiga#readme).
+1. **O logo.** Despois de integrar o PR, abre o [README](https://github.com/NewHouses/meiga#readme).
 
    **Resultado esperado:** a pota da queimada, enriba do título.
 
@@ -65,17 +67,20 @@ O debuxo escolléchelo ti entre tres. O resto está no [ADR 0064](../adr/0064-a-
 | Comprobación | Resultado |
 |---|---|
 | fmt, clippy e test | {{TESTS}} |
-| A comprobación con copias estragadas | Catro copias de `meiga.exe` cun erro feito a propósito: cada unha falla polo seu motivo. |
-| O cambio de escala | Cunha pantalla que pasa do 175 ao 150 % coa xanela aberta, as iconas pasan de 28 e 56 píxeles a 24 e 48. |
-| A barra de tarefas | Mirada en capturas dun *runner*, ao 100 e ao 150 %, clara e escura; tamén o acceso directo no escritorio. |
-| O arranque | 38,1 ms sen a icona e 39,6 con ela, de mediana; con 120 arranques de cada un, alternados, nun *runner*. |
+| A comprobación con copias estragadas | Sete copias de `meiga.exe` cun erro feito a propósito: cada unha falla polo seu motivo. |
+| A barra de tarefas | En capturas de dous *runners*, un coa barra de Windows 10 e outro coa de Windows 11, ao 100, 125, 150 e 175 %: a icona é a do `.ico`, píxel a píxel. |
+| O cambio de escala | Coa xanela aberta, a barra pide a icona outra vez, e mostra a da escala nova. Na de Windows 11, todas as iconas quedan entón desprazadas unha fracción de píxel, tamén as dos outros programas. |
+| Alt+Tab e a vista de tarefas | A icona de meiga, nos dous *runners*. |
+| Dous monitores, ao 150 e ao 100 % | Cada barra pide a icona cos seus puntos por polgada, e mostra a que lle dá meiga. Na do segundo, Windows 11 escálaa igual, sexa do tamaño que sexa. |
+| O acceso directo no escritorio | A icona de meiga, e abre meiga. |
+| O arranque | 38,0 ms sen a icona e 38,5 con ela, de mediana, con 120 arranques de cada un, alternados, nun *runner*: a diferenza non se distingue do ruído. |
 | A memoria, os *handles* e as DLL | Iguais. |
-| O tamaño de `meiga.exe` | 107 KB máis, un 6 %. |
+| O tamaño de `meiga.exe` | 92 KB máis, un 5,5 %. |
 | CI | {{CI}} |
 
 ## Pendente
 
-- O demais segue coma na [9.5](9.5-informe.md#pendente).
+- Nada novo: segue o da [9.5](9.5-informe.md#pendente).
 
 ## Seguinte paso
 

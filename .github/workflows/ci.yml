@@ -331,7 +331,7 @@ jobs:
         run: |
           $checks = @(
             'check-window.ps1'
-            'check-icon.ps1 -Percent 150'
+            'check-icon.ps1'
             'check-present.ps1'
             'check-scroll.ps1'
             'check-keyboard.ps1 -Layout Spanish'

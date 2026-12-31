@@ -50,8 +50,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
     USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED,
     WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
-    WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
+    WM_EXITSIZEMOVE, WM_GETICON, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+    WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
     WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
     WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
     WM_SETCURSOR, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW,
@@ -62,7 +62,7 @@ use crate::event::{
     Event, Handler, HandlerError, NonClient, WM_MOUSELEAVE, WM_WAKE, decode, decode_nonclient,
     point,
 };
-use crate::icon::{Icon, Kind};
+use crate::icon::Icons;
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
 use crate::taskbars::{self, WM_TASKBARS};
 use crate::visibility::{Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
@@ -170,10 +170,8 @@ pub struct Window {
     /// covers: on Windows 10, with the title bar of meiga, while the window
     /// is not maximized ([`Window::frame_rows`]).
     frame_rows: Cell<u32>,
-    /// The icons that the window has, if the program has one, at the scale
-    /// of its monitor ([`Window::update_icons`]).
-    small_icon: Cell<Option<Icon>>,
-    large_icon: Cell<Option<Icon>>,
+    /// The icon of the program, for what shows the one of the window.
+    icons: Icons,
 }
 
 /// Whether the window watches for the pointer to leave it, for
@@ -285,11 +283,9 @@ impl Window {
             visibility: Cell::new(Visibility::default()),
             watch: Cell::new(None),
             frame_rows: Cell::new(0),
-            small_icon: Cell::new(None),
-            large_icon: Cell::new(None),
+            icons: Icons::of_program(),
         };
         window.update_frame();
-        window.update_icons(window.dpi());
         Ok(window)
     }
 
@@ -405,23 +401,6 @@ impl Window {
         };
         if rows != self.frame_rows.get() && dwm::extend_frame(self.handle, rows) {
             self.frame_rows.set(rows);
-        }
-    }
-
-    /// Gives the window the icon of the program at `dpi`, the scale of its
-    /// monitor: when it is created, still hidden, so that the taskbar shows
-    /// it from the start, and when the scale changes (maintenance M9).
-    fn update_icons(&self, dpi: u32) {
-        for (kind, kept) in [
-            (Kind::Small, &self.small_icon),
-            (Kind::Large, &self.large_icon),
-        ] {
-            if let Some(icon) = Icon::of_program(kind, dpi) {
-                icon.give(self.handle, kind);
-                // The one before is destroyed here, when the window no
-                // longer has it.
-                kept.set(Some(icon));
-            }
         }
     }
 
@@ -1592,7 +1571,6 @@ unsafe extern "system" fn window_proc(
                 // Both words of wParam have the new DPI: horizontal and
                 // vertical, which are the same.
                 let dpi = u32::from(wparam as u16);
-                state.window.update_icons(dpi);
                 state.dispatch(Event::DpiChanged { dpi });
             }
             // SAFETY: for WM_DPICHANGED, `lparam` points to a RECT that is
@@ -1746,6 +1724,11 @@ unsafe extern "system" fn window_proc(
         }
         WM_ENTERMENULOOP => this.enter_modal_loop(),
         WM_EXITMENULOOP => this.leave_modal_loop(),
+        // What shows the icon of the window asks for it: the taskbar of each
+        // monitor, at its own scale (maintenance M9).
+        WM_GETICON if let Some(icon) = this.icons.answer(wparam, lparam, this.dpi()) => {
+            return icon as LRESULT;
+        }
         // Whether the user can see the window (subphase 8.6).
         WM_WTSSESSION_CHANGE => this.session_changed(state, wparam),
         WM_CLOAK => this.cloak_changed(state, wparam != 0),
@@ -2131,8 +2114,8 @@ mod tests {
     use meiga_core::ui::tabbar::{CaptionButton, Layout};
     use windows_sys::Win32::Graphics::Gdi::{GetDC, HDC};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        HTBOTTOM, HTLEFT, IsWindowVisible, SM_XVIRTUALSCREEN, SPI_GETWORKAREA, SW_SHOW,
-        SendMessageW, WM_NCLBUTTONUP,
+        HTBOTTOM, HTLEFT, ICON_BIG, ICON_SMALL, IsWindowVisible, SM_XVIRTUALSCREEN,
+        SPI_GETWORKAREA, SW_SHOW, SendMessageW, WM_NCLBUTTONUP,
     };
 
     use super::*;
@@ -2874,6 +2857,38 @@ mod tests {
         let events = &recorder.0;
         assert_eq!(events.first(), Some(&Event::DpiChanged { dpi: 144 }));
         assert!(events.contains(&resized), "{events:?}");
+    }
+
+    #[test]
+    fn a_window_answers_with_the_icon_of_the_scale_that_it_is_asked_for() {
+        let mut window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        window.icons = Icons::of_windows();
+        let mut recorder = Recorder::default();
+        let state = State {
+            window: &window,
+            handler: RefCell::new(&mut recorder),
+            failure: RefCell::new(None),
+            keyboard: Keyboard::default(),
+        };
+        let _installed = Installed::new(window.handle(), &state);
+        let ask = |kind: u32, dpi: LPARAM| {
+            // SAFETY: the window is of this thread, and the message has no
+            // pointers.
+            unsafe { SendMessageW(window.handle(), WM_GETICON, kind as WPARAM, dpi) }
+        };
+        let icon = |kind: u32, dpi: LPARAM| {
+            let icon = window.icons.answer(kind as WPARAM, dpi, 0).unwrap();
+            icon as LRESULT
+        };
+        assert_eq!(ask(ICON_BIG, 144), icon(ICON_BIG, 144));
+        // The test is not aware of the DPI: the window is at 96.
+        assert_eq!(ask(ICON_BIG, 0), icon(ICON_BIG, 96));
+        assert_eq!(ask(ICON_SMALL, 0), icon(ICON_SMALL, 96));
     }
 
     #[test]

@@ -999,7 +999,7 @@ Desde a subfase 8.6, saber se o usuario ve a xanela tampouco engade ningún fío
 - O *runtime* de C vai ligado estaticamente, así que `meiga.exe` non necesita que estea instalado o *Visual C++ Redistributable*.
 - As versións *release* usan o subsistema gráfico de Windows (sen xanela de consola). As de depuración manteñen a consola para ver diagnósticos.
 - O **manifesto da aplicación** vai dentro de `meiga.exe`: escala por monitor (v2), Windows 10 e 11 sen modos de compatibilidade, e sen pedir permisos de administrador. Incrústao o ligador, a petición do `build.rs` de `meiga` (ver [Tecnoloxías › Manifesto](tecnoloxias.md#23-manifesto-da-aplicación-e-dpi)).
-- **A icona, o nome e a versión** tamén van dentro, desde o mantemento M9: `build.rs` escribe un arquivo de recursos e dállo ao ligador. A xanela colle de alí as súas dúas iconas, á escala do seu monitor ([ADR 0064](adr/0064-a-icona.md); [Tecnoloxías › §98](tecnoloxias.md#98-a-icona-e-os-recursos-dun-executábel)).
+- **A icona, o nome e a versión** tamén van dentro, desde o mantemento M9: `build.rs` escribe un arquivo de recursos e dállo ao ligador. A xanela colle de alí a súa, á escala de cada barra de tarefas que lla pide ([ADR 0064](adr/0064-a-icona.md); [Tecnoloxías › §98](tecnoloxias.md#98-a-icona-e-os-recursos-dun-executábel)).
 
 Os detalles explícanse en [Tecnoloxías](tecnoloxias.md) e, liña a liña, en [Código › configuración do workspace](codigo/workspace.md).
 
@@ -1106,7 +1106,7 @@ Os detalles están en [Tecnoloxías › GitHub Actions](tecnoloxias.md#15-github
 | [0061](adr/0061-a-compilacion-optimizada.md) | A compilación optimizada: o PGO, cun script propio que compila meiga con contadores, adéstrao cos escenarios de carga que cambian a pantalla e compílao outra vez; o perfil, feito cada vez e non gardado; `package.ps1` faino por defecto, e a CI proba o meiga con el e sen el; e nin `x86-64-v3`, nin mimalloc, nin o *segment heap*, que non melloran nada. |
 | [0062](adr/0062-a-grella-compacta.md) | A grella compacta (F4), que non se fai: meiga segue coa grella de `alacritty_terminal`, de 24 bytes por cela; no uso real os historiais non se enchen; e se a memoria o pide algún día, o que hai que cortar é o historial, onde remata o texto de cada fila, e non a cela. |
 | [0063](adr/0063-que-se-publica.md) | Que se publica: as porcentaxes da CPU de meiga, do Windows Terminal e do Warp, as da CI e as do ordenador do usuario; os scripts da comparación co Windows Terminal, que a CI corre a man; o Warp non se abre outra vez; e ningunha versión para descargar, por agora. |
-| [0064](adr/0064-a-icona.md) | A icona: a pota da queimada, en dous debuxos propios; un `.ico` en Git, que `build.rs` mete no `.exe` co nome e a versión, sen dependencias; e as dúas iconas da xanela, á escala do seu monitor. |
+| [0064](adr/0064-a-icona.md) | A icona: a pota da queimada, en dous debuxos propios; un `.ico` en Git, que `build.rs` mete no `.exe` co nome e a versión, sen dependencias; e a icona da xanela, á escala de cada barra de tarefas. |
 
 ## 8. Medición do rendemento
 

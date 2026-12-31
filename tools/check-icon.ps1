@@ -7,32 +7,21 @@ Checks that (maintenance M9):
 
 - meiga.exe has every image of assets\icon\meiga.ico, byte by byte, and its
   name and version, which Windows shows in the Task Manager;
-- its window has the two icons that Windows asks for, the small one and the
-  large one, with the images of the .ico at the scale of its monitor, pixel by
-  pixel, already when it is first shown;
-- with -Percent, when the scale of the screen changes while the window is
-  open, as when it goes to another monitor, its icons change too.
+- its window, as soon as it opens, answers with its icons when it is asked for
+  them, as the taskbar of each monitor does: the small one and the large one,
+  at each scale of Windows, with the images of the .ico, pixel by pixel.
 
 If a check fails, the script ends meiga.exe, so that it never stays open.
 
 .PARAMETER Path
 The executable to check. Defaults to target\release\meiga.exe.
 
-.PARAMETER Percent
-Puts the screen, of 1920 x 1080, at this scale while the window is open, and
-then back at the one that it had. It runs tools\set-display.ps1, so only on
-GitHub Actions.
-
 .PARAMETER TimeoutSeconds
-How long to wait for the window, for its new icons, and for the process to
-end.
+How long to wait for the window, and for the process to end.
 #>
 [CmdletBinding()]
 param(
     [string]$Path,
-
-    [ValidateSet(100, 125, 150, 175)]
-    [int]$Percent,
 
     [ValidateRange(1, 600)]
     [int]$TimeoutSeconds = 10
@@ -83,13 +72,15 @@ static extern IntPtr LoadLibraryExW(string path, IntPtr file, uint flags);
 [DllImport("kernel32.dll")] static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
 [DllImport("kernel32.dll")] static extern IntPtr LockResource(IntPtr data);
 [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr window, uint message, IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out IntPtr result);
+[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+static extern IntPtr LoadImageW(IntPtr module, string path, uint type, int width, int height, uint flags);
+[DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
 [DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
 [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
 [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr window, IntPtr dc);
 [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr item);
 [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr dc, IntPtr bitmap, uint start, uint lines, byte[] bits, ref BITMAPINFO info, uint usage);
-[DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
-[DllImport("user32.dll")] public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+[DllImport("user32.dll")] public static extern int GetDpiForWindow(IntPtr window);
 
 // The data of a resource of a program, with its type and its name as numbers,
 // or null.
@@ -109,14 +100,29 @@ public static byte[] Resource(string path, int type, int name)
     finally { FreeLibrary(module); }
 }
 
-// The pixels of the icon of a window, from the bottom row, as the ones of an
-// .ico file, and the width in 'size'; or null without an icon.
-public static byte[] Pixels(IntPtr window, int kind, out int size)
+// The pixels of the icon that a window answers with, and its width in 'size';
+// or null without an icon.
+public static byte[] OfWindow(IntPtr window, int kind, int dpi, out int size)
 {
-    size = 0;
     IntPtr icon;
     // WM_GETICON, and SMTO_ABORTIFHUNG.
-    if (SendMessageTimeoutW(window, 0x7F, new IntPtr(kind), IntPtr.Zero, 2, 5000, out icon) == IntPtr.Zero) throw new Exception("The window does not answer.");
+    if (SendMessageTimeoutW(window, 0x7F, new IntPtr(kind), new IntPtr(dpi), 2, 5000, out icon) == IntPtr.Zero) throw new Exception("The window does not answer.");
+    return Pixels(icon, out size);
+}
+
+// The pixels of the icon of an .ico file at a size.
+public static byte[] OfFile(string path, int size)
+{
+    // IMAGE_ICON, and LR_LOADFROMFILE.
+    IntPtr icon = LoadImageW(IntPtr.Zero, path, 1, size, size, 0x10);
+    if (icon == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    try { return Pixels(icon, out size); }
+    finally { DestroyIcon(icon); }
+}
+
+static byte[] Pixels(IntPtr icon, out int size)
+{
+    size = 0;
     ICONINFO info;
     if (icon == IntPtr.Zero || !GetIconInfo(icon, out info)) return null;
     IntPtr dc = GetDC(IntPtr.Zero);
@@ -148,7 +154,8 @@ function Test-Same([byte[]]$First, [byte[]]$Second) {
 }
 
 # The images of the .ico, by their size.
-$ico = [IO.File]::ReadAllBytes((Join-Path $root 'assets\icon\meiga.ico'))
+$icoPath = Join-Path $root 'assets\icon\meiga.ico'
+$ico = [IO.File]::ReadAllBytes($icoPath)
 $images = [ordered]@{}
 for ($i = 0; $i -lt [BitConverter]::ToUInt16($ico, 4); $i++) {
     $entry = 6 + 16 * $i
@@ -182,27 +189,20 @@ if ($found -ne $expected -or "$($info.ProductName) $($info.ProductVersion)" -ne 
 }
 Write-Host "OK: Windows knows it as '$found'."
 
-# Checks that the window has both icons at its scale, or returns why not.
-# ICON_SMALL is 0 and ICON_BIG is 1; SM_CXSMICON, 49, and SM_CXICON, 11.
-function Get-Problem([IntPtr]$Window) {
-    $dpi = $api::GetDpiForWindow($Window)
-    foreach ($kind in @{ Name = 'small'; Icon = 0; Metric = 49 }, @{ Name = 'large'; Icon = 1; Metric = 11 }) {
-        $size = $api::GetSystemMetricsForDpi($kind.Metric, $dpi)
+# Checks that the window answers with an icon of the size of a scale, and with
+# the image of meiga.ico. A $Dpi of 0 asks for the ones of the scale of the
+# window. The kinds are ICON_SMALL, ICON_BIG and ICON_SMALL2.
+function Assert-Icons([IntPtr]$Window, [int]$Dpi) {
+    $scale = if ($Dpi) { $Dpi } else { $api::GetDpiForWindow($Window) }
+    foreach ($kind in @{ Name = 'small'; Side = 16; Value = 0 }, @{ Name = 'large'; Side = 24; Value = 1 }, @{ Name = 'small'; Side = 16; Value = 2 }) {
+        $size = [int][math]::Floor($kind.Side * $scale / 96)
         $has = 0
-        $pixels = $api::Pixels($Window, $kind.Icon, [ref]$has)
-        if (-not $pixels) { return "the window has no $($kind.Name) icon" }
-        if ($has -ne $size) { return "the $($kind.Name) icon of the window is of $has pixels, and not of $size, at $dpi DPI" }
-        # Uncompressed: a header of 40 bytes, and then its pixels.
-        if (-not (Test-Same $pixels $images["$size"][40..(39 + $pixels.Length)])) { return "the $($kind.Name) icon of the window is not the one of $size pixels of meiga.ico" }
+        $pixels = $api::OfWindow($Window, $kind.Value, $Dpi, [ref]$has)
+        if (-not $pixels) { throw "The window has no $($kind.Name) icon at $scale DPI." }
+        if ($has -ne $size) { throw "The $($kind.Name) icon of the window is of $has pixels, and not of $size, at $scale DPI." }
+        if (-not (Test-Same $pixels $api::OfFile($icoPath, $size))) { throw "The $($kind.Name) icon of the window at $scale DPI is not the one of $size pixels of meiga.ico." }
     }
 }
-
-# The sizes of the two icons of a window, for the messages.
-function Get-Sizes([IntPtr]$Window) {
-    $dpi = $api::GetDpiForWindow($Window)
-    "of $($api::GetSystemMetricsForDpi(49, $dpi)) and $($api::GetSystemMetricsForDpi(11, $dpi)) pixels, at $([math]::Round($dpi * 100 / 96)) %"
-}
-
 # meiga reads its configuration from %APPDATA% and saves its session in
 # %LOCALAPPDATA%: folders of its own, whatever the user has there.
 $work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-icon-$PID"
@@ -213,30 +213,15 @@ $start.Environment['APPDATA'] = "$work\appdata"
 $start.Environment['LOCALAPPDATA'] = "$work\local"
 foreach ($argument in 'cmd', '/d', '/c', 'pause >nul') { $start.ArgumentList.Add($argument) }
 $process = [Diagnostics.Process]::Start($start)
-$before = 0
 try {
     $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
     if (-not $idle) { throw "$exe did not open its window within $TimeoutSeconds s." }
     $process.Refresh()
     $window = $process.MainWindowHandle
-    $problem = Get-Problem $window
-    if ($problem) { throw "Just opened, $problem." }
-    Write-Host "OK: its window has the two icons, $(Get-Sizes $window)."
-
-    if ($Percent) {
-        $before = [int][math]::Round($api::GetDpiForWindow($window) * 100 / 96)
-        if ($before -eq $Percent) { throw "The screen is at $Percent % already." }
-        & (Join-Path $PSScriptRoot 'set-display.ps1') -Width 1920 -Height 1080 -Percent $Percent
-        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
-        do {
-            Start-Sleep -Milliseconds 200
-            $moved = [math]::Round($api::GetDpiForWindow($window) * 100 / 96) -eq $Percent
-            $problem = if ($moved) { Get-Problem $window } else { 'the window did not learn the new scale' }
-        } while ($problem -and [DateTime]::UtcNow -lt $deadline)
-        if ($problem) { throw "With the screen at $Percent %, $problem." }
-        Write-Host "OK: with another scale, its icons change too, $(Get-Sizes $window)."
-    }
-
+    Assert-Icons $window 0
+    $percents = 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500
+    foreach ($percent in $percents) { Assert-Icons $window ($percent * 96 / 100) }
+    Write-Host "OK: its window has the small icon and the large one, at the scale of its monitor, $([math]::Round($api::GetDpiForWindow($window) * 100 / 96)) %, and at $($percents.Count) scales from $($percents[0]) to $($percents[-1]) %."
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) { throw "$exe was still running $TimeoutSeconds s after its window was asked to close." }
     if ($process.ExitCode -ne 0) { throw "$exe ended with exit code $($process.ExitCode) instead of 0." }
@@ -248,6 +233,5 @@ finally {
         catch { Write-Host "Could not end $exe and the program of its tab: $($_.Exception.Message)" }
     }
     $process.Dispose()
-    if ($before) { & (Join-Path $PSScriptRoot 'set-display.ps1') -Width 1920 -Height 1080 -Percent $before }
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
