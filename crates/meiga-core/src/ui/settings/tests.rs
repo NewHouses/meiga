@@ -664,6 +664,7 @@ fn the_parts_of_every_page_stay_in_their_room() {
             }
             for (section, status) in [
                 (Section::Appearance, ""),
+                (Section::Tabs, ""),
                 (Section::Terminal, "Something is wrong"),
                 (Section::Shortcuts, ""),
             ] {
