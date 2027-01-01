@@ -25,12 +25,12 @@ Pedíchelo ti, o 2026-12-31: «quero que se poda elexir que as tabs esten en mod
    - O bordo son os últimos 6 píxeles da columna. Non se ve: nótase porque o punteiro cambia a ↔.
    - Mentres o arrastras, o terminal vai detrás. Ao soltalo, o ancho gárdase en `config.toml`, en `width`. Con Esc volta o de antes.
    - Se a xanela é estreita, a columna tamén, ata 120, para deixarlle 200 píxeles ao terminal. O ancho que pediches non se perde. O ancho mínimo da xanela non cambia.
-5. **Cada tab é unha fila dunha liña ou de dúas** (decidido contigo): só o título ou, con `folders = true`, tamén a carpeta debaixo, máis apagada. As filas miden 28 ou 44 píxeles, con 4 entre elas. A carpeta escríbese con `~`, e se non cabe córtase polo principio: `…\src\meiga`. Se meiga non a sabe, o título vai no medio.
+5. **Cada tab é unha fila dunha liña ou de dúas** (decidido contigo): só o título ou, con `folders = true`, tamén o cartafol debaixo, máis apagado. As filas miden 28 ou 44 píxeles, con 4 entre elas. O cartafol escríbese con `~`, e se non cabe córtase polo principio: `…\src\meiga`. Se meiga non a sabe, o título vai no medio.
 6. **Os grupos son coma na barra** (decidido contigo). A etiqueta ten unha fila para ela soa. As tabs van debaixo, 10 píxeles máis adentro, coa liña do grupo á súa esquerda. A tab que se mostra non leva arredor o trazo do grupo, porque eiquí non corta a liña.
 7. **Todo o da barra vai tamén na columna** (decidido contigo): arrastrar, renomear, pechar, os menús, os atallos, os avisos e o anel. O que na barra é á esquerda ou á dereita, na columna é arriba ou abaixo. Por iso, no menú dunha tab, «Close tabs to the right» pasa a ser «Close tabs below».
 8. **Ás tabs que non caben chégase con dous botóns,** un arriba e outro abaixo, ou coa roda. Cada paso da roda move tantas tabs como liñas ten posto Windows, tres por defecto, e só se o punteiro está na columna. A roda horizontal non fai nada.
 9. **A columna é a mesma `Layout` da barra, con outra orientación.** As dúas comparten as contas, o debuxo e o rato.
-10. **Só se debuxa o que cambia.** Se se moven as tabs, só a columna; se cambia un título ou unha carpeta, só o seu sitio. Pero cada vez que o terminal se despraza, debúxase tamén a columna, porque está nas filas que se moven.
+10. **Só se debuxa o que cambia.** Se se moven as tabs, só a columna; se cambia un título ou un cartafol, só o seu sitio. Pero cada vez que o terminal se despraza, debúxase tamén a columna, porque está nas filas que se moven.
 
 Coas tabs en vertical, isto cambia catro ADR:
 
@@ -64,7 +64,7 @@ E hai dúas cousas que cambian sempre, tamén en horizontal: a páxina de config
 - Co mesmo código, todo o que se lle engada á barra valerá tamén na columna.
 - En horizontal, a barra queda coma estaba.
 - Sen dependencias, DLL nin fíos novos.
-- `check-verticaltabs.ps1` comproba na CI, na xanela de verdade, a columna, o seu bordo, o arrastre das tabs, as carpetas, a roda e o cambio de orientación.
+- `check-verticaltabs.ps1` comproba na CI, na xanela de verdade, a columna, o seu bordo, o arrastre das tabs, os cartafoles, a roda e o cambio de orientación.
 
 **Negativas e riscos:**
 

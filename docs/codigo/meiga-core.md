@@ -5035,7 +5035,7 @@ pub fn web_host(uri: &str) -> Option<Range<usize>> {
 
 ## `crates/meiga-core/src/config.rs`
 
-Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6). Desde a 8.6, tamén cantas liñas de historial garda cada tab (`history_size`), coma o `historySize` do Windows Terminal ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3, decidido contigo; [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)), coma di agora o comentario do módulo. Desde a 10.1, a páxina de configuración cambia o arquivo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): cámbiao un submódulo, [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs), que este declara con `pub mod edit;` e que o le coas mesmas funcións ca [`parse`](#ler-o-arquivo-parse), `text_of` e `table_of`. E a configuración garda, para esa páxina, todos os temas propios e o nome do tema escollido ([`Config::themes`](#profileentry-e-config)). Desde a 10.2, `[appearance]` di dous temas, o escuro, con `theme`, coma ata entón, e o claro, con `light_theme`, e cal deles se ve, con `mode` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), e un tema propio pode ser claro (decisión 6), coma di agora o comentario do módulo, que nomea tamén o ADR.
+Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6). Desde a 8.6, tamén cantas liñas de historial garda cada tab (`history_size`), coma o `historySize` do Windows Terminal ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3, decidido contigo; [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)), coma di agora o comentario do módulo. Desde a 10.1, a páxina de configuración cambia o arquivo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): cámbiao un submódulo, [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs), que este declara con `pub mod edit;` e que o le coas mesmas funcións ca [`parse`](#ler-o-arquivo-parse), `text_of` e `table_of`. E a configuración garda, para esa páxina, todos os temas propios e o nome do tema escollido ([`Config::themes`](#profileentry-e-config)). Desde a 10.2, `[appearance]` di dous temas, o escuro, con `theme`, coma ata entón, e o claro, con `light_theme`, e cal deles se ve, con `mode` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), e un tema propio pode ser claro (decisión 6), coma di agora o comentario do módulo, que nomea tamén o ADR. Desde a 10.4, `[tabs]` di onde van as tabs, na barra ou nunha columna á esquerda, e como son nela ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), coma di tamén o comentario do módulo.
 
 ```toml
 default_profile = "Ubuntu"
@@ -5073,6 +5073,11 @@ font = "Consolas"
 size = 11
 builtin_glyphs = false
 
+[tabs]
+layout = "vertical"
+folders = true
+width = 240
+
 [[themes]]
 name = "Campbell"
 background = "#0C0C0C"
@@ -5080,9 +5085,9 @@ foreground = "#CCCCCC"
 red = "#C50F1F"
 ```
 
-Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, pon o fondo do terminal no degradado do seu tema, cunha gamma de 1,8, máis ca a de sempre, 1,5, e o contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). E, desde a 8.4, debuxa como moito 30 fotogramas por segundo, tamén en local; pecha as tabs cando remata o seu programa, co código que sexa; e, coa campá dunha tab, soa o son de erro do sistema e escintila o botón de meiga na barra de tarefas, se a xanela non ten o foco ([`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). E, desde a 8.6, cada tab garda 20 000 liñas de historial, o dobre das de sempre ([`history_size`](#profileentry-e-config)). O seu tema, que ata a 8.3 era noite, é «Campbell», un tema propio de `[[themes]]`, aínda que vaia despois de `[appearance]`: o fondo, o texto e o vermello do esquema Campbell do Windows Terminal, e o resto coma nos temas de meiga, co degradado que sae do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). E a fonte do terminal é Consolas, a 11 puntos, cos caracteres de caixa, de bloque e de Powerline da fonte, e non os de meiga. E, desde a 10.2, ese tema só se ve se as aplicacións de Windows están en escuro: o modo é `"system"`, e, se están en claro, meiga ten o tema claro, clareira, que xa é o de por defecto ([`Mode`](#o-modo-mode)). As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas. E as cores son cadeas, coma `"#0C0C0C"`, coma nos esquemas do Windows Terminal: TOML non ten cores.
+Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, pon o fondo do terminal no degradado do seu tema, cunha gamma de 1,8, máis ca a de sempre, 1,5, e o contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). E, desde a 8.4, debuxa como moito 30 fotogramas por segundo, tamén en local; pecha as tabs cando remata o seu programa, co código que sexa; e, coa campá dunha tab, soa o son de erro do sistema e escintila o botón de meiga na barra de tarefas, se a xanela non ten o foco ([`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). E, desde a 8.6, cada tab garda 20 000 liñas de historial, o dobre das de sempre ([`history_size`](#profileentry-e-config)). O seu tema, que ata a 8.3 era noite, é «Campbell», un tema propio de `[[themes]]`, aínda que vaia despois de `[appearance]`: o fondo, o texto e o vermello do esquema Campbell do Windows Terminal, e o resto coma nos temas de meiga, co degradado que sae do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). E a fonte do terminal é Consolas, a 11 puntos, cos caracteres de caixa, de bloque e de Powerline da fonte, e non os de meiga. E, desde a 10.2, ese tema só se ve se as aplicacións de Windows están en escuro: o modo é `"system"`, e, se están en claro, meiga ten o tema claro, clareira, que xa é o de por defecto ([`Mode`](#o-modo-mode)). Desde a 10.4, as tabs van nunha columna de 240 píxeles, ao 100 %, cada unha co seu cartafol debaixo do título. As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas. E as cores son cadeas, coma `"#0C0C0C"`, coma nos esquemas do Windows Terminal: TOML non ten cores.
 
-**Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 7 a 12; e, desde a 8.6, [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3; e, desde a 10.2, [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 6). meiga ignora o que está mal, e segue co resto:
+**Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 7 a 12; e, desde a 8.6, [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3; e, desde a 10.2, [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 6; e, desde a 10.4, [ADR 0069](../adr/0069-as-tabs-en-vertical.md)). meiga ignora o que está mal, e segue co resto:
 
 | Que está mal | Que ignora meiga |
 |---|---|
@@ -5104,6 +5109,7 @@ Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por def
 | Desde a 8.4, nunha entrada de `[[themes]]`, outra cor mal, coma `red = "red"`, ou un `gradient` que non é unha lista de dúas cores | Esa cor, ou o degradado: o tema ten o que tería sen eles, coma nos temas de meiga ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). |
 | Desde a 8.4, nunha entrada de `[[themes]]`, os dous nomes dunha cor, coma `purple` e `magenta` | O segundo, na orde do arquivo: vale o primeiro. |
 | Desde a 8.6, un `history_size` que non é un enteiro de 0 a 100 000, coma `history_size = -1`, `history_size = 5.5` ou `history_size = "9001"` | Ese valor: queda o por defecto, 10 000. |
+| Desde a 10.4, en `[tabs]`, un `layout` que non é `"horizontal"` nin `"vertical"`, coma `"left"`; un `folders` que non é `true` nin `false`; ou un `width` que non é un enteiro de 120 a 480, coma `width = 119` | Ese valor: queda o por defecto, `"horizontal"`, `false` ou 200. |
 
 Cada un é un `Problem`, coa súa liña e a súa columna, que a xanela mostra nunha caixa de mensaxe cando xa está na pantalla (decisión 8) e, desde a 8.4, cando volta a ela e rele un arquivo que cambiou, unha vez por cada cambio (ADR 0055, decisión 3). Así, unha errata nunha entrada non desfai o resto do arquivo, ao contrario ca no Windows Terminal, que cun erro de sintaxe ou de tipo usa só os seus valores por defecto ao arrancar, e conserva a configuración de antes ao reler o seu arquivo.
 
@@ -5181,6 +5187,7 @@ pub struct Config {
     pub shortcuts: Vec<shortcut::Entry>,
     pub explorer_ignore: Option<Vec<String>>,
     pub appearance: Appearance,
+    pub tabs: Tabs,
     pub own_themes: Vec<(String, Theme)>,
     pub max_fps: MaxFps,
     pub close_on_exit: CloseOnExit,
@@ -5216,6 +5223,7 @@ impl Default for Config {
             shortcuts: Vec::new(),
             explorer_ignore: None,
             appearance: Appearance::default(),
+            tabs: Tabs::default(),
             own_themes: Vec::new(),
             max_fps: MaxFps::Auto,
             close_on_exit: CloseOnExit::Graceful,
@@ -5227,7 +5235,7 @@ impl Default for Config {
 }
 ```
 
-O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1; e, desde a 4.2, [ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4; e, desde a 4.3, [ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4; e, desde a 4.4, [ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 7.2, [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 7 a 12; e, desde a 8.6, [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3; e, desde a 10.2, [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisións 2 e 6; e, desde a 10.3, [ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5):
+O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1; e, desde a 4.2, [ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4; e, desde a 4.3, [ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4; e, desde a 4.4, [ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 7.2, [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 7 a 12; e, desde a 8.6, [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3; e, desde a 10.2, [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisións 2 e 6; e, desde a 10.3, [ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5; e, desde a 10.4, [ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5):
 
 | Chave | Valor | Que é |
 |---|---|---|
@@ -5257,6 +5265,10 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `font` | Unha cadea | Desde a 8.4, en `[appearance]`: a familia da fonte do terminal, coma `"Fira Code"`. Sen ela, ou se non está instalada, Cascadia Mono, ou, se esta non está, Consolas; a barra, os menús e as descricións emerxentes seguen en Cascadia Mono a 9 puntos ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7). |
 | `size` | Un enteiro, de 6 a 72 | Desde a 8.4, en `[appearance]`: o tamaño da fonte do terminal, en puntos, antes do zoom, nos tamaños do zoom. Sen el, 12. Ctrl+0 volta a el. |
 | `builtin_glyphs` | `true` ou `false` | Desde a 8.4, en `[appearance]`: se meiga debuxa os caracteres de caixa, de bloque e de Powerline ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)), coma `font.builtinGlyphs` do Windows Terminal. Sen el, `true`; con `false`, veñen da fonte (decisión 8). |
+| `[tabs]` | Unha táboa | Desde a 10.4: onde van as tabs e como son, coas tres chaves seguintes, que van en `tabs` ([`Tabs`](#as-tabs-tablayout-e-tabs); [`tabs`](#as-tabs-do-arquivo-tabs)). |
+| `layout` | `"horizontal"` ou `"vertical"` | Desde a 10.4, en `[tabs]`: se as tabs van na barra de arriba ou nunha columna á esquerda da xanela, en calquera caixa. Sen el, `"horizontal"`. |
+| `folders` | `true` ou `false` | Desde a 10.4, en `[tabs]`: se cada tab da columna ten o seu cartafol nunha segunda liña, debaixo do título. Na barra non cambia nada. Sen el, `false`. |
+| `width` | Un enteiro, de 120 a 480 | Desde a 10.4, en `[tabs]`: o ancho da columna, en píxeles ao 100 %. Cámbiao tamén o rato, co bordo dereito da columna ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Sen el, 200. |
 | `[[themes]]` | Unha lista de táboas | Desde a 8.4: os temas propios, cos nomes das cores dos esquemas do Windows Terminal, que `theme` e, desde a 10.2, `light_theme` escollen polo seu nome (decisión 9; [`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Cada cor é unha cadea, `"#rrggbb"` ou `"#rgb"`, en calquera caixa. |
 | `name` | Unha cadea | Desde a 8.4, en `[[themes]]`: o nome do tema, que non pode ser o dun tema de meiga nin o doutro tema, en calquera caixa. Sen el, non hai tema. |
 | `background` e `foreground` | Unha cor | Desde a 8.4, en `[[themes]]`: o fondo e o texto do terminal. Sen eles, non hai tema. Desde a 10.2, din tamén se o tema é escuro, para `theme`, ou claro, para `light_theme`: claro, se o fondo é máis claro ca o texto. Ata a 10.1, tiña que ser escuro. |
@@ -5265,7 +5277,7 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `gradient` | Unha lista de dúas cores | Desde a 8.4, en `[[themes]]`: o degradado do tema, a cor de arriba e a de abaixo, este de meiga. Sen el, o que sae do fondo. |
 
 - Os textos gárdanse coma no arquivo: as variábeis expándeas `Profiles::merge`, co contorno de meiga, e `~` convérteo `Folder::of` ([`profile.rs`](#cratesmeiga-coresrcprofilers)). Os atallos, en cambio, gárdanse xa lidos, coma combinacións e accións: o programa só ten que xuntalos cos de meiga, con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts). E, desde a 8.4, os temas propios fainos o lector, cada un cun [`Theme::own`](#os-temas-propios-colors-color_names-e-themeown), e `Config` gardaba só o tema escollido, na aparencia; desde a 10.1, gárdaos todos, en `own_themes`.
-- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre; desde a 8.4, coa fonte de meiga, a 12 puntos, e os caracteres de caixa de meiga. E, desde a 8.4, cos fotogramas de `auto`, o fin `graceful` e a campá na barra de tarefas (`Bell::TASKBAR`), coma din os comentarios dos seus campos. E, desde a 8.6, coas liñas de historial de sempre, `SCROLLBACK_LINES`, 10 000. E, desde a 10.1, sen temas propios. E, desde a 10.3, co anel das tabs acendido (`spinner: true`), polo mesmo motivo ca a integración e a sesión.
+- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre; desde a 8.4, coa fonte de meiga, a 12 puntos, e os caracteres de caixa de meiga. E, desde a 8.4, cos fotogramas de `auto`, o fin `graceful` e a campá na barra de tarefas (`Bell::TASKBAR`), coma din os comentarios dos seus campos. E, desde a 8.6, coas liñas de historial de sempre, `SCROLLBACK_LINES`, 10 000. E, desde a 10.1, sen temas propios. E, desde a 10.3, co anel das tabs acendido (`spinner: true`), polo mesmo motivo ca a integración e a sesión. E, desde a 10.4, coas tabs na barra (`Tabs::default`).
 - **`HISTORY_SIZE`**, desde a 8.6: as liñas de historial que pode dicir `history_size`, de 0 a [`MAX_SCROLLBACK_LINES`](#constantes), 100 000, coma di o seu comentario. É unha constante asociada a `Config`, coma as de [`Appearance`](#a-aparencia-appearance), e un rango cos dous extremos dentro, de `usize`, que o lector lle dá a [`whole`](#un-número-enteiro-whole). As dúas constantes do historial veñen do terminal (`use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};`), que garda as liñas.
 - **Desde a 8.3, `Config` xa non é `Eq`**, só `PartialEq`: a súa aparencia leva dous `f32`, a gamma e o contraste, e un `f32` non é `Eq`, porque NaN non é igual a si mesmo. Ningún código o necesitaba: as probas compárana con `==`, que só pide `PartialEq`.
 - **`explorer_ignore`**, desde a 5.4, é un `Option`, coma di o comentario do campo: `None` se o arquivo non di os cartafoles, e entón o programa dálle á busca os de meiga, `explorer::IGNORED`; e `Some`, cos do arquivo, que os substitúen, tamén cunha lista baleira, que non salta ningún ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Unha lista baleira non é o mesmo ca ningunha: por iso o `Option`.
@@ -5273,8 +5285,8 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 - **`themes`**, desde a 10.1: todos os temas, cada un co seu nome: os de meiga, na orde de [`THEMES`](#themes-default-e-named), e despois os propios, coma di o seu comentario. Ata a 10.1, era tamén a lista do problema dun nome que non é un tema e a das tarxetas da páxina ([`settings.rs`](#cratesmeiga-coresrcsettingsrs)); desde a 10.2, buscan nela o lector e a proba, e as listas son as de `themes_of`. Dá un iterador de pares de referencias, `impl Iterator`, e non unha lista nova: `chain` pon uns despois dos outros, e os dous `map` danlles o mesmo tipo, `(&str, &Theme)`, porque `THEMES` garda referencias, e `own_themes`, un `String` e un `Theme`.
 - **`themes_of`**, desde a 10.2: os dun esquema ([`Scheme`](#escuro-ou-claro-scheme)), coma di o seu comentario: os que pode nomear `theme`, se é o escuro, ou `light_theme`, se é o claro. Son os de `themes`, filtrados polo esquema de cada tema, na mesma orde.
 - As táboas en liña tamén son entradas: `profiles = [{ name = "a" }, { name = "b", hidden = false }]` é o mesmo ca dúas `[[profiles]]`. Para o parser, os dous son unha lista de táboas. Igual cos atallos: `shortcuts = { "ctrl+shift+u" = "profile_4" }` é o mesmo ca unha táboa `[shortcuts]` con esa liña. E, desde a 8.4, cos temas: `themes = [{ name = "Pez", background = "#001020", foreground = "#e0e0e0" }]` é o mesmo ca unha `[[themes]]`.
-- **Desde a 8.4, o programa rele o arquivo** cando a xanela recupera o foco, se cambiou, e aplica ao momento, en todas as tabs, a aparencia, os atallos, `max_fps`, `bell`, `close_on_exit`, os cartafoles que salta a busca e, desde a 8.6, `history_size`, e, desde a 10.3, `spinner`; os perfís, `default_profile` e `shell_integration`, nas tabs novas, mentres as que corren quedan coma están; e `session`, coma di a súa fila ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1 e 2; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Este módulo le cada versión do arquivo igual ca a primeira. Desde a 10.1, rele tamén o arquivo cada vez que o cambia a páxina de configuración, coma se o cambiase un editor ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 4).
-- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. `shell_integration` chegou na 4.2, e concrétaa tamén, coa decisión 4 do [ADR 0033](../adr/0033-a-integracion-de-powershell.md): un só interruptor, para todos os perfís, que chega mentres só hai unha shell con integración ([› Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)). Desde a 4.3, apaga tamén a de cmd: un só interruptor para as dúas shells, e non un propio para cmd ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)). Desde a 4.4, tamén a de bash: un só, para as tres shells, e non un propio para bash ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)). A táboa `[explorer]` chegou na 5.4, e concrétaa tamén, coa decisión 5 do [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md): unha táboa nova, cunha lista de nomes que substitúe os de meiga, e non se engade a eles ([› Alternativas consideradas](../adr/0040-a-busca-recursiva-do-explorador.md#alternativas-consideradas)). As cores, `max_fps` e, en `[appearance]`, a familia e o tamaño da fonte, que ata a 8.3 eran chaves que meiga non coñecía, chegaron na 8.4, e concretan tamén a decisión 3, coas decisións 7, 9 e 10 do [ADR 0055](../adr/0055-a-configuracion-completa.md) e a 14 do ADR 0054: as cores, en temas propios, na lista `[[themes]]`, cos nomes do Windows Terminal; `max_fps`, na raíz; e `font` e `size`, en `[appearance]`. Con elas chegaron `close_on_exit` e `bell`, tamén na raíz e cos nomes do Windows Terminal (decisións 11 e 12), e `builtin_glyphs`, en `[appearance]` (decisión 8). E `history_size` chegou na 8.6, tamén na raíz e co nome do Windows Terminal, e concreta a decisión 1 do [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), que fixaba o historial en 10 000 liñas ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3). `session` chegou na 7.2, na raíz, coma `shell_integration`, e non coma `restore_session` nin coma unha opción da liña de comandos, `--no-session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). A táboa `[appearance]` chegou na 8.3, e concreta tamén a decisión 3, coas decisións 10 e 11 do [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md): unha táboa nova, co tema polo seu nome, e non un submenú que escribise `config.toml`, que ata o M10 meiga non cambiaba ([› Alternativas consideradas](../adr/0054-os-temas-e-a-aparencia.md#alternativas-consideradas)): desde a 8.4, só o creaba, co exemplo, se non estaba e se pedía abrilo. Desde a 10.1, cámbiao a páxina de configuración, un valor de cada vez e sen tocar o resto ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): non hai chaves novas, porque cambia as que xa hai. `mode` e `light_theme` chegaron na 10.2, en `[appearance]` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2): dúas claves novas, e non un `theme` con dous nomes, para que un arquivo de antes diga o mesmo. `spinner` chegou na 10.3, na raíz, coma `bell`, que é o outro aviso das tabs ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5).
+- **Desde a 8.4, o programa rele o arquivo** cando a xanela recupera o foco, se cambiou, e aplica ao momento, en todas as tabs, a aparencia, os atallos, `max_fps`, `bell`, `close_on_exit`, os cartafoles que salta a busca e, desde a 8.6, `history_size`, desde a 10.3, `spinner`, e, desde a 10.4, `[tabs]`, que pasa as tabs da barra á columna, ou ao revés; os perfís, `default_profile` e `shell_integration`, nas tabs novas, mentres as que corren quedan coma están; e `session`, coma di a súa fila ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1 e 2; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Este módulo le cada versión do arquivo igual ca a primeira. Desde a 10.1, rele tamén o arquivo cada vez que o cambia a páxina de configuración, coma se o cambiase un editor ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 4).
+- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. `shell_integration` chegou na 4.2, e concrétaa tamén, coa decisión 4 do [ADR 0033](../adr/0033-a-integracion-de-powershell.md): un só interruptor, para todos os perfís, que chega mentres só hai unha shell con integración ([› Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)). Desde a 4.3, apaga tamén a de cmd: un só interruptor para as dúas shells, e non un propio para cmd ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)). Desde a 4.4, tamén a de bash: un só, para as tres shells, e non un propio para bash ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)). A táboa `[explorer]` chegou na 5.4, e concrétaa tamén, coa decisión 5 do [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md): unha táboa nova, cunha lista de nomes que substitúe os de meiga, e non se engade a eles ([› Alternativas consideradas](../adr/0040-a-busca-recursiva-do-explorador.md#alternativas-consideradas)). As cores, `max_fps` e, en `[appearance]`, a familia e o tamaño da fonte, que ata a 8.3 eran chaves que meiga non coñecía, chegaron na 8.4, e concretan tamén a decisión 3, coas decisións 7, 9 e 10 do [ADR 0055](../adr/0055-a-configuracion-completa.md) e a 14 do ADR 0054: as cores, en temas propios, na lista `[[themes]]`, cos nomes do Windows Terminal; `max_fps`, na raíz; e `font` e `size`, en `[appearance]`. Con elas chegaron `close_on_exit` e `bell`, tamén na raíz e cos nomes do Windows Terminal (decisións 11 e 12), e `builtin_glyphs`, en `[appearance]` (decisión 8). E `history_size` chegou na 8.6, tamén na raíz e co nome do Windows Terminal, e concreta a decisión 1 do [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), que fixaba o historial en 10 000 liñas ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3). `session` chegou na 7.2, na raíz, coma `shell_integration`, e non coma `restore_session` nin coma unha opción da liña de comandos, `--no-session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). A táboa `[appearance]` chegou na 8.3, e concreta tamén a decisión 3, coas decisións 10 e 11 do [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md): unha táboa nova, co tema polo seu nome, e non un submenú que escribise `config.toml`, que ata o M10 meiga non cambiaba ([› Alternativas consideradas](../adr/0054-os-temas-e-a-aparencia.md#alternativas-consideradas)): desde a 8.4, só o creaba, co exemplo, se non estaba e se pedía abrilo. Desde a 10.1, cámbiao a páxina de configuración, un valor de cada vez e sen tocar o resto ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): non hai chaves novas, porque cambia as que xa hai. `mode` e `light_theme` chegaron na 10.2, en `[appearance]` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2): dúas claves novas, e non un `theme` con dous nomes, para que un arquivo de antes diga o mesmo. `spinner` chegou na 10.3, na raíz, coma `bell`, que é o outro aviso das tabs ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5). `[tabs]` chegou na 10.4, coas tres opcións das tabs en vertical ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 1).
 
 ### Os fotogramas, o fin e a campá: `MaxFps`, `CloseOnExit` e `Bell`
 
@@ -5477,6 +5489,46 @@ Desde a subfase 8.3: a aparencia de meiga, de `[appearance]`, coma di o comentar
 - **Ata a 8.3 derivaba `Copy`**: unha referencia, un `bool` e dous `f32`. Desde a 8.4, non: leva o seu tema, que non é `Copy`, coma a súa `Palette`, desde a 10.2 dous, e a familia da fonte, un `String`, coma desde a 10.1 o nome do tema; o programa cópiaa con `clone` cando a necesita aparte, coma para comparar a de antes dunha relectura coa nova. E deriva `PartialEq`, pero non `Eq`, polos `f32`.
 - O programa dálle o tema e a mestura a cada parte, e o degradado á vista do terminal, ao arrancar e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou, ao voltar á xanela: en todas as tabs, que conservan as cores que mudou o seu programa, e a fonte, se a escolla cambiou ou se a familia de antes non estaba instalada ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1 e 2). Ata a 8.3, só ao arrancar: cambiar a aparencia pedía reiniciar meiga (ADR 0054, decisión 10).
 
+### As tabs: `TabLayout` e `Tabs`
+
+```rust
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TabLayout {
+    #[default]
+    Horizontal,
+    Vertical,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tabs {
+    pub layout: TabLayout,
+    pub folders: bool,
+    pub width: u16,
+}
+
+impl Tabs {
+    pub const WIDTH: RangeInclusive<u16> = 120..=480;
+}
+
+impl Default for Tabs {
+    fn default() -> Self {
+        Self {
+            layout: TabLayout::default(),
+            folders: false,
+            width: 200,
+        }
+    }
+}
+```
+
+Desde a subfase 10.4: as tabs, de `[tabs]` ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5).
+
+- **`TabLayout`**: onde van, coma din os seus comentarios: `Horizontal`, o de por defecto, nunha fila, na barra de arriba; ou `Vertical`, nunha columna á esquerda da xanela.
+- **`Tabs`**: iso, e como son na columna: `folders`, se cada unha ten o seu cartafol nunha segunda liña, e `width`, o ancho da columna en píxeles ao 100 %. Na barra, os dous últimos gárdanse, pero non fan nada: ao pasar as tabs á columna, valen os que había.
+- **`Tabs::WIDTH`**: os anchos que pode ter a columna, de 120 a 480, cos dous extremos. Con menos, dunha tab case só se vería o ×. Coma `Appearance::SIZE`, é un rango que o lector lle dá a [`whole`](#un-número-enteiro-whole); úsano tamén a páxina de configuración e o bordo da columna, ao arrastralo.
+- **`Default`**: na barra, coma ata a 10.3, cunha liña por tab e 200 píxeles.
+- É `Copy`, coma `Mode`: son tres valores pequenos, e cada parte do programa leva a súa copia.
+
 ### Ler o arquivo: `parse`
 
 ```rust
@@ -5553,7 +5605,7 @@ struct Reader<'a> {
     problems: Vec<Problem>,
 }
 
-type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
+type Key<'i> = Spanned<Cow<'i, str>>;
 type Value<'i> = Spanned<DeValue<'i>>;
 
 #[derive(Default)]
@@ -5612,6 +5664,7 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
                 }
             }
             "appearance" => named = self.appearance(key, value, &mut config.appearance),
+            "tabs" => self.tabs(key, value, &mut config.tabs),
             "themes" => config.own_themes = self.themes(key, value),
             _ => self.unknown(key),
         }
@@ -5628,7 +5681,7 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
 }
 ```
 
-- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto. Desde a 8.4, tamén `max_fps`, `close_on_exit` e `bell`, que van aos seus campos, e `themes`, a lista dos temas propios, que ata o M10 quedaba no lector, e desde a 10.1 vai a `config.own_themes` ([Os fotogramas, o fin e a campá do arquivo](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown); [Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Desde a 8.6, tamén `history_size`, un enteiro de `Config::HISTORY_SIZE`, que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, e queda o que había, 10 000. Desde a 10.3, tamén `spinner`, outro booleano, que vai ao seu campo.
+- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto. Desde a 8.4, tamén `max_fps`, `close_on_exit` e `bell`, que van aos seus campos, e `themes`, a lista dos temas propios, que ata o M10 quedaba no lector, e desde a 10.1 vai a `config.own_themes` ([Os fotogramas, o fin e a campá do arquivo](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown); [Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Desde a 8.6, tamén `history_size`, un enteiro de `Config::HISTORY_SIZE`, que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, e queda o que había, 10 000. Desde a 10.3, tamén `spinner`, outro booleano, que vai ao seu campo. Desde a 10.4, tamén [`tabs`](#as-tabs-do-arquivo-tabs), que cambia o que di `config.tabs`, coma `appearance`.
 - `default_profile` garda o seu valor co sitio do valor, e non co da chave, coma os erros dos valores: en `default_profile = "Ubuntu"`, a columna 19.
 - **`shell_integration`**, desde a 4.2, coma o `hidden` dunha entrada: `boolean` dá o valor, se é `true` ou `false`; se non, anota o erro, `` `shell_integration` has to be true or false, not a string ``, e `unwrap_or` deixa o valor que había, o de `Config::default`: a integración queda acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). Unha chave repetida non chega eiquí: é un erro de TOML, e o arquivo enteiro ignórase.
 - **`session`**, desde a 7.2, coma `shell_integration`: un valor que non é `true` nin `false` anota o erro, `` `session` has to be true or false, not an integer ``, e deixa a sesión acendida ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). `rustfmt` escribe o seu brazo nunha liña menos: o nome é máis curto. Os de `max_fps` e `bell`, desde a 8.4, van nunha soa liña, sen chaves, porque caben nela; o de `close_on_exit`, non, nin, desde a 8.6, o de `history_size`.
@@ -5674,16 +5727,16 @@ fn theme(
 Cun problema, meiga segue co tema que había, o por defecto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 10). Ata a 8.3, `appearance` buscaba o tema ela mesma, só entre os de meiga.
 
 ```rust
-fn either(names: &[&str]) -> String {
+fn either<S: Borrow<str>>(names: &[S]) -> String {
     match names {
         [] => String::new(),
-        [only] => (*only).to_owned(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+        [only] => only.borrow().to_owned(),
+        [rest @ .., last] => format!("{} or {}", rest.join(", "), last.borrow()),
     }
 }
 ```
 
-**`either`**, desde a 10.2, unha función do módulo, fóra do lector: os nomes dunha lista, coma os din os problemas, entre comas e o último despois de «or», coma di o seu comentario. Un só vai tal cal, coma nos temas claros sen ningún propio: `` `ningures` is not a theme: clareira ``. `[rest @ .., last]` aparta o último dos outros. Ata a 10.1, faciao `config`, con `split_last`.
+**`either`**, desde a 10.2, unha función do módulo, fóra do lector: os nomes dunha lista, coma os din os problemas, entre comas e o último despois de «or», coma di o seu comentario. Un só vai tal cal, coma nos temas claros sen ningún propio: `` `ningures` is not a theme: clareira ``. `[rest @ .., last]` aparta o último dos outros. Ata a 10.1, faciao `config`, con `split_last`. Desde a 10.4, valen cadeas de calquera tipo que se poida prestar coma un `str` (`Borrow<str>`), `&str` ou `String`: `one_of` fai os seus nomes, entre comiñas, e dálle un `Vec<String>`.
 
 ```rust
 fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
@@ -5776,6 +5829,20 @@ fn profile(
 - **Sen nome.** `named` distingue as dúas maneiras de non ter nome. Sen a chave `name`, o erro vai no sitio da entrada, que nunha `[[profiles]]` é a súa cabeceira: `` Line 1, column 1: a profile needs a `name` ``. Cun `name` mal, coma `name = 7`, `string` xa anotou o seu erro, e non hai outro: o comentario lémbrao. Nos dous casos, `name?` devolve `None`, e a entrada enteira ignórase: sen nome, non se sabe que perfil cambia.
 
 ```rust
+fn table<'v, 'i>(&mut self, key: &Key<'_>, value: &'v Value<'i>) -> Option<&'v DeTable<'i>> {
+    match value.get_ref() {
+        DeValue::Table(table) => Some(table),
+        other => {
+            let name = key.get_ref();
+            self.problem(
+                value.span(),
+                format!("`{name}` has to be a table ([{name}]), not {}", kind(other)),
+            );
+            None
+        }
+    }
+}
+
 fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
     match value.get_ref() {
         DeValue::String(text) if text.is_empty() => {
@@ -5811,8 +5878,9 @@ fn at(&self, span: Range<usize>) -> Position {
 }
 ```
 
+- **`table`**, desde a 10.4: a táboa dun valor, se o é, ou o erro no seu sitio, que nomea a clave dúas veces, soa e coma se escribe no arquivo: `` `tabs` has to be a table ([tabs]), not a string ``. Devolve unha referencia ao valor, con dúas vidas: `'v`, a da referencia, e `'i`, a do texto do que le o parser. Ata a 10.3, `shortcuts`, `explorer` e `appearance` levaban cada unha a súa copia, e a de `[tabs]` ía ser a cuarta.
 - **`string`**: o texto dun valor, se é unha cadea que non está baleira. Unha cadea baleira non é un nome, nin unha liña de comandos, nin un cartafol: é un erro, `` `command` cannot be empty ``, coma un valor doutro tipo, `` `directory` has to be a string, not an array ``. `to_string` copia o texto nun `String`, que xa non depende do arquivo. Desde a 8.4, le tamén `font`, en `[appearance]`, e o `name` dun tema propio: `` `font` cannot be empty ``.
-- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``. Desde a 4.2, le tamén `shell_integration`, e, desde a 8.3, `gradient`, en `[appearance]`, e, desde a 8.4, `builtin_glyphs`, tamén en `[appearance]`. E, desde a 10.3, `spinner`.
+- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``. Desde a 4.2, le tamén `shell_integration`, e, desde a 8.3, `gradient`, en `[appearance]`, e, desde a 8.4, `builtin_glyphs`, tamén en `[appearance]`. E, desde a 10.3, `spinner`. E, desde a 10.4, `folders`, en `[tabs]`.
 - **`unknown`**: o erro dunha chave que meiga non coñece, no sitio da chave.
 - **`problem`** anota un erro no comezo de `span`, e **`at`** dá ese sitio.
 
@@ -5838,15 +5906,7 @@ Desde a subfase 2.6: as entradas de `[shortcuts]`, cada unha cunha combinación 
 
 ```rust
 fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry> {
-    let DeValue::Table(table) = value.get_ref() else {
-        self.problem(
-            value.span(),
-            format!(
-                "`{}` has to be a table ([shortcuts]), not {}",
-                key.get_ref(),
-                kind(value.get_ref())
-            ),
-        );
+    let Some(table) = self.table(key, value) else {
         return Vec::new();
     };
     // The table gives its keys in the order of their text: the entries
@@ -5857,7 +5917,7 @@ fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry
     let mut entries = Vec::<(shortcut::Entry, u32)>::with_capacity(items.len());
 ```
 
-1. **Unha táboa.** `shortcuts` ten que ser unha táboa: `[shortcuts]` ou, en liña, `shortcuts = { "ctrl+shift+u" = "profile_4" }`. Se non o é, coma en `shortcuts = ["ctrl+t"]`, é un erro no sitio do valor, `` `shortcuts` has to be a table ([shortcuts]), not an array ``, e non hai ningún atallo.
+1. **Unha táboa.** `shortcuts` ten que ser unha táboa: `[shortcuts]` ou, en liña, `shortcuts = { "ctrl+shift+u" = "profile_4" }`. Se non o é, coma en `shortcuts = ["ctrl+t"]`, é un erro no sitio do valor, `` `shortcuts` has to be a table ([shortcuts]), not an array ``, e non hai ningún atallo. Desde a 10.4, míraa [`table`](#o-lector-reader), co mesmo erro.
 2. **A orde do arquivo.** A táboa dá as súas chaves na orde dos seus textos, coma di o comentario ([`sort`](#os-erros-na-orde-do-arquivo-sort)): `"Ctrl+T"` iría antes ca `"alt+a"` e ca `"ctrl+t"`, porque as maiúsculas van antes ca as minúsculas. `items` garda cada entrada coma un par de referencias, á chave e ao valor, e [`insertion_sort_by`](#cratesmeiga-coresrcsortrs) ordénaas polo byte onde empeza cada chave, `span().start`: así quedan na orde do arquivo, e vale a primeira entrada de cada combinación.
 3. **`entries`** gardará as entradas que están ben, cada unha coa liña da súa chave, para o erro das que a repitan. `with_capacity` reserva unha vez para todas.
 
@@ -5916,17 +5976,7 @@ Desde a subfase 5.4: a táboa `[explorer]`, cos cartafoles que salta a busca do 
 
 ```rust
 fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
-    let DeValue::Table(table) = value.get_ref() else {
-        self.problem(
-            value.span(),
-            format!(
-                "`{}` has to be a table ([explorer]), not {}",
-                key.get_ref(),
-                kind(value.get_ref())
-            ),
-        );
-        return None;
-    };
+    let table = self.table(key, value)?;
     let mut ignore = None;
     for (key, value) in table {
         match key.get_ref().as_ref() {
@@ -5940,7 +5990,7 @@ fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> 
 
 **`explorer`**: a táboa `[explorer]`. Devolve os cartafoles que salta a busca, se os di.
 
-1. **Unha táboa.** `explorer` ten que ser unha táboa: `[explorer]` ou, en liña, `explorer = { ignore = ["bin"] }`. Se non o é, coma en `explorer = 1`, é un erro no sitio do valor, `` `explorer` has to be a table ([explorer]), not an integer ``, e `None`.
+1. **Unha táboa.** `explorer` ten que ser unha táboa: `[explorer]` ou, en liña, `explorer = { ignore = ["bin"] }`. Se non o é, coma en `explorer = 1`, é un erro no sitio do valor, `` `explorer` has to be a table ([explorer]), not an integer ``, e `None`. Desde a 10.4, míraa [`table`](#o-lector-reader), co mesmo erro. O `?` sae con `None` se non o é.
 2. **As súas chaves.** `ignore` lena `folder_names`; calquera outra é unha chave que meiga non coñece, co seu erro no sitio da chave, coma `` unknown key `colour` ``.
 3. **O que deu `ignore`**, ou `None` sen el: unha táboa `[explorer]` baleira non cambia nada, e a busca salta os cartafoles de meiga.
 
@@ -6007,15 +6057,7 @@ fn appearance(
     appearance: &mut Appearance,
 ) -> Named {
     let mut named = Named::default();
-    let DeValue::Table(table) = value.get_ref() else {
-        self.problem(
-            value.span(),
-            format!(
-                "`{}` has to be a table ([appearance]), not {}",
-                key.get_ref(),
-                kind(value.get_ref())
-            ),
-        );
+    let Some(table) = self.table(key, value) else {
         return named;
     };
     for (key, value) in table {
@@ -6067,7 +6109,7 @@ fn appearance(
 
 **`appearance`**: a táboa `[appearance]`, coma di o seu comentario: o que di da aparencia de meiga vai por riba de `appearance`, a de `Config::default`. Desde a 8.4, devolve o nome do tema que escolle e onde está, desde a 10.2 os dos dous, que poden ser propios.
 
-1. **Unha táboa.** `appearance` ten que ser unha táboa: `[appearance]` ou, en liña, `appearance = { theme = "lousa" }`. Se non o é, coma en `appearance = "fraga"`, é un erro no sitio do valor, `` `appearance` has to be a table ([appearance]), not a string ``, e a aparencia queda a por defecto, sen ningún tema escollido, co `Named` baleiro.
+1. **Unha táboa.** `appearance` ten que ser unha táboa: `[appearance]` ou, en liña, `appearance = { theme = "lousa" }`. Se non o é, coma en `appearance = "fraga"`, é un erro no sitio do valor, `` `appearance` has to be a table ([appearance]), not a string ``, e a aparencia queda a por defecto, sen ningún tema escollido, co `Named` baleiro. Desde a 10.4, míraa [`table`](#o-lector-reader), co mesmo erro.
 2. **`theme`** e, desde a 10.2, **`light_theme`**: o nome, unha cadea que non está baleira ([`string`](#o-lector-reader)), co sitio do valor, en `named`. Desde a 8.4, só o garda: o tema dese nome búscao [`config`](#o-lector-reader) cando xa leu os temas propios, que chegan despois, e o problema dun nome que non é un tema vai no sitio que garda `named`. Ata a 8.3, buscábao eiquí, entre os catro de meiga, e o problema dicía só os seus nomes.
 3. **`gradient`**, coma `session`: `true` ou `false`, ou o erro, `` `gradient` has to be true or false, not a string ``, e queda o que había.
 4. **`gamma`** e **`contrast`**: un número do seu rango, que dá `number`, ou o seu erro, e queda o que había (decisión 11).
@@ -6082,27 +6124,12 @@ fn appearance(
 
 ```rust
 fn mode(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Mode> {
-    let mode = match value.get_ref() {
-        DeValue::String(text) => [Mode::Dark, Mode::Light, Mode::System]
-            .into_iter()
-            .find(|mode| text.eq_ignore_ascii_case(mode.name())),
-        _ => None,
-    };
-    if mode.is_none() {
-        self.problem(
-            value.span(),
-            format!(
-                "`{}` has to be \"dark\", \"light\" or \"system\", not {}",
-                key.get_ref(),
-                shown(value.get_ref())
-            ),
-        );
-    }
-    mode
+    let modes = [Mode::Dark, Mode::Light, Mode::System];
+    self.one_of(key, value, &modes.map(|mode| (mode.name(), mode)))
 }
 ```
 
-**`mode`**, desde a 10.2: o modo que di o valor, en calquera caixa, coma `close_on_exit`. Percorre os tres e compara o texto co seu nome ([`Mode::name`](#o-modo-mode)), así que os nomes só están escritos alí. Outro texto, ou outro tipo de valor, é un erro no seu sitio, que di o que pon o arquivo ([`shown`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown)): `` `mode` has to be "dark", "light" or "system", not "auto" ``.
+**`mode`**, desde a 10.2: o modo que di o valor, en calquera caixa, coma `close_on_exit`. Dálle a [`one_of`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown) os tres, cada un co seu nome ([`Mode::name`](#o-modo-mode)), así que os nomes só están escritos alí. Outro texto, ou outro tipo de valor, é un erro no seu sitio, que di o que pon o arquivo ([`shown`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown)): `` `mode` has to be "dark", "light" or "system", not "auto" ``. Ata a 10.3, percorríaos e escribía o erro ela mesma.
 
 ```rust
 fn number(
@@ -6149,6 +6176,40 @@ fn number(
 
 - `if let … && …`, unha cadea de `let` (*let chains*, da edición 2024): o número só se compara co rango se o hai.
 - **Os enteiros valen**: `gamma = 2` é 2,0, e `contrast = 1`, 1,0.
+
+### As tabs do arquivo: `tabs`
+
+```rust
+fn tabs(&mut self, key: &Key<'_>, value: &Value<'_>, tabs: &mut Tabs) {
+    let Some(table) = self.table(key, value) else {
+        return;
+    };
+    for (key, value) in table {
+        match key.get_ref().as_ref() {
+            "layout" => {
+                let layouts = [
+                    ("horizontal", TabLayout::Horizontal),
+                    ("vertical", TabLayout::Vertical),
+                ];
+                tabs.layout = self.one_of(key, value, &layouts).unwrap_or(tabs.layout);
+            }
+            "folders" => tabs.folders = self.boolean(key, value).unwrap_or(tabs.folders),
+            "width" => {
+                tabs.width = self.whole(key, value, Tabs::WIDTH).unwrap_or(tabs.width);
+            }
+            _ => self.unknown(key),
+        }
+    }
+}
+```
+
+Desde a subfase 10.4: a táboa `[tabs]`, coma di o seu comentario: o que di das tabs vai por riba de `tabs`, as de `Config::default` ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 1). Lese coma [`[appearance]`](#a-aparencia-do-arquivo-appearance-e-number): o que está mal déixase fóra, co seu erro no seu sitio, e o resto vale.
+
+1. **Unha táboa**, ou o erro de [`table`](#o-lector-reader), coma en `tabs = "vertical"`, e as tabs quedan coma estaban.
+2. **`layout`**: un dos dous nomes, que dá [`one_of`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown), ou o seu erro, `` `layout` has to be "horizontal" or "vertical", not "left" ``. Os nomes só están escritos eiquí, e non nun `TabLayout::name`, coma os do modo: ninguén máis os necesita. A páxina de configuración escríbeos ao cambiar a opción ([`settings.rs`](#cratesmeiga-coresrcsettingsrs)).
+3. **`folders`**, coma `gradient`: `true` ou `false`, ou o erro.
+4. **`width`**: un enteiro de [`Tabs::WIDTH`](#as-tabs-tablayout-e-tabs), que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, `` `width` has to be a whole number from 120 to 480, not 119 ``.
+5. **Calquera outra chave** é unha que meiga non coñece, coma `side`.
 
 ### Un número enteiro: `whole`
 
@@ -6224,32 +6285,48 @@ fn max_fps(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<MaxFps> {
 }
 
 fn close_on_exit(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<CloseOnExit> {
-    let close = match value.get_ref() {
-        DeValue::String(text) => match text.to_ascii_lowercase().as_str() {
-            "graceful" => Some(CloseOnExit::Graceful),
-            "always" => Some(CloseOnExit::Always),
-            "never" => Some(CloseOnExit::Never),
-            _ => None,
-        },
-        _ => None,
-    };
-    if close.is_none() {
-        self.problem(
-            value.span(),
-            format!(
-                "`{}` has to be \"graceful\", \"always\" or \"never\", not {}",
-                key.get_ref(),
-                shown(value.get_ref())
-            ),
-        );
+    let closes = [
+        ("graceful", CloseOnExit::Graceful),
+        ("always", CloseOnExit::Always),
+        ("never", CloseOnExit::Never),
+    ];
+    self.one_of(key, value, &closes)
+}
+
+fn one_of<T: Copy>(
+    &mut self,
+    key: &Key<'_>,
+    value: &Value<'_>,
+    values: &[(&str, T)],
+) -> Option<T> {
+    if let DeValue::String(text) = value.get_ref()
+        && let Some((_, found)) = values
+            .iter()
+            .find(|(name, _)| text.eq_ignore_ascii_case(name))
+    {
+        return Some(*found);
     }
-    close
+    let names: Vec<String> = values
+        .iter()
+        .map(|(name, _)| format!("\"{name}\""))
+        .collect();
+    self.problem(
+        value.span(),
+        format!(
+            "`{}` has to be {}, not {}",
+            key.get_ref(),
+            either(&names),
+            shown(value.get_ref())
+        ),
+    );
+    None
 }
 ```
 
 - **`max_fps`**: `"auto"`, en calquera caixa, ou os enteiros 30 e 60, coma di o seu comentario, que desde `41f1c99` di tamén a caixa, coma os dos outros dous (atopouse ao documentalo); os enteiros, tamén noutra base, coma `0x1e`. Calquera outra cousa é un erro no sitio do valor: un enteiro que non é 30 nin 60, coma `45`; un decimal, tamén `30.0`; e unha cadea, tamén `"60"`: `` `max_fps` has to be "auto", 30 or 60, not 45 ``. Nun arquivo TOML, un número vai sen comiñas.
-- **`close_on_exit`**: `"graceful"`, `"always"` ou `"never"`, en calquera caixa, coma di o seu comentario: `to_ascii_lowercase` fai unha copia en minúsculas, que o `match` compara cos tres. Unha cadea cun espazo, coma `"graceful "`, ou outro tipo de valor, coma `true`, é un erro: `` `close_on_exit` has to be "graceful", "always" or "never", not a boolean ``.
-- Os dous anotan o erro unha vez, despois do `match`, se non hai valor (`is_none`), e devolven o `Option`: `config` deixa, co seu `unwrap_or`, o valor que había, o por defecto.
+- **`close_on_exit`**: `"graceful"`, `"always"` ou `"never"`, en calquera caixa, coma di o seu comentario: dálle a `one_of` os tres nomes, cada un co seu valor. Unha cadea cun espazo, coma `"graceful "`, ou outro tipo de valor, coma `true`, é un erro: `` `close_on_exit` has to be "graceful", "always" or "never", not a boolean ``.
+- **`one_of`**, desde a 10.4: o valor de `values` que ten ese nome, en calquera caixa, coma di o seu comentario. Se ningún o ten, ou o valor non é unha cadea, anota o erro, cos nomes entre comiñas, coma os dá [`either`](#o-lector-reader), e co que pon o arquivo. Comparar sen mirar a caixa non precisa copia (`eq_ignore_ascii_case`), así que só hai cadeas novas se hai erro. Úsana tamén `mode` e `layout`. Ata a 10.3, `close_on_exit` e `mode` levaban cada unha a súa copia.
+- **`max_fps`** anota o erro unha vez, despois do `match`, se non hai valor (`is_none`). As tres devolven un `Option`: `config` deixa, co seu `unwrap_or`, o valor que había, o por defecto.
 
 ```rust
 fn bell(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Bell> {
@@ -6607,11 +6684,12 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 | Proba | Que comproba |
 |---|---|
 | `an_empty_file_says_nothing` | Un arquivo baleiro, e un só cun comentario e CR LF, dan a configuración por defecto, sen erros. |
-| `the_example_has_each_setting_with_its_default_value` | Desde a 8.4. O exemplo, [`EXAMPLE`](#cratesmeiga-coresrcconfigexampletoml), coma está, dá a configuración por defecto, sen erros: non cambia nada, coma di o comentario. Coma di o segundo, sen o `#` das súas opcións, o que vai pegado a unha letra, dá tamén os valores por defecto, sen erros, cos cartafoles que salta a busca escritos, os de meiga (`explorer::IGNORED`); e son dezaseis, as liñas cun ` = ` que xa non empezan por `#` (quince ata a 10.2, sen `spinner`, trece ata a 10.1, sen `mode` nin `light_theme`, e doce ata a 8.6, sen `history_size`); se non, a mensaxe mostra o texto enteiro. Coma di o terceiro, sen o `#` e os tres espazos dos seus exemplos, estes tamén están ben, sen erros, tamén o do tema propio: o perfil por defecto, `Ubuntu`, un perfil, dous atallos e a fonte `Fira Code`. E, coma di o último, nomea entre comiñas cada tema de meiga, desde a 10.2 no comentario da clave que o pode ter: os escuros, no de `theme`, e clareira, no de `light_theme`. |
+| `the_example_has_each_setting_with_its_default_value` | Desde a 8.4. O exemplo, [`EXAMPLE`](#cratesmeiga-coresrcconfigexampletoml), coma está, dá a configuración por defecto, sen erros: non cambia nada, coma di o comentario. Coma di o segundo, sen o `#` das súas opcións, o que vai pegado a unha letra, dá tamén os valores por defecto, sen erros, cos cartafoles que salta a busca escritos, os de meiga (`explorer::IGNORED`); e son dezanove, as liñas cun ` = ` que xa non empezan por `#` (dezaseis na 10.3, sen as tres de `[tabs]`, quince na 10.2, sen `spinner`, trece ata a 10.1, sen `mode` nin `light_theme`, e doce ata a 8.6, sen `history_size`); se non, a mensaxe mostra o texto enteiro. Coma di o terceiro, sen o `#` e os tres espazos dos seus exemplos, estes tamén están ben, sen erros, tamén o do tema propio: o perfil por defecto, `Ubuntu`, un perfil, dous atallos e a fonte `Fira Code`. E, coma di o último, nomea entre comiñas cada tema de meiga, desde a 10.2 no comentario da clave que o pode ter: os escuros, no de `theme`, e clareira, no de `light_theme`. |
 | `it_takes_the_default_profile_and_the_profiles_in_their_order` | O arquivo do exemplo, sen `shell_integration` nin os atallos: `Ubuntu`, na liña 1, columna 19, e as dúas entradas na súa orde, coas comiñas e as barras invertidas das cadeas entre comiñas simples tal cal, e ningún atallo; desde a 4.2, a configuración que espera dá eses campos, e o resto, o de `Config::default()` (`..Config::default()`): tamén a integración acendida, coma sen a chave. E as táboas en liña, `profiles = [{ name = "a" }, { name = "b", hidden = false }]`, son dúas entradas. |
 | `wrong_values_and_unknown_keys_are_ignored_with_their_place` | Nun arquivo con CR LF, un `default_profile` que é un número, unha chave `colour`, un `command` baleiro, un `hidden = "yes"`, unha chave `shortcut` e un `directory` que é unha lista dan seis erros, na orde do arquivo, cada un co seu sitio: o do valor nos valores, e o da chave nas chaves. O que está ben queda: as dúas entradas, sen eses valores, e sen perfil por defecto. |
 | `the_shell_integration_is_on_unless_the_file_turns_it_off` | Desde a 4.2. Sen arquivo, a integración está acendida; `shell_integration = true` déixaa acendida, e `false` apágaa; e un valor que non é `true` nin `false`, coma a cadea `"no"`, é un erro no sitio do valor, `` Line 1, column 21: `shell_integration` has to be true or false, not a string ``, e déixaa acendida, coma di o comentario. |
 | `the_session_is_on_unless_the_file_turns_it_off` | Desde a 7.2. Sen arquivo, a sesión está acendida; `session = true` déixaa acendida, e `false` apágaa, sen erros; e un valor que non é `true` nin `false`, o número `0`, é un erro no sitio do valor, `` Line 1, column 11: `session` has to be true or false, not an integer ``, e déixaa acendida, e as outras chaves quedan coma estaban, coma di o comentario: `shell_integration = false`, na liña seguinte, apaga a integración. |
+| `the_tabs_go_in_the_bar_unless_the_file_puts_them_in_a_column` | Desde a 10.4. Sen arquivo, as tabs van na barra, sen cartafoles, e a columna tería 200 píxeles. Con `layout = "Vertical"`, coa caixa que sexa, `folders = true` e `width = 320`, van na columna, cos cartafoles e 320 píxeles, sen erros. De ancho valen os dous extremos, 120 e 480, e tamén un enteiro noutra base, `0x100`, que son 256. O que está mal queda co seu valor por defecto, e só iso, coma di o comentario: con `layout = "left"`, `folders = 2`, `width = 119` e `side = "right"`, as tabs son as de por defecto, a táboa `[explorer]` que vén despois vale, e hai catro erros, cada un no seu sitio. E `tabs = "vertical"`, que non é unha táboa, é un erro só, `` Line 1, column 8: `tabs` has to be a table ([tabs]), not a string ``. |
 | `the_tabs_show_their_spinner_unless_the_file_turns_it_off` | Desde a 10.3. Sen arquivo, e con `spinner = true`, o anel está acendido; `false` apágao, sen erros; e unha cadea é un erro no sitio do valor, `` Line 1, column 11: `spinner` has to be true or false, not a string ``, e déixao acendido. |
 | `a_profile_needs_a_name_of_its_own` | Unha entrada sen `name` dá o erro na súa cabeceira, `Line 1, column 1`; unha con `name = 7`, só o do tipo; e a segunda chamada `a`, `` another profile is already named `a` `` no seu nome, e ignórase, co seu `hidden`. `profiles = { name = "a" }`, unha táboa, non é unha lista de táboas, e `profiles2`, na liña seguinte, é unha chave que meiga non coñece; e `profiles = ["cmd"]` ten un elemento que non é unha táboa. |
 | `shortcuts_go_in_the_order_of_the_file_and_the_first_of_a_chord_counts` | Desde a 2.6. `"ctrl+t" = "new_tab"`, `"ctrl+6" = "none"` e `"alt+a" = "tab_2"` quedan na orde do arquivo, con `NewTab`, sen acción e con `Tab(1)`; e `"Ctrl+T"`, despois, que na orde dos textos iría primeiro, é un erro: `` Line 5, column 1: `Ctrl+T` repeats the shortcut of line 2 ``. Unha táboa en liña, `shortcuts = { "ctrl+shift+u" = "profile_4" }`, tamén vale, con `Profile(3)`; e o mesmo texto dúas veces non é TOML: o arquivo enteiro ignórase, cun erro na liña 3, columna 1. |
@@ -7375,6 +7453,16 @@ Desde a subfase 8.4: **o exemplo** de `config.toml`, o arquivo que crea meiga ca
 # or the font does.
 #builtin_glyphs = true
 
+[tabs]
+# Where the tabs go: "horizontal", in the bar at the top of the window, or
+# "vertical", in a column on its left.
+#layout = "horizontal"
+# Whether each tab of the column has its folder in a second line.
+#folders = false
+# The width of the column, from 120 to 480 pixels at a scale of 100 %. The
+# mouse changes it too, by the right edge of the column.
+#width = 200
+
 [shortcuts]
 # A chord and its action, or "none", which gives the chord to the program,
 # as
@@ -7415,13 +7503,13 @@ Desde a subfase 8.4: **o exemplo** de `config.toml`, o arquivo que crea meiga ca
 ```
 
 - **A cabeceira** di o que é o arquivo, como se cambia unha opción, quitándolle o `#`, e que meiga o rele cando a súa xanela recupera o foco, e di o que está mal nel. Desde a 10.1, di tamén que a súa páxina de configuración, Ctrl+Coma, escribe nel, debaixo da liña de cada opción, e que nada máis cambia.
-- **As opcións co seu valor por defecto** levan o `#` pegado ao nome, coma `#max_fps = "auto"`. Son dezaseis, quince na 10.2 e trece ata a 10.1: na raíz, `shell_integration`, `session`, `max_fps`, `close_on_exit`, `bell`, desde a 10.3, `spinner`, e, desde a 8.6, `history_size`; en `[appearance]`, desde a 10.2, `mode`, `theme`, desde a 10.2, `light_theme`, `gradient`, `gamma`, `contrast`, `size` e `builtin_glyphs`; e, en `[explorer]`, `ignore`, cos cartafoles que salta a busca de meiga escritos, os de [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept): descomentada, a liña deixa a busca coma estaba, e a lista pódese cambiar desde eles.
+- **As opcións co seu valor por defecto** levan o `#` pegado ao nome, coma `#max_fps = "auto"`. Son dezanove, dezaseis na 10.3, quince na 10.2 e trece ata a 10.1: na raíz, `shell_integration`, `session`, `max_fps`, `close_on_exit`, `bell`, desde a 10.3, `spinner`, e, desde a 8.6, `history_size`; en `[appearance]`, desde a 10.2, `mode`, `theme`, desde a 10.2, `light_theme`, `gradient`, `gamma`, `contrast`, `size` e `builtin_glyphs`; desde a 10.4, en `[tabs]`, `layout`, `folders` e `width`; e, en `[explorer]`, `ignore`, cos cartafoles que salta a busca de meiga escritos, os de [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept): descomentada, a liña deixa a busca coma estaba, e a lista pódese cambiar desde eles.
 - **Os exemplos**, das opcións que non teñen un valor por defecto, van despois dun `#` e tres espazos: `default_profile = "Ubuntu"`, que sen el é o primeiro perfil; un perfil novo, «Build», que corre un script de PowerShell nun cartafol; a fonte `"Fira Code"`, que sen ela é Cascadia Mono, ou Consolas; dous atallos, Ctrl+T para abrir unha tab e Ctrl+Maiús+W liberado; e un tema propio, o esquema Campbell do Windows Terminal, coas súas vinte cores, o acento de meiga, o seu azul brillante, e un degradado de `#1A1A1A` a negro, cun comentario que di que só fan falta o nome, o fondo e o texto, e que, desde a 10.2, é claro se o fondo é máis claro ca o texto; ata a 10.1, tiña que ser escuro. Desde a 10.1, os de `default_profile` e `font` van na última liña da súa explicación, que di antes o que pasa sen eles: a páxina de configuración escribe o valor debaixo da liña comentada coa súa chave ([`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs)), e, ata entón, quedaría no medio da explicación.
 - **As cabeceiras** `[appearance]`, `[shortcuts]` e `[explorer]` van sen comentar, cada unha coas súas opcións debaixo: unha liña descomentada queda na súa táboa, e unha táboa baleira non cambia nada. As listas de táboas, `[[profiles]]` e `[[themes]]`, só están nos exemplos: unha entrada sen nome sería un problema. O perfil vai antes de `[appearance]`, e o tema, ao final: descomentados, as súas chaves quedan na súa entrada, ata a cabeceira seguinte ou o final do arquivo.
 - **Os nomes dos temas de meiga** van, entre comiñas, coma os escribe o arquivo, na explicación de `theme`, cos dos temas propios. Desde a 10.2, os escuros alí, e clareira, o claro, na de `light_theme`. A de `mode` di tamén que o cambia o disco que está á esquerda da roda, na barra ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisións 2 e 3).
 - **Os seus fins de liña son LF**, coma os de todos os arquivos de texto do repositorio ([Código › workspace › `.gitattributes`](workspace.md#gitattributes-e-gitignore)): o texto que leva `meiga.exe` é o mesmo, se o repositorio se descarga en Windows ou noutro sistema.
 
-**Como se comproba.** A proba `the_example_has_each_setting_with_its_default_value`, de [`config.rs`](#cratesmeiga-coresrcconfigrs), le o exemplo coma está, e non cambia nada; sen o `#` das súas dezaseis opcións, dan os valores por defecto, sen problemas; e sen o `#` e os tres espazos dos exemplos, estes están ben. E [`check-config.ps1`](ferramentas.md#toolscheck-configps1) créao con Ctrl+Maiús+Coma nun `%APPDATA%` sen `config.toml` nin o seu cartafol, e mira que o arquivo ten exactamente este texto, e que a xanela, con el, segue con fraga, sen ningunha caixa. Desde a 10.1, as probas de [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs) cambian neste texto cada opción da páxina, e miran que o valor queda debaixo da súa liña, e o resto, coma estaba; e [`check-settings.ps1`](ferramentas.md#toolscheck-settingsps1) crea o arquivo cun clic nun tema. E, desde a 10.2, [`check-mode.ps1`](ferramentas.md#toolscheck-modeps1) mira que o botón ◐ escribe `mode` nun arquivo que xa hai, e deixa o resto coma estaba.
+**Como se comproba.** A proba `the_example_has_each_setting_with_its_default_value`, de [`config.rs`](#cratesmeiga-coresrcconfigrs), le o exemplo coma está, e non cambia nada; sen o `#` das súas dezanove opcións, dan os valores por defecto, sen problemas; e sen o `#` e os tres espazos dos exemplos, estes están ben. E [`check-config.ps1`](ferramentas.md#toolscheck-configps1) créao con Ctrl+Maiús+Coma nun `%APPDATA%` sen `config.toml` nin o seu cartafol, e mira que o arquivo ten exactamente este texto, e que a xanela, con el, segue con fraga, sen ningunha caixa. Desde a 10.1, as probas de [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs) cambian neste texto cada opción da páxina, e miran que o valor queda debaixo da súa liña, e o resto, coma estaba; e [`check-settings.ps1`](ferramentas.md#toolscheck-settingsps1) crea o arquivo cun clic nun tema. E, desde a 10.2, [`check-mode.ps1`](ferramentas.md#toolscheck-modeps1) mira que o botón ◐ escribe `mode` nun arquivo que xa hai, e deixa o resto coma estaba.
 
 ## `crates/meiga-core/src/profile.rs`
 
