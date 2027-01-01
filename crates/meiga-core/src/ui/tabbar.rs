@@ -4077,6 +4077,16 @@ mod tests {
         // in the rest, and 18 do not.
         assert!(!column(17).overflows());
         assert!(column(18).overflows());
+        // Also if the 17 fill it, and not if they need a pixel more.
+        for (bottom, overflows) in [(34 + 17 * 32, false), (33 + 17 * 32, true)] {
+            let mut layout = column(17);
+            layout.set_column(Some(Column {
+                width: 200,
+                bottom,
+                folders: false,
+            }));
+            assert_eq!(layout.overflows(), overflows, "{bottom}");
+        }
         let mut layout = column(30);
         assert_eq!(layout.strip(), Rect::new(0, 56, 200, 576));
         let (up, down) = (Rect::new(0, 32, 200, 56), Rect::new(0, 576, 200, 600));

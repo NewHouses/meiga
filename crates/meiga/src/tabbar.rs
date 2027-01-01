@@ -2375,8 +2375,8 @@ impl TabBar {
     /// its line, below the tabs that the bar shows, but not below its active
     /// tab, which covers it, if `active_group`, the group of the active tab
     /// as the bar shows it, is this one; or whole, on their left, in a
-    /// column; its label, with `field` in the place of its name if its name
-    /// is edited; and its counter.
+    /// column, where that tab is beside it; its label, with `field` in the
+    /// place of its name if its name is edited; and its counter.
     fn draw_group<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -2391,7 +2391,7 @@ impl TabBar {
         if let Some(line) = self.layout.line(index)
             && clip.intersects(line)
         {
-            if active_group == Some(index) && self.layout.column().is_none() {
+            if active_group == Some(index) {
                 let tab = self.layout.tab(tabs.active_index());
                 canvas.fill(
                     Rect {
@@ -8292,6 +8292,22 @@ mod tests {
             },
         );
         assert!(!bar.shows_folders());
+        // A tab that says nothing of its folder is as one without it.
+        let (_, tabs) = self::bar(&["ssh"]);
+        let mut bar = bar_with(&tabs, in_column(true));
+        let pixels = draw(&mut bar, &tabs);
+        let palette = Palette::default();
+        let (ink, background) = (palette.foreground, palette.background);
+        let middle = Rect::new(12, 40, 168, 76);
+        assert!(shows(
+            &mut bar,
+            &pixels,
+            middle,
+            background,
+            |bar, canvas| {
+                write(bar, canvas, "ssh", (middle, middle), ink, background);
+            }
+        ));
     }
 
     #[test]
@@ -8315,6 +8331,8 @@ mod tests {
             [wide[0], wide[1], narrow[0], narrow[1]]
         ));
         assert!(ink(up, BAR, [(0, 0), (7, 0), (3, 3), (4, 3)]));
+        // Its two lines end at its tip.
+        assert!([99, 100].iter().all(|&x| at(&pixels, x, 41) == pixel(BAR)));
         assert!(ink(down_, HOVERED_TEXT, [(0, 0), (7, 0), (3, 3), (4, 3)]));
         assert!(ink(
             down_,
@@ -8583,12 +8601,12 @@ mod tests {
 
     #[test]
     fn the_wheel_scrolls_the_column_as_the_other_lists() {
-        let (_, tabs) = many(30);
+        let (_, tabs) = many(60);
         let mut bar = bar_with(&tabs, in_column(false));
         bar.moved(&tabs, Point::new(100, 300));
         // The lines that Windows says for each step, three by default; and a
         // page, the 16 whole tabs of the strip, from 56 to 576.
-        for (lines, scroll) in [(None, 440), (Some(1), 32), (Some(3), 96)] {
+        for (lines, scroll) in [(None, 512), (Some(1), 32), (Some(3), 96)] {
             bar.set_wheel(lines);
             bar.wheel(&tabs, -120, false);
             assert_eq!(bar.layout().scroll(), scroll, "{lines:?}");
