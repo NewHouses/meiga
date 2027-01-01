@@ -769,7 +769,7 @@ fn the_arrows_go_between_the_rows_and_the_sections() {
     // The sections show at once; below them is the file.
     page.press(VK_UP);
     assert_eq!(focus(&page), Part::Section(Section::Appearance));
-    for section in [Section::Terminal, Section::Shortcuts] {
+    for section in [Section::Tabs, Section::Terminal, Section::Shortcuts] {
         page.press(VK_DOWN);
         assert_eq!(focus(&page), Part::Section(section));
         assert_eq!(page.view.section, section);

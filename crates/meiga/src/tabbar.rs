@@ -3492,9 +3492,20 @@ mod tests {
         for program in &programs[1..] {
             tabs.open((*program).to_owned());
         }
+        (bar_of(&tabs), tabs)
+    }
+
+    /// The client area of the window of the tests, and its bar for `tabs`,
+    /// with the tabs in it, as [`bar`] says, or where `place` says.
+    const CLIENT: Size = Size::new(1079, 600);
+
+    fn bar_of<T>(tabs: &model::Window<T>) -> TabBar {
+        bar_with(tabs, config::Tabs::default())
+    }
+
+    fn bar_with<T>(tabs: &model::Window<T>, place: config::Tabs) -> TabBar {
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
-        (bar, tabs)
+        TabBar::new(&fonts, 96, CLIENT, tabs.tab_count(), MAXIMIZED, place).unwrap()
     }
 
     fn three() -> (TabBar, model::Window<String>) {
@@ -3820,13 +3831,14 @@ mod tests {
         assert_eq!(damage(&mut bar), [WHOLE]);
         // The pointer is on the tab that took the place of the closed one.
         assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
-        bar.label_changed(1);
-        bar.label_changed(1);
+        bar.label_changed(1, false);
+        bar.label_changed(1, false);
         assert_eq!(damage(&mut bar), [Rect::new(284, 4, 488, 32)]);
-        // The same width is no change; another one is.
-        bar.resize(1079, &tabs);
+        // The same width is no change, neither with another height; another
+        // one is.
+        bar.resize(Size::new(1079, 300), &tabs);
         assert!(!bar.has_damage());
-        bar.resize(815, &tabs);
+        bar.resize(Size::new(815, 300), &tabs);
         assert_eq!(damage(&mut bar), [Rect::new(0, 0, 815, 32)]);
         bar.set_dpi(144, &tabs);
         assert_eq!(bar.height(), 48);
@@ -4082,8 +4094,8 @@ mod tests {
         // Titles out of the strip draw nothing, also under the buttons on
         // its right.
         damage(&mut bar);
-        bar.label_changed(8);
-        bar.label_changed(9);
+        bar.label_changed(8, false);
+        bar.label_changed(9, false);
         assert!(!bar.has_damage());
         // The menu of the tab opens below it.
         bar.scroll_to_tab(&tabs, 9);
@@ -4164,8 +4176,7 @@ mod tests {
         tabs.open(Marked("cmd", Some(Indicator::Ended)));
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         // A cell is a few pixels.
         let cell = bar.font_mut().cell().width as i32;
         let pixels = draw(&mut bar, &tabs);
@@ -4318,8 +4329,7 @@ mod tests {
         tabs.open(Marked("cmd", working));
         tabs.open(Marked("wsl", Some(Indicator::Bell)));
         tabs.open(Marked("ssh", working));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
         // Two cells before the title, as the bell.
         let slots = [228, 596].map(|left| Rect::new(left, 4, left + 2 * cell, 32));
@@ -4369,8 +4379,7 @@ mod tests {
             tabs.open(Marked("n", None));
         }
         tabs.open(Marked("10", working));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
         let start = Instant::now();
         bar.spin(&tabs, start);
@@ -4436,25 +4445,18 @@ mod tests {
         tabs.open(Marked("cmd", Some(Indicator::Ended)));
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
-        let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
-        assert_eq!(bar.text_area(0, None), Rect::new(44, 4, 192, 32));
-        let ended = Some(Indicator::Ended);
-        assert_eq!(
-            bar.text_area(1, ended),
-            Rect::new(228 + 2 * cell, 4, 376, 32)
-        );
-        let bell = Some(Indicator::Bell);
-        assert_eq!(
-            bar.text_area(3, bell),
-            Rect::new(596 + 3 * cell, 4, 744, 32)
-        );
+        let area = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(area(0), Rect::new(44, 4, 192, 32));
+        assert_eq!(area(1), Rect::new(228 + 2 * cell, 4, 376, 32));
+        assert_eq!(area(3), Rect::new(596 + 3 * cell, 4, 744, 32));
         // Out of the strip, nothing. The first tab goes from 60 to 160, and
         // its close button from 132.
-        let (bar, _) = many(10);
-        assert_eq!(bar.text_area(0, None), Rect::new(68, 4, 132, 32));
-        assert!(bar.text_area(7, None).is_empty());
+        let (bar, tabs) = many(10);
+        let area = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(area(0), Rect::new(68, 4, 132, 32));
+        assert!(area(7).is_empty());
     }
 
     /// Draws the whole bar of `tabs` on a canvas of its size, and returns
@@ -4655,7 +4657,8 @@ mod tests {
         // cell.
         let (mut bar, tabs) = many(10);
         bar.wheel(&tabs, -36, false);
-        assert_eq!(bar.text_area(0, None), Rect::new(60, 4, 102, 32));
+        let title = tabs.tabs()[0].content();
+        assert_eq!(bar.text_area(0, title), Rect::new(60, 4, 102, 32));
         let cell = bar.cell();
         let (width, height) = (cell.width as i32, cell.height as i32);
         let top = 4 + (28 - height) / 2;
@@ -5802,8 +5805,7 @@ mod tests {
         tabs.add_to_group(id(&tabs, 2), group).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         // The bell, before the activity: its two cells, a blank one and the
@@ -5823,7 +5825,7 @@ mod tests {
         let wsl = id(&tabs, 2);
         tabs.get_mut(wsl).unwrap().1 = None;
         damage(&mut bar);
-        bar.label_changed(2);
+        bar.label_changed(2, false);
         assert!(damage(&mut bar).is_empty());
         bar.settle(&tabs);
         assert_eq!(damage(&mut bar), [WHOLE]);
@@ -5831,7 +5833,7 @@ mod tests {
         // A new title of a hidden tab draws nothing, not even in the next
         // frame: the label does not show it.
         tabs.get_mut(wsl).unwrap().0 = "top";
-        bar.label_changed(2);
+        bar.label_changed(2, false);
         bar.settle(&tabs);
         assert!(damage(&mut bar).is_empty());
         // The end of a program goes first, in the colour of the text too:
@@ -5839,7 +5841,7 @@ mod tests {
         // width, and only the label is drawn again.
         tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(Indicator::Ended);
         tabs.get_mut(wsl).unwrap().1 = Some(Indicator::Bell);
-        bar.label_changed(1);
+        bar.label_changed(1, false);
         bar.settle(&tabs);
         let label = bar.layout().label_area(0).unwrap();
         assert_eq!(damage(&mut bar), [label]);
@@ -5877,7 +5879,7 @@ mod tests {
         }));
         // ...and then the bell, in its two cells.
         tabs.get_mut(id(&tabs, 1)).unwrap().1 = None;
-        bar.label_changed(1);
+        bar.label_changed(1, false);
         bar.settle(&tabs);
         let pixels = draw(&mut bar, &tabs);
         let (chip, text) = (
@@ -5998,8 +6000,7 @@ mod tests {
         let group = tabs.new_group(id(&tabs, 1)).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let ui = theme::CLAREIRA.ui;
         bar.set_ui(ui);
@@ -6015,7 +6016,7 @@ mod tests {
                 (Indicator::Working, 2),
             ] {
                 tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(indicator);
-                bar.label_changed(1);
+                bar.label_changed(1, false);
                 bar.settle(&tabs);
                 let text = bar.layout().label_text(0).unwrap();
                 let slot = Rect {
@@ -6036,8 +6037,7 @@ mod tests {
         tabs.rename_group(group, "ab").unwrap();
         tabs.recolor_group(group, GroupColor::Blue).unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         damage(&mut bar);
         let text = bar.layout().label_text(0).unwrap();
@@ -8012,8 +8012,7 @@ mod tests {
         tabs.add_to_group(id(&tabs, 2), group).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.activate(id(&tabs, 1)).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);

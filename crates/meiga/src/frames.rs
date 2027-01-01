@@ -794,11 +794,11 @@ mod tests {
             now: Instant,
             damage: &mut dyn FnMut(Rect),
         ) -> Option<Instant> {
-            let band = self.band;
-            self.view.update(window, now, Some(band), &mut |area| {
+            let origin = Point::new(0, self.band);
+            self.view.update(window, now, Some(origin), &mut |area| {
                 damage(match area {
                     ALL => ALL,
-                    area => area.offset(Point::new(0, band)),
+                    area => area.offset(origin),
                 });
             })
         }
