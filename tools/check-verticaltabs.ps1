@@ -22,9 +22,10 @@ window has, as check-config.ps1 does. It checks that (subphase 10.4):
   and a click shows the tab;
 - a tab that the pointer drags below another one takes its place when the
   button goes up, and only the column is drawn meanwhile;
-- the edge of the column, dragged, changes its width, and the terminal goes
-  with it; when the button goes up, the width goes to config.toml, at a scale
-  of 100 %, and not before; Esc puts it back, and writes nothing;
+- on the edge of the column, the pointer is a double arrow; dragged, the edge
+  changes the width of the column, and the terminal goes with it; when the
+  button goes up, the width goes to config.toml, at a scale of 100 %, and not
+  before; Esc puts it back, and writes nothing;
 - the settings page gives each tab a second line, for its folder, and writes
   it in config.toml; the folder that the program of a hidden tab says draws
   nothing out of the row of that tab;
@@ -155,6 +156,12 @@ public static extern bool GetCursorPos(out POINT point);
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetCursor();
+
+[DllImport("user32.dll", SetLastError = true)]
+public static extern IntPtr LoadCursorW(IntPtr instance, IntPtr name);
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -300,6 +307,7 @@ public static int[] Capture(IntPtr window, out int width, out int height) {
 $api = [Meiga.Tools.VerticalTabsCheck]
 
 $WM_CLOSE = 0x0010
+$WM_SETCURSOR = 0x0020
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
 $WM_MOUSEMOVE = 0x0200
@@ -309,6 +317,12 @@ $WM_MOUSEWHEEL = 0x020A
 $MK_LBUTTON = 0x0001
 $WHEEL_DELTA = 120
 $MAPVK_VK_TO_VSC = 0
+$HTCLIENT = 1
+# The pointers of Windows: the arrow, the one of a text, and the double arrow
+# that changes a width.
+$IDC_ARROW = 32512
+$IDC_IBEAM = 32513
+$IDC_SIZEWE = 32644
 $VK_RETURN = 0x0D
 $VK_ESCAPE = 0x1B
 $VK_SPACE = 0x20
@@ -783,8 +797,8 @@ function Send-Wheel([int]$Notches, $Point) {
 
 # Shares the input of this thread with the one of the window, whose key
 # state PostAll sets: SetKeyboardState sets the key state of the thread
-# that calls it. This thread needs a message queue, which PeekMessageW
-# creates.
+# that calls it. GetCursor gives the pointer of the input of the thread too.
+# This thread needs a message queue, which PeekMessageW creates.
 function Join-Input {
     $message = [Meiga.Tools.VerticalTabsCheck+MSG]::new()
     $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
@@ -826,6 +840,21 @@ function Get-Key([int]$Code, [bool]$Down) {
 function Send-Press([int[]]$Codes) {
     $messages = @(foreach ($code in $Codes) { Get-Key $code $true; Get-Key $code $false })
     $api::PostAll($window, $thread, [long[]]$messages, [byte[]]::new(256))
+}
+
+# Checks that the pointer at $Point is $Cursor, the number of one of Windows.
+# Windows asks the window for it with WM_SETCURSOR each time that the mouse
+# moves over it: as the pointer is out of the window, the check posts that
+# message too. The input has to be shared with the thread of the window: see
+# Join-Input.
+function Assert-Cursor($Point, [int]$Cursor, [string]$What) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        $WM_SETCURSOR, $window.ToInt64(), ($HTCLIENT -bor ($WM_MOUSEMOVE -shl 16))
+    )
+    $wanted = $api::LoadCursorW([IntPtr]::Zero, [IntPtr]::new($Cursor))
+    if ($wanted -eq [IntPtr]::Zero) { throw "Could not load the pointer $Cursor of Windows." }
+    Wait-For { $api::GetCursor() -eq $wanted } { "$What, the pointer is $($api::GetCursor()) instead of $wanted, the one that Windows has as $Cursor." }
 }
 
 # Opens the settings page with a click on its button, and its section "Tabs",
@@ -1048,13 +1077,17 @@ try {
     Assert-Order 2, 1, 3 'After the first tab was dropped over the second one'
     Write-Host "OK: a tab dragged over the next one takes its place when the button goes up, and its $($dragged.Count) frames draw only the column."
 
-    # 4. The edge, dragged to the left: the terminal of the tab that is
-    # shown, the first one, follows it, with more cells. config.toml gets the
-    # width when the button goes up, and not before; and with Esc, the edge
-    # goes back, and nothing is written.
+    # 4. On the edge, the pointer is the double arrow, and not on a tab, nor
+    # over the terminal. The edge, dragged to the left: the terminal of the
+    # tab that is shown, the first one, follows it, with more cells.
+    # config.toml gets the width when the button goes up, and not before; and
+    # with Esc, the edge goes back, and nothing is written.
     Send-Click (Get-TabPoint $column.Rows[1])
     Wait-Title 'meiga-vertical-1' 'After a click on the second tab of the column'
     $edge = Get-Middle $column.Edge
+    Assert-Cursor $edge $IDC_SIZEWE 'On the edge of the column'
+    Assert-Cursor (Get-TabPoint $column.Rows[0]) $IDC_ARROW 'On a tab of the column'
+    Assert-Cursor (Get-Middle $column.Terminal) $IDC_IBEAM 'Over the terminal'
     $by = Get-Scaled 40
     Send-Down $edge
     foreach ($left in [Math]::Floor($by / 2), $by) { Send-Drag ($edge.X - $left) $edge.Y }
@@ -1074,7 +1107,7 @@ try {
     Send-Up ($edge.X + $by) $edge.Y
     Assert-Config $changed 'Esc, while the mouse dragged the edge of the column,'
     Wait-Capture { Get-ColumnProblem 3 1 'After Esc, while the mouse dragged the edge of the column' }
-    Write-Host "OK: the edge of the column, dragged $by pixels to the left, gives the terminal $wider columns instead of $narrow; config.toml gets width = $columnWidth when the button goes up, and not before; and Esc puts the edge back, and writes nothing."
+    Write-Host "OK: on the edge of the column, the pointer is a double arrow; the edge, dragged $by pixels to the left, gives the terminal $wider columns instead of $narrow; config.toml gets width = $columnWidth when the button goes up, and not before; and Esc puts the edge back, and writes nothing."
 
     # 5. In the section "Tabs" of the settings page, Right goes to the first
     # row, the layout; Down, to the next one, the second line of the tabs,
