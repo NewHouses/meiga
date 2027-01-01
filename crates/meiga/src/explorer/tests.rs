@@ -1475,6 +1475,34 @@ fn a_new_size_moves_the_panel_and_keeps_the_selection_in_view() {
 }
 
 #[test]
+fn the_entries_stay_where_the_wheel_left_them_while_the_panel_stays() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    // In the same place: alone, with the filter, and with a note too.
+    for step in 0..3 {
+        match step {
+            0 => {}
+            1 => type_in(&mut view, "f", now),
+            _ => view.cannot(Cannot::Running),
+        }
+        view.wheel(on_row(0), -120, false);
+        damage(&mut view);
+        let (top, selected) = (view.scroll.top(), view.explorer.selected());
+        assert!(
+            top > 0 && selected == Some(0),
+            "{step}: {top}, {selected:?}"
+        );
+        view.place(AREA, 96, CELL);
+        assert_eq!(view.scroll.top(), top, "{step}");
+        assert_eq!(damage(&mut view), [], "{step}");
+    }
+    // In another one, the selected entry comes into view.
+    view.place(Rect::new(0, 32, 1200, 700), 96, CELL);
+    assert_eq!(view.scroll.top(), 0);
+}
+
+#[test]
 fn the_end_finishes_the_reader() {
     let fake = Fake::default();
     let view = ExplorerView::new(Box::new(fake.clone()));
