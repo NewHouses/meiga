@@ -252,9 +252,13 @@ mod tests {
         assert_eq!(with_id(&long), record(&long, true));
         assert_eq!(with_id(&format!("{long}x")), None);
 
-        let of = |len: usize| format!("state=working:msg={}", "x".repeat(len - 18));
-        assert_eq!(status(of(MAX_STATUS).as_bytes()), record("", true));
-        assert_eq!(status(of(MAX_STATUS + 1).as_bytes()), None);
+        // A whole sequence of 4096 bytes, and of one more.
+        let of = |len: usize| {
+            let rest = len - "\x1b]7501;state=working:msg=\x1b\\".len();
+            format!("state=working:msg={}", "x".repeat(rest))
+        };
+        assert_eq!(status(of(4096).as_bytes()), record("", true));
+        assert_eq!(status(of(4097).as_bytes()), None);
     }
 
     #[test]
