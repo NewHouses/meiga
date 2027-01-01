@@ -1,7 +1,7 @@
 //! The layout of the tab bar: where each tab, its title and its close
 //! button go, the buttons that open a tab and the menu of the profiles, the
 //! ones that scroll the tabs, and the buttons of the window, and what is
-//! under a point (ADR 0020, 0022, 0025 and 0027).
+//! under a point (ADR 0020, 0022, 0025, 0027 and 0069).
 //!
 //! The sizes are the ones of Windows Terminal (decided with the user), in
 //! pixels at a scale of 100 %: a row of tabs 32 high, and tabs from 100 to
@@ -55,10 +55,24 @@
 //! the groups whole. A tab takes the group of its gap, as Chrome decides it,
 //! and the only tab of a group takes its label along. The items between
 //! move a slot to fill the gap, without animation.
+//!
+//! The tabs can go in a column on the left of the window instead, from the
+//! bar to its bottom (subphase 10.4, ADR 0069): the row of tabs goes down,
+//! with an item below the other, and all that is said here of the left and
+//! the right of the row, its strip, its scroll, its drag and its groups, is
+//! of the top and the bottom of the column. There each tab is as wide as the
+//! column and as high as in the bar, or higher, with its folder below its
+//! title, and they never shrink: when they do not fit, the column scrolls.
+//! The label of a group goes above its tabs, which are a little to the
+//! right, with the line of the group on their left. The right edge of the
+//! column changes its width. The bar stays as the title bar of the window,
+//! with its buttons, and the title of the tab that is shown after them.
 
 use std::mem;
+use std::ops::Range;
 
 use super::{BASE_DPI, coord, scale};
+use crate::config;
 use crate::geometry::{Point, Rect};
 use crate::mouse::WHEEL_DELTA;
 
@@ -158,6 +172,18 @@ const LABEL_MARGIN: u32 = 8;
 /// as thick as in Chrome.
 const LINE: u32 = 2;
 const LINE_GAP: u32 = 1;
+/// The tabs in a column (ADR 0069): with a gap on each side, and another
+/// between them. They are as high as in the bar, or `TWO_LINES` with their
+/// folder in a second line, and the labels and the counters go in the middle
+/// of the height of a tab of one line. What goes below the label of a group
+/// is `INDENT` to the right, with the line of the group in the middle of it.
+const TWO_LINES: u32 = 44;
+const INDENT: u32 = 10;
+/// The right edge of the column, where the pointer changes its width.
+const EDGE: u32 = 6;
+/// The narrowest room that a column leaves for the terminal, as long as it
+/// is not narrower than the narrowest one of the configuration.
+const TERMINAL: u32 = 200;
 
 /// A part of the bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,8 +214,11 @@ pub enum Part {
     Scroll(Side),
     /// A button of the window.
     Caption(CaptionButton),
+    /// The right edge of the column of the tabs, which changes its width.
+    Edge,
     /// The bar outside the tabs and the buttons: the band above the tabs,
-    /// where the window is resized, and the rest, where it is dragged.
+    /// where the window is resized, and the rest, where it is dragged. And
+    /// the column below the last tab.
     Empty,
 }
 
@@ -219,10 +248,23 @@ impl CaptionButton {
 /// A side of the strip of tabs, towards which a button scrolls it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
-    /// Towards the first tab.
+    /// Towards the first tab: up, in a column.
     Left,
-    /// Towards the last tab.
+    /// Towards the last tab: down, in a column.
     Right,
+}
+
+/// The column of the tabs, on the left of the window, in place of their row
+/// in the bar (subphase 10.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Column {
+    /// How wide it has to be, at the scale of the window: it is narrower
+    /// while the window has no room for it.
+    pub width: u32,
+    /// Where it ends: the height of the window.
+    pub bottom: u32,
+    /// Whether each tab has its folder in a second line, below its title.
+    pub folders: bool,
 }
 
 /// What goes in the row of tabs, in the order of the bar (ADR 0045).
@@ -256,7 +298,8 @@ impl Item {
 }
 
 /// An item of the row of tabs, and where it goes: how far its left side is
-/// from the start of the row, and how wide it is.
+/// from the start of the row, and how wide it is. In a column, its top, and
+/// how high it is, with the gap between it and the next one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Slot {
     item: Item,
@@ -305,25 +348,23 @@ struct Chips {
 }
 
 impl Chips {
-    /// How wide a chip with `text` pixels of text is: its text, up to the
-    /// widest, between its paddings, and at least as wide as it is high;
-    /// without text, a square.
+    /// How wide a chip with `text` pixels of text is: its text between its
+    /// paddings, and at least as wide as it is high; without text, a square.
     fn width(self, text: u32) -> u32 {
-        text.min(self.text)
-            .saturating_add(self.padding.saturating_mul(2))
+        text.saturating_add(self.padding.saturating_mul(2))
             .max(self.height)
     }
 
     /// How wide the slot of a chip with `text` pixels of text is in the
-    /// row: the chip and its margins.
+    /// row: the chip, with its text up to the widest, and its margins.
     fn slot(self, text: u32) -> u32 {
-        self.width(text)
+        self.width(text.min(self.text))
             .saturating_add(self.margin.saturating_mul(2))
     }
 }
 
-/// Where the parts of the bar go, for the row of tabs, a width, a scale, and
-/// the band above the tabs.
+/// Where the parts of the bar go, for the row of tabs, a width, a scale, the
+/// band above the tabs, and the column where they go, if they go in one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// The sizes above, in pixels at the scale of the window.
@@ -369,11 +410,18 @@ pub struct Layout {
     chip_radius: u32,
     line: u32,
     line_gap: u32,
+    two_lines: u32,
+    indent: u32,
+    edge: u32,
+    min_column: u32,
+    terminal: u32,
     /// The height of the band above the row of tabs, where the pointer
     /// resizes the window: none while it is maximized.
     band: u32,
     /// The width of the bar: the one of the window.
     width: u32,
+    /// The column of the tabs, if they do not go in the bar.
+    column: Option<Column>,
     /// The row of tabs: what goes in it, in its order, and where.
     slots: Vec<Slot>,
     /// For the tab at each index of the window, its slot in the row, if the
@@ -381,7 +429,8 @@ pub struct Layout {
     tab_slots: Vec<Option<usize>>,
     /// How wide the whole row is.
     row_width: u64,
-    /// The width of each tab.
+    /// The width of each tab: in a column, its height, with the gap between
+    /// it and the next one.
     tab_width: u32,
     /// The narrowest tabs do not fit: they go in the strip between the
     /// buttons that scroll it.
@@ -448,8 +497,14 @@ impl Layout {
             chip_radius: size(CHIP_RADIUS),
             line: size(LINE),
             line_gap: size(LINE_GAP),
+            two_lines: size(TWO_LINES),
+            indent: size(INDENT),
+            edge: size(EDGE),
+            min_column: size((*config::Tabs::WIDTH.start()).into()),
+            terminal: size(TERMINAL),
             band,
             width,
+            column: None,
             slots: Vec::new(),
             tab_slots: Vec::new(),
             row_width: 0,
@@ -479,15 +534,29 @@ impl Layout {
     }
 
     /// The band above the row of tabs is `band` pixels high now: none while
-    /// the window is maximized.
-    pub const fn set_band(&mut self, band: u32) {
+    /// the window is maximized. A column starts below it.
+    pub fn set_band(&mut self, band: u32) {
         self.band = band;
+        if self.column.is_some() {
+            self.fit();
+        }
     }
 
     /// The bar is now `width` pixels wide: the tabs get their width again,
     /// and the strip keeps its scroll, as far as it can.
     pub fn resize(&mut self, width: u32) {
         self.width = width;
+        self.fit();
+    }
+
+    /// The tabs go in `column` now, or in the bar, without one: they get
+    /// their sizes again. The strip keeps its scroll, as far as it can,
+    /// unless they go from one place to the other.
+    pub fn set_column(&mut self, column: Option<Column>) {
+        if column.is_some() != self.column.is_some() {
+            self.scroll = 0;
+        }
+        self.column = column;
         self.fit();
     }
 
@@ -589,10 +658,75 @@ impl Layout {
         Rect::new(0, 0, coord(self.width.into()), coord(self.height().into()))
     }
 
+    /// The column of the tabs, from the bar to the bottom of the window, if
+    /// they go in one. It leaves room for the terminal on its right, as far
+    /// as it is not too narrow.
+    pub fn column(&self) -> Option<Rect> {
+        let column = self.column?;
+        let widest = self.width.saturating_sub(self.terminal);
+        let width = column.width.min(widest).max(self.min_column);
+        Some(Rect::new(
+            0,
+            coord(self.height().into()),
+            coord(width.min(self.width).into()),
+            coord(column.bottom.max(self.height()).into()),
+        ))
+    }
+
+    /// Where the bar and its tabs are in the window: the whole bar, and the
+    /// column of the tabs, or nothing, if they go in the bar.
+    pub fn areas(&self) -> [Rect; 2] {
+        [self.bar(), self.column().unwrap_or(Rect::EMPTY)]
+    }
+
+    /// The right edge of the column, where the pointer changes its width,
+    /// if the tabs go in one.
+    pub fn edge(&self) -> Option<Rect> {
+        let column = self.column()?;
+        let left = column.right.saturating_sub(coord(self.edge.into()));
+        Some(Rect::new(left, column.top, column.right, column.bottom))
+    }
+
+    /// The room in the bar for the title of the tab that is shown, if the
+    /// tabs go in a column: between the button of the profiles and the one
+    /// that switches the theme.
+    pub fn heading(&self) -> Option<Rect> {
+        self.column?;
+        let button = self.profiles();
+        let left = button.right + coord(self.padding.into());
+        let right = self.mode().left - coord(self.gap.into());
+        Some(Rect::new(left, button.top, right.max(left), button.bottom))
+    }
+
+    /// Where `at` is along the row of tabs: its `x` or, in a column, its
+    /// `y`.
+    pub const fn along(&self, at: Point) -> i32 {
+        if self.column.is_some() { at.y } else { at.x }
+    }
+
+    /// Where `rect` is along the row of tabs: from its left side to its
+    /// right one or, in a column, from its top to its bottom.
+    pub const fn extent(&self, rect: Rect) -> Range<i32> {
+        if self.column.is_some() {
+            rect.top..rect.bottom
+        } else {
+            rect.left..rect.right
+        }
+    }
+
     /// The part of the bar where the tabs are: the whole bar or, while they
     /// do not fit, the strip between the buttons that scroll it, as high as
-    /// the bar. What is drawn of the tabs is cut to it.
+    /// the bar. Or the whole column, or its strip between those buttons, as
+    /// wide as it. What is drawn of the tabs is cut to it.
     pub fn strip(&self) -> Rect {
+        if let Some(column) = self.column() {
+            if !self.overflow {
+                return column;
+            }
+            let top = i64::from(column.top) + i64::from(self.scroll_button);
+            let bottom = top + i64::from(self.viewport());
+            return Rect::new(column.left, clamped(top), column.right, clamped(bottom));
+        }
         if !self.overflow {
             return self.bar();
         }
@@ -606,15 +740,25 @@ impl Layout {
     }
 
     /// The tab at `index`, as it is drawn: from the gap below the top of
-    /// the row of tabs to the bottom of the bar. While the tabs scroll, it
-    /// may be out of the strip, in part or all of it. A tab that the bar
-    /// does not show, hidden in a collapsed group, is empty, where the row
-    /// ends. While the pointer drags it, it is where the pointer took it.
+    /// the row of tabs to the bottom of the bar; or in the column, with a gap
+    /// on each side, and a little to the right in a group. While the tabs
+    /// scroll, it may be out of the strip, in part or all of it. A tab that
+    /// the bar does not show, hidden in a collapsed group, is empty, where
+    /// the row ends. While the pointer drags it, it is where the pointer took
+    /// it.
     pub fn tab(&self, index: usize) -> Rect {
-        let (left, width) = match self.drawn(index) {
-            Some((left, width)) => (self.start().saturating_add(signed(left)), width),
+        let slot = self.drawn(index);
+        let (left, width) = match slot {
+            Some(slot) => (self.start().saturating_add(signed(slot.left)), slot.width),
             None => (self.start().saturating_add(signed(self.row_width)), 0),
         };
+        if let Some(column) = self.column() {
+            let grouped = slot.is_some_and(|slot| slot.item.group().is_some());
+            let across = self.across(column, grouped);
+            let top = left.saturating_add(self.inset().into());
+            let bottom = top.saturating_add(width.saturating_sub(self.gap).into());
+            return Rect::new(across.start, clamped(top), across.end, clamped(bottom));
+        }
         Rect::new(
             clamped(left),
             coord(self.top().into()),
@@ -624,17 +768,13 @@ impl Layout {
     }
 
     /// What changes when the tab at `index` changes how it looks: its whole
-    /// column of the row of tabs, and the separator on its right, which
+    /// part of the row of tabs, and the separator on its right, which
     /// belongs to the next tab, as far as they are in the strip. Nothing, if
     /// the bar does not show it.
     pub fn tab_area(&self, index: usize) -> Rect {
-        if self.tab_slot(index).is_none() {
-            return Rect::EMPTY;
-        }
-        let tab = self.tab(index);
-        let band = coord(self.band.into());
-        Rect::new(tab.left, band, tab.right.saturating_add(1), tab.bottom)
-            .intersection(self.strip())
+        self.drawn(index).map_or(Rect::EMPTY, |slot| {
+            self.stretch(slot.left, slot.width.into(), true)
+        })
     }
 
     /// Whether the row has the tab at `index`: the bar shows it.
@@ -652,7 +792,7 @@ impl Layout {
         if left < tab.left + gap {
             return None;
         }
-        let top = tab.top + coord((self.tab_height().saturating_sub(self.close) / 2).into());
+        let top = tab.top + coord((tab.height().saturating_sub(self.close) / 2).into());
         Some(Rect::new(left, top, right, top + coord(self.close.into())))
     }
 
@@ -668,8 +808,34 @@ impl Layout {
     }
 
     /// The room for the title of the tab at `index`: from the padding on its
-    /// left to its close button, or to the padding on its right.
+    /// left to its close button, or to the padding on its right. In a column
+    /// of tabs with two lines, the upper half of that room, with its folder
+    /// in the other one.
     pub fn title(&self, index: usize) -> Rect {
+        let text = self.tab_text(index);
+        match self.subtitle(index) {
+            Some(folder) => {
+                let top = text.top + coord(self.gap.into());
+                Rect::new(text.left, top.min(folder.top), text.right, folder.top)
+            }
+            None => text,
+        }
+    }
+
+    /// The room for the folder of the tab at `index`, below its title, if
+    /// the tabs have two lines: both lines are a gap away from the top and
+    /// the bottom of the tab, so that they are near each other.
+    pub fn subtitle(&self, index: usize) -> Option<Rect> {
+        self.column.filter(|column| column.folders)?;
+        let text = self.tab_text(index);
+        let top = text.top + coord((text.height() / 2).into());
+        let bottom = text.bottom - coord(self.gap.into());
+        Some(Rect::new(text.left, top, text.right, bottom.max(top)))
+    }
+
+    /// The room for the text of the tab at `index`: the one for its title,
+    /// and for its folder, if it has one.
+    fn tab_text(&self, index: usize) -> Rect {
         let tab = self.tab(index);
         let left = tab.left + coord(self.padding.into());
         let right = self
@@ -681,8 +847,12 @@ impl Layout {
     /// The separator on the left of the tab at `index`, between it and the
     /// tab before it in the row, or `None` if a label, a counter or nothing
     /// is before it, or the bar does not show it. What the pointer drags
-    /// goes over the row, and its gap has no separator on either side.
+    /// goes over the row, and its gap has no separator on either side. A
+    /// column has none: its tabs have a gap between them.
     pub fn separator(&self, index: usize) -> Option<Rect> {
+        if self.column.is_some() {
+            return None;
+        }
         let slot = self.tab_slots.get(index).copied().flatten()?;
         let before = slot.checked_sub(1)?;
         if self
@@ -706,20 +876,20 @@ impl Layout {
     }
 
     /// The label of the group at `group`, as it is drawn: its chip, without
-    /// its margins, in the middle of the height of the tabs. `None` if the
-    /// row does not have it. While the tabs scroll, it may be out of the
-    /// strip, in part or all of it.
+    /// its margins, in the middle of the height of the tabs; or on the left
+    /// of its part of the column. `None` if the row does not have it. While
+    /// the tabs scroll, it may be out of the strip, in part or all of it.
     pub fn label(&self, group: usize) -> Option<Rect> {
         self.find_shown(|item| matches!(item, Item::Label { group: of, .. } if of == group))
             .map(|slot| self.chip(slot))
     }
 
     /// What changes when the label of the group at `group` changes how it
-    /// looks: its column of the row, with its margins, as far as it is in
-    /// the strip.
+    /// looks: its part of the row, with its margins, as far as it is in the
+    /// strip.
     pub fn label_area(&self, group: usize) -> Option<Rect> {
         self.find_shown(|item| matches!(item, Item::Label { group: of, .. } if of == group))
-            .map(|slot| self.column(slot))
+            .map(|slot| self.stretch(slot.left, slot.width.into(), false))
     }
 
     /// Where the text of the label of the group at `group` goes: its chip,
@@ -736,11 +906,11 @@ impl Layout {
             .map(|slot| self.chip(slot))
     }
 
-    /// What changes when that counter changes how it looks: its column of
-    /// the row, as far as it is in the strip.
+    /// What changes when that counter changes how it looks: its part of the
+    /// row, as far as it is in the strip.
     pub fn counter_area(&self, group: usize) -> Option<Rect> {
         self.find_shown(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
-            .map(|slot| self.column(slot))
+            .map(|slot| self.stretch(slot.left, slot.width.into(), false))
     }
 
     /// Where the text of that counter goes: its chip, without its paddings.
@@ -754,7 +924,8 @@ impl Layout {
     /// or of the counter of the tabs that it hides, where they are drawn: a
     /// tab that the pointer drags in the group takes the line with it, and a
     /// group that it drags, its whole line (subphase 6.5). `None` if the row
-    /// shows only its label, or not even that.
+    /// shows only its label, or not even that. In a column, it goes on the
+    /// left of the tabs, from the top of the first one below the label.
     pub fn line(&self, group: usize) -> Option<Rect> {
         let label = self
             .slots
@@ -768,12 +939,27 @@ impl Layout {
             return None;
         }
         let (label, end) = (self.shown(label)?, self.shown(last)?);
+        let end_of = |slot: Slot| {
+            self.start()
+                .saturating_add(signed(slot.left.saturating_add(slot.width.into())))
+        };
+        if let Some(column) = self.column() {
+            let side = self.across(column, false).start
+                + coord((self.indent.saturating_sub(self.line) / 2).into());
+            let inset = i64::from(self.inset());
+            let top = clamped(end_of(label).saturating_add(inset));
+            let bottom = match end.item {
+                Item::Counter { .. } => self.chip(end).bottom,
+                Item::Tab { .. } | Item::Label { .. } => {
+                    clamped(end_of(end).saturating_add(inset) - i64::from(self.gap))
+                }
+            };
+            let right = side + coord(self.line.into());
+            return Some(Rect::new(side, top, right, bottom.max(top)));
+        }
         let right = match end.item {
             Item::Counter { .. } => self.chip(end).right,
-            Item::Tab { .. } | Item::Label { .. } => clamped(
-                self.start()
-                    .saturating_add(signed(end.left.saturating_add(end.width.into()))),
-            ),
+            Item::Tab { .. } | Item::Label { .. } => clamped(end_of(end)),
         };
         let bottom = coord(self.height().saturating_sub(self.line_gap).into());
         Some(Rect::new(
@@ -815,8 +1001,12 @@ impl Layout {
 
     /// The part of the row of tabs that the strip shows, as high as the
     /// bar: its tabs, labels and counters. On its right, it may have room
-    /// to drag the window.
+    /// to drag the window. Nothing, if they go in a column: the bar has no
+    /// tabs.
     pub fn row_area(&self) -> Rect {
+        if self.column.is_some() {
+            return Rect::EMPTY;
+        }
         let left = self.start();
         Rect::new(
             clamped(left),
@@ -828,10 +1018,13 @@ impl Layout {
     }
 
     /// The button that opens a tab: after the row of tabs or, while the tabs
-    /// do not fit, after the button that scrolls them to the right.
+    /// do not fit, after the button that scrolls them to the right. With the
+    /// tabs in a column, after the button that opens the explorer.
     pub fn new_tab(&self) -> Rect {
         let gap = coord(self.gap.into());
-        let left = if self.overflow {
+        let left = if self.column.is_some() {
+            coord(self.lead().into())
+        } else if self.overflow {
             self.strip().right + coord(self.scroll_button.into()) + gap
         } else {
             clamped(self.start().saturating_add(signed(self.row_width))) + gap
@@ -879,12 +1072,20 @@ impl Layout {
 
     /// The button that scrolls the tabs towards `side`, on that side of the
     /// strip, as high as the one that opens a tab, or `None` while they fit.
+    /// In a column, it is as wide as it.
     pub fn scroll_button(&self, side: Side) -> Option<Rect> {
         if !self.overflow {
             return None;
         }
         let strip = self.strip();
         let width = coord(self.scroll_button.into());
+        if self.column.is_some() {
+            let top = match side {
+                Side::Left => strip.top - width,
+                Side::Right => strip.bottom,
+            };
+            return Some(Rect::new(strip.left, top, strip.right, top + width));
+        }
         let left = match side {
             Side::Left => strip.left - width,
             Side::Right => strip.right,
@@ -898,16 +1099,28 @@ impl Layout {
         ))
     }
 
-    /// The part of that button that the pointer highlights.
+    /// The part of that button that the pointer highlights: in a column, as
+    /// wide as the tabs.
     pub fn scroll_highlight(&self, side: Side) -> Option<Rect> {
-        self.scroll_button(side)
-            .map(|button| centered_size(button, self.scroll_highlight, self.new_highlight))
+        let button = self.scroll_button(side)?;
+        let (width, height) = match self.column {
+            Some(_) => (
+                button.width().saturating_sub(2 * self.gap),
+                self.scroll_highlight,
+            ),
+            None => (self.scroll_highlight, self.new_highlight),
+        };
+        Some(centered_size(button, width, height))
     }
 
     /// The rectangle of its chevron, which points to its side.
     pub fn scroll_chevron(&self, side: Side) -> Option<Rect> {
-        self.scroll_button(side)
-            .map(|button| centered_size(button, self.chevron, 2 * self.chevron))
+        let button = self.scroll_button(side)?;
+        let (width, height) = match self.column {
+            Some(_) => (2 * self.chevron, self.chevron),
+            None => (self.chevron, 2 * self.chevron),
+        };
+        Some(centered_size(button, width, height))
     }
 
     /// The button that opens the explorer: on the left of the first tab or,
@@ -1014,47 +1227,44 @@ impl Layout {
         self.glyph_offset
     }
 
-    /// The part of the bar at `at`, or `None` outside the bar. The buttons
-    /// of the window take the whole height of the bar, and the tabs and the
-    /// other buttons, the whole height of the row of tabs, below the band.
-    /// Only the part of a tab that is in the strip is under the pointer.
-    /// What the pointer drags is in its gap, not where it is drawn, and its
-    /// tabs have no close button there.
+    /// The part of the bar at `at`, or `None` outside the bar, and outside
+    /// the column of the tabs, if they go in one. The buttons of the window
+    /// take the whole height of the bar, and the tabs and the other buttons,
+    /// the whole height of the row of tabs, below the band; and in a column,
+    /// the tabs, its whole width but its right edge, which changes it. Only
+    /// the part of a tab that is in the strip is under the pointer. What the
+    /// pointer drags is in its gap, not where it is drawn, and its tabs have
+    /// no close button there.
     pub fn part_at(&self, at: Point) -> Option<Part> {
-        if !self.bar().contains_point(at) {
-            return None;
-        }
-        let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
-        for button in CaptionButton::ALL {
-            if across(self.caption(button)) {
-                return Some(Part::Caption(button));
+        match self.column() {
+            Some(column) if column.contains_point(at) => {
+                if self.edge().is_some_and(|edge| edge.contains_point(at)) {
+                    return Some(Part::Edge);
+                }
+            }
+            column => {
+                if !self.bar().contains_point(at) {
+                    return None;
+                }
+                if let Some(button) = self.button_at(at) {
+                    return Some(button);
+                }
+                if column.is_some() {
+                    return Some(Part::Empty);
+                }
             }
         }
-        if at.y < coord(self.band.into()) {
-            return Some(Part::Empty);
-        }
-        if across(self.explorer()) {
-            return Some(Part::Explorer);
-        }
-        if across(self.mode()) {
-            return Some(Part::Mode);
-        }
-        if across(self.settings()) {
-            return Some(Part::Settings);
-        }
-        if across(self.new_tab()) {
-            return Some(Part::New);
-        }
-        if across(self.profiles()) {
-            return Some(Part::Profiles);
-        }
+        let along = self.along(at);
         for side in [Side::Left, Side::Right] {
-            if self.scroll_button(side).is_some_and(across) {
+            if self
+                .scroll_button(side)
+                .is_some_and(|button| self.extent(button).contains(&along))
+            {
                 return Some(Part::Scroll(side));
             }
         }
-        let from_start = i64::from(at.x) - self.start();
-        if !across(self.strip()) || from_start < 0 {
+        let from_start = i64::from(along) - self.start();
+        if !self.extent(self.strip()).contains(&along) || from_start < 0 {
             return Some(Part::Empty);
         }
         let from_start = from_start.unsigned_abs();
@@ -1088,6 +1298,36 @@ impl Layout {
             Item::Label { group, .. } => Part::Label(group),
             Item::Counter { group, .. } => Part::Counter(group),
         })
+    }
+
+    /// The button at `at`, which is in the bar, or its band, above the
+    /// buttons that are not of the window: what does not go with the tabs.
+    fn button_at(&self, at: Point) -> Option<Part> {
+        let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
+        for button in CaptionButton::ALL {
+            if across(self.caption(button)) {
+                return Some(Part::Caption(button));
+            }
+        }
+        if at.y < coord(self.band.into()) {
+            return Some(Part::Empty);
+        }
+        if across(self.explorer()) {
+            return Some(Part::Explorer);
+        }
+        if across(self.mode()) {
+            return Some(Part::Mode);
+        }
+        if across(self.settings()) {
+            return Some(Part::Settings);
+        }
+        if across(self.new_tab()) {
+            return Some(Part::New);
+        }
+        if across(self.profiles()) {
+            return Some(Part::Profiles);
+        }
+        None
     }
 
     /// Scrolls the strip `pixels` towards the last tab or, if they are
@@ -1251,7 +1491,8 @@ impl Layout {
     }
 
     /// The pointer drags the tab at `index` so that its left side goes to
-    /// `left`, a coordinate of the bar (subphases 6.4 and 6.5). The only tab
+    /// `left`, a coordinate of the bar, or its top in a column, where the
+    /// tabs go up and down (subphases 6.4, 6.5 and 10.4). The only tab
     /// of a group, which hides none of its tabs, takes its group whole: its
     /// label goes with it, as in Chrome. The tab is drawn there, as far as
     /// it can go: always in the strip, and between the first and the last
@@ -1283,12 +1524,14 @@ impl Layout {
         let offset = self.slots[at]
             .left
             .saturating_sub(self.slots[dragged.at].left);
+        let offset = offset.saturating_add(self.inset().into());
         self.drag_block(dragged, left.saturating_sub(clamped(signed(offset))))
     }
 
     /// The pointer drags the group at `group` by its label, so that the left
-    /// side of its chip goes to `left`, a coordinate of the bar (subphase
-    /// 6.5): the label and what the row shows of the group after it go
+    /// side of its chip goes to `left`, a coordinate of the bar, or its top in
+    /// a column (subphase 6.5): the label and what the row shows of the group
+    /// after it go
     /// together, as [`drag`](Self::drag) takes a tab, and never into another
     /// group. The bar shows the group collapsed meanwhile, as Chrome and
     /// Firefox, so its label goes alone. Returns what changed, as
@@ -1307,7 +1550,7 @@ impl Layout {
             Some(_) => return [Rect::EMPTY; 3],
             None => self.block_of(at),
         };
-        let margin = clamped(self.chips.margin.into());
+        let margin = clamped(self.chip_margin().into());
         self.drag_block(dragged, left.saturating_sub(margin))
     }
 
@@ -1408,7 +1651,7 @@ impl Layout {
             self.place();
         }
         let (first, last) = (dragged.at.min(dragged.from), dragged.at.max(dragged.from));
-        [drawn, self.columns(first, last + dragged.len - 1)]
+        [drawn, self.slots_area(first, last + dragged.len - 1)]
     }
 
     /// The drag of a tab ends, and the tab stays in its gap, in the group
@@ -1463,13 +1706,42 @@ impl Layout {
 
     /// Where the row starts, its first item, or where it would be: after the
     /// button that opens the explorer and the gaps on its sides or, while the
-    /// tabs do not fit, at the left of the strip, minus its scroll.
+    /// tabs do not fit, at the left of the strip, minus its scroll. In a
+    /// column, its first tab is drawn a gap below the bar.
     fn start(&self) -> i64 {
         if self.overflow {
-            i64::from(self.strip().left) - i64::from(self.scroll)
+            i64::from(self.extent(self.strip()).start) - i64::from(self.scroll)
+        } else if self.column.is_some() {
+            i64::from(self.height()) + i64::from(self.head())
         } else {
             i64::from(self.lead())
         }
+    }
+
+    /// How far a tab is drawn from the start of its slot: in a column, half
+    /// of the gap between it and the one before it.
+    const fn inset(&self) -> u32 {
+        if self.column.is_some() {
+            self.gap / 2
+        } else {
+            0
+        }
+    }
+
+    /// The room between the bar and the first slot of a column: what is left
+    /// of the gap above its first tab.
+    const fn head(&self) -> u32 {
+        self.gap.saturating_sub(self.inset())
+    }
+
+    /// From where to where the tabs, the labels and the counters go across
+    /// `column`: with a gap on each side and, below the label of their
+    /// group, if `below`, a little to the right.
+    fn across(&self, column: Rect, below: bool) -> Range<i32> {
+        let indent = if below { self.indent } else { 0 };
+        let left = column.left + coord(self.gap.saturating_add(indent).into());
+        let right = column.right - coord(self.gap.into());
+        left..right.max(left)
     }
 
     /// The width on the left of the tabs, or of the button that scrolls
@@ -1503,28 +1775,64 @@ impl Layout {
     }
 
     /// The width of the bar without what is not for the tabs: where the tabs
-    /// go while they fit.
+    /// go while they fit. In a column, its height, below its first gap.
     const fn room(&self) -> u32 {
-        self.width.saturating_sub(self.fixed())
+        match self.column {
+            Some(column) => column
+                .bottom
+                .saturating_sub(self.height())
+                .saturating_sub(self.head()),
+            None => self.width.saturating_sub(self.fixed()),
+        }
     }
 
     /// The width of the strip while the tabs do not fit: the room without
-    /// the buttons that scroll it.
+    /// the buttons that scroll it. In a column, its height without them.
     const fn viewport(&self) -> u32 {
-        self.room().saturating_sub(2 * self.scroll_button)
+        let room = match self.column {
+            Some(column) => column.bottom.saturating_sub(self.height()),
+            None => self.room(),
+        };
+        room.saturating_sub(2 * self.scroll_button)
     }
 
     /// The height of the tabs as they are drawn: the row without the gap
-    /// above them.
+    /// above them. In a column, the height of those of one line.
     const fn tab_height(&self) -> u32 {
         self.row.saturating_sub(self.gap)
+    }
+
+    /// The height of the slot of a tab in `column`: with the gap between it
+    /// and the next one.
+    const fn tab_slot_height(&self, column: Column) -> u32 {
+        if column.folders {
+            self.two_lines.saturating_add(self.gap)
+        } else {
+            self.row
+        }
     }
 
     /// Gives the tabs their width: the widest one if they fit, and otherwise
     /// all alike, as wide as they fit next to the labels and the counters,
     /// down to the narrowest one; below it, they keep it, and the strip
-    /// scrolls them. The scroll stays, as far as the strip can scroll.
+    /// scrolls them. In a column, they always have the same height, and the
+    /// strip scrolls them if they are higher than it. The scroll stays, as
+    /// far as the strip can scroll.
     fn fit(&mut self) {
+        if let Some(column) = self.column {
+            self.tab_width = self.tab_slot_height(column);
+            self.place();
+            self.overflow = self.row_width > self.room().into();
+        } else {
+            self.share();
+            self.place();
+        }
+        self.scroll = self.scroll.min(self.max_scroll());
+        self.redrag();
+    }
+
+    /// Shares the room of the bar among the tabs: see [`fit`](Self::fit).
+    fn share(&mut self) {
         let (mut fixed, mut tabs) = (0_u64, 0_u64);
         for slot in &self.slots {
             match slot.item {
@@ -1540,15 +1848,14 @@ impl Layout {
             .min(self.max_tab);
         self.overflow = width < self.min_tab;
         self.tab_width = if self.overflow { self.min_tab } else { width };
-        self.place();
-        self.scroll = self.scroll.min(self.max_scroll());
-        self.redrag();
     }
 
     /// Puts each item of the row right after the one before it, the tabs
-    /// with their width, and keeps the slot of each tab.
+    /// with their width, and keeps the slot of each tab. In a column, the
+    /// labels and the counters have the height of a tab of one line.
     fn place(&mut self) {
         let (chips, tab_width) = (self.chips, self.tab_width);
+        let line = self.column.map(|_| self.row);
         let mut left = 0_u64;
         self.tab_slots.clear();
         for (at, slot) in self.slots.iter_mut().enumerate() {
@@ -1561,7 +1868,9 @@ impl Layout {
                     self.tab_slots[index] = Some(at);
                     tab_width
                 }
-                Item::Label { text, .. } | Item::Counter { text, .. } => chips.slot(text),
+                Item::Label { text, .. } | Item::Counter { text, .. } => {
+                    line.unwrap_or_else(|| chips.slot(text))
+                }
             };
             left = left.saturating_add(slot.width.into());
         }
@@ -1591,13 +1900,12 @@ impl Layout {
         self.slots.get(slot)
     }
 
-    /// How far the left side of the tab at `index` is from the start of the
-    /// row, as it is drawn, and how wide it is, if the bar shows it: where
-    /// its slot is or, while the pointer drags it, alone or with its group,
-    /// where the pointer took it.
-    fn drawn(&self, index: usize) -> Option<(u64, u32)> {
+    /// The slot of the tab at `index`, where it is drawn, if the bar shows
+    /// it: where it is or, while the pointer drags it, alone or with its
+    /// group, where the pointer took it.
+    fn drawn(&self, index: usize) -> Option<Slot> {
         let at = self.tab_slots.get(index).copied().flatten()?;
-        self.shown(at).map(|slot| (slot.left, slot.width))
+        self.shown(at)
     }
 
     /// The slot at `at`, where it is drawn: while the pointer drags it, with
@@ -1698,9 +2006,10 @@ impl Layout {
         self.dragged = Some(Dragged { wanted, ..dragged });
         let gap = self.redrag();
         let after = self.dragged_area();
+        let (left, right) = (self.extent(before), self.extent(after));
         let [was, is] = if after == before {
             [Rect::EMPTY; 2]
-        } else if before.right < after.left || after.right < before.left {
+        } else if left.end < right.start || right.end < left.start {
             [before, after]
         } else {
             [before.union(after), Rect::EMPTY]
@@ -1712,18 +2021,9 @@ impl Layout {
     /// below the band, with the separator on its right, which belongs to
     /// the next tab, as far as it is in the strip.
     fn dragged_area(&self) -> Rect {
-        let Some(dragged) = self.dragged else {
-            return Rect::EMPTY;
-        };
-        let left = self.start().saturating_add(signed(dragged.left));
-        let right = left.saturating_add(signed(self.block_width(dragged)));
-        Rect::new(
-            clamped(left),
-            coord(self.band.into()),
-            clamped(right.saturating_add(1)),
-            coord(self.height().into()),
-        )
-        .intersection(self.strip())
+        self.dragged.map_or(Rect::EMPTY, |dragged| {
+            self.stretch(dragged.left, self.block_width(dragged), true)
+        })
     }
 
     /// How wide what the pointer drags is: all its slots.
@@ -1786,7 +2086,7 @@ impl Layout {
         if to != from {
             self.move_block(from, dragged.len, to);
             self.place();
-            damage = self.columns(from.min(to), from.max(to) + dragged.len - 1);
+            damage = self.slots_area(from.min(to), from.max(to) + dragged.len - 1);
         }
         // A tab takes the group of its gap (subphase 6.5).
         let group = self.group_at_gap(dragged, wanted);
@@ -1795,7 +2095,7 @@ impl Layout {
         {
             *of = group;
             damage = damage
-                .union(self.columns(to, to))
+                .union(self.slots_area(to, to))
                 .union(self.dragged_area());
         }
         damage
@@ -1914,52 +2214,87 @@ impl Layout {
     }
 
     /// The chip of a label or a counter in `slot`: without its margins, in
-    /// the middle of the height of the tabs.
+    /// the middle of the height of the tabs. In a column, on the left of its
+    /// slot, as wide as its text needs, as far as the column has room.
     fn chip(&self, slot: Slot) -> Rect {
-        let left = self
+        let start = self
             .start()
             .saturating_add(signed(slot.left))
-            .saturating_add(self.chips.margin.into());
+            .saturating_add(self.chip_margin().into());
+        if let Some(column) = self.column() {
+            let (text, below) = match slot.item {
+                Item::Label { text, .. } => (text, false),
+                Item::Counter { text, .. } => (text, true),
+                Item::Tab { .. } => (0, false),
+            };
+            let across = self.across(column, below);
+            let right = across
+                .start
+                .saturating_add(coord(self.chips.width(text).into()));
+            return Rect::new(
+                across.start,
+                clamped(start),
+                right.min(across.end),
+                clamped(start.saturating_add(self.chips.height.into())),
+            );
+        }
         let width = slot
             .width
             .saturating_sub(self.chips.margin.saturating_mul(2));
-        let top = self.top() + self.tab_height().saturating_sub(self.chips.height) / 2;
+        let top = self.top() + self.chip_top();
         Rect::new(
-            clamped(left),
+            clamped(start),
             coord(top.into()),
-            clamped(left.saturating_add(width.into())),
+            clamped(start.saturating_add(width.into())),
             coord(top.saturating_add(self.chips.height).into()),
         )
     }
 
-    /// The column of the row of tabs of `slot`, below the band, as far as it
-    /// is in the strip.
-    fn column(&self, slot: Slot) -> Rect {
-        let left = self.start().saturating_add(signed(slot.left));
-        Rect::new(
-            clamped(left),
-            coord(self.band.into()),
-            clamped(left.saturating_add(slot.width.into())),
-            coord(self.height().into()),
-        )
-        .intersection(self.strip())
+    /// How far the chip of a label or a counter is from the start of its
+    /// slot: its margin or, in a column, where it is in the middle of the
+    /// height of a tab of one line.
+    const fn chip_margin(&self) -> u32 {
+        if self.column.is_some() {
+            self.inset().saturating_add(self.chip_top())
+        } else {
+            self.chips.margin
+        }
     }
 
-    /// The columns of the slots of the row from `first` to `last`, below the
-    /// band, with the separator on the right of the last one, which belongs
-    /// to the next tab, as far as they are in the strip.
-    fn columns(&self, first: usize, last: usize) -> Rect {
+    /// How far a chip is from the top of a tab of one line, in the middle of
+    /// its height.
+    const fn chip_top(&self) -> u32 {
+        self.tab_height().saturating_sub(self.chips.height) / 2
+    }
+
+    /// The part of the row of tabs that starts `left` pixels from its start
+    /// and is `width` pixels wide, below the band, as far as it is in the
+    /// strip; with the separator on its right, which belongs to the next tab,
+    /// if `separator`. In a column, which has none, it is as wide as it.
+    fn stretch(&self, left: u64, width: u64, separator: bool) -> Rect {
+        let left = self.start().saturating_add(signed(left));
+        let right = left.saturating_add(signed(width));
+        let area = match self.column() {
+            Some(column) => Rect::new(column.left, clamped(left), column.right, clamped(right)),
+            None => Rect::new(
+                clamped(left),
+                coord(self.band.into()),
+                clamped(right.saturating_add(separator.into())),
+                coord(self.height().into()),
+            ),
+        };
+        area.intersection(self.strip())
+    }
+
+    /// The part of the row of tabs from the slot at `first` to the one at
+    /// `last`, with the separator after it, as far as it is in the strip: see
+    /// [`stretch`](Self::stretch).
+    fn slots_area(&self, first: usize, last: usize) -> Rect {
         let (Some(first), Some(last)) = (self.slots.get(first), self.slots.get(last)) else {
             return Rect::EMPTY;
         };
         let right = last.left.saturating_add(last.width.into());
-        Rect::new(
-            clamped(self.start().saturating_add(signed(first.left))),
-            coord(self.band.into()),
-            clamped(self.start().saturating_add(signed(right)).saturating_add(1)),
-            coord(self.height().into()),
-        )
-        .intersection(self.strip())
+        self.stretch(first.left, right.saturating_sub(first.left), true)
     }
 
     /// Where the text of `chip` goes: inside its paddings.
@@ -3563,6 +3898,493 @@ mod tests {
         layout.keep_widths(plain(2));
         assert_eq!(layout.dragged(), None);
         assert_eq!(layout.tab(1), Rect::new(276, 4, 516, 32));
+    }
+
+    // The column (subphase 10.4, ADR 0069).
+
+    /// A column 200 wide with `row`, in a window of 1079 by 600, at 100 %,
+    /// maximized.
+    fn column_of(row: &[Item], folders: bool) -> Layout {
+        let mut layout = with_row(row);
+        layout.set_column(Some(Column {
+            width: 200,
+            bottom: 600,
+            folders,
+        }));
+        layout
+    }
+
+    /// That column with `tabs` tabs outside the groups, of one line.
+    fn column(tabs: usize) -> Layout {
+        column_of(&plain(tabs).collect::<Vec<_>>(), false)
+    }
+
+    #[test]
+    fn in_a_column_the_tabs_go_one_below_the_other_from_the_bar_down() {
+        let layout = column(3);
+        let area = Rect::new(0, 32, 200, 600);
+        assert_eq!(layout.column(), Some(area));
+        assert_eq!(layout.areas(), [layout.bar(), area]);
+        assert_eq!(layout.strip(), area);
+        // As high as in the bar, with a gap on each side and between them.
+        assert_eq!(layout.tab(0), Rect::new(4, 36, 196, 64));
+        assert_eq!(layout.tab(1), Rect::new(4, 68, 196, 96));
+        assert_eq!(layout.tab(2), Rect::new(4, 100, 196, 128));
+        // With its half of the gaps above it and below it.
+        assert_eq!(layout.tab_area(1), Rect::new(0, 66, 200, 98));
+        assert_eq!(layout.close(0), Some(Rect::new(168, 38, 192, 62)));
+        assert_eq!(layout.cross(0), Some(Rect::new(176, 46, 184, 54)));
+        assert_eq!(layout.title(0), Rect::new(12, 36, 168, 64));
+        assert_eq!(layout.subtitle(0), None);
+        assert_eq!(layout.separator(1), None);
+        assert_eq!(layout.edge(), Some(Rect::new(194, 32, 200, 600)));
+        // A point goes along it by its `y`.
+        assert_eq!(layout.along(Point::new(7, 50)), 50);
+        assert_eq!(layout.extent(layout.tab(1)), 68..96);
+        // The bar has its buttons on the left, and then the title of the tab
+        // that is shown, up to the button that switches the theme.
+        assert_eq!(layout.bar(), Rect::new(0, 0, 1079, 32));
+        assert_eq!(layout.row_area(), Rect::EMPTY);
+        assert_eq!(layout.explorer(), Rect::new(4, 4, 32, 32));
+        assert_eq!(layout.new_tab(), Rect::new(36, 4, 64, 32));
+        assert_eq!(layout.profiles(), Rect::new(64, 4, 88, 32));
+        assert_eq!(layout.heading(), Some(Rect::new(96, 4, 873, 32)));
+
+        // And the tabs in the bar have nothing of it.
+        let row = three();
+        assert_eq!(
+            (row.column(), row.edge(), row.heading(), row.subtitle(0)),
+            (None, None, None, None)
+        );
+        assert_eq!(row.areas(), [row.bar(), Rect::EMPTY]);
+        assert_eq!(row.along(Point::new(7, 50)), 7);
+        assert_eq!(row.extent(row.tab(1)), 276..516);
+    }
+
+    #[test]
+    fn a_tab_of_two_lines_has_its_folder_below_its_title() {
+        let layout = column_of(&[alone(0), alone(1)], true);
+        assert_eq!(layout.tab(0), Rect::new(4, 36, 196, 80));
+        assert_eq!(layout.tab(1), Rect::new(4, 84, 196, 128));
+        // Half of the tab for each one, but a gap above and another below.
+        assert_eq!(layout.title(0), Rect::new(12, 40, 168, 58));
+        assert_eq!(layout.subtitle(0), Some(Rect::new(12, 58, 168, 76)));
+        // In the middle of both.
+        assert_eq!(layout.close(0), Some(Rect::new(168, 46, 192, 70)));
+    }
+
+    #[test]
+    fn in_a_column_the_tabs_of_a_group_go_below_its_label_with_its_line_on_their_left() {
+        let row = [
+            alone(0),
+            label(0, 40),
+            grouped(1, 0),
+            grouped(2, 0),
+            alone(3),
+        ];
+        let layout = column_of(&row, false);
+        // Its chip, 20 high, in the middle of the 28 of a tab, as wide as its
+        // text and its paddings of 6.
+        assert_eq!(layout.label(0), Some(Rect::new(4, 72, 56, 92)));
+        assert_eq!(layout.label_text(0), Some(Rect::new(10, 72, 50, 92)));
+        assert_eq!(layout.label_area(0), Some(Rect::new(0, 66, 200, 98)));
+        // Its tabs, 10 to the right, with the line in the middle of them.
+        assert_eq!(layout.tab(1), Rect::new(14, 100, 196, 128));
+        assert_eq!(layout.tab(2), Rect::new(14, 132, 196, 160));
+        assert_eq!(layout.title(1), Rect::new(22, 100, 168, 128));
+        assert_eq!(layout.line(0), Some(Rect::new(8, 100, 10, 160)));
+        assert_eq!(layout.tab(3), Rect::new(4, 164, 196, 192));
+        // All the width of the column is of what it has at that height.
+        let part = |y| layout.part_at(Point::new(1, y));
+        assert_eq!(part(65), Some(Part::Tab(0)));
+        assert_eq!(part(66), Some(Part::Label(0)));
+        assert_eq!(part(97), Some(Part::Label(0)));
+        assert_eq!(part(98), Some(Part::Tab(1)));
+        assert_eq!(part(161), Some(Part::Tab(2)));
+        assert_eq!(part(162), Some(Part::Tab(3)));
+    }
+
+    #[test]
+    fn in_a_column_a_label_and_a_counter_are_of_one_line_and_as_wide_as_it_at_most() {
+        let layout = column_of(
+            &[
+                folded(0, 500),
+                grouped(1, 0),
+                Item::Counter { group: 0, text: 14 },
+                alone(3),
+            ],
+            true,
+        );
+        // More than the 120 that a label has in the bar.
+        assert_eq!(layout.label(0), Some(Rect::new(4, 40, 196, 60)));
+        assert_eq!(layout.label_text(0), Some(Rect::new(10, 40, 190, 60)));
+        assert_eq!(layout.tab(1), Rect::new(14, 68, 196, 112));
+        assert_eq!(layout.counter(0), Some(Rect::new(14, 120, 40, 140)));
+        assert_eq!(layout.counter_area(0), Some(Rect::new(0, 114, 200, 146)));
+        // The line goes down to the counter.
+        assert_eq!(layout.line(0), Some(Rect::new(8, 68, 10, 140)));
+        assert_eq!(layout.tab(3), Rect::new(4, 148, 196, 192));
+        assert_eq!(layout.part_at(Point::new(150, 130)), Some(Part::Counter(0)));
+        // Without text, a square; and alone, without a line.
+        let layout = column_of(&[folded(0, 0), alone(1)], false);
+        assert_eq!(layout.label(0), Some(Rect::new(4, 40, 24, 60)));
+        assert_eq!(layout.line(0), None);
+    }
+
+    #[test]
+    fn a_column_scrolls_between_two_buttons_once_its_tabs_do_not_fit() {
+        // Of the 568 below the bar, 2 are of the first gap: 17 tabs of 32 fit
+        // in the rest, and 18 do not.
+        assert!(!column(17).overflows());
+        assert!(column(18).overflows());
+        let mut layout = column(30);
+        assert_eq!(layout.strip(), Rect::new(0, 56, 200, 576));
+        let (up, down) = (Rect::new(0, 32, 200, 56), Rect::new(0, 576, 200, 600));
+        assert_eq!(layout.scroll_button(Side::Left), Some(up));
+        assert_eq!(layout.scroll_button(Side::Right), Some(down));
+        assert_eq!(
+            layout.scroll_highlight(Side::Left),
+            Some(Rect::new(4, 34, 196, 54))
+        );
+        // The chevrons are wider than high: they point up and down.
+        assert_eq!(
+            layout.scroll_chevron(Side::Right),
+            Some(Rect::new(96, 586, 104, 590))
+        );
+        // 30 tabs of 32 in the 520 of the strip, as high as ever.
+        assert_eq!(layout.max_scroll(), 440);
+        assert_eq!(layout.tab(0), Rect::new(4, 58, 196, 86));
+        // The strip shows 16 tabs and 8 pixels of the next one.
+        assert!(layout.step(Side::Right));
+        assert_eq!(layout.scroll(), 24);
+        assert_eq!(layout.tab(0), Rect::new(4, 34, 196, 62));
+        assert_eq!(layout.tab_area(0), Rect::new(0, 56, 200, 64));
+        let mut rest = 0;
+        assert!(layout.wheel(WHEEL_DELTA.into(), &mut rest));
+        assert_eq!((layout.scroll(), rest), (56, 0));
+        assert!(layout.reveal(29));
+        assert_eq!(layout.scroll(), 440);
+        assert_eq!(layout.tab(29), Rect::new(4, 546, 196, 574));
+        assert!(!layout.can_scroll(Side::Right));
+
+        let part = |x, y| layout.part_at(Point::new(x, y));
+        assert_eq!(part(0, 32), Some(Part::Scroll(Side::Left)));
+        assert_eq!(part(193, 55), Some(Part::Scroll(Side::Left)));
+        assert_eq!(part(194, 55), Some(Part::Edge));
+        assert_eq!(part(100, 56), Some(Part::Tab(13)));
+        assert_eq!(part(100, 575), Some(Part::Tab(29)));
+        assert_eq!(part(100, 576), Some(Part::Scroll(Side::Right)));
+        assert_eq!(part(100, 599), Some(Part::Scroll(Side::Right)));
+
+        // A higher window hides fewer of them, a wider column as many, and
+        // one where the tabs go back to the bar starts from the first one.
+        let higher = Column {
+            width: 300,
+            bottom: 700,
+            folders: false,
+        };
+        layout.set_column(Some(higher));
+        assert_eq!((layout.max_scroll(), layout.scroll()), (340, 340));
+        layout.set_column(Some(Column {
+            bottom: 600,
+            ..higher
+        }));
+        assert_eq!((layout.max_scroll(), layout.scroll()), (440, 340));
+        layout.set_column(None);
+        assert_eq!(layout, Layout::new(96, 1079, 30, 0));
+        layout.scroll_by(150);
+        layout.set_column(Some(higher));
+        assert_eq!(layout.scroll(), 0);
+    }
+
+    #[test]
+    fn the_part_under_the_pointer_in_a_column() {
+        let layout = column(3);
+        let part = |x, y| layout.part_at(Point::new(x, y));
+        // A tab takes the gaps around it, but the right edge.
+        assert_eq!(part(0, 34), Some(Part::Tab(0)));
+        assert_eq!(part(193, 65), Some(Part::Tab(0)));
+        assert_eq!(part(0, 66), Some(Part::Tab(1)));
+        assert_eq!(part(167, 50), Some(Part::Tab(0)));
+        assert_eq!(part(168, 38), Some(Part::Close(0)));
+        assert_eq!(part(191, 61), Some(Part::Close(0)));
+        assert_eq!(part(192, 50), Some(Part::Tab(0)));
+        assert_eq!(part(168, 37), Some(Part::Tab(0)));
+        assert_eq!(part(168, 62), Some(Part::Tab(0)));
+        assert_eq!(part(100, 129), Some(Part::Tab(2)));
+        // Above the first one, and below the last one.
+        assert_eq!(part(100, 33), Some(Part::Empty));
+        assert_eq!(part(100, 130), Some(Part::Empty));
+        assert_eq!(part(100, 599), Some(Part::Empty));
+        assert_eq!(part(194, 32), Some(Part::Edge));
+        assert_eq!(part(199, 599), Some(Part::Edge));
+        assert_eq!(part(200, 50), None);
+        assert_eq!(part(100, 600), None);
+        assert_eq!(part(-1, 50), None);
+        // The bar has its buttons, and no tab.
+        assert_eq!(part(4, 0), Some(Part::Explorer));
+        assert_eq!(part(33, 10), Some(Part::Empty));
+        assert_eq!(part(36, 0), Some(Part::New));
+        assert_eq!(part(64, 31), Some(Part::Profiles));
+        assert_eq!(part(88, 10), Some(Part::Empty));
+        assert_eq!(part(500, 31), Some(Part::Empty));
+        assert_eq!(part(877, 0), Some(Part::Mode));
+        assert_eq!(part(909, 0), Some(Part::Settings));
+        assert_eq!(part(1078, 0), Some(Part::Caption(CaptionButton::Close)));
+    }
+
+    #[test]
+    fn a_tab_of_a_column_is_dragged_up_and_down() {
+        let mut layout = column(3);
+        // Half of its height down, its gap stays: a tie. What changes is as
+        // wide as the column.
+        assert_eq!(
+            layout.drag(0, 52),
+            [Rect::new(0, 34, 200, 82), Rect::EMPTY, Rect::EMPTY]
+        );
+        assert_eq!(layout.tab(0), Rect::new(4, 52, 196, 80));
+        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2]);
+        // A pixel more, and the next one goes up, into the gap.
+        assert_eq!(
+            layout.drag(0, 53),
+            [
+                Rect::new(0, 50, 200, 83),
+                Rect::EMPTY,
+                Rect::new(0, 34, 200, 98)
+            ]
+        );
+        assert_eq!(layout.tab(1), Rect::new(4, 36, 196, 64));
+        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 0, 2]);
+        // As far as the column has tabs, and no further.
+        layout.drag(0, 5000);
+        assert_eq!(layout.tab(0), Rect::new(4, 100, 196, 128));
+        assert_eq!(layout.drop_after(), Some(alone(2)));
+        // Cancelled, the tab is where it was, and dropped, where it is.
+        let (first, last) = (Rect::new(0, 34, 200, 66), Rect::new(0, 98, 200, 130));
+        assert_eq!(layout.cancel_drag(), [last, first.union(last)]);
+        assert_eq!(layout, column(3));
+        layout.drag(0, 5000);
+        assert_eq!(layout.drop_dragged(2), [last, last]);
+        assert_eq!(layout, column(3));
+    }
+
+    #[test]
+    fn a_tab_of_a_column_leans_into_a_group_by_a_quarter_of_its_height() {
+        let mut layout = column_of(
+            &[
+                alone(0),
+                label(0, 40),
+                grouped(1, 0),
+                grouped(2, 0),
+                alone(3),
+            ],
+            false,
+        );
+        // Below the group, which ends where it starts: 8 pixels up.
+        layout.drag(3, 157);
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.tab(3), Rect::new(4, 157, 196, 185));
+        layout.drag(3, 156);
+        assert_eq!(layout.dragged_into(), Some(0));
+        // There it goes to the right, as the others.
+        assert_eq!(layout.tab(3), Rect::new(14, 156, 196, 184));
+        assert_eq!(layout.line(0), Some(Rect::new(8, 100, 10, 184)));
+    }
+
+    #[test]
+    fn a_group_of_a_column_is_dragged_by_its_label() {
+        let mut layout = column_of(&[alone(0), folded(0, 40), alone(3)], false);
+        // Its chip, 32 up, where the first tab was: both change places.
+        assert_eq!(
+            layout.drag_group(0, 40),
+            [
+                Rect::new(0, 34, 200, 98),
+                Rect::EMPTY,
+                Rect::new(0, 34, 200, 98)
+            ]
+        );
+        assert_eq!(layout.dragged_group(), Some(0));
+        assert_eq!(layout.label(0), Some(Rect::new(4, 40, 56, 60)));
+        assert_eq!(layout.tab(0), Rect::new(4, 68, 196, 96));
+        assert_eq!(layout.drop_after(), None);
+    }
+
+    #[test]
+    fn a_dragged_tab_stays_in_the_strip_of_its_column_and_pushes_it() {
+        let mut layout = column(30);
+        layout.drag(0, 5000);
+        assert_eq!(layout.pushed(), Some(Side::Right));
+        assert_eq!(layout.tab(0), Rect::new(4, 546, 196, 574));
+        // The strip goes under it, up to its end.
+        assert!(layout.scroll_by(1000));
+        assert_eq!(layout.tab(0), Rect::new(4, 546, 196, 574));
+        assert_eq!(layout.drop_after(), Some(alone(29)));
+        assert_eq!(layout.pushed(), None);
+        layout.drag(0, 57);
+        assert_eq!(layout.pushed(), Some(Side::Left));
+        assert_eq!(layout.tab(0), Rect::new(4, 58, 196, 86));
+    }
+
+    #[test]
+    fn the_tabs_of_a_column_that_close_in_place_leave_the_next_one_under_the_pointer() {
+        let mut layout = column(30);
+        layout.reveal(29);
+        let close = layout.close(20);
+        layout.keep_widths(plain(29));
+        assert_eq!((layout.scroll(), layout.max_scroll()), (440, 408));
+        assert_eq!(layout.close(20), close);
+        layout.refit();
+        assert_eq!(layout.scroll(), 408);
+    }
+
+    #[test]
+    fn a_column_leaves_room_for_the_terminal_down_to_its_narrowest_width() {
+        let shown = |window, width| {
+            let mut layout = Layout::new(96, window, 1, 0);
+            layout.set_column(Some(Column {
+                width,
+                bottom: 600,
+                folders: false,
+            }));
+            layout.column().map(Rect::width)
+        };
+        assert_eq!(shown(1079, 480), Some(480));
+        assert_eq!(shown(680, 480), Some(480));
+        assert_eq!(shown(679, 480), Some(479));
+        assert_eq!(shown(321, 480), Some(121));
+        assert_eq!(shown(320, 480), Some(120));
+        assert_eq!(shown(150, 480), Some(120));
+        // Never wider than the window.
+        assert_eq!(shown(100, 480), Some(100));
+
+        // It gets its width again with the window, and a window lower than
+        // the bar has no column.
+        let mut layout = column(3);
+        layout.resize(350);
+        assert_eq!(layout.column(), Some(Rect::new(0, 32, 150, 600)));
+        layout.resize(1079);
+        assert_eq!(layout, column(3));
+        layout.set_column(Some(Column {
+            width: 200,
+            bottom: 20,
+            folders: false,
+        }));
+        assert_eq!(layout.column(), Some(Rect::new(0, 32, 200, 32)));
+        assert_eq!(layout.part_at(Point::new(10, 32)), None);
+        assert_eq!(layout.tab_area(0), Rect::EMPTY);
+    }
+
+    #[test]
+    fn the_sizes_of_a_column_follow_the_scale_and_the_band() {
+        let row = [alone(0), label(0, 60), grouped(1, 0)];
+        let mut layout = Layout::new(144, 2339, 0, 12);
+        layout.set_row(row);
+        let one = Column {
+            width: 300,
+            bottom: 900,
+            folders: false,
+        };
+        layout.set_column(Some(one));
+        assert_eq!(layout.column(), Some(Rect::new(0, 60, 300, 900)));
+        assert_eq!(layout.edge(), Some(Rect::new(291, 60, 300, 900)));
+        assert_eq!(layout.tab(0), Rect::new(6, 66, 294, 108));
+        assert_eq!(layout.label(0), Some(Rect::new(6, 120, 84, 150)));
+        assert_eq!(layout.tab(1), Rect::new(21, 162, 294, 204));
+        assert_eq!(layout.line(0), Some(Rect::new(12, 162, 15, 204)));
+        assert_eq!(
+            layout.heading().map(|room| (room.top, room.bottom)),
+            Some((18, 60))
+        );
+        layout.set_column(Some(Column {
+            folders: true,
+            ..one
+        }));
+        assert_eq!(layout.tab(0), Rect::new(6, 66, 294, 132));
+        assert_eq!(layout.title(0), Rect::new(18, 72, 252, 99));
+        assert_eq!(layout.subtitle(0), Some(Rect::new(18, 99, 252, 126)));
+        // Maximized, without the band.
+        layout.set_band(0);
+        assert_eq!(layout.column(), Some(Rect::new(0, 48, 300, 900)));
+        assert_eq!(layout.tab(0), Rect::new(6, 54, 294, 120));
+        // A gap of an odd number of pixels is whole between two tabs too.
+        let mut layout = Layout::new(120, 1349, 2, 0);
+        layout.set_column(Some(Column {
+            width: 250,
+            bottom: 750,
+            folders: false,
+        }));
+        assert_eq!(layout.tab(0), Rect::new(5, 45, 245, 80));
+        assert_eq!(layout.tab(1), Rect::new(5, 85, 245, 120));
+    }
+
+    #[test]
+    fn each_point_of_a_column_is_of_what_it_shows_there() {
+        let row = [
+            alone(0),
+            label(0, 40),
+            grouped(1, 0),
+            grouped(2, 0),
+            alone(3),
+            folded(1, 9),
+            grouped(5, 1),
+            Item::Counter { group: 1, text: 7 },
+            alone(6),
+        ];
+        for dpi in [96, 120, 144, 168, 192] {
+            for (folders, bottom, band) in [
+                (false, 700, 0),
+                (true, 900, 8),
+                (false, 260, 8),
+                (true, 300, 0),
+            ] {
+                let mut layout = Layout::new(dpi, 1400, 0, band);
+                layout.set_row(row);
+                layout.set_column(Some(Column {
+                    width: 240,
+                    bottom,
+                    folders,
+                }));
+                loop {
+                    let strip = layout.strip();
+                    let mut seen = Vec::new();
+                    for y in strip.top..strip.bottom {
+                        let at = Point::new(20, y);
+                        let part = layout.part_at(at).unwrap();
+                        let area = match part {
+                            Part::Tab(index) => layout.tab_area(index),
+                            Part::Label(group) => layout.label_area(group).unwrap(),
+                            Part::Counter(group) => layout.counter_area(group).unwrap(),
+                            Part::Empty => continue,
+                            other => unreachable!("{other:?} at {y}"),
+                        };
+                        assert!(area.contains_point(at), "{part:?} at {y}, {dpi}");
+                        if seen.last() != Some(&part) {
+                            seen.push(part);
+                        }
+                    }
+                    // Each one once, in the order of the row, from the first
+                    // one that the strip shows.
+                    let order = [
+                        Part::Tab(0),
+                        Part::Label(0),
+                        Part::Tab(1),
+                        Part::Tab(2),
+                        Part::Tab(3),
+                        Part::Label(1),
+                        Part::Tab(5),
+                        Part::Counter(1),
+                        Part::Tab(6),
+                    ];
+                    let first = order.iter().position(|part| Some(part) == seen.first());
+                    let first = first.unwrap();
+                    assert_eq!(seen, order[first..first + seen.len()]);
+                    if !layout.step(Side::Right) {
+                        assert_eq!(seen.last(), order.last());
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     #[test]
