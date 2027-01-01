@@ -47596,6 +47596,1476 @@ finally {
 
 A CI executa este script en cada PR, despois de `check-mode.ps1`, no paso *Check the ring of the tabs where something works*, e tamén a escala 175 % (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 
+## `tools/check-verticaltabs.ps1`
+
+Desde a subfase 10.4. Comproba as tabs de `meiga.exe` cando van nunha columna á esquerda da xanela: onde están elas e o terminal, que debuxa cada cambio, e que escriben en `config.toml` o bordo da columna e a páxina de configuración ([ADR 0069](../adr/0069-as-tabs-en-vertical.md); [Subfases › 10.4](../subfases/10.4-as-tabs-en-vertical.md)).
+
+Comproba, paso a paso:
+
+1. **A columna** (decisións 1 e 3): con `layout = "vertical"`, a xanela abre coa súa tab nunha columna á esquerda, de 200 píxeles ao 100 %, da cor da barra. O terminal empeza onde remata ela, e o seu programa ve as columnas de celas que caben aí. Nun segundo sen que cambie nada, non se debuxa nada.
+2. **As tabs** (decisións 2, 7 e 10): o botón +, que na barra vai agora ao lado do do explorador, abre cada tab debaixo da última. Co punteiro nunha tab só se debuxa a súa fila, e un clic móstraa.
+3. **O arrastre dunha tab** (decisións 7 e 10): a primeira, arrastrada por riba da segunda, queda no seu sitio cando sobe o botón. Mentres, só se debuxa a columna.
+4. **O bordo** (decisión 4): enriba del, o punteiro é unha frecha dobre, ↔; nunha tab é a frecha de sempre, e no terminal, o do texto. O bordo, arrastrado cara á esquerda, estreita a columna, e o terminal queda con máis columnas de celas. O ancho novo escríbese en `config.toml` cando sobe o botón, e non antes. Con Esc, o bordo volta onde estaba, e non se escribe nada.
+5. **Os cartafoles** (decisión 5): o interruptor *Show the folder of each tab*, na páxina de configuración, dálle a cada tab unha segunda liña, e escribe `folders = true`. Se o programa dunha tab oculta di un cartafol novo, só se debuxa a fila desa tab.
+6. **A roda e os botóns** (decisión 8): nunha xanela tan baixa que só caben unha tab e media, a roda leva as tabs dun extremo ao outro, e o botón de arriba, unha tab. Só se debuxa a columna.
+7. **Da columna á barra, e ao revés** (decisión 1): a fila *Layout* da páxina cambia as tabs de sitio no momento, sen pechar nada. No arquivo só cambia ese valor, e o programa do terminal ve cada vez as columnas que caben.
+8. **O fin**: pechar a xanela remata os programas das tres tabs, e meiga, co código 0.
+
+O código que comproba explícase en Código › meiga-core › `ui/tabbar.rs`, [a columna](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas) e [o seu bordo](meiga-core.md#o-bordo-da-columna-e-o-título-da-barra-edge-column_width-e-heading); e en Código › meiga › [`tabbar.rs`](meiga.md#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines), o que fai o rato nela, [`tabs.rs`](meiga.md#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs), onde queda o terminal, e [`view.rs`](meiga.md#cratesmeigasrcviewrs), o que se debuxa. As filas da páxina están en [Código › meiga-core › `settings.rs`](meiga-core.md#cratesmeiga-coresrcsettingsrs).
+
+```powershell
+.\tools\check-verticaltabs.ps1                                 # comproba target\release\meiga.exe
+.\tools\check-verticaltabs.ps1 -Path outro\cartafol\meiga.exe
+.\tools\check-verticaltabs.ps1 -TimeoutSeconds 30              # nunha máquina moi lenta
+```
+
+Necesita PowerShell 7 no `PATH`, `pwsh`, para o programa das tabs. Funciona co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows, se ese non está. Non le o `config.toml` de quen a executa, nin toca a súa sesión, nin a restaura: meiga corre cos cartafoles da comprobación. A xanela non necesita o foco, pero ten que verse: as cores lense dos seus píxeles. Tarda medio minuto.
+
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-settings.ps1`. Tampouco cambies o tamaño da súa xanela: o paso 6 faina máis baixa, e despois devólvelle o seu alto.
+
+Saída esperada, cos números dunha máquina ao 100 %:
+
+```text
+OK: with layout = "vertical" in config.toml, the window opens with its tab in a column of 200 pixels, which has the colour of the bar, and the terminal on its right, with the 187 columns that fit there; while nothing changes, nothing is drawn (1 s).
+OK: the button + opens each tab below the last one; the pointer on a tab draws only its row of the column, and a click on a tab shows it.
+OK: a tab dragged over the next one takes its place when the button goes up, and its 4 frames draw only the column.
+OK: on the edge of the column, the pointer is a double arrow; the edge, dragged 40 pixels to the left, gives the terminal 191 columns instead of 187; config.toml gets width = 160 when the button goes up, and not before; and Esc puts the edge back, and writes nothing.
+OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; the folder that the program of a hidden tab says draws nothing out of the row of the tab.
+OK: in a window too low for the tabs, the wheel scrolls them from one end to the other, with the pointer on the column, and the button above them, a tab; only the column is drawn.
+OK: the settings page puts the tabs in the bar, where the terminal has 209 columns, and in the column again, where it has 191; only that value changes in config.toml.
+OK: closing the window ends the programs of its tabs, and meiga.exe with exit code 0.
+```
+
+- **Oito liñas `OK:`**: unha por paso.
+- **Os números** dependen da escala. As columnas do terminal dependen tamén da fonte que atopa meiga e do ancho da xanela, que elixe Windows. Alí eran 187 coa columna de 200 píxeles, 191 coa de 160, e 209 coas tabs na barra.
+
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1. Os seus erros son coma os de `check-settings.ps1`, e estes outros: que o terminal non ten as columnas que caben no seu sitio; que o punteiro non é o que tiña que ser, cos números dos dous; que unha tab non está onde tiña que estar, co título que ten a xanela despois do clic; que a columna, unha tab ou a marxe do terminal son doutra cor; ou que a xanela non colleu o alto que se lle pediu. Entón, o rexistro dos fotogramas e o que dixo o script da primeira tab quedan no cartafol temporal, e o script di onde: `Kept …\meiga-check-verticaltabs-<PID>.csv` e `Kept …\meiga-check-verticaltabs-<PID>.txt`. Pase o que pase, o resto queda recollido coma en `check-settings.ps1`.
+
+Esta comprobación non mira o que miran as probas sen xanela:
+
+- as medidas da columna con outras escalas, e nunha xanela estreita, `the_sizes_of_a_column_follow_the_scale_and_the_band` e `a_column_leaves_room_for_the_terminal_down_to_its_narrowest_width`, en [Código › meiga-core › `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs);
+- os grupos, `in_a_column_the_tabs_of_a_group_go_below_its_label_with_its_line_on_their_left` e `a_group_of_a_column_is_dragged_by_its_label`, no mesmo arquivo;
+- o aspecto da columna e o título da barra, `a_column_shows_its_tabs_with_their_four_corners_round` e `the_bar_shows_the_title_of_the_tab_that_is_shown_above_the_column`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs);
+- como se escribe un cartafol, `the_path_of_a_folder_starts_at_the_home_folder_if_it_is_in_it`, en [Código › meiga-core › `term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs), e como se corta, `a_path_that_does_not_fit_keeps_its_last_parts_whole`, en [› `text.rs`](meiga-core.md#cratesmeiga-coresrctextrs).
+
+Nin canto custa debuxar a columna cando se despraza o terminal: iso mediuse á parte ([Subfases › 10.4](../subfases/10.4-as-tabs-en-vertical.md)).
+
+Explicación por partes. Moito é, letra por letra, de [`check-settings.ps1`](#toolscheck-settingsps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
+
+```powershell
+<#
+.SYNOPSIS
+Checks the tabs of meiga.exe in a column on the left of the window: where they
+and the terminal go, what each change draws, and what the edge of the column
+and the settings page write in config.toml.
+
+.DESCRIPTION
+Starts meiga.exe with its frame log (--trace-frames), with an APPDATA and a
+LOCALAPPDATA of its own, where config.toml puts the tabs in a column. In the
+first tab, a PowerShell script does one step at a time, when this check tells
+it to, and reports it in a file; the other tabs, which the check opens, run it
+too, only to have a title. The check posts mouse and key messages to the
+window, at the places of the bar, the column and the settings page, which it
+computes as meiga does (ADR 0066 and ADR 0069), and reads the pixels that the
+window has, as check-config.ps1 does. It checks that (subphase 10.4):
+
+- the window opens with the tabs in the column, which has the colour of the
+  bar, and with the terminal on its right, with the cells that fit there;
+  while nothing changes, nothing is drawn;
+- the button +, in the bar, next to the one of the explorer, opens each tab
+  below the last one; the pointer on a tab draws only its row of the column,
+  and a click shows the tab;
+- a tab that the pointer drags below another one takes its place when the
+  button goes up, and only the column is drawn meanwhile;
+- on the edge of the column, the pointer is a double arrow; dragged, the edge
+  changes the width of the column, and the terminal goes with it; when the
+  button goes up, the width goes to config.toml, at a scale of 100 %, and not
+  before; Esc puts it back, and writes nothing;
+- the settings page gives each tab a second line, for its folder, and writes
+  it in config.toml; the folder that the program of a hidden tab says draws
+  nothing out of the row of that tab;
+- in a window too low for the tabs, the wheel scrolls them from one end to
+  the other, with the pointer on the column, and the button above them, a tab;
+  only the column is drawn;
+- the settings page puts the tabs in the bar and in the column again, at once,
+  and only that value changes in config.toml; the terminal has the cells that
+  fit each time;
+- closing the window ends the programs of its tabs, and meiga.exe with exit
+  code 0.
+
+As check-tabbar.ps1 does, the check moves the pointer out of the window,
+posts its messages while the thread of the window is suspended, and does not
+count on the highlights that the pointer makes staying.
+
+It needs PowerShell 7 (pwsh) in the PATH, for the scripts in the terminal.
+
+If a check fails, the script ends meiga.exe and keeps the frame log and the
+reports of the script.
+
+.PARAMETER Path
+The executable to check. Defaults to target\release\meiga.exe.
+
+.PARAMETER TimeoutSeconds
+How long to wait for the window, for each step, and for the processes to
+end.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+
+    [ValidateRange(1, 600)]
+    [int]$TimeoutSeconds = 10
+)
+```
+
+**A axuda e os parámetros**: a axuda integrada di en inglés o que comproba e como, e `Get-Help .\tools\check-verticaltabs.ps1 -Full` móstraa. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polo fin dos procesos: 10 s, de 1 a 600.
+
+```powershell
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Path) {
+    $Path = Join-Path $PSScriptRoot '..\target\release\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it first with: cargo build --release"
+}
+$exe = Split-Path -Leaf $Path
+```
+
+O comezo é o de todos os scripts: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)), as dúas liñas que deteñen o script ante calquera erro, e a ruta de `meiga.exe`.
+
+```powershell
+if (-not ('Meiga.Tools.VerticalTabsCheck' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name VerticalTabsCheck -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct RECT { public int Left, Top, Right, Bottom; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x, y; }
+
+[StructLayout(LayoutKind.Sequential)]
+struct BITMAPINFOHEADER {
+    public uint Size; public int Width, Height; public ushort Planes, BitCount;
+    public uint Compression, SizeImage; public int XPelsPerMeter, YPelsPerMeter;
+    public uint ClrUsed, ClrImportant;
+}
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("kernel32.dll")]
+public static extern uint GetCurrentThreadId();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PeekMessageW(out MSG message, IntPtr window, uint first, uint last, uint remove);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool AttachThreadInput(uint thread, uint to, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetKeyboardState(byte[] state);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetKeyboardLayout(uint thread);
+
+[DllImport("user32.dll")]
+public static extern uint MapVirtualKeyExW(uint code, uint type, IntPtr layout);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetClientRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsZoomed(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetCursorPos(out POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetCursor();
+
+[DllImport("user32.dll", SetLastError = true)]
+public static extern IntPtr LoadCursorW(IntPtr instance, IntPtr name);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ScreenToClient(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
+
+[DllImport("user32.dll")]
+public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern IntPtr OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+[DllImport("kernel32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool CloseHandle(IntPtr handle);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern uint SuspendThread(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern uint ResumeThread(IntPtr thread);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetThreadContext(IntPtr thread, IntPtr context);
+
+[DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int left, int top, uint operation);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr CreateCompatibleDC(IntPtr dc);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER header, uint usage, out IntPtr bits, IntPtr section, uint offset);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr SelectObject(IntPtr dc, IntPtr bitmap);
+
+[DllImport("gdi32.dll")]
+static extern bool DeleteObject(IntPtr bitmap);
+
+[DllImport("gdi32.dll")]
+static extern bool DeleteDC(IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GdiFlush();
+```
+
+**As funcións de Windows**, declaradas en C# nunha clase propia, `VerticalTabsCheck`: as de `check-settings.ps1` que fan falta eiquí, e outras dúas. `LoadCursorW` dá un dos punteiros de Windows, e `GetCursor`, o que hai posto.
+
+```csharp
+// Posts messages to a window: each one is three numbers, the message, its
+// wParam and its lParam. The thread of the window is suspended meanwhile,
+// so it reads all of them before the input that Windows makes: a thread
+// reads the posted messages first. If `state` is not null, the thread of
+// the window gets it as its key state, which this thread shares: the key
+// state changes as the thread reads its input, so it is set while the
+// thread is suspended, for the keys of the messages.
+public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] state)
+{
+    // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
+    IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
+    if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    // A CONTEXT of x64: 1232 bytes, aligned to 16.
+    IntPtr memory = Marshal.AllocHGlobal(1232 + 16);
+    try
+    {
+        if (SuspendThread(handle) == uint.MaxValue) throw new System.ComponentModel.Win32Exception();
+        try
+        {
+            // SuspendThread does not wait until the thread stops; reading its
+            // context does. ContextFlags: CONTEXT_CONTROL of x64.
+            IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
+            Marshal.WriteInt32(context, 0x30, 0x00100001);
+            if (!GetThreadContext(handle, context)) throw new System.ComponentModel.Win32Exception();
+            if (state != null && !SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
+            for (int i = 0; i + 2 < messages.Length; i += 3)
+            {
+                if (!PostMessageW(window, (uint)messages[i], new UIntPtr((ulong)messages[i + 1]), new IntPtr(messages[i + 2])))
+                    throw new System.ComponentModel.Win32Exception();
+            }
+        }
+        finally { ResumeThread(handle); }
+    }
+    finally
+    {
+        Marshal.FreeHGlobal(memory);
+        CloseHandle(handle);
+    }
+}
+```
+
+**`PostAll`**, letra por letra a de `check-settings.ps1`: publica as mensaxes de vez, co fío da xanela suspendido, e co estado das teclas que necesitan.
+
+```csharp
+// The pixels that the client area of the window has, which are the ones that
+// DWM shows: 0x00RRGGBB, row after row, from the top. Null if Windows does
+// not give them.
+public static int[] Capture(IntPtr window, out int width, out int height) {
+    RECT rect;
+    width = 0;
+    height = 0;
+    if (!GetClientRect(window, out rect)) { return null; }
+    width = rect.Right - rect.Left;
+    height = rect.Bottom - rect.Top;
+    if (width <= 0 || height <= 0) { return null; }
+    var header = new BITMAPINFOHEADER();
+    header.Size = (uint)Marshal.SizeOf(typeof(BITMAPINFOHEADER));
+    header.Width = width;
+    // Negative: from the top row.
+    header.Height = -height;
+    header.Planes = 1;
+    header.BitCount = 32;
+    IntPtr dc = CreateCompatibleDC(IntPtr.Zero);
+    IntPtr bits;
+    IntPtr bitmap = CreateDIBSection(dc, ref header, 0, out bits, IntPtr.Zero, 0);
+    if (bitmap == IntPtr.Zero) { DeleteDC(dc); return null; }
+    IntPtr previous = SelectObject(dc, bitmap);
+    int[] pixels = null;
+    IntPtr shown = GetDC(window);
+    // SRCCOPY
+    if (shown != IntPtr.Zero && BitBlt(dc, 0, 0, width, height, shown, 0, 0, 0x00CC0020)) {
+        GdiFlush();
+        pixels = new int[width * height];
+        Marshal.Copy(bits, pixels, 0, pixels.Length);
+        for (int i = 0; i < pixels.Length; i++) { pixels[i] &= 0xFFFFFF; }
+    }
+    if (shown != IntPtr.Zero) { ReleaseDC(window, shown); }
+    SelectObject(dc, previous);
+    DeleteObject(bitmap);
+    DeleteDC(dc);
+    return pixels;
+}
+```
+
+**`Capture`**, letra por letra a de `check-settings.ps1`: os píxeles que ten a área cliente da xanela, en `0x00RRGGBB`, fila a fila desde a de arriba.
+
+```powershell
+'@
+}
+$api = [Meiga.Tools.VerticalTabsCheck]
+
+$WM_CLOSE = 0x0010
+$WM_SETCURSOR = 0x0020
+$WM_KEYDOWN = 0x0100
+$WM_KEYUP = 0x0101
+$WM_MOUSEMOVE = 0x0200
+$WM_LBUTTONDOWN = 0x0201
+$WM_LBUTTONUP = 0x0202
+$WM_MOUSEWHEEL = 0x020A
+$MK_LBUTTON = 0x0001
+$WHEEL_DELTA = 120
+$MAPVK_VK_TO_VSC = 0
+$HTCLIENT = 1
+# The pointers of Windows: the arrow, the one of a text, and the double arrow
+# that changes a width.
+$IDC_ARROW = 32512
+$IDC_IBEAM = 32513
+$IDC_SIZEWE = 32644
+$VK_RETURN = 0x0D
+$VK_ESCAPE = 0x1B
+$VK_SPACE = 0x20
+$VK_UP = 0x26
+$VK_RIGHT = 0x27
+$VK_DOWN = 0x28
+# The keys that a keyboard sends with the bit of the extended keys.
+$extendedKeys = $VK_UP, $VK_RIGHT, $VK_DOWN
+# SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
+$SWP_RESIZE_ONLY = 0x0002 -bor 0x0004 -bor 0x0010 -bor 0x4000
+# The console of each tab: the one of the ConPTY of meiga, or the one of
+# Windows if the ConPTY is not next to meiga.exe.
+$consoles = 'OpenConsole.exe', 'conhost.exe'
+```
+
+**`$api` e as constantes.** `$api` é a clase.
+
+- **As mensaxes**: `WM_CLOSE`, para o paso 8; `WM_SETCURSOR`, coa que Windows lle pide o punteiro á xanela; as dunha tecla, e as do rato.
+- **Os outros números**: o botón esquerdo, abaixo; un paso da roda; o que lle pide a `MapVirtualKeyExW` o código de exploración dunha tecla; e `HTCLIENT`, que di que o punteiro está dentro da xanela.
+- **Os punteiros de Windows**: a frecha, o do texto e a frecha dobre, ↔.
+- **As teclas**, e en `$extendedKeys`, as que un teclado manda co bit das teclas estendidas.
+- **`$SWP_RESIZE_ONLY`**: cambiar só o tamaño da xanela. **`$consoles`**: as consolas das tabs, que non son os seus programas.
+
+```powershell
+# The background of fraga, the theme by default, as
+# crates/meiga-core/src/theme.rs has it.
+$background = 0x0f2f2d
+```
+
+**O fondo de fraga**, o tema por defecto, do que saen as cores que se agardan.
+
+```powershell
+# The script of the tabs. The first one that runs is the one of the first
+# tab: each time the check sets the event <Name>-go, it does its next step
+# and reports it in $Log, and sets <Name>-done. The others only give their
+# tab a title, with their number.
+$program = @'
+param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Log)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$e = [char]27
+$out = [Console]::Out
+$number = 0
+do {
+    $number++
+    $created = $false
+    $own = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$Name-$number", [ref]$created)
+} until ($created)
+# Hide the cursor, so that it never blinks.
+$out.Write("$e[?25l$e[2J$e[H$e]0;meiga-vertical-$number$e\")
+if ($number -gt 1) {
+    $null = $own.WaitOne()
+    exit
+}
+$go = [Threading.EventWaitHandle]::OpenExisting("$Name-go")
+$done = [Threading.EventWaitHandle]::OpenExisting("$Name-done")
+$script:columns = 0
+# The columns of cells of the terminal, once they are not the last ones that
+# it reported: the console takes the new size a little after the window.
+function Read-Columns {
+    $limit = [DateTime]::UtcNow.AddSeconds(5)
+    while ([Console]::WindowWidth -eq $script:columns -and [DateTime]::UtcNow -lt $limit) { Start-Sleep -Milliseconds 20 }
+    $script:columns = [Console]::WindowWidth
+    $script:columns
+}
+$steps = @(
+    { "ready $PID $(Read-Columns)" },
+    { "columns $(Read-Columns)" },
+    # The folder of the tab, as a prompt says it.
+    { $out.Write("$e]9;9;C:\Windows$e\"); 'folder' },
+    { "columns $(Read-Columns)" },
+    { "columns $(Read-Columns)" }
+)
+foreach ($step in $steps) {
+    if (-not $go.WaitOne(120000)) { exit 1 }
+    [IO.File]::AppendAllText($Log, "$(& $step)`n")
+    $null = $done.Set()
+}
+# Until the tab closes, which ends this script.
+$null = $go.WaitOne()
+'@
+```
+
+**O programa das tabs**, un script de PowerShell que a comprobación garda nun arquivo. Todas as tabs corren o mesmo, e cada unha colle un número: o primeiro evento `…-1`, `…-2`, etc. que non existía. Con el fai o seu título, `meiga-vertical-1`, e oculta o cursor, para que non pestanexe.
+
+- **As outras tabs** só agardan, ata que se pechan.
+- **A primeira** fai un paso cada vez que a comprobación pon o evento `…-go`, escribe no arquivo o que fixo, e pon `…-done`.
+- **`Read-Columns`** di cantas columnas ten a consola. Agarda a que non sexan as de antes, ata 5 s, porque a consola cambia un pouco despois ca a xanela.
+- **Os pasos**: o seu PID e as súas columnas; as columnas, coa columna das tabs máis estreita; o cartafol `C:\Windows`, coma o di un *prompt* (OSC 9;9); e outras dúas veces as columnas, coas tabs na barra e outra vez na columna.
+
+```powershell
+$name = "meiga-check-verticaltabs-$PID"
+$temp = [IO.Path]::GetTempPath()
+$log = Join-Path $temp "$name.csv"
+$reports = Join-Path $temp "$name.txt"
+$work = Join-Path $temp $name
+$script = Join-Path $work 'program.ps1'
+# meiga reads its configuration from %APPDATA%\meiga\config.toml. And it
+# saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049), and
+# restores it (ADR 0050). With folders of its own, the check leaves the files
+# of the user as they are, and does not use them. The programs in the tabs
+# get those folders too.
+$appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
+$config = Join-Path $appdata 'meiga\config.toml'
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
+Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
+Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
+$go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
+$done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
+```
+
+**Os nomes, os cartafoles e os eventos**, coma en `check-settings.ps1`, co número de proceso do script.
+
+```powershell
+# The config.toml of the window, as a user writes it: with the tabs in a
+# column, and new tabs that run the script.
+$mine = @"
+# The settings of the check.
+default_profile = 'Check' # for the new tabs
+
+[tabs]
+layout = "vertical" # beside the terminal
+
+[[profiles]]
+name = "Check"
+command = 'pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$script" -Name $name -Log "$reports"'
+
+"@.Replace("`r`n", "`n")
+[IO.File]::WriteAllText($config, $mine)
+```
+
+**O `config.toml`**, coma o escribiría unha persoa, con comentarios: as tabs en vertical, e un perfil por defecto que corre o script, para as tabs que abre o botón +.
+
+```powershell
+# As per monitor (v2), the same as meiga, the size of the window is in pixels.
+$previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
+```
+
+**A escala**: este fío ve os píxeles da xanela coma están na pantalla, e o `finally` devólvelle a súa.
+
+```powershell
+# Waits until $Condition is true, or throws what $Failure says.
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not (& $Condition)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# The lines of the frame log, as objects. meiga writes each line at once.
+function Get-Log {
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    Get-Content -LiteralPath $log | ConvertFrom-Csv
+}
+
+# The frames after the first $From lines of the log.
+function Get-Frames([int]$From) {
+    @(Get-Log | Select-Object -Skip $From | Where-Object kind -EQ 'frame')
+}
+
+# Waits until meiga has written nothing in its log for $Milliseconds.
+function Wait-Quiet([int]$Milliseconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    $count = -1
+    $since = [DateTime]::UtcNow
+    while ($true) {
+        $lines = @(Get-Log).Count
+        if ($lines -ne $count) {
+            $count = $lines
+            $since = [DateTime]::UtcNow
+        }
+        elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge $Milliseconds) {
+            return
+        }
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) while the check waited for it to stop drawing."
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$exe kept drawing for $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 50
+    }
+}
+```
+
+**Agardar**, letra por letra coma en `check-settings.ps1`: `Wait-For` agarda unha condición; `Get-Log` dá as liñas do rexistro, e `Get-Frames`, só os fotogramas; e `Wait-Quiet` agarda a que meiga leve un tempo sen escribir nel.
+
+```powershell
+function Show-Lines($Lines) {
+    $Lines | Format-Table frame, time_ms, kind, cause, width, height, rects, pixels, areas -AutoSize | Out-Host
+}
+
+# A rectangle, from its left and top, included, to its right and bottom,
+# excluded.
+function New-Rect([int]$Left, [int]$Top, [int]$Right, [int]$Bottom) {
+    [pscustomobject]@{ Left = $Left; Top = $Top; Right = $Right; Bottom = $Bottom }
+}
+
+function Show-Rect($Rect) {
+    "($($Rect.Left), $($Rect.Top)) to ($($Rect.Right), $($Rect.Bottom))"
+}
+
+# Whether $Inner is inside $Outer.
+function Test-Inside($Inner, $Outer) {
+    $Inner.Left -ge $Outer.Left -and $Inner.Top -ge $Outer.Top -and
+    $Inner.Right -le $Outer.Right -and $Inner.Bottom -le $Outer.Bottom
+}
+
+# The smallest rectangle around $Rects.
+function Get-Union($Rects) {
+    $all = @($Rects)
+    New-Rect ($all | Measure-Object -Property Left -Minimum).Minimum ($all | Measure-Object -Property Top -Minimum).Minimum `
+    ($all | Measure-Object -Property Right -Maximum).Maximum ($all | Measure-Object -Property Bottom -Maximum).Maximum
+}
+
+# The areas that the frames of $Lines presented: "x y w h;x y w h".
+function Get-Areas($Lines) {
+    foreach ($line in $Lines) {
+        foreach ($area in ($line.areas -split ';' | Where-Object { $_ })) {
+            $x, $y, $w, $h = [int[]]($area -split ' ')
+            New-Rect $x $y ($x + $w) ($y + $h)
+        }
+    }
+}
+
+# Waits until meiga stops drawing, and returns the frames after the first
+# $From lines of the log, which have to be some, all of them inside $Rect;
+# otherwise throws $What.
+function Assert-Inside([int]$From, $Rect, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    $outside = @(Get-Areas $frames | Where-Object { -not (Test-Inside $_ $Rect) })
+    if ($frames.Count -eq 0 -or $outside.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What`: the window did not draw only inside $(Show-Rect $Rect)."
+    }
+    $frames
+}
+
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log drew all of $Rects, and nothing outside them but
+# $Optional, which they may draw or not; otherwise throws $What.
+function Assert-Drawn([int]$From, $Rects, [string]$What, $Optional = @()) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    # What may be drawn: the rectangles that touch go together, as the
+    # frames put them.
+    $blocks = [Collections.Generic.List[object]]::new()
+    foreach ($rect in @(@($Rects) + @($Optional) | Sort-Object Top, Left)) {
+        $last = if ($blocks.Count -gt 0) { $blocks[$blocks.Count - 1] } else { $null }
+        if ($last -and $last.Left -eq $rect.Left -and $last.Right -eq $rect.Right -and $last.Bottom -ge $rect.Top) {
+            $blocks[$blocks.Count - 1] = Get-Union @($last, $rect)
+        }
+        else {
+            $blocks.Add($rect)
+        }
+    }
+    $areas = @(Get-Areas $frames)
+    $stray = @($areas | Where-Object { $area = $_; -not @($blocks | Where-Object { Test-Inside $area $_ }) })
+    # Each rectangle, whole: the areas over it, which may come in several
+    # frames, cover it.
+    $missing = @($Rects | Where-Object {
+            $rect = $_
+            $over = @($areas | Where-Object {
+                    $_.Left -lt $rect.Right -and $_.Right -gt $rect.Left -and $_.Top -lt $rect.Bottom -and $_.Bottom -gt $rect.Top
+                })
+            $over.Count -eq 0 -or -not (Test-Inside $rect (Get-Union $over))
+        })
+    if ($areas.Count -eq 0 -or $stray.Count -gt 0 -or $missing.Count -gt 0) {
+        Show-Lines $frames
+        $may = if (@($Optional).Count -gt 0) { ", but for $((@($Optional) | ForEach-Object { Show-Rect $_ }) -join ' and '), which it may draw" } else { '' }
+        throw "$What`: the window did not draw $((@($Rects) | ForEach-Object { Show-Rect $_ }) -join ' and '), and only that$may."
+    }
+}
+
+# Waits until meiga stops drawing, and checks that it drew nothing after the
+# first $From lines of the log; otherwise throws $What.
+function Assert-Nothing([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $lines = @(Get-Log | Select-Object -Skip $From)
+    if ($lines.Count -gt 0) {
+        Show-Lines $lines
+        throw "$What`: the window drew."
+    }
+}
+```
+
+**Os rectángulos e o que se debuxou**, letra por letra coma en `check-settings.ps1`. As tres que comproban agardan a que meiga pare de debuxar:
+
+- **`Assert-Inside`**: todo o que se debuxou está dentro dun rectángulo, e algo se debuxou.
+- **`Assert-Drawn`**: debuxáronse xusto eses rectángulos.
+- **`Assert-Nothing`**: non se debuxou nada.
+
+```powershell
+# The reports of the script of the first tab.
+function Get-Reports {
+    if (-not (Test-Path -LiteralPath $reports)) { return @() }
+    @(Get-Content -LiteralPath $reports)
+}
+
+# Tells the script of the first tab to do its next step, waits until it has
+# done it, and returns its report.
+function Invoke-Step([string]$What) {
+    $null = $go.Set()
+    if (-not $done.WaitOne($TimeoutSeconds * 1000)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before the script of the first tab could $What."
+        }
+        throw "The script of the first tab did not $What within $TimeoutSeconds s."
+    }
+    @(Get-Reports)[-1]
+}
+
+# The programs of the tabs: the processes that meiga started, but for the
+# consoles. A process that ended before meiga started may have had a
+# process with the same number as its parent.
+function Get-Shells {
+    @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" |
+            Where-Object { $_.Name -notin $consoles -and $_.CreationDate -ge $started })
+}
+
+# Waits until the process $Id has ended, also after meiga.
+function Wait-Ended([int]$Id, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (Get-Process -Id $Id -ErrorAction Ignore) {
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What was still running after $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+function Get-Title {
+    $process.Refresh()
+    $process.MainWindowTitle
+}
+
+# Waits until the title of the window is $Title.
+function Wait-Title([string]$Title, [string]$What) {
+    Wait-For { (Get-Title) -eq $Title } { "$What`: the title of the window is '$(Get-Title)' instead of '$Title'." }
+}
+```
+
+**O script, os programas e o título**, letra por letra coma en `check-settings.ps1`. `Invoke-Step` pídelle á primeira tab o paso seguinte, e devolve o que escribiu.
+
+```powershell
+# If the pointer is over the window, moves it out, above the window: the
+# moves that Windows makes at its place would reach the bar.
+function Move-Pointer {
+    $point = [Meiga.Tools.VerticalTabsCheck+POINT]::new()
+    if (-not $api::GetCursorPos([ref]$point)) { return }
+    $inside = [Meiga.Tools.VerticalTabsCheck+POINT]::new()
+    $inside.X = $point.X
+    $inside.Y = $point.Y
+    $rect = [Meiga.Tools.VerticalTabsCheck+RECT]::new()
+    if (-not $api::ScreenToClient($window, [ref]$inside) -or -not $api::GetClientRect($window, [ref]$rect) -or
+        $inside.X -lt 0 -or $inside.Y -lt 0 -or $inside.X -ge $rect.Right -or $inside.Y -ge $rect.Bottom) {
+        return
+    }
+    if ($null -eq $script:pointer) { $script:pointer = $point }
+    $title = [Meiga.Tools.VerticalTabsCheck+POINT]::new()
+    $title.X = [Math]::Floor($rect.Right / 2)
+    $title.Y = -8
+    $null = $api::ClientToScreen($window, [ref]$title)
+    if (-not $api::SetCursorPos($title.X, $title.Y)) {
+        throw "Could not move the pointer out of the window: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# The client area of the window.
+function Get-Client {
+    $client = [Meiga.Tools.VerticalTabsCheck+RECT]::new()
+    if (-not $api::GetClientRect($window, [ref]$client)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $client
+}
+
+# `$Pixels` at a scale of 100 %, at the scale of the window, as meiga does:
+# rounded, and at least one.
+function Get-Scaled([int]$Pixels) {
+    [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
+}
+
+# The band above the row of tabs, where the pointer resizes the window, as
+# meiga computes it (see crates/meiga-win/src/window.rs): as high as the
+# frame that Windows gives a window to resize it, while the window has the
+# title bar of meiga and is not maximized, and none otherwise. With the
+# title bar of meiga, the client area goes up to the top of the window.
+function Get-Band {
+    if ($api::IsZoomed($window)) { return 0 }
+    $rect = [Meiga.Tools.VerticalTabsCheck+RECT]::new()
+    $corner = [Meiga.Tools.VerticalTabsCheck+POINT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect) -or -not $api::ClientToScreen($window, [ref]$corner)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if ($corner.Y -ne $rect.Top) { return 0 }
+    # SM_CXPADDEDBORDER and SM_CYSIZEFRAME.
+    $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi)
+}
+```
+
+**O punteiro e as medidas**, letra por letra coma en `check-settings.ps1`: `Move-Pointer`, `Get-Client`, `Get-Scaled` e `Get-Band`.
+
+```powershell
+# The buttons of the bar that the check uses, as meiga places them (see
+# crates/meiga-core/src/ui/tabbar.rs), and the height of the bar: below the
+# band where the window is resized, with a gap on each side, the button of the
+# explorer on the left, and the button + after it, where it is when the tabs
+# are in the column; on the right, the buttons of the window, with the one of
+# the settings before them.
+function Get-Bar {
+    $band = Get-Band
+    $gap = Get-Scaled 4
+    $top = $band + $gap
+    $side = Get-Scaled 28
+    $height = $band + (Get-Scaled 32)
+    $new = 2 * $gap + $side
+    $settings = (Get-Client).Right - 3 * (Get-Scaled 46) - $gap - $side
+    [pscustomobject]@{
+        Height = $height
+        New = New-Rect $new $top ($new + $side) ($top + $side)
+        Settings = New-Rect $settings $top ($settings + $side) $height
+    }
+}
+```
+
+**A barra: `Get-Bar`**. Coas tabs na columna, a barra só ten botóns. Dá o seu alto, e o sitio dos dous que se pulsan: o +, á dereita do do explorador, e a roda dentada, antes dos da xanela.
+
+```powershell
+# The layout of the column of $Count tabs, as meiga computes it (see
+# crates/meiga-core/src/ui/tabbar.rs): from the bar to the bottom of the
+# window, $columnWidth pixels wide at a scale of 100 %, as far as the terminal
+# keeps its narrowest width on its right; and the row of each tab, of one
+# line or, if $folders, of two, with half of the gap between two tabs above
+# it, and half below it. Its edge, which the mouse drags, is on its right.
+function Get-Column([int]$Count) {
+    $client = Get-Client
+    $top = (Get-Band) + (Get-Scaled 32)
+    $width = [Math]::Min((Get-Scaled $columnWidth), $client.Right - (Get-Scaled 200))
+    $gap = Get-Scaled 4
+    $row = if ($folders) { (Get-Scaled 44) + $gap } else { Get-Scaled 32 }
+    # The first row has the rest of the gap above it.
+    $first = $top + $gap - [Math]::Floor($gap / 2)
+    $rows = foreach ($index in 0..($Count - 1)) {
+        New-Rect 0 ($first + $index * $row) $width ($first + ($index + 1) * $row)
+    }
+    [pscustomobject]@{
+        Rect = New-Rect 0 $top $width $client.Bottom
+        Rows = @($rows)
+        Edge = New-Rect ($width - (Get-Scaled 6)) $top $width $client.Bottom
+        Terminal = New-Rect $width $top $client.Right $client.Bottom
+    }
+}
+```
+
+**A columna, coma a calcula meiga: `Get-Column`.** Vai desde a barra ata o fondo da xanela. O seu ancho é `$columnWidth`, á escala da xanela, pero déixalle ao terminal polo menos 200 píxeles. Dá tamén:
+
+- **`Rows`**: a fila de cada tab, de 32 píxeles, ou de 48 cos cartafoles: a tab, metade do espazo que a separa da de arriba e metade do que a separa da de abaixo.
+- **`Edge`**: o bordo, os seus 6 últimos píxeles.
+- **`Terminal`**: o que queda á súa dereita.
+
+```powershell
+# The middle of a rectangle.
+function Get-Middle($Rect) {
+    [pscustomobject]@{ X = [Math]::Floor(($Rect.Left + $Rect.Right) / 2); Y = [Math]::Floor(($Rect.Top + $Rect.Bottom) / 2) }
+}
+
+# A point of a tab, on its title, away from its close button: $Row is its row
+# of the column.
+function Get-TabPoint($Row) {
+    [pscustomobject]@{ X = $Row.Left + (Get-Scaled 24); Y = [Math]::Floor(($Row.Top + $Row.Bottom) / 2) }
+}
+
+# A mouse message at a point: the message, its wParam and its lParam.
+function Get-Mouse([int]$Message, [long]$WParam, $Point) {
+    $Message, $WParam, (([int]$Point.X -band 0xFFFF) -bor (([int]$Point.Y -band 0xFFFF) -shl 16))
+}
+
+# A turn of the wheel by $Notches, forward if positive, with the pointer at
+# $Point of the client area, which Windows gives on the screen.
+function Get-Wheel([int]$Notches, $Point) {
+    $screen = [Meiga.Tools.VerticalTabsCheck+POINT]::new()
+    $screen.X = $Point.X
+    $screen.Y = $Point.Y
+    if (-not $api::ClientToScreen($window, [ref]$screen)) {
+        throw "Could not read where the window of $exe is."
+    }
+    Get-Mouse $WM_MOUSEWHEEL ((($Notches * $WHEEL_DELTA) -band 0xFFFF) -shl 16) $screen
+}
+
+# Posts mouse messages at once: see PostAll.
+function Send-Mouse([long[]]$Messages) {
+    $api::PostAll($window, $thread, $Messages, $null)
+}
+
+# A click at $Point: the pointer moves there, and the left button goes down
+# and up.
+function Send-Click($Point) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
+        Get-Mouse $WM_LBUTTONUP 0 $Point
+    )
+}
+
+# The left button goes down at $Point, and stays down.
+function Send-Down($Point) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
+    )
+    Wait-Quiet 400
+}
+
+# The pointer moves to ($X, $Y), with the left button down.
+function Send-Drag([int]$X, [int]$Y) {
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE $MK_LBUTTON ([pscustomobject]@{ X = $X; Y = $Y }))
+    Wait-Quiet 400
+}
+
+# The left button goes up at ($X, $Y).
+function Send-Up([int]$X, [int]$Y) {
+    Send-Mouse (Get-Mouse $WM_LBUTTONUP 0 ([pscustomobject]@{ X = $X; Y = $Y }))
+}
+
+# The wheel turns by $Notches with the pointer at $Point.
+function Send-Wheel([int]$Notches, $Point) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        Get-Wheel $Notches $Point
+    )
+}
+```
+
+**O rato.** `Get-Middle`, `Get-Mouse`, `Get-Wheel`, `Send-Mouse` e `Send-Click`, letra por letra as de `check-settings.ps1`. As outras:
+
+- **`Get-TabPoint`**: un punto do título dunha tab, lonxe do seu botón de pechar.
+- **`Send-Down`, `Send-Drag` e `Send-Up`**: un arrastre, por partes. O botón esquerdo baixa, o punteiro móvese con el abaixo, e o botón sobe. As dúas primeiras agardan a que meiga remate de debuxar, así que cada movemento ten o seu fotograma.
+- **`Send-Wheel`**: a roda, co punteiro nun punto.
+
+```powershell
+# Shares the input of this thread with the one of the window, whose key
+# state PostAll sets: SetKeyboardState sets the key state of the thread
+# that calls it. GetCursor gives the pointer of the input of the thread too.
+# This thread needs a message queue, which PeekMessageW creates.
+function Join-Input {
+    $message = [Meiga.Tools.VerticalTabsCheck+MSG]::new()
+    $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
+    if (-not $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $true)) {
+        throw "AttachThreadInput failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $script:attached = $true
+}
+
+# Stops sharing the input with the thread of the window, with no key down.
+function Split-Input {
+    if ($script:attached) {
+        $null = $api::SetKeyboardState([byte[]]::new(256))
+        $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
+        $script:attached = $false
+    }
+}
+
+# The message of $Code going down, or up: the message, its wParam and its
+# lParam, with the scan code of the key, and with the bit of the extended
+# keys for the ones that a keyboard sends so.
+function Get-Key([int]$Code, [bool]$Down) {
+    $scan = $api::MapVirtualKeyExW($Code, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
+    [long]$bits = 1 -bor ($scan -shl 16)
+    if ($Code -in $extendedKeys) { $bits = $bits -bor 0x01000000L }
+    if ($Down) {
+        $message = $WM_KEYDOWN
+    }
+    else {
+        # The key was down (bit 30), and goes up (bit 31).
+        $bits = $bits -bor 0xC0000000L
+        $message = $WM_KEYUP
+    }
+    $message, $Code, $bits
+}
+
+# Types each of $Codes: it goes down and up, with no other key down. The
+# input has to be shared with the thread of the window: see Join-Input.
+function Send-Press([int[]]$Codes) {
+    $messages = @(foreach ($code in $Codes) { Get-Key $code $true; Get-Key $code $false })
+    $api::PostAll($window, $thread, [long[]]$messages, [byte[]]::new(256))
+}
+```
+
+**As teclas.** `Join-Input`, `Split-Input` e `Send-Press`, letra por letra as de `check-settings.ps1`. Eiquí, compartir a entrada co fío da xanela vale tamén para saber que punteiro hai posto. **`Get-Key`** é a de alí, sen a repetición dunha tecla mantida.
+
+```powershell
+# Checks that the pointer at $Point is $Cursor, the number of one of Windows.
+# Windows asks the window for it with WM_SETCURSOR each time that the mouse
+# moves over it: as the pointer is out of the window, the check posts that
+# message too. The input has to be shared with the thread of the window: see
+# Join-Input.
+function Assert-Cursor($Point, [int]$Cursor, [string]$What) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        $WM_SETCURSOR, $window.ToInt64(), ($HTCLIENT -bor ($WM_MOUSEMOVE -shl 16))
+    )
+    $wanted = $api::LoadCursorW([IntPtr]::Zero, [IntPtr]::new($Cursor))
+    if ($wanted -eq [IntPtr]::Zero) { throw "Could not load the pointer $Cursor of Windows." }
+    Wait-For { $api::GetCursor() -eq $wanted } { "$What, the pointer is $($api::GetCursor()) instead of $wanted, the one that Windows has as $Cursor." }
+}
+```
+
+**O punteiro que ten posto a xanela: `Assert-Cursor`.** Cada vez que o rato se move por unha xanela, Windows pregúntalle que punteiro quere, cunha mensaxe, `WM_SETCURSOR`. Como o rato de verdade está fóra, a comprobación manda ela esa mensaxe, despois da do movemento. Entón, `GetCursor` di o que puxo meiga, e compárase co de Windows.
+
+```powershell
+# Opens the settings page with a click on its button, and its section "Tabs",
+# the second one, with a click on it: the page is over the terminal, $Area.
+function Open-Tabs($Area) {
+    Send-Click (Get-Middle $bar.Settings)
+    Wait-Quiet 400
+    # The sections are below the title of the page, one below another.
+    Send-Click ([pscustomobject]@{
+            X = $Area.Left + (Get-Scaled 20)
+            Y = $Area.Top + (Get-Scaled 40) + (Get-Scaled 28) + 2 * (Get-Scaled 2) + [Math]::Floor((Get-Scaled 28) / 2)
+        })
+    Wait-Quiet 400
+}
+```
+
+**A sección *Tabs* da páxina: `Open-Tabs`.** Un clic na roda dentada abre a páxina, que empeza onde remata a columna. Outro, na segunda sección.
+
+```powershell
+# The colour $Amount of the way from $From to $To, out of 255, rounded, as
+# Rgb::mix does.
+function Get-Mix([int]$From, [int]$To, [int]$Amount) {
+    $color = 0
+    foreach ($shift in 16, 8, 0) {
+        $a = ($From -shr $shift) -band 0xFF
+        $b = ($To -shr $shift) -band 0xFF
+        $color = $color -bor ([int][Math]::Floor(($a * (255 - $Amount) + $b * $Amount + 127) / 255) -shl $shift)
+    }
+    $color
+}
+
+function Format-Colour([int]$Pixel) { '#{0:x6}' -f $Pixel }
+
+# The pixel at ($X, $Y) of the last capture.
+function Get-Pixel([int]$X, [int]$Y) {
+    $shot[$Y * $shotWidth + $X]
+}
+
+# Captures the window until $Problem gives nothing for the capture, and
+# fails with what it gives if that does not happen in time.
+function Wait-Capture([scriptblock]$Problem) {
+    $found = 'No capture of the window.'
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ($true) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) during the check."
+        }
+        $width = 0
+        $height = 0
+        $script:shot = $api::Capture($window, [ref]$width, [ref]$height)
+        $script:shotWidth = $width
+        if ($shot) {
+            $found = & $Problem
+            if (-not $found) { return }
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw $found }
+        Start-Sleep -Milliseconds 50
+    }
+}
+
+# What is wrong with the colour at ($X, $Y) of the last capture, or nothing:
+# $What has to be $Colour.
+function Get-ColourProblem([int]$X, [int]$Y, [int]$Colour, [string]$What) {
+    $pixel = Get-Pixel $X $Y
+    if ($pixel -ne $Colour) {
+        "$What is $(Format-Colour $pixel) at ($X, $Y), instead of $(Format-Colour $Colour)."
+    }
+}
+```
+
+**As cores e as capturas.** Todo letra por letra coma en `check-settings.ps1`, agás `Wait-Capture`, que é a de `check-theme.ps1`: captura a xanela cada 50 ms, ata que a función que recibe non atopa ningún problema, ou ata que pasa o tempo.
+
+```powershell
+# What is wrong with the column of $Count tabs, whose tab at $Shown is the one
+# that is shown, in the last capture, or nothing: below its tabs, it has the
+# colour that meiga derives from the background, as Ui::derive does; the tab
+# that is shown, next to its left side, the background of the terminal; the
+# others, the colour of the column; and next to the column, the margin of the
+# terminal has the background.
+function Get-ColumnProblem([int]$Count, [int]$Shown, [string]$When) {
+    $column = Get-Column $Count
+    $below = $column.Rows[-1].Bottom
+    $colour = Get-Mix $background 0 102
+    $problem = Get-ColourProblem (Get-Scaled 24) ([Math]::Floor(($below + $column.Rect.Bottom) / 2)) $colour "$When, the column"
+    if ($problem) { return $problem }
+    foreach ($index in 0..($Count - 1)) {
+        $y = (Get-Middle $column.Rows[$index]).Y
+        $own = if ($index -eq $Shown) { $background } else { $colour }
+        $problem = Get-ColourProblem ((Get-Scaled 4) + 2) $y $own "$When, the tab at $index"
+        if ($problem) { return $problem }
+    }
+    Get-ColourProblem ($column.Rect.Right + 1) (Get-Middle $column.Rows[0]).Y $background "$When, the margin of the terminal"
+}
+```
+
+**As cores da columna: `Get-ColumnProblem`.** Mira un píxel en cada sitio:
+
+- **debaixo das tabs**, a cor da columna, a mesma da barra, que meiga saca do fondo do tema;
+- **en cada tab**, preto do seu bordo esquerdo, onde non hai texto: a que se mostra ten a cor do fondo do terminal, e as outras, a da columna;
+- **ao lado da columna**, a marxe do terminal, co fondo.
+
+```powershell
+# Checks that the terminal has the $Columns that its program reported, if its
+# area is $Area: as many cells as fit there, without the margin on the left
+# and the strip of the scroll bar on the right. How wide a cell is depends on
+# the font, and is the same for all the areas: $cells are the widths that fit
+# the ones until now.
+function Assert-Columns([string]$Columns, $Area, [string]$What) {
+    $count = [int]($Columns -split ' ')[-1]
+    $room = $Area.Right - $Area.Left - (Get-Scaled 8) - (Get-Scaled 12)
+    $script:cells = @($cells | Where-Object { [Math]::Floor($room / $_) -eq $count })
+    if ($cells.Count -eq 0) {
+        throw "$What, the terminal has $count columns, which are not the ones that fit in its $room pixels with cells as wide as before."
+    }
+    $count
+}
+```
+
+**As columnas de celas do terminal: `Assert-Columns`.** Caben tantas coma celas entran no seu ancho, quitando os 8 píxeles da marxe e os 12 da barra de desprazamento. Pero a comprobación non sabe canto mide unha cela: depende da fonte. Por iso empeza con todos os anchos de 4 a 60 píxeles, e cada vez queda só cos que dan as columnas que di o programa. Se non queda ningún, o terminal non mide o que ten que medir.
+
+```powershell
+# Checks that the tabs of the column have the titles of $Numbers, in order: a
+# click on each one shows it, and the title of the window is its own.
+function Assert-Order([int[]]$Numbers, [string]$What) {
+    $column = Get-Column $Numbers.Count
+    for ($index = 0; $index -lt $Numbers.Count; $index++) {
+        Send-Click (Get-TabPoint $column.Rows[$index])
+        Wait-Title "meiga-vertical-$($Numbers[$index])" "$What, after a click on the tab at $index"
+    }
+    Wait-Quiet 400
+}
+
+# Waits until meiga stops drawing, and checks that config.toml has $Text.
+function Assert-Config([string]$Text, [string]$What) {
+    Wait-Quiet 400
+    $found = [IO.File]::ReadAllText($config)
+    if ($found -cne $Text) {
+        throw "$What left this config.toml:`n$found`ninstead of this one:`n$Text"
+    }
+}
+
+# Gives the client area of the window the height $Height.
+function Set-Height([int]$Height) {
+    $client = Get-Client
+    $rect = [Meiga.Tools.VerticalTabsCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $outer = $rect.Bottom - $rect.Top - $client.Bottom + $Height
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $rect.Right - $rect.Left, $outer, $SWP_RESIZE_ONLY)) {
+        throw 'SetWindowPos could not change the size of the window.'
+    }
+    Wait-For { (Get-Client).Bottom -eq $Height } { "The client area of the window is $((Get-Client).Bottom) pixels high instead of $Height." }
+    Wait-Quiet 400
+}
+```
+
+**A orde, o arquivo e o alto da xanela.**
+
+- **`Assert-Order`**: un clic en cada fila ten que mostrar a tab que lle toca. Sábese polo título da xanela.
+- **`Assert-Config`**: o `config.toml` ten que ter xusto ese texto, cos comentarios.
+- **`Set-Height`**: cambia o alto da xanela, e agarda a que o colla.
+
+```powershell
+$info = [Diagnostics.ProcessStartInfo]::new($Path)
+$info.UseShellExecute = $false
+$info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
+foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive',
+    '-ExecutionPolicy', 'Bypass', '-File', $script, '-Name', $name, '-Log', $reports) {
+    $info.ArgumentList.Add($argument)
+}
+$process = $null
+$pointer = $null
+$attached = $false
+$passed = $false
+$shot = $null
+$shotWidth = 0
+# How wide the column is in config.toml, and whether its tabs have two lines.
+$columnWidth = 200
+$folders = $false
+# How wide a cell of the terminal may be: see Assert-Columns.
+$cells = 4..60
+try {
+    $process = [Diagnostics.Process]::Start($info)
+    $started = $process.StartTime
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    $process.Refresh()
+    $window = $process.MainWindowHandle
+    $processId = [uint32]0
+    $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
+    $dpi = $api::GetDpiForWindow($window)
+    Join-Input
+```
+
+**O arranque**, coma en `check-settings.ps1`. `$columnWidth` e `$folders` son o que agora di o `config.toml`; van cambiando cos pasos. `$cells` son os anchos que pode ter unha cela. `Join-Input` chámase ao empezar, e vale ata o final.
+
+```powershell
+    # 1. The window opens with the tab in the column, and the terminal on its
+    # right. While nothing changes, nothing is drawn.
+    $ready = Invoke-Step 'start'
+    $first = [int]($ready -split ' ')[1]
+    Wait-Title 'meiga-vertical-1' 'With one tab'
+    Move-Pointer
+    Wait-Quiet 400
+    $column = Get-Column 1
+    $wide = $column.Rect.Right
+    $narrow = Assert-Columns $ready $column.Terminal 'With the tab in the column'
+    Wait-Capture { Get-ColumnProblem 1 0 'With one tab' }
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Assert-Nothing $start 'While nothing changed'
+    Write-Host "OK: with layout = `"vertical`" in config.toml, the window opens with its tab in a column of $wide pixels, which has the colour of the bar, and the terminal on its right, with the $narrow columns that fit there; while nothing changes, nothing is drawn (1 s)."
+```
+
+**1. A columna**, coma di o comentario. As columnas de celas son as que dixo o programa ao empezar.
+
+```powershell
+    # 2. The button +, next to the one of the explorer, opens each tab below
+    # the last one. The pointer on a tab draws only its row; and a click on
+    # it shows it.
+    $bar = Get-Bar
+    foreach ($number in 2, 3) {
+        Send-Click (Get-Middle $bar.New)
+        Wait-Title "meiga-vertical-$number" 'After a click on the button +'
+    }
+    Wait-Quiet 400
+    $column = Get-Column 3
+    Wait-Capture { Get-ColumnProblem 3 2 'With three tabs' }
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-TabPoint $column.Rows[1]))
+    Assert-Drawn $start @($column.Rows[1]) 'The pointer on the second tab'
+    Send-Click (Get-TabPoint $column.Rows[0])
+    Wait-Title 'meiga-vertical-1' 'After a click on the first tab'
+    Wait-Quiet 400
+    Wait-Capture { Get-ColumnProblem 3 0 'After a click on the first tab' }
+    Write-Host 'OK: the button + opens each tab below the last one; the pointer on a tab draws only its row of the column, and a click on a tab shows it.'
+```
+
+**2. As tabs.** O botón + abre dúas máis, e cada vez a xanela mostra a nova. O punteiro na segunda debuxa só a súa fila. Un clic na primeira móstraa.
+
+```powershell
+    # 3. The first tab, which is shown, follows the pointer over the second
+    # one: only the column is drawn. When the button goes up, it goes there.
+    $start = @(Get-Log).Count
+    $from = Get-TabPoint $column.Rows[0]
+    $row = $column.Rows[1].Top - $column.Rows[0].Top
+    Send-Down $from
+    foreach ($down in [Math]::Floor($row / 2), $row) { Send-Drag $from.X ($from.Y + $down) }
+    $dragged = @(Assert-Inside $start $column.Rect 'The first tab, dragged over the second one')
+    Send-Up $from.X ($from.Y + $row)
+    $null = Assert-Inside $start $column.Rect 'The first tab, dropped over the second one'
+    Wait-Capture { Get-ColumnProblem 3 1 'After the first tab was dropped over the second one' }
+    Assert-Order 2, 1, 3 'After the first tab was dropped over the second one'
+    Write-Host "OK: a tab dragged over the next one takes its place when the button goes up, and its $($dragged.Count) frames draw only the column."
+```
+
+**3. O arrastre dunha tab.** A primeira baixa media fila, e despois unha enteira. Todos os fotogramas quedan dentro da columna. Despois de soltala, as tabs están na orde 2, 1, 3.
+
+```powershell
+    # 4. On the edge, the pointer is the double arrow, and not on a tab, nor
+    # over the terminal. The edge, dragged to the left: the terminal of the
+    # tab that is shown, the first one, follows it, with more cells.
+    # config.toml gets the width when the button goes up, and not before; and
+    # with Esc, the edge goes back, and nothing is written.
+    Send-Click (Get-TabPoint $column.Rows[1])
+    Wait-Title 'meiga-vertical-1' 'After a click on the second tab of the column'
+    $edge = Get-Middle $column.Edge
+    Assert-Cursor $edge $IDC_SIZEWE 'On the edge of the column'
+    Assert-Cursor (Get-TabPoint $column.Rows[0]) $IDC_ARROW 'On a tab of the column'
+    Assert-Cursor (Get-Middle $column.Terminal) $IDC_IBEAM 'Over the terminal'
+    $by = Get-Scaled 40
+    Send-Down $edge
+    foreach ($left in [Math]::Floor($by / 2), $by) { Send-Drag ($edge.X - $left) $edge.Y }
+    Assert-Config $mine 'The edge of the column, while the button was down,'
+    $columnWidth = [int][Math]::Round(($column.Rect.Right - $by) * 96 / $dpi)
+    Send-Up ($edge.X - $by) $edge.Y
+    $changed = $mine.Replace("# beside the terminal`n", "# beside the terminal`nwidth = $columnWidth`n")
+    Assert-Config $changed 'The edge of the column, once the button went up,'
+    $column = Get-Column 3
+    $wider = Assert-Columns (Invoke-Step 'tell its columns') $column.Terminal 'With a narrower column'
+    Wait-Capture { Get-ColumnProblem 3 1 'With a narrower column' }
+    $edge = Get-Middle $column.Edge
+    Send-Down $edge
+    Send-Drag ($edge.X + $by) $edge.Y
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Up ($edge.X + $by) $edge.Y
+    Assert-Config $changed 'Esc, while the mouse dragged the edge of the column,'
+    Wait-Capture { Get-ColumnProblem 3 1 'After Esc, while the mouse dragged the edge of the column' }
+    Write-Host "OK: on the edge of the column, the pointer is a double arrow; the edge, dragged $by pixels to the left, gives the terminal $wider columns instead of $narrow; config.toml gets width = $columnWidth when the button goes up, and not before; and Esc puts the edge back, and writes nothing."
+```
+
+**4. O bordo**, coma di o comentario. Empeza cun clic na segunda fila, onde está agora a primeira tab, para que o terminal que se ve sexa o do script que di as súas columnas.
+
+- **O punteiro**, nos tres sitios.
+- **Estreitar a columna**: o bordo vai á esquerda en dous pasos. Co botón abaixo, o arquivo segue igual; cando sobe, ten o ancho, xa ao 100 %, debaixo de `layout`. O terminal ten máis columnas.
+- **Esc**: o bordo vai á dereita, e Esc devólveo ao seu sitio antes de que suba o botón. O arquivo non cambia.
+
+```powershell
+    # 5. In the section "Tabs" of the settings page, Right goes to the first
+    # row, the layout; Down, to the next one, the second line of the tabs,
+    # which the space bar turns on. The page closes, and the tabs are higher.
+    # The folder that the program of the first tab says, which is the second
+    # one and hidden, draws nothing out of its row.
+    Open-Tabs $column.Terminal
+    Send-Press $VK_RIGHT, $VK_DOWN, $VK_SPACE
+    $changed = $changed.Replace("width = $columnWidth`n", "width = $columnWidth`nfolders = true`n")
+    Assert-Config $changed 'The switch of the folders, on the settings page,'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    $folders = $true
+    $column = Get-Column 3
+    Wait-Capture { Get-ColumnProblem 3 1 'With the folders' }
+    Assert-Order 2, 1, 3 'With the folders'
+    $start = @(Get-Log).Count
+    $null = Invoke-Step 'tell its folder'
+    $null = Assert-Inside $start $column.Rows[1] 'The folder of a hidden tab'
+    Write-Host 'OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; the folder that the program of a hidden tab says draws nothing out of the row of the tab.'
+```
+
+**5. Os cartafoles.** Na páxina, → pasa das seccións ás filas, ↓ vai á segunda, e o espazo cambia o seu interruptor. Coas filas de dúas liñas, as tabs seguen na mesma orde. Queda á vista a terceira, e o programa da primeira, que está oculta na segunda fila, di o seu cartafol: o que se debuxa queda dentro desa fila.
+
+```powershell
+    # 6. In a window where a tab and a half fit, between the buttons that
+    # scroll them, the last tab, which is shown, is in view. The wheel
+    # scrolls them to the first one, with the pointer on the column, and the
+    # other way round, to the last one; then, the button above them scrolls
+    # them until the tab before the last one is whole. Each time, only the
+    # column is drawn, and a click where a tab has to be shows it.
+    $height = (Get-Client).Bottom
+    $button = Get-Scaled 24
+    $row = $column.Rows[1].Top - $column.Rows[0].Top
+    Set-Height ($column.Rect.Top + 2 * $button + [Math]::Floor($row * 3 / 2))
+    $column = Get-Column 3
+    $middle = (Get-Middle $column.Rect).X
+    $top = $column.Rect.Top + $button
+    $onButton = [pscustomobject]@{ X = $middle; Y = $top - [Math]::Floor($button / 2) }
+    $atTop = [pscustomobject]@{ X = $middle; Y = $top + [Math]::Floor($row / 2) }
+    $atBottom = [pscustomobject]@{ X = $middle; Y = $column.Rect.Bottom - $button - [Math]::Floor($row / 2) }
+    $start = @(Get-Log).Count
+    Send-Wheel 3 $atTop
+    $null = Assert-Inside $start $column.Rect 'The wheel, turned forward on the column'
+    Send-Click $atTop
+    Wait-Title 'meiga-vertical-2' 'After the wheel scrolled the column to its start, and a click'
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Wheel -3 $atTop
+    $null = Assert-Inside $start $column.Rect 'The wheel, turned backward on the column'
+    Send-Click $atBottom
+    Wait-Title 'meiga-vertical-3' 'After the wheel scrolled the column to its end, and a click'
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Click $onButton
+    $null = Assert-Inside $start $column.Rect 'A click on the button above the tabs'
+    Send-Click $atTop
+    Wait-Title 'meiga-vertical-1' 'After a click on the button above the tabs, and another one on the first place'
+    Set-Height $height
+    Write-Host 'OK: in a window too low for the tabs, the wheel scrolls them from one end to the other, with the pointer on the column, and the button above them, a tab; only the column is drawn.'
+```
+
+**6. A roda e os botóns**, coma di o comentario. O alto da xanela é o da barra, os dous botóns e unha tab e media. Cada vez que a columna se despraza, só se debuxa ela, e un clic mostra a tab que ten que estar nese sitio:
+
+- **a roda, cara adiante**: no alto está a primeira fila, a da tab 2;
+- **a roda, cara atrás**: no fondo está a última, a da tab 3;
+- **o botón de arriba**: no alto está, enteira, a do medio, a da tab 1.
+
+Ao final, a xanela recupera o seu alto.
+
+```powershell
+    # 7. On the page again, Enter on the first row opens the list of the
+    # layouts, where Up goes to the bar and Down to the column. The tabs go
+    # there at once, with the page open, and the terminal below it gets the
+    # cells that fit. Only that value changes in the file.
+    $column = Get-Column 3
+    Open-Tabs $column.Terminal
+    Send-Press $VK_RIGHT, $VK_RETURN
+    Wait-Quiet 400
+    Send-Press $VK_UP, $VK_RETURN
+    Assert-Config ($changed.Replace('"vertical" # beside', '"horizontal" # beside')) 'The layout "horizontal", on the settings page,'
+    $client = Get-Client
+    $whole = New-Rect 0 $bar.Height $client.Right $client.Bottom
+    $most = Assert-Columns (Invoke-Step 'tell its columns') $whole 'With the tabs in the bar'
+    Send-Press $VK_RETURN
+    Wait-Quiet 400
+    Send-Press $VK_DOWN, $VK_RETURN
+    Assert-Config $changed 'The layout "vertical", on the settings page,'
+    $column = Get-Column 3
+    $again = Assert-Columns (Invoke-Step 'tell its columns') $column.Terminal 'With the tabs in the column again'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Assert-Order 2, 1, 3 'With the tabs in the column again'
+    Write-Host "OK: the settings page puts the tabs in the bar, where the terminal has $most columns, and in the column again, where it has $again; only that value changes in config.toml."
+```
+
+**7. Da columna á barra, e ao revés.** Na páxina, Intro na primeira fila, *Layout*, abre a lista; ↑ e Intro poñen as tabs na barra, e despois ↓ e Intro, outra vez na columna. Cada vez, o arquivo só cambia nese valor, e o terminal, aínda coa páxina por riba, ten as columnas que caben. As tabs seguen na mesma orde.
+
+```powershell
+    # 8. Closing the window ends the programs of its tabs, and meiga.
+    $programs = @(Get-Shells | ForEach-Object ProcessId)
+    if ($programs.Count -ne 3 -or $first -notin $programs) {
+        throw "$exe has the programs $($programs -join ', '), and not the 3 of its tabs, with $first."
+    }
+    if (-not $api::PostMessageW($window, $WM_CLOSE, [UIntPtr]::Zero, [IntPtr]::Zero)) {
+        throw "Could not ask the window of $exe to close."
+    }
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        throw "$exe was still running $TimeoutSeconds s after its window closed."
+    }
+    if ($process.ExitCode -ne 0) {
+        throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+    }
+    foreach ($program in $programs) { Wait-Ended $program "The program $program of a tab" }
+    Write-Host 'OK: closing the window ends the programs of its tabs, and meiga.exe with exit code 0.'
+    $passed = $true
+}
+finally {
+    Split-Input
+    if ($process) {
+        if (-not $process.HasExited) {
+            $process.Kill()
+        }
+        $process.Dispose()
+    }
+    if ($null -ne $pointer) {
+        $null = $api::SetCursorPos($pointer.X, $pointer.Y)
+    }
+    $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    $go.Dispose()
+    $done.Dispose()
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    if ($passed) {
+        Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue
+    }
+    else {
+        foreach ($file in $log, $reports) {
+            if (Test-Path -LiteralPath $file) { Write-Host "Kept $file" }
+        }
+    }
+}
+```
+
+**8. O fin**, e o `finally`, coma en `check-settings.ps1`.
+
+A CI executa este script en cada PR, despois de `check-spinner.ps1`, no paso *Check the tabs in a column on the left*, e tamén a escala 175 % (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
+
 ## `tools/check-links.ps1`
 
 Desde a subfase 8.5. Comproba as ligazóns da saída de `meiga.exe`, as de OSC 8, e a dona da xanela da consola dos seus programas ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 12; [Subfases › 8.5](../subfases/8.5-ligazons.md); [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): que o Ctrl+clic nunha ligazón a un arquivo o abre, sen que o programa, que pediu o rato, reciba nada dese clic; que unha ligazón a un arquivo que non está non executa nada, e unha a un arquivo que executa un programa pregunta antes; que unha ligazón a outro esquema non se abre, e unha caixa de mensaxe di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente; que a liña do fin non é parte da ligazón que deixa aberta un programa; e que a xanela da consola do programa ten coma dona a de meiga, para que os diálogos dos programas de consola vaian diante dela. É a comprobación con xanela número 29, e a quinta que le os píxeles da xanela, coma [`check-config.ps1`](#toolscheck-configps1), da que colle a captura, as xanelas e as caixas de mensaxe, e [`check-theme.ps1`](#toolscheck-themeps1), da que colle o punteiro do sistema: un subliñado ou unha descrición emerxente só se ven neles. Corre tamén na CI. Arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell na súa tab, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, coma o de [`check-mouse.ps1`](#toolscheck-mouseps1), escribe nun rexistro a dona da xanela da súa consola e escribe cinco ligazóns: a dous arquivos dun cartafol da comprobación, un de texto, `note.txt`, e un de ordes, `run.cmd`; a `run`, o mesmo sen a extensión, que non está; a `ms-settings:display`; e a unha páxina web, en maxenta, ao carón do mesmo texto sen a ligazón. Despois le a súa entrada coma a envía un terminal, co rato en SGR, coma a fase *Terminal* de `check-mouse.ps1`. A comprobación publica na xanela os clics, co Ctrl no seu `wParam`, e unha tecla, co fío da xanela suspendido, coma `check-mouse.ps1`; le as caixas de mensaxe de meiga, de calquera dos seus fíos, e preme os seus botóns; le os píxeles que ten a área cliente da xanela, desde o seu contexto de dispositivo; e leva o punteiro do sistema enriba da ligazón á páxina web, coa xanela por riba das outras, sen activala.

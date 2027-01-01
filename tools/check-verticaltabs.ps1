@@ -729,10 +729,10 @@ function Get-Middle($Rect) {
     [pscustomobject]@{ X = [Math]::Floor(($Rect.Left + $Rect.Right) / 2); Y = [Math]::Floor(($Rect.Top + $Rect.Bottom) / 2) }
 }
 
-# A point of a tab, on its title, away from its close button: $Tab is the tab
-# in the bar, or its row of the column.
-function Get-TabPoint($Tab) {
-    [pscustomobject]@{ X = $Tab.Left + (Get-Scaled 24); Y = [Math]::Floor(($Tab.Top + $Tab.Bottom) / 2) }
+# A point of a tab, on its title, away from its close button: $Row is its row
+# of the column.
+function Get-TabPoint($Row) {
+    [pscustomobject]@{ X = $Row.Left + (Get-Scaled 24); Y = [Math]::Floor(($Row.Top + $Row.Bottom) / 2) }
 }
 
 # A mouse message at a point: the message, its wParam and its lParam.
