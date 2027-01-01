@@ -1,6 +1,7 @@
 # The configuration of meiga. Each setting has its default value after a #:
 # remove the # to change it. meiga reads this file again when its window gets
-# the focus back, and tells what is wrong in it.
+# the focus back, and tells what is wrong in it. Its settings page, Ctrl+Comma,
+# writes here too: below the line of each setting, and nothing else changes.
 
 # Whether PowerShell, cmd and bash in WSL get the shell integration of meiga:
 # the folders of the tabs, and the prompts and the commands that meiga knows.
@@ -30,9 +31,8 @@
 #history_size = 10000
 
 # The profile that the button + opens, by its name in the menu of the
-# profiles, as
+# profiles; without it, the first one. As
 #   default_profile = "Ubuntu"
-# Without it, the first one.
 
 # A profile: one with the name of a profile that meiga finds changes it, or
 # hides it, and one with another name is a new one, as
@@ -52,9 +52,9 @@
 # contrast, from 0.0 to 1.0.
 #gamma = 1.5
 #contrast = 0.5
-# The font of the terminal, if it is installed, as
+# The font of the terminal, if it is installed; without it, Cascadia Mono, or
+# else Consolas. As
 #   font = "Fira Code"
-# Without it, Cascadia Mono, or else Consolas.
 # Its size, from 6 to 72 points.
 #size = 12
 # Whether meiga draws the characters of boxes, blocks and Powerline itself,

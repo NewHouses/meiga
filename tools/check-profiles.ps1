@@ -1214,8 +1214,8 @@ function Get-Band {
 # window is resized above the row of tabs, the first tab, after the button
 # of the explorer, the button + after the last tab, the one of the profiles
 # joined to it, and both of them, which the menu of the profiles opens
-# below. On the right of the bar go the buttons of the window, and the room
-# to drag it.
+# below. On the right of the bar go the buttons of the window, the one of
+# the settings before them, and the room to drag it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -1226,7 +1226,10 @@ function Get-Bar([int]$Count) {
     $profilesSide = Get-Scaled 24
     # The button of the explorer, with a gap on each side, before the tabs.
     $lead = 2 * $gap + (Get-Scaled 28)
-    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the settings, with a gap on its right, before the buttons
+    # of the window.
+    $settings = (Get-Scaled 28) + $gap
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + $settings + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $left = $lead + $Count * $width + $gap
     $new = New-Rect $left $top ($left + $newSide) ($top + $newSide)

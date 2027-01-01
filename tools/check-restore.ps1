@@ -61,7 +61,7 @@ It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and nobody using the mouse or the keyboard on the window meanwhile. The
 right button goes 90 pixels at a scale of 100 % from the left side of the
 window, on the first tab, while the bar scrolls nothing: the first window is
-920 pixels wide at a scale of 100 %, wider at a larger scale, so that the six
+960 pixels wide at a scale of 100 %, wider at a larger scale, so that the six
 tabs fit, if the work area of the monitor is wide enough.
 
 If a check fails, the script ends meiga.exe, and the programs of its tabs.
@@ -469,14 +469,14 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 # it is maximized, and the dots per inch of its monitor, if the session has
 # them (subphase 7.3). The windows of this check are at least 900 pixels wide
 # at the dots per inch of the monitor: wider than the narrowest window of
-# meiga up to a scale of 200 %, of 880, so that Windows keeps their size; and,
+# meiga up to a scale of 175 %, of 827, so that Windows keeps their size; and,
 # from their corners, they fit in the screen of the CI, of 1024 × 768. The
 # first one is wider at a larger scale (Get-FirstWidth).
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
 
-# How wide the first window is: 920 pixels at a scale of 100 %, at the scale
+# How wide the first window is: 960 pixels at a scale of 100 %, at the scale
 # of the monitor of its corner, $X and $Y, where the six tabs of its session
 # fit in the bar (see Send-RightClickOnFirstTab), and at least 900; but no
 # wider than the work area of that monitor, from $X, so that Windows keeps
@@ -494,7 +494,7 @@ function Get-FirstWidth([int]$X, [int]$Y) {
     if (-not $api::GetMonitorInfoW($monitor, [ref]$info) -or $api::GetDpiForMonitor($monitor, 0, [ref]$monitorDpi, [ref]$unused) -ne 0) {
         throw 'Could not read the monitor of the first window.'
     }
-    $wide = [int][Math]::Ceiling(920 * $monitorDpi / 96)
+    $wide = [int][Math]::Ceiling(960 * $monitorDpi / 96)
     [Math]::Max(900, [Math]::Min($wide, $info.rcWork.Right - $X))
 }
 

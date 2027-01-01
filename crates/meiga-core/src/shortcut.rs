@@ -36,6 +36,8 @@ const VK_END: u16 = 0x23;
 const VK_HOME: u16 = 0x24;
 const VK_UP: u16 = 0x26;
 const VK_DOWN: u16 = 0x28;
+const VK_INSERT: u16 = 0x2d;
+const VK_DELETE: u16 = 0x2e;
 const VK_APPS: u16 = 0x5d;
 const VK_NUMPAD0: u16 = 0x60;
 const VK_NUMPAD9: u16 = 0x69;
@@ -61,8 +63,8 @@ pub const NAMES: [(&str, u16); 32] = [
     ("backspace", 0x08),
     ("menu", VK_APPS),
     ("app", VK_APPS),
-    ("insert", 0x2d),
-    ("delete", 0x2e),
+    ("insert", VK_INSERT),
+    ("delete", VK_DELETE),
     ("home", VK_HOME),
     ("end", VK_END),
     ("pgdn", VK_NEXT),
@@ -131,6 +133,45 @@ impl Chord {
         Some(Self::new(modifiers, event.key))
     }
 
+    /// The chord that a key says while the settings page waits for a
+    /// shortcut (ADR 0066), or why it cannot be one. `None` says nothing
+    /// yet: a modifier key waits for the key that goes with it.
+    ///
+    /// The page takes fewer chords than `config.toml`: there, whoever writes
+    /// `"a" = "new_tab"` knows that no program will get that letter; here, a
+    /// key that is pressed by mistake would be lost.
+    pub fn pressed(event: &KeyEvent) -> Option<Result<Self, Refusal>> {
+        // The modifier keys, the ones of Windows, and the locks.
+        let waits = matches!(
+            event.key,
+            0 | 0x10..=0x12 | 0x14 | 0x5b | 0x5c | 0x90 | 0x91
+        );
+        if !event.down || waits {
+            return None;
+        }
+        let Some(chord) = Self::of(event) else {
+            return Some(Err(Refusal::AltGr));
+        };
+        if chord.written().is_none() {
+            return Some(Err(Refusal::NoName));
+        }
+        // The keys that shortcuts have without Ctrl nor Alt, in meiga and in
+        // Windows Terminal: the function keys, Menu, and, with Shift, the
+        // ones that move, insert and delete.
+        let is_free = match chord.key {
+            VK_APPS | VK_F1..=VK_F24 => true,
+            VK_PRIOR..=VK_DOWN | VK_INSERT | VK_DELETE => chord.modifiers & Self::SHIFT != 0,
+            _ => false,
+        };
+        Some(
+            if is_free || chord.modifiers & (Self::CTRL | Self::ALT) != 0 {
+                Ok(chord)
+            } else {
+                Err(Refusal::Plain)
+            },
+        )
+    }
+
     /// Reads a chord written as in Windows Terminal, such as `ctrl+shift+t`.
     /// The blanks around each part do not count.
     pub fn parse(text: &str) -> Result<Self, ChordError> {
@@ -165,6 +206,33 @@ impl Chord {
         }
         Ok(Self::new(modifiers, key))
     }
+
+    /// The chord as `config.toml` writes it, such as `ctrl+shift+t`, which
+    /// [`Chord::parse`] reads back; or `None` if the file cannot have it: its
+    /// key has no name, or the chord is for Windows.
+    pub fn written(self) -> Option<String> {
+        let mut text = String::new();
+        for (modifier, name) in [
+            (Self::CTRL, "ctrl+"),
+            (Self::SHIFT, "shift+"),
+            (Self::ALT, "alt+"),
+        ] {
+            if self.modifiers & modifier != 0 {
+                text.push_str(name);
+            }
+        }
+        match self.key {
+            key @ (0x30..=0x39 | 0x41..=0x5a) => {
+                text.push(char::from(key as u8).to_ascii_lowercase());
+            }
+            key @ VK_F1..=VK_F24 => text.push_str(&format!("f{}", key - VK_F1 + 1)),
+            key @ VK_NUMPAD0..=VK_NUMPAD9 => {
+                text.push_str(&format!("numpad{}", key - VK_NUMPAD0));
+            }
+            key => text.push_str(NAMES.iter().find(|&&(_, code)| code == key)?.0),
+        }
+        (Self::parse(&text) == Ok(self)).then_some(text)
+    }
 }
 
 /// The names with which a chord shows the keys that are not a letter, a
@@ -175,8 +243,8 @@ const SHOWN: [(u16, &str); 25] = [
     (VK_SPACE, "Space"),
     (0x08, "Backspace"),
     (VK_APPS, "Menu"),
-    (0x2d, "Insert"),
-    (0x2e, "Delete"),
+    (VK_INSERT, "Insert"),
+    (VK_DELETE, "Delete"),
     (VK_HOME, "Home"),
     (VK_END, "End"),
     (VK_NEXT, "PgDn"),
@@ -253,6 +321,27 @@ impl fmt::Display for ChordError {
             Self::Windows => f.write_str("the Windows keys are for Windows"),
             Self::ForWindows => f.write_str("Alt+F4 and Alt+Space are for Windows"),
         }
+    }
+}
+
+/// Why a chord that is pressed in the settings page is not a shortcut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// It has AltGr, which writes characters.
+    AltGr,
+    /// `config.toml` cannot write it: its key has no name.
+    NoName,
+    /// It has neither Ctrl nor Alt, and the programs need its key.
+    Plain,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::AltGr => "AltGr writes characters, so no shortcut has it.",
+            Self::NoName => "config.toml has no name for that key.",
+            Self::Plain => "The programs need that key: press it with Ctrl or Alt.",
+        })
     }
 }
 
@@ -362,39 +451,66 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    /// Open the settings page, or close it, as the button of the bar with a
+    /// gear (subphase 10.1).
+    Settings,
     /// Open `config.toml`, as the menu of the profiles, creating it first
     /// with an example if it is not there (subphase 8.4).
     OpenConfig,
 }
 
-/// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 25] = [
-    ("new_tab", Action::NewTab),
-    ("close_tab", Action::CloseTab),
-    ("next_tab", Action::NextTab),
-    ("previous_tab", Action::PreviousTab),
-    ("last_tab", Action::LastTab),
-    ("profile_menu", Action::ProfileMenu),
-    ("tab_menu", Action::TabMenu),
-    ("rename_tab", Action::RenameTab),
-    ("duplicate_tab", Action::DuplicateTab),
-    ("close_other_tabs", Action::CloseOtherTabs),
-    ("close_tabs_to_the_right", Action::CloseTabsToTheRight),
-    ("explorer", Action::Explorer),
-    ("group_menu", Action::GroupMenu),
-    ("copy", Action::Copy),
-    ("paste", Action::Paste),
-    ("scroll_up", Action::ScrollUp),
-    ("scroll_down", Action::ScrollDown),
-    ("scroll_page_up", Action::ScrollPageUp),
-    ("scroll_page_down", Action::ScrollPageDown),
-    ("scroll_to_top", Action::ScrollToTop),
-    ("scroll_to_bottom", Action::ScrollToBottom),
-    ("zoom_in", Action::ZoomIn),
-    ("zoom_out", Action::ZoomOut),
-    ("zoom_reset", Action::ZoomReset),
-    ("open_config", Action::OpenConfig),
+/// The actions without a number: each one with its name, as `config.toml`
+/// writes it, and with its title, as the settings page shows it (subphase
+/// 10.1).
+const ACTIONS: [(&str, Action, &str); 26] = [
+    ("new_tab", Action::NewTab, "New tab"),
+    ("close_tab", Action::CloseTab, "Close tab"),
+    ("next_tab", Action::NextTab, "Next tab"),
+    ("previous_tab", Action::PreviousTab, "Previous tab"),
+    ("last_tab", Action::LastTab, "Last tab"),
+    ("profile_menu", Action::ProfileMenu, "Menu of the profiles"),
+    ("tab_menu", Action::TabMenu, "Menu of the tab"),
+    ("rename_tab", Action::RenameTab, "Rename tab"),
+    ("duplicate_tab", Action::DuplicateTab, "Duplicate tab"),
+    (
+        "close_other_tabs",
+        Action::CloseOtherTabs,
+        "Close other tabs",
+    ),
+    (
+        "close_tabs_to_the_right",
+        Action::CloseTabsToTheRight,
+        "Close tabs to the right",
+    ),
+    ("explorer", Action::Explorer, "Explorer"),
+    ("group_menu", Action::GroupMenu, "Menu of the group"),
+    ("copy", Action::Copy, "Copy"),
+    ("paste", Action::Paste, "Paste"),
+    ("scroll_up", Action::ScrollUp, "Scroll up"),
+    ("scroll_down", Action::ScrollDown, "Scroll down"),
+    ("scroll_page_up", Action::ScrollPageUp, "Scroll up a page"),
+    (
+        "scroll_page_down",
+        Action::ScrollPageDown,
+        "Scroll down a page",
+    ),
+    ("scroll_to_top", Action::ScrollToTop, "Scroll to the top"),
+    (
+        "scroll_to_bottom",
+        Action::ScrollToBottom,
+        "Scroll to the bottom",
+    ),
+    ("zoom_in", Action::ZoomIn, "Bigger text"),
+    ("zoom_out", Action::ZoomOut, "Smaller text"),
+    ("zoom_reset", Action::ZoomReset, "Text at its size"),
+    ("settings", Action::Settings, "Settings"),
+    ("open_config", Action::OpenConfig, "Open config.toml"),
 ];
+
+/// How many tabs and how many profiles have a shortcut of meiga by their
+/// place: the 9 is for the last tab.
+const TABS: u16 = 8;
+const PROFILES: u16 = 9;
 
 /// The name of the action that frees a chord: the key goes to the program.
 pub const NONE: &str = "none";
@@ -406,7 +522,7 @@ impl Action {
         if name == NONE {
             return Ok(None);
         }
-        if let Some((_, action)) = ACTIONS.iter().find(|(known, _)| *known == name) {
+        if let Some((_, action, _)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
             return Ok(Some(*action));
         }
         let numbered = |prefix: &str, action: fn(u16) -> Self| {
@@ -420,6 +536,47 @@ impl Action {
         numbered("tab_", Self::Tab)
             .or_else(|| numbered("profile_", Self::Profile))
             .unwrap_or(Err(ActionError::Unknown))
+    }
+
+    /// Its name, as `config.toml` writes it, which [`Action::parse`] reads
+    /// back.
+    pub fn name(self) -> String {
+        match self {
+            Self::Tab(place) => format!("tab_{}", u32::from(place) + 1),
+            Self::Profile(place) => format!("profile_{}", u32::from(place) + 1),
+            _ => self.known().0.to_owned(),
+        }
+    }
+
+    /// What it does, as the settings page shows it (subphase 10.1).
+    pub fn title(self) -> String {
+        match self {
+            Self::Tab(place) => format!("Tab {}", u32::from(place) + 1),
+            Self::Profile(place) => {
+                format!("New tab with profile {}", u32::from(place) + 1)
+            }
+            _ => self.known().1.to_owned(),
+        }
+    }
+
+    /// The name and the title of an action without a number.
+    fn known(self) -> (&'static str, &'static str) {
+        ACTIONS
+            .iter()
+            .find(|(_, action, _)| *action == self)
+            .map_or(("", ""), |&(name, _, title)| (name, title))
+    }
+
+    /// All the actions, in the order in which the settings page shows them:
+    /// the ones without a number, the tabs that have a shortcut of meiga by
+    /// their place, and the profiles that do. The ones of a later place,
+    /// which only the file can give a shortcut, are not here.
+    pub fn all() -> impl Iterator<Item = Self> {
+        ACTIONS
+            .iter()
+            .map(|&(_, action, _)| action)
+            .chain((0..TABS).map(Self::Tab))
+            .chain((0..PROFILES).map(Self::Profile))
     }
 
     /// Whether it goes on while its key is held down: the next and the
@@ -520,12 +677,13 @@ impl Shortcuts {
 }
 
 /// The shortcuts of meiga: the ones of Windows Terminal for the tabs, the
-/// profiles, the menus, copying and pasting, the history, the zoom and its
-/// file of settings, which opens `config.toml`; the ones of Chrome to show a
-/// tab by its place, the last one, the previous one and the next one;
-/// Ctrl+Shift+R, which renames the tab that is shown; Ctrl+Shift+E, which
-/// opens the explorer, as in Visual Studio Code; and Ctrl+Shift+G, which
-/// opens the menu of a group of tabs. Ctrl+T and Ctrl+W go to the program.
+/// profiles, the menus, copying and pasting, the history, the zoom, its
+/// settings and its file of settings, which opens `config.toml`; the ones of
+/// Chrome to show a tab by its place, the last one, the previous one and the
+/// next one; Ctrl+Shift+R, which renames the tab that is shown;
+/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code; and
+/// Ctrl+Shift+G, which opens the menu of a group of tabs. Ctrl+T and Ctrl+W
+/// go to the program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
     const SHIFT: u8 = Chord::SHIFT;
@@ -564,17 +722,12 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_SUBTRACT), Action::ZoomOut),
         (key(CTRL, b'0'), Action::ZoomReset),
         (Chord::new(CTRL, VK_NUMPAD0), Action::ZoomReset),
+        (Chord::new(CTRL, VK_OEM_COMMA), Action::Settings),
         (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
-    for place in 0..8 {
-        list.push((key(CTRL, b'1' + place), Action::Tab(u16::from(place))));
-    }
-    for place in 0..9 {
-        list.push((
-            key(CTRL | SHIFT, b'1' + place),
-            Action::Profile(u16::from(place)),
-        ));
-    }
+    let digit = |modifiers, place| Chord::new(modifiers, u16::from(b'1') + place);
+    list.extend((0..TABS).map(|place| (digit(CTRL, place), Action::Tab(place))));
+    list.extend((0..PROFILES).map(|place| (digit(CTRL | SHIFT, place), Action::Profile(place))));
     list
 }
 
@@ -647,6 +800,80 @@ mod tests {
             assert!(SHOWN.iter().any(|&(shown, _)| shown == code), "{name}");
         }
         assert_eq!(Chord::new(CTRL, 0xe2).to_string(), "Ctrl+0xe2");
+    }
+
+    #[test]
+    fn a_chord_that_is_pressed_is_a_shortcut_that_the_file_can_write() {
+        const NONE: ControlKeys = ControlKeys::empty();
+        const LEFT: ControlKeys = ControlKeys::LEFT_CTRL;
+        let pressed = |key: u16, controls| Chord::pressed(&event(key, controls));
+        let shift = ControlKeys::SHIFT;
+        let alt = ControlKeys::LEFT_ALT;
+        assert_eq!(pressed(0x54, LEFT), Some(Ok(chord("ctrl+t"))));
+        assert_eq!(pressed(0x54, LEFT | alt), Some(Ok(chord("ctrl+alt+t"))));
+        assert_eq!(pressed(0x54, alt | shift), Some(Ok(chord("alt+shift+t"))));
+        // The keys that programs do without: with nothing, or with Shift.
+        for (key, controls, text) in [
+            (VK_F1, NONE, "f1"),
+            (VK_F24, shift, "shift+f24"),
+            (VK_APPS, NONE, "menu"),
+            (VK_INSERT, shift, "shift+insert"),
+            (VK_PRIOR, shift, "shift+pgup"),
+            (VK_DOWN, shift, "shift+down"),
+            (VK_DELETE, shift, "shift+delete"),
+        ] {
+            assert_eq!(pressed(key, controls), Some(Ok(chord(text))));
+        }
+        // The ones that they need: letters, Enter, Esc, the arrows.
+        for (key, controls) in [
+            (0x54, NONE),
+            (0x54, shift),
+            (0x0d, shift),
+            (0x1b, shift),
+            (VK_TAB, shift),
+            (VK_PRIOR, NONE),
+            (VK_DOWN, NONE),
+            (VK_INSERT, NONE),
+            (VK_DELETE, NONE),
+            (VK_ADD, NONE),
+        ] {
+            assert_eq!(
+                pressed(key, controls),
+                Some(Err(Refusal::Plain)),
+                "{key:#x}"
+            );
+        }
+        // A key without a name, such as ñ, whatever it goes with; the ones
+        // for Windows; and AltGr.
+        assert_eq!(pressed(0xc0, NONE), Some(Err(Refusal::NoName)));
+        assert_eq!(pressed(0xc0, LEFT), Some(Err(Refusal::NoName)));
+        assert_eq!(pressed(VK_F4, alt), Some(Err(Refusal::NoName)));
+        let alt_gr = LEFT | ControlKeys::RIGHT_ALT;
+        assert_eq!(pressed(0x32, alt_gr), Some(Err(Refusal::AltGr)));
+        // What the page says of each one.
+        for (refusal, text) in [
+            (
+                Refusal::AltGr,
+                "AltGr writes characters, so no shortcut has it.",
+            ),
+            (Refusal::NoName, "config.toml has no name for that key."),
+            (
+                Refusal::Plain,
+                "The programs need that key: press it with Ctrl or Alt.",
+            ),
+        ] {
+            assert_eq!(refusal.to_string(), text);
+        }
+        // Nothing yet: the modifier keys on their own, the locks, a
+        // character without a key, and a key that goes up.
+        for key in [0, 0x10, 0x11, 0x12, 0x14, 0x5b, 0x5c, 0x90, 0x91] {
+            assert_eq!(pressed(key, LEFT), None, "{key:#x}");
+        }
+        let up = KeyEvent {
+            down: false,
+            ..event(0x54, LEFT)
+        };
+        assert_eq!(Chord::pressed(&up), None);
     }
 
     #[test]
@@ -736,9 +963,41 @@ mod tests {
         ] {
             assert_eq!(Action::parse(wrong), Err(ActionError::Unknown), "{wrong}");
         }
-        for (name, action) in ACTIONS {
+        for (name, action, _) in ACTIONS {
             assert_eq!(Action::parse(name), Ok(Some(action)));
         }
+    }
+
+    #[test]
+    fn each_action_says_its_name_and_what_it_does() {
+        let actions: Vec<Action> = Action::all().collect();
+        for (index, action) in actions.iter().enumerate() {
+            assert_eq!(Action::parse(&action.name()), Ok(Some(*action)));
+            assert!(!action.title().is_empty(), "{action:?}");
+            // Each one once, and with a title of its own.
+            for other in &actions[index + 1..] {
+                assert_ne!(other, action);
+                assert_ne!(other.title(), action.title());
+            }
+        }
+        // All the ones with a shortcut of meiga are there.
+        for (_, action) in Shortcuts::default().list() {
+            assert!(actions.contains(action), "{action:?}");
+        }
+        assert_eq!(
+            Action::CloseTabsToTheRight.name(),
+            "close_tabs_to_the_right"
+        );
+        assert_eq!(
+            Action::CloseTabsToTheRight.title(),
+            "Close tabs to the right"
+        );
+        // The numbers count from 1, also the ones of a later place.
+        assert_eq!(Action::Tab(0).name(), "tab_1");
+        assert_eq!(Action::Tab(11).title(), "Tab 12");
+        assert_eq!(Action::Profile(8).name(), "profile_9");
+        assert_eq!(Action::Profile(1).title(), "New tab with profile 2");
+        assert_eq!(Action::Tab(u16::MAX).name(), "tab_65536");
     }
 
     #[test]
@@ -780,9 +1039,9 @@ mod tests {
         assert_eq!(action("ctrl+numpad_minus"), Some(Action::ZoomOut));
         assert_eq!(action("ctrl+numpad0"), Some(Action::ZoomReset));
         assert_eq!(action("ctrl+shift+plus"), None);
-        // The one of Windows Terminal for its file of settings.
+        // The ones of Windows Terminal for its settings, and for their file.
+        assert_eq!(action("ctrl+comma"), Some(Action::Settings));
         assert_eq!(action("ctrl+shift+comma"), Some(Action::OpenConfig));
-        assert_eq!(action("ctrl+comma"), None);
         // One action for each chord.
         let list = shortcuts.list();
         for (index, (chord, _)) in list.iter().enumerate() {
@@ -835,6 +1094,10 @@ mod tests {
             shown(&defaults, Action::OpenConfig).as_deref(),
             Some("Ctrl+Shift+Comma")
         );
+        assert_eq!(
+            shown(&defaults, Action::Settings).as_deref(),
+            Some("Ctrl+Comma")
+        );
         assert_eq!(defaults.chord_of(Action::CloseOtherTabs), None);
         // A chord of the file after the ones of meiga; and the ones that it
         // frees, or gives to another action, no longer show.
@@ -877,7 +1140,7 @@ mod tests {
             "zoom_in",
             "zoom_out",
         ];
-        for (name, action) in ACTIONS {
+        for (name, action, _) in ACTIONS {
             assert_eq!(action.repeats(), repeating.contains(&name), "{name}");
         }
         assert!(!Action::Tab(0).repeats());

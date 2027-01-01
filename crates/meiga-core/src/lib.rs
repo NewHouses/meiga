@@ -25,6 +25,7 @@ pub mod profile;
 pub mod prompt;
 pub mod saved;
 pub mod search;
+pub mod settings;
 pub mod shell;
 pub mod shortcut;
 pub mod sort;

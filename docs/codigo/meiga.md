@@ -1,8 +1,8 @@
 # Código › `meiga` (o programa)
 
-> Estado: mantemento M10, despois da subfase 9.5. No M10 ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)), o Ctrl+C co que o explorador cancela a liña dunha shell di tamén o que escribe a súa tecla soa, para o protocolo de teclado de kitty, que o resto do programa non nomea: os `modes` do terminal, que xa lle daba ao codificador de teclas, traen se o pediu o programa. No M9, [`build.rs`](#cratesmeigabuildrs) mete no `.exe` a icona, o nome e a versión. O programa é un terminal con tabs: lanza nunha pseudoconsola o programa da súa liña de comandos ou, sen el, o perfil por defecto, mostra a súa saída na xanela, coas cores, os estilos, o cursor e o título que pon o programa, e envíalle as teclas e o foco. Cada tab ten a súa sesión, e as que se abren despois da primeira corren o perfil por defecto, ou o que se escolle no menú dos perfís, salvo as copias dunha tab, que corren o mesmo ca ela, no cartafol da súa shell; unha tab oculta segue lendo a saída do seu programa, sen debuxala, e respondéndolle. Nas tabs de PowerShell, o script da integración de meiga, que meiga escribe ao arrancar, fai que a shell lle diga ao terminal o seu cartafol e as marcas arredor do *prompt* e das ordes; e nas de cmd, o `PROMPT` que meiga lles pon no contorno, o seu cartafol e as marcas arredor do *prompt*; e en bash, nas tabs de WSL, o script que carga unha liña do `~/.bashrc` desde a ruta que meiga lles pon no contorno a todas as tabs, o seu cartafol e as marcas arredor do *prompt* e das ordes. Unha barra de tabs, enriba do terminal, mostra o nome que lle deu o usuario a cada tab ou, sen el, o título do seu programa, ou o nome do cartafol da súa shell, ou o nome do seu perfil, e abre, mostra, renomea e pecha tabs co rato, e reordénaas arrastrándoas; o nome edítase na propia tab. Os grupos de tabs, que abren a opción `--group` e o menú dunha tab, levan na barra unha etiqueta da súa cor antes das súas tabs e unha liña debaixo delas; un clic na etiqueta prégaos ou desprégaos, e o seu menú, que abren o botón dereito na etiqueta e un atallo, renoméaos na etiqueta, cámbialles a cor, abre neles unha tab, prégaos, desagrúpaos e péchaos. O rato selecciona texto, que vai ao portapapeis, ou chega ao programa, se o pediu; as teclas e o botón dereito copian e pegan. A grella enche a xanela e segue o seu tamaño e a súa escala; o historial vese coa roda, coas teclas e cunha barra de desprazamento; e o texto ten zoom. Os atallos de teclado, que cambia o arquivo de configuración, abren, mostran, renomean, duplican e pechan tabs, abren os menús e o arquivo de configuración, copian e pegan, moven a vista do historial e fan o zoom. Un panel do explorador, por riba da esquerda do terminal, que abren un atallo e un botón á esquerda da barra, percorre co teclado e co rato os cartafoles, desde o da tab, e sobe desde unha raíz a This PC, coas unidades, co teclado, ou desde calquera cartafol co rato; e as letras filtran as súas entradas, da mellor para abaixo, e buscan tamén debaixo do seu cartafol; e Intro leva a shell da tab ao cartafol seleccionado, ou escribe a ruta dun arquivo no seu *prompt*, e Ctrl+Intro abre alí unha tab nova. E garda a súa sesión, a xanela, as tabs, cos seus nomes e os seus cartafoles, os grupos e a tab activa, en `%LOCALAPPDATA%\meiga\session.toml`, nun fío propio, 2 s despois do primeiro cambio, ao pecharse a xanela e antes de que remate a sesión de Windows; e restáuraa ao arrancar, se ningún outro meiga ten o arquivo: a xanela onde estaba, e as tabs, nos seus grupos, que agardan sen o seu programa ata que se mostran. Debuxa coas cores dun dos seus catro temas escuros, **fraga**, o por defecto, **noite**, **queimada** e **lousa**, as cores de antes, ou dun tema propio, que escolle a táboa `[appearance]` do arquivo de configuración, coa fonte e o tamaño que di, co fondo do terminal liso ou nun degradado, e coa gamma e o contraste do texto; a grella vai dentro dunhas marxes, as tabs e os menús teñen as esquinas redondeadas, os menús mostran os atallos dos seus elementos, e os botóns da barra e da xanela din o que fan nunha descrición emerxente. O arquivo de configuración di tamén cantos fotogramas por segundo, cantas liñas de historial garda cada tab, que fins dun programa pechan a súa tab, e como avisa a campá: co son de erro do sistema, cun lampo do terminal, ou co botón da barra de tarefas, que escintila. meiga releo cando a xanela recupera o foco, se cambiou, e colle no momento o que di, en todas as tabs; e un elemento do menú dos perfís e un atallo ábreno, e créano co exemplo, se non está. As ligazóns da saída (OSC 8) vense subliñadas, din a onde van nunha descrición emerxente co punteiro enriba, e ábrense co Ctrl+clic: as páxinas web, no navegador predeterminado, e os arquivos deste ordenador, despois dunha pregunta se executan un programa; ningún outro esquema. E os diálogos dos programas de consola van diante da xanela. Presenta só as zonas que cambian, e nada mentres o usuario non pode ver a xanela: minimizada, noutro escritorio virtual, coa sesión bloqueada ou co Escritorio remoto desconectado; e, en Windows 10, DWM debuxa a liña de arriba da xanela, coma no Windows Terminal. Cando o texto se despraza, move as filas que xa debuxou, no *framebuffer* e na xanela, e só debuxa as novas; e, mentres a saída pasa demasiado rápido para lela, debuxa 10 fotogramas por segundo. Tamén ten catro modos de medición (`--bench`), un rexistro dos fotogramas (`--trace-frames`), as marcas das zonas presentadas (`--marks`) e unha opción que debuxa tamén mentres a xanela non se ve, para as medicións (`--draw-unseen`). Na 1.6 desapareceu a demo, e chegaron `session.rs` e `view.rs`; na 1.7, o teclado, e as marcas pasaron da tecla P á opción `--marks`; na 1.8, o rato, a selección e o portapapeis, con `mouse.rs` e `clipboard.rs`; e na 1.9, o historial, o tamaño e o zoom, con `scrollbar.rs`. Na 1.10 non cambiou o código: só chegou a ligazón ao ADR 0017; nin na 2.1, que trouxo o modelo das tabs a `meiga-core`. Na 2.2 chegaron as tabs: unha sesión por cada unha, que segue en segundo plano, e catro atallos provisionais para abrilas, pechalas e cambiar de tab, con `tabs.rs`. Na 2.3, a barra de tabs, con `tabbar.rs`: as tabs ábrense, móstranse e péchanse tamén co rato, o rato vai á barra ou ao terminal de debaixo dela, e a xanela colle os títulos dos programas no fotograma, como moito unha vez por intervalo, e non co aviso do fío lector. Na 2.4, os menús, con `menu.rs`: o menú dunha tab, que abren o botón dereito, a tecla de menú e Maiús+F10, duplica unha tab e pecha varias dunha vez. Na 2.5, os perfís e a configuración, con `shells.rs`: meiga le ao arrancar un arquivo opcional, `%APPDATA%\meiga\config.toml`, e mostra os seus erros nunha caixa de mensaxe; atopa as shells instaladas sen lanzar ningún proceso; o botón + abre o perfil por defecto, e un botón ▾ ao seu lado e Ctrl+Maiús+Espazo, o menú dos perfís; e os programas reciben o contorno dun terminal e empezan no cartafol persoal. Na 2.6, os atallos de teclado, cun modelo en `meiga-core`: as teclas que xa collía meiga pasan a ser atallos, nunha táboa, e a táboa `[shortcuts]` do mesmo arquivo engade outros, cámbialles a acción ou libéraos; Ctrl+1…8 e Ctrl+9 mostran a tab N e a última, Ctrl+Maiús+1…9 abren o perfil N do menú dos perfís, Ctrl+RePáx e Ctrl+AvPáx mostran a tab anterior e a seguinte, e Ctrl+Maiús+D duplica a que se mostra; e AltGr nunca dispara un atallo. Na 2.7, o fin do programa e o reinicio: un programa que remata co código 0 pecha a súa tab, tamén oculta, e a última pecha a xanela; con outro código, ou se non se puido lanzar, a tab queda, e o seu terminal di como rematou e o que se pode facer: Intro, ou *Restart tab*, un elemento novo do menú da tab, lanza outra vez o mesmo programa na mesma tab, e Ctrl+D pecha a tab. Na 2.8, moitas tabs e os indicadores: as tabs miden polo menos 100 píxeles e, cando nin así caben, van nunha franxa que desprazan a roda e dous botóns nos seus lados, coa tab que se mostra sempre á vista; ao pechar tabs co rato, as outras quedan co seu ancho ata que o punteiro sae da barra; e antes do título, unha tab di se o seu programa rematou sen un fin limpo e, mentres está oculta, se tocou a campá ou escribiu algo. No M2, o peche das sesións ao saír: despois de pecharse a xanela, ou despois da caixa dun erro, meiga agarda a que rematen as sesións das súas tabs, tamén as que se bloquean ao pecharse, e só entón sae. Na 2.9, as tabs na barra de título: a xanela xa non ten a barra de título de Windows, e a barra de tabs é a súa barra de título, cos botóns da xanela debuxados á súa dereita, para minimizala, maximizala ou restaurala e pechala; restaurada, unha banda enriba das tabs, tan grosa coma o marco, cambia o alto da xanela; a barra aprende da xanela o seu marco, se ten os botóns, a banda e se está maximizada, e o foco, sen o que os glifos dos botóns se atenúan; as partes libres da barra arrastran a xanela, e o botón dereito nelas abre o menú da xanela; e, despois de cada evento, as tabs dinlle á xanela que é cada parte da barra, para que responda a Windows sen preguntarlle ao programa. Na 2.10 non cambiou o código. No M3, as sesións fóra do fío da xanela: o escritor de cada sesión crea a pseudoconsola e o programa, e a xanela xa non agarda por Windows ao abrir, duplicar ou reiniciar unha tab, nin ao arrancar; un programa que non arranca dío o fío lector, coma o fin dun programa que non é limpo, e, se o seu cartafol non existe, unha segunda liña dío, coma no Windows Terminal; e meiga agarda ao saír tamén polas sesións que se estaban a crear. Na 3.1, os títulos ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)): o código do programa non cambiou, pero o terminal de `meiga-core` leva el mesmo o título e os títulos que garda o programa, así que un reinicio da pantalla (`ESC c`) mantén o título da tab e os gardados, un programa que se reinicia na súa tab empeza sen título e sen gardados, un título de máis de 1000 caracteres ignórase, e dar outra vez o mesmo título xa non é un cambio, nin esperta a xanela polo título; a proba do título de `session.rs` cambia con iso. Na 3.2 non cambiou o código do programa: chegou a `meiga-core` o campo de texto, que o programa usará na 3.3 para renomear as tabs ([ADR 0030](../adr/0030-o-campo-de-texto.md)), e `meiga.exe` cambia un pouco sen usalo. Na 3.3, renomear as tabs ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), con `rename.rs` e `blink.rs`: un dobre clic nunha tab, *Rename tab*, o primeiro elemento do seu menú, e Ctrl+Maiús+R, unha acción nova dos atallos, abren no sitio do seu título o campo de texto da 3.2, co texto que mostra a tab todo seleccionado e un cursor que pestanexa coma o do terminal, co mesmo código; mentres tanto, todas as teclas son do campo, e o cursor do terminal vese coma sen o foco. Intro, ou un clic fóra do campo, dálle á tab o nome, e Esc déixaa coma estaba; o nome manda sobre os títulos do programa, na tab e no título da xanela, as copias da tab lévano e o reinicio do programa mantéñeno, e un nome baleiro, ou só de espazos, volta aos títulos. Na 4.1 non cambiou o código do programa: chegou a `meiga-core` o escáner que le o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que o terminal de cada tab garda para a 4.5 ([ADR 0032](../adr/0032-o-escaner-osc.md)). Na 4.2, a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), con `integration.rs`: meiga leva dentro o script `shell-integration/meiga.ps1`, e escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.ps1`, se non está alí ou é outro; un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile`, o dun perfil ou o programa da liña de comandos de meiga, cárgao despois dos seus perfís cos argumentos `-NoExit -Command "try { . '<script>' } catch {}"`, que a sesión pon despois da súa liña de comandos; e `shell_integration = false`, no `config.toml`, apágaa. Se o programa non arranca, o terminal mostra a liña de comandos do perfil, sen eses argumentos. Na 4.3, a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)): ao arrancar, as shells fan, co `PROMPT` do contorno de meiga, ou con `$P$G` se non hai ningún, un `PROMPT` coas marcas que aínda non escribe: A e B de OSC 133 arredor del, e o cartafol en OSC 9;9 despois de A; ou ningún, se xa as escribe todas; e a sesión dunha tab cuxo programa é cmd, o dun perfil ou o da liña de comandos de meiga, con calquera argumento, pono no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágaa tamén. Na 4.4, a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)): meiga leva dentro tamén o script `shell-integration/meiga.bash`, e escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.bash`, ao lado de `meiga.ps1`, se non está alí ou é outro; e dálles aos programas de todas as tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga, desde cuxa tab se arrancou este. `integration.rs` ten os dous scripts, coma dous `Script`, e `shells.rs`, tres funcións novas: `local_folder`, `install` e `terminal_environment`. `shell_integration = false` apágaa tamén, e quita o `MEIGA_BASH` herdado. Na 4.5, o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): cada tab garda o último cartafol deste equipo que deu a súa shell, tamén despois de rematar o seu programa; as súas copias, con Ctrl+Maiús+D e o seu menú, e o seu programa cando se reinicia, empezan nel, se poden: un de Windows, coma cartafol preferido, que o escritor da sesión tenta primeiro, e, se o programa non arranca nel, o do perfil; e un de Linux, coma `--cd`, nun `wsl.exe`. As tabs novas seguen empezando no cartafol do seu perfil. Mentres o programa non dá título, ou só a súa ruta, que deixa a consola, a tab e a xanela mostran o nome dese cartafol, ou `~` no persoal. E pechar unha tab, varias ou a xanela, mentres a shell dalgunha delas corre unha orde, pregunta antes, nunha caixa de mensaxe, con *Cancel* escollido; o fin dun programa nunca pregunta. Na 5.1 non cambiou o código do programa: chegaron a `meiga-core` o modelo do explorador, e a `meiga-win` a lectura dos cartafoles nun fío, que o programa usa desde a 5.2 ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)). Na 5.2, o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), con `explorer.rs`: Ctrl+Maiús+E, unha acción nova dos atallos, e un botón novo á esquerda de todo da barra de tabs, que corre as tabs á dereita, abren por riba da esquerda do terminal un panel no cartafol da tab, coa súa ruta arriba, cuxas partes levan ao seu cartafol, e as súas entradas debaixo, con iconas. As teclas e o rato percorren os cartafoles, e as teclas soben desde unha raíz a This PC, coas unidades; Ctrl+H mostra as entradas ocultas; un cartafol que tarda di «Reading…» despois de 0,3 s, e un que non se pode ler, por que, coa mensaxe de Windows; e a barra de desprazamento do terminal despraza tamén as entradas. Mentres está aberto, as teclas que baixan e o rato son seus, coma no menú, e o que cambia no terminal debaixo del non se debuxa; pero segue aberto cando un botón baixa no marco da xanela, onde atende Windows o rato, e cando a xanela perde o foco, cambia de tamaño ou de escala, ou se minimiza. Péchano o seu atallo, o seu botón, Esc, un botón que baixa fóra del, que non fai nada máis, e a súa tab. Na 5.3, o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)): as letras, os díxitos, os signos e o espazo, tamén con AltGr, cos códigos de Alt e coas teclas mortas, escriben nun filtro, cun campo de texto co cursor sempre ao final, nunha fila debaixo da ruta, mentres ten letras, coa lupa, o seu cursor, que pestanexa, e cantas entradas casan; o panel mostra só as que teñen as súas letras en orde, coa busca difusa de `meiga-core`, da mellor para abaixo, coa mellor seleccionada, e as letras que casan en azul e en negra; e, se ningunha casa, «No matching entries.». Retroceso borra a última letra, e Ctrl+Retroceso a última palabra; co filtro baleiro, Retroceso sobe, pero o que o baleirou non sobe mentres se repite; Alt+Retroceso e Alt+Maiús+Retroceso, que desfán e refán nun campo de texto, non fan nada co filtro; Ctrl+V e Maiús+Insert pegan nel, co texto do portapapeis que le a xanela; e Esc bórrao e, sen el, pecha o panel. Ir a outro cartafol, e pechar o panel, bórrano; F5 e Ctrl+H consérvano. A xanela dálle tamén as teclas que soben, para Retroceso e para o código de Alt, os axustes do cursor de Windows e o foco. E unha icona de This PC, á esquerda da ruta, vai alí co rato, seleccionando a unidade onde estaba. `meiga.exe` medra a 1 138 688 bytes, e chegaron dezaoito probas, en `explorer/tests.rs`. Na 5.4, a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)): coa primeira letra do filtro, fóra de This PC, o panel busca tamén debaixo do seu cartafol, cun fío de `meiga-win` no modo de fondo de Windows, que percorre unha vez os cartafoles de debaixo, sen os que salta, que pode cambiar a táboa `[explorer]` do `config.toml`, nin os ocultos, salvo con Ctrl+H, e filtra con cada tecla o que gardou; as entradas que atopa van entre as do cartafol, pola súa puntuación, cada unha co seu cartafol despois do nome, máis apagado, cortado pola esquerda con «…» se non cabe; a conta remata en «…» mentres busca, e en «+» se a parou un límite; mentres busca sen ningunha entrada que case, o panel di «Searching…»; e Intro, → e o dobre clic entran nun cartafol atopado debaixo, e nun arquivo atopado debaixo van ao seu cartafol, co arquivo seleccionado. Sen letras, o percorrido queda, ata que o panel vai a outro cartafol, le o mesmo outra vez, mostra ou agocha as ocultas, ou se pecha; e, ao saír, meiga agarda tamén polo fío da busca. `meiga.exe` medra a 1 167 360 bytes, e chegaron oito probas: sete en `explorer/tests.rs`, e unha en `shells.rs`. Na 5.5, as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)): → segue entrando nos cartafoles, e Intro pídelle á tab do panel unha acción: nun cartafol, levar a súa shell alí, cun `cd` coas comiñas da shell; nun arquivo, escribir a súa ruta enteira entre comiñas onde está o cursor do *prompt*, sen Intro; Maiús+Intro, o `cd` ao cartafol que mostra o panel; e Ctrl+Intro, ou Ctrl+Maiús+Intro, unha tab nova co perfil da tab, xusto despois dela, nese cartafol, no do arquivo ou na raíz dunha unidade de This PC. O dobre clic entra nun cartafol, e escribe a ruta dun arquivo. O panel péchase despois de cada acción. meiga só escribe no *prompt* dunha shell que di quen é na súa marca B, PowerShell, cmd ou o bash de WSL, coas súas comiñas, tamén dentro doutra shell; mentres non corre ningunha orde, que en cmd di o seu título, nin un programa na pantalla alternativa; e unha ruta que Windows non pode ter nin se escribe nin vai a unha tab nova. Se a liña ten algo tecleado, cancélaa antes con Ctrl+C, e escribe o `cd` cando chega o *prompt* novo, como moito en 2 s; unha tecla ou un clic no panel déixano sen escribir. Cando non pode, unha nota ao pé do panel di por que, ata a tecla ou o clic seguinte. E pechar unha tab, ou a xanela, pregunta tamén mentres unha cmd, tamén dentro doutra shell, ten un título que non é o propio. `meiga.exe` medra a 1 188 864 bytes, e chegaron cinco probas: tres en `explorer/tests.rs`, e dúas en `session.rs`. Na 5.6, as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)): cada tab garda, co cartafol da súa shell, a distribución de WSL que di a marca B do seu bash, e o panel ábrese nun cartafol de Linux pola súa ruta de Windows, coma `\\wsl.localhost\Ubuntu\home\ana`, ou pola da unidade, coma `C:\x` para `/mnt/c/x`; na distribución da súa tab, o cartafol onde WSL monta unha unidade leva á unidade; e This PC lista, despois das unidades, as distribucións de WSL, se hai `wsl.exe`. Intro e Maiús+Intro levan o bash de WSL, en calquera tab, aos cartafoles da súa distribución e ás unidades, polas súas rutas de Linux, e Ctrl+Intro, nunha tab de `wsl.exe`, abre a tab nova coa ruta de Linux; un cartafol doutra distribución, ou da rede, leva a nota, e unha ruta de Linux que o `--cd` de `wsl.exe` non pode levar, a dos nomes que meiga non pode escribir. A copia e o reinicio dunha tab de `wsl.exe` que corre outra distribución ca a do seu bash empezan onde di o perfil, e Ctrl+Intro nela leva a nota. E meiga xa non mira o nome do equipo. `meiga.exe` medra a 1 205 248 bytes, e chegaron dúas probas: unha en `tabs.rs`, e outra en `explorer/tests.rs`. Na 5.7 non cambiou o código do programa: chegou a `meiga-core` o arranxo dun fallo da 5.1, polo que a entrada que escolle o usuario no panel mentres F5 le outra vez o cartafol queda escollida ([Subfases › 5.7](../subfases/5.7-porta.md)); e `meiga.exe` medra a 1 209 344 bytes, tamén polo Rust 1.100.1. Na 6.1, o modelo dos grupos de tabs, en `meiga-core`, sen interface ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): a copia dunha tab, con *Duplicate tab* e Ctrl+Maiús+D, e a tab nova de Ctrl+Intro no explorador ábrense xusto despois da súa tab e no seu grupo, en vez de abrirse ao final e moverse despois; e pechar a tab activa, Ctrl+Tab e Ctrl+Maiús+Tab seguen as regras dos grupos. Ata a 6.2 non había grupos, así que non se vía ningún cambio. `meiga.exe` medra a 1 211 392 bytes, e non chegou ningunha proba ao programa: as dos grupos están en `meiga-core`. Na 6.2, a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)): a barra mostra os grupos coma Chrome, cunha etiqueta da súa cor co seu nome antes das súas tabs, unha liña da súa cor debaixo delas e un trazo da súa cor arredor da súa tab activa; un clic na etiqueta prega o grupo ou desprégao, e un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas, e, se ten a tab activa, esa tab e un contador «+N» das outras, que o desprega; Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra, coma Firefox e Chrome; e, ata os menús da 6.3, a opción `--group <nome> <cor> <tabs>` abre grupos ao arrancar, despois da primeira tab. `meiga.exe` medra a 1 248 256 bytes, e chegaron trece probas: dez en `tabbar.rs`, e tres en `options.rs`, dúas delas do código de antes. Na 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)): o menú dunha tab ten, despois de *Restart tab*, *Add tab to new group*, que abre no momento o nome do grupo novo na súa etiqueta, *Add tab to group*, cun submenú cos outros grupos, e *Remove from group*; o botón dereito na etiqueta dun grupo ou no seu contador, e Ctrl+Maiús+G, unha acción nova dos atallos, abren o menú do grupo, que o renomea na súa etiqueta, co mesmo editor ca o nome dunha tab, lle cambia a cor nun submenú, abre nel unha tab, o prega ou o desprega, o desagrupa e o pecha, despois de preguntar sempre; e nel, ← e → abren o menú do grupo anterior e o do seguinte. Os menús teñen submenús, que abren un clic, as teclas e o punteiro despois da pausa dos menús de Windows, cadrados de cor e chevróns. `meiga.exe` medra a 1 274 880 bytes, e chegaron vinte e unha probas: nove en `menu.rs`, oito en `tabs.rs`, tres en `tabbar.rs` e unha en `rename/tests.rs`. Na 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)): o botón esquerdo, que mostra a tab onde baixa, arrástraa pola barra en canto o punteiro pasa do limiar de Windows, sen animación: a tab segue o punteiro, sempre dentro da franxa, e as veciñas saltan ao seu sitio novo e deixan o oco no sitio máis preto, sen que ningunha tab cambie de grupo; ao soltala, as tabs móvena ao sitio do oco, unha vez. Un Esc novo, que ninguén máis recibe, e a perda do rato voltan a tab ao seu sitio; e, despois, a tab que se mostra vai á vista. Mentres o punteiro empurra a tab contra un lado da franxa, a franxa desprázase soa, un elemento de seguido e outro cada 100 ms, e as tabs que gardan o seu ancho gárdano; e só se debuxa o que se move. `meiga.exe` medra a 1 286 656 bytes, e, desde o PR #60, que leva os crates de windows-rs á 0.101.0, a 1 287 680; e chegaron vinte e cinco probas, todas en `tabbar.rs`. Na 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)): unha tab arrastrada entra nos grupos e sae deles coma en Chrome, e a liña e o trazo do seu grupo novo vense no momento; a única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta; a tab activa dun grupo pregado pode saír del; e o botón esquerdo na etiqueta dun grupo arrastra o grupo, pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar de Windows, tamén despois de que a xanela se mova. Ao soltar, as tabs moven a tab ao seu sitio e ao seu grupo, ou o grupo enteiro, unha vez; Esc e a perda do rato voltan todo ao seu sitio, tamén o grupo, despregado se o estaba. `meiga.exe` medra a 1 302 528 bytes, e chegaron vinte e tres probas, todas en `tabbar.rs`, onde marcha unha da 6.4, a da tab activa dun grupo pregado, que xa pode saír del. Na 7.1, o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)): meiga garda en `%LOCALAPPDATA%\meiga\session.toml` onde está a xanela e as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a orde da liña de comandos de meiga, o seu nome e o seu cartafol, e os grupos e a tab activa. Calquera evento da xanela, menos o temporizador dos fotogramas, arma un prazo de 2 s, que os cambios de despois non adían, e para o que só se programa o temporizador, sen ningún fotograma no momento; ao chegar, a xanela colle os cartafoles que deron as shells, tamén os das tabs ocultas coa xanela minimizada, fai o texto do arquivo e, se é outro ca o último, dállo a un fío propio, `meiga session`, que o escribe nun arquivo ao lado, o leva ao disco e o pon no sitio de `session.toml`; se non pode, nada se ve. Pechar a xanela garda todas as tabs, e pechar a última tab, ou que remate o seu programa, só a xanela, coma no Windows Terminal e en Chrome; `WM_QUERYENDSESSION` garda no momento, e `WM_ENDSESSION` agarda a que se escriba, ou, se se cancelou o fin, volta gardar; e meiga agarda polo fío antes de saír. Aínda non restaura nada: iso é a 7.2. `meiga.exe` medra a 1 333 248 bytes, e chegaron trece probas: nove en `saver.rs`, e catro en `tabs.rs`. Na 7.2, a restauración preguiceira ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): antes de abrir a xanela, meiga le a configuración, atopa as shells e, se a configuración non apaga a sesión (`session = false`), colle o arquivo, se ningún outro meiga o ten, cun mutex de Windows co hash da súa ruta no nome, e le a sesión que garda, de ata 1 MiB. A xanela ábrese onde di o arquivo, maximizada se o estaba, e na esquina da área de traballo do monitor máis próximo se a súa esquina de arriba á esquerda, a que ve o usuario, sen a parte invisíbel do marco, non cae en ningún; e móstrase coma estaba, salvo que o programa que lanza meiga a pida minimizada, maximizada ou oculta. As tabs restauradas van na súa orde e nos seus grupos, coa súa tab activa, e cada unha corre o perfil do seu nome, ou o por defecto se xa non está, ou a súa liña de comandos; o programa e os grupos da liña de comandos de meiga van despois delas, coa tab do programa activa. Das restauradas só arranca a activa, e só se a liña de comandos non trae un programa nin grupos: as outras agardan sen terminal nin sesión, co seu nome, o do seu cartafol ou o do seu perfil, sen indicador nin *Restart tab*, e pechalas non pregunta; arrancan ao mostrarse, por calquera camiño, no seu cartafol, se o seu programa pode, e as súas copias, ao abrirse. Outro meiga que se abre mentres tanto, co mesmo arquivo, nin restaura nin garda: só garda o que restaurou, que solta o mutex despois do último gardado. Un arquivo que meiga non pode ler, por un problema, outra versión ou máis de 1 MiB, abre a xanela coma sen sesión, e o seguinte gardado escribe enriba. `meiga.exe` medra a 1 380 352 bytes, e chegaron seis probas: tres en `saver.rs`, dúas en `tabs.rs` e unha en `shells.rs`. Na 7.3, a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)): meiga ábrese sempre, teña o que teña o arquivo da sesión. O meiga que colle o arquivo borra primeiro os temporais que deixaron ao seu carón meigas que remataron de golpe, `session.toml.<proceso>.tmp`. Un arquivo estragado, que non é texto UTF-8, cun TOML mal, un valor ou unha clave que non coñece, baleiro ou de máis de 1 MiB, vai a unha copia ao seu carón, cos mesmos bytes, `session.broken-<data>-<hora>.toml`, coa hora local e, se hai copias dese segundo, o número seguinte ao da última, `-2`, `-3`…; quedan as tres copias máis novas, e meiga abre unha sesión nova, que garda en `session.toml`. Un arquivo dun meiga máis novo, ou que meiga non pode abrir nin ler, ou un estragado que non pode renomear, queda coma está: meiga nin o restaura nin garda nada nel, e sóltao, para outro meiga. Unha caixa de mensaxe dío cando a xanela xa está na pantalla, coma os problemas de `config.toml`, e xunto a eles, se os hai, os da configuración primeiro. Un arquivo da versión 1, o da 7.1 e a 7.2, lese coma un da 2, que é a que se escribe, cos puntos por polgada da xanela; e as tabs dun cartafol de Linux gardan o persoal de Linux, se o saben: as restauradas mostran `~` para el, e as súas copias consérvano. `meiga.exe` medra a 1 409 024 bytes, e chegaron sete probas, todas en `saver.rs`. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): o terminal dá a cada grafema as celas que lle dá o ConPTY, e cada cela debuxa o seu grafema enteiro, cos emoji nas súas cores ([Código › meiga-core](meiga-core.md#cratesmeiga-coresrctextrs) e [› meiga-render](meiga-render.md#cratesmeiga-rendersrcdwriters)). No programa, os fotogramas baleiran antes de cada un a táboa dos grafemas do fío da xanela, se está chea, e as pantallas e a cabeceira do explorador fan outra vez as súas celas; se a táboa se enche durante un fotograma, o seguinte vén no momento, para baleirala, agás se se baleirou nese mesmo ([`frames.rs`](#cratesmeigasrcframesrs), [`explorer.rs`](#as-respostas-e-o-tempo-woke-e-update)). A vista debuxa os subliñados na cor que lles dá o programa (`SGR 58`), coma o Windows Terminal: sen ela, na do texto; e o riscado, na do texto ([`Style`](#style), [`draw_lines`](#as-liñas-draw_lines)). Os menús cortan o título dun grupo sen nome aos 30 grafemas, e non aos 30 caracteres, así que o corte nunca parte un acento nin un emoji ([`TITLE_CLUSTERS`](#os-grupos-sen-nome-nos-menús-title_clusters-e-group_title)); e a campá das tabs leva VS15, para debuxarse coma texto, no ámbar do indicador, e non coas cores do emoji ([`tabbar.rs`](#cratesmeigasrctabbarrs)). `meiga.exe` medra a 1 462 784 bytes, e chegaron cinco probas: tres en `view.rs`, unha en `frames.rs` e unha en `explorer/tests.rs`; e a de `elide`, en `tabs.rs`, marchou a `meiga-core`, coa función. Na 8.2 non cambiou o código do programa: os caracteres de caixa e os de Powerline debúxaos `meiga-render` ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), [Código › meiga-render](meiga-render.md)); nin no mantemento M4, que trouxo outro ConPTY. Na 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as shells len a táboa `[appearance]` ([`appearance`](#a-aparencia-appearance)), e as tabs danlle a cada parte as cores do tema e a mestura do texto ([`Tabs::new`](#tabs-e-new)); a barra, os menús, o explorador e a barra de desprazamento deixan as súas constantes de cores, que eran as de lousa, provisionais nos tres primeiros ata a 8.3, coma dicían os seus comentarios. A vista deixa unhas marxes de 8 píxeles arredor da grella, cuxos puntos o rato leva á cela máis próxima, e debuxa o fondo por defecto do terminal, se a configuración o pide, nun degradado, cunha cor por cada fila de píxeles ([`view.rs`](#cratesmeigasrcviewrs), [`mouse.rs`](#cratesmeigasrcmousers)); a barra, as tabs coas esquinas de arriba redondeadas, os resaltes dos seus botóns redondeados, e os glifos de maximizar e de restaurar coas esquinas redondeadas, coma os de Windows 11 ([`tabbar.rs`](#cratesmeigasrctabbarrs)); os menús, as esquinas redondeadas e, á dereita dos elementos, os seus atallos ([`menu.rs`](#cratesmeigasrcmenurs)); e os botóns da barra e da xanela, unha descrición emerxente, con `tooltip.rs` ([`tooltip.rs`](#cratesmeigasrctooltiprs)). `--bench gradient` mide o texto sobre o degradado ([`bench.rs`](#cratesmeigasrcbenchrs)). `meiga.exe` medra a 1 556 480 bytes (na 8.2, 1 488 896), e chegaron vinte e catro probas: sete en `tooltip.rs`, seis en `tabbar.rs`, cinco en `view.rs`, tres en `menu.rs`, unha en `explorer/tests.rs`, unha en `tabs.rs` e unha en `bench.rs`. Na 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): as shells gardan o arquivo e o que leron del, e relenno cando a xanela recupera o foco, se cambiou: se a súa hora ou o seu tamaño son outros, len os seus bytes, e só outros bytes son unha configuración nova; un arquivo que non se pode ler, ou que non é TOML, conserva a configuración de antes, e a caixa dío unha vez ([`reload`](#reler-reload-e-reload), [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)). As tabs collen no momento a configuración nova: o tema, a mestura, os caracteres de meiga, o degradado, as cores e o fin de cada tab, que conserva as que lle cambiou o seu programa, a fonte, os atallos, `max_fps`, os cartafoles que salta a busca e a sesión ([`Tabs::reload`](#reler-a-configuración-reload-take_appearance-e-take_session)); unha fonte que non está instalada é un problema no seu sitio, entre os do arquivo ([`font_problem`](#a-fonte-da-configuración-font_choice-e-font_problem)), e unha nova conserva o zoom ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash)). A campá avisa coma di `bell`, como moito unha vez por segundo para todas as tabs ([`ring`](#a-campá-ring)), e o fío lector esperta a xanela por ela como moito unha vez por segundo en cada tab, e perde as de entre medias, coma o Windows Terminal en cada panel ([`Shared`](#shared-e-lock)); a dunha actualización sincronizada que remata a propia xanela avisa entón ([`TerminalView::take_bell`](#a-campá-ao-rematar-unha-actualización-take_bell)); o fin dun programa pecha a súa tab coma di `close_on_exit`, que decide o fío lector ([`Exit::closes`](#como-rematou-o-programa-exit-end-take_exit-e-restart)); e os fotogramas van coma di `max_fps` ([`frames.rs`](#funcións-auxiliares)). «Open config.toml», ao final do menú dos perfís, e Ctrl+Maiús+Coma crean o arquivo co exemplo, se non está, e ábreno ([`open_config`](#abrir-configtoml-open_config)). Unha sesión que se acende mentres meiga corre colle `session.toml`, se ningún outro meiga o ten, e leo coma ao arrancar, sen restaurar nada; e unha que se apaga sóltao, despois do último gardado ([`open`](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a), [`set_file`](#gardar-save-send-stop-resume-finish-e-drop)). Os problemas da configuración e os do arquivo da sesión van nunha caixa ([`one_message`](#unha-soa-caixa-one_message)). `meiga.exe` medra a 1 624 064 bytes (na 8.3, 1 556 480), coas mesmas nove DLL: `shell32.dll` e `shlwapi.dll` cárganse só ao abrir `config.toml`; e no PR #74, despois da 8.4, co Rust 1.101.0, a 1 627 648. E chegaron trece probas: catro en `shells.rs`, tres en `tabs.rs`, e unha en `app.rs`, a primeira dese arquivo, en `view.rs`, en `session.rs`, en `frames.rs`, en `explorer/tests.rs` e en `saver.rs`. Na 8.5, as ligazóns da saída e os diálogos ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): as ligazóns teñen un subliñado de puntos, que pon o terminal de `meiga-core`, e o rato garda a cela do punteiro, na que o terminal subliña liso, enteira, a ligazón que haxa ([`mouse.rs`](#cratesmeigasrcmousers)); despois da pausa de Windows, unha descrición emerxente de dúas liñas, xunto a esa cela, di o que fai o Ctrl+clic e, para unha páxina web, o servidor ao que vai, en ASCII, e debaixo a URI ([`links.rs`](#cratesmeigasrclinksrs), [`tooltip.rs`](#cratesmeigasrctooltiprs)); gárdana as tabs, que lle fan seguir a ligazón que dá a vista ([`tabs.rs`](#cratesmeigasrctabsrs), [`view.rs`](#cratesmeigasrcviewrs)). Ctrl e o botón esquerdo nunha ligazón ábrena, só co primeiro clic, antes ca o programa e ca a selección, e o programa non recibe nada dese clic: unha páxina web, no navegador predeterminado; un arquivo deste ordenador, só tal como o nomea a súa ruta, coma a le Windows, e, se executa un programa, despois dunha pregunta coa ruta que se abre; e ningún outro esquema, que unha caixa di por que non se abre ([`open`](#abrir-unha-ligazón-open-e-open_target)). A liña do fin pecha antes a ligazón que deixase aberta o programa; e a xanela de meiga é a dona da xanela da consola de cada sesión, co ConPTY empaquetado, para que os diálogos dos programas de consola vaian diante dela ([`session.rs`](#cratesmeigasrcsessionrs)). `meiga.exe` medra a 1 659 392 bytes (no PR #74, 1 627 648), coas mesmas nove DLL: `IdnToAscii` e `GetFullPathNameW` veñen de `kernel32.dll`, e `shell32.dll` e `shlwapi.dll` cárganse só a primeira vez que fan falta. E chegaron oito probas: seis en `links.rs`, unha en `tooltip.rs` e unha en `session.rs`. Na 8.6, a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 1, 2, 3 e 7, decididas contigo, [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)): mentres o usuario non pode ver a xanela, noutro escritorio virtual, coa sesión bloqueada ou co Escritorio remoto desconectado, os fotogramas non debuxan nin compoñen nada, coma coa xanela minimizada, e a escena fai só o que non pode esperar; cando se volta ver, compoñen todo unha vez, coa escena ao día, e Windows pinta a xanela enteira ([`set_unseen`, `hide` e `reveal`](#a-xanela-que-non-se-ve-set_unseen-hide-e-reveal)). `App` pídelle á xanela, despois do primeiro fotograma, que siga se se ve, e dálles aos fotogramas cada cambio, e, nun modo de medición, pide o seguinte fotograma cando se volta ver ([`visibility_changed`](#o-que-ve-o-usuario-visibility_changed)), salvo coa opción `--draw-unseen`, para as medicións, coa que debuxa coma ata a 8.5 ([`options.rs`](#cratesmeigasrcoptionsrs)). En Windows 10, coa barra de título de meiga, os fotogramas deixan negra e transparente a primeira fila do que compoñen baixo o marco de DWM, onde DWM debuxa a liña de arriba da xanela, e opaco o resto, coma o Windows Terminal ([`cover_frame`](#funcións-auxiliares)). E cada tab garda as liñas de historial que di `config.toml`, tamén cando se rele ([`history_size`](#o-historial-de-cada-tab-history_size), [`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell)). `meiga.exe` medra a 1 675 264 bytes (na 8.5, 1 659 392), coas mesmas nove DLL: `wtsapi32.dll` cárgase despois do primeiro fotograma, salvo con `--draw-unseen`, e `dwmapi.dll`, co primeiro cambio do *cloak* da xanela ou, en Windows 10, ao creala. E chegou unha proba, en `frames.rs`. Na 8.7, para a seguridade fronte á saída e ao pegado ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 10, tomada de noite, sen ti), pegar un texto longo, de máis de 5 120 unidades de UTF-16 xa limpo, pregunta antes, tamén co *bracketed paste*, coma o Windows Terminal; e un que tamén ten varias liñas sen o *bracketed paste*, só coa pregunta das liñas ([`question`](#a-pregunta-question)). O límite do texto dunha OSC e os caracteres partidos entre lecturas son de `meiga-core` ([Código › meiga-core › `term/limit.rs`](meiga-core.md#cratesmeiga-coresrctermlimitrs)). `meiga.exe` medra a 1 682 432 bytes (na 8.6, 1 675 264), coas mesmas nove DLL. E chegou unha proba, en `clipboard.rs`. Na 9.1 non cambiou o código do programa. Na 9.2, o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), [Tecnoloxías › Desprazar o texto](../tecnoloxias.md#96-desprazar-o-texto)): cando o texto se despraza, a vista di que filas se moveron ([`view.rs`](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area)), e o fotograma móveas no *framebuffer*, sen mover os seus píxeles, e na xanela, e só compón e presenta o que é novo ([paso a paso](#un-fotograma-que-despraza-o-texto-paso-a-paso)); salvo se algo tapa unha parte do terminal, coma un menú ([`tabs.rs`](#scene-e-earliest)), sobre o degradado, ou co lampo da campá. Coa saída masiva, os fotogramas van a 10 por segundo, e voltan ao seu ritmo mentres o usuario fai algo na xanela ([Menos fotogramas](#menos-fotogramas-coa-saída-masiva-interval-e-touched)). Os fotogramas gardan o contexto de dispositivo da xanela ([`present`](#presentar-present)); o seu rexistro ten dúas columnas máis, `composed` e `scrolled` ([`trace.rs`](#cratesmeigasrctracers)); e un cursor de Windows moi groso xa non sae da súa cela ([`draw_cursor`](#o-cursor-draw_cursor)). `meiga.exe` baixa a 1 669 632 bytes (na 8.7, 1 682 432), coas mesmas nove DLL. E chegaron seis probas: catro en `frames.rs`, e dúas en `view.rs`.
+> Estado: subfase 10.1. Na 10.1, a páxina de configuración ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), [Arquitectura › A páxina de configuración](../arquitectura.md#a-páxina-de-configuración)): unha roda dentada na barra, e Ctrl+Coma, abren por riba do terminal unha páxina cos axustes de `config.toml`, en tres seccións ([`settings.rs`](#cratesmeigasrcsettingsrs)); cada cambio escríbeo no arquivo, só no valor que cambia ([`shells.rs`](#cambiar-o-arquivo-change-take-e-config)), e cólleno no momento todas as tabs ([`tabs.rs`](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)); e un menú máis alto ca a xanela desprázase ([`menu.rs`](#cratesmeigasrcmenurs)). `meiga.exe` medra a 1 928 704 bytes (no M10, 1 765 888), coas mesmas nove DLL. E chegaron cincuenta e cinco probas: corenta e catro en `settings/tests.rs`, cinco en `menu.rs`, tres en `shells.rs`, dúas en `tabbar.rs` e unha en `tabs.rs`. No M10 ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)), o Ctrl+C co que o explorador cancela a liña dunha shell di tamén o que escribe a súa tecla soa, para o protocolo de teclado de kitty, que o resto do programa non nomea: os `modes` do terminal, que xa lle daba ao codificador de teclas, traen se o pediu o programa. No M9, [`build.rs`](#cratesmeigabuildrs) mete no `.exe` a icona, o nome e a versión. O programa é un terminal con tabs: lanza nunha pseudoconsola o programa da súa liña de comandos ou, sen el, o perfil por defecto, mostra a súa saída na xanela, coas cores, os estilos, o cursor e o título que pon o programa, e envíalle as teclas e o foco. Cada tab ten a súa sesión, e as que se abren despois da primeira corren o perfil por defecto, ou o que se escolle no menú dos perfís, salvo as copias dunha tab, que corren o mesmo ca ela, no cartafol da súa shell; unha tab oculta segue lendo a saída do seu programa, sen debuxala, e respondéndolle. Nas tabs de PowerShell, o script da integración de meiga, que meiga escribe ao arrancar, fai que a shell lle diga ao terminal o seu cartafol e as marcas arredor do *prompt* e das ordes; e nas de cmd, o `PROMPT` que meiga lles pon no contorno, o seu cartafol e as marcas arredor do *prompt*; e en bash, nas tabs de WSL, o script que carga unha liña do `~/.bashrc` desde a ruta que meiga lles pon no contorno a todas as tabs, o seu cartafol e as marcas arredor do *prompt* e das ordes. Unha barra de tabs, enriba do terminal, mostra o nome que lle deu o usuario a cada tab ou, sen el, o título do seu programa, ou o nome do cartafol da súa shell, ou o nome do seu perfil, e abre, mostra, renomea e pecha tabs co rato, e reordénaas arrastrándoas; o nome edítase na propia tab. Os grupos de tabs, que abren a opción `--group` e o menú dunha tab, levan na barra unha etiqueta da súa cor antes das súas tabs e unha liña debaixo delas; un clic na etiqueta prégaos ou desprégaos, e o seu menú, que abren o botón dereito na etiqueta e un atallo, renoméaos na etiqueta, cámbialles a cor, abre neles unha tab, prégaos, desagrúpaos e péchaos. O rato selecciona texto, que vai ao portapapeis, ou chega ao programa, se o pediu; as teclas e o botón dereito copian e pegan. A grella enche a xanela e segue o seu tamaño e a súa escala; o historial vese coa roda, coas teclas e cunha barra de desprazamento; e o texto ten zoom. Os atallos de teclado, que cambia o arquivo de configuración, abren, mostran, renomean, duplican e pechan tabs, abren os menús e o arquivo de configuración, copian e pegan, moven a vista do historial e fan o zoom. Un panel do explorador, por riba da esquerda do terminal, que abren un atallo e un botón á esquerda da barra, percorre co teclado e co rato os cartafoles, desde o da tab, e sobe desde unha raíz a This PC, coas unidades, co teclado, ou desde calquera cartafol co rato; e as letras filtran as súas entradas, da mellor para abaixo, e buscan tamén debaixo do seu cartafol; e Intro leva a shell da tab ao cartafol seleccionado, ou escribe a ruta dun arquivo no seu *prompt*, e Ctrl+Intro abre alí unha tab nova. E garda a súa sesión, a xanela, as tabs, cos seus nomes e os seus cartafoles, os grupos e a tab activa, en `%LOCALAPPDATA%\meiga\session.toml`, nun fío propio, 2 s despois do primeiro cambio, ao pecharse a xanela e antes de que remate a sesión de Windows; e restáuraa ao arrancar, se ningún outro meiga ten o arquivo: a xanela onde estaba, e as tabs, nos seus grupos, que agardan sen o seu programa ata que se mostran. Debuxa coas cores dun dos seus catro temas escuros, **fraga**, o por defecto, **noite**, **queimada** e **lousa**, as cores de antes, ou dun tema propio, que escolle a táboa `[appearance]` do arquivo de configuración, coa fonte e o tamaño que di, co fondo do terminal liso ou nun degradado, e coa gamma e o contraste do texto; a grella vai dentro dunhas marxes, as tabs e os menús teñen as esquinas redondeadas, os menús mostran os atallos dos seus elementos, e os botóns da barra e da xanela din o que fan nunha descrición emerxente. O arquivo de configuración di tamén cantos fotogramas por segundo, cantas liñas de historial garda cada tab, que fins dun programa pechan a súa tab, e como avisa a campá: co son de erro do sistema, cun lampo do terminal, ou co botón da barra de tarefas, que escintila. meiga releo cando a xanela recupera o foco, se cambiou, e colle no momento o que di, en todas as tabs; e un elemento do menú dos perfís e un atallo ábreno, e créano co exemplo, se non está. As ligazóns da saída (OSC 8) vense subliñadas, din a onde van nunha descrición emerxente co punteiro enriba, e ábrense co Ctrl+clic: as páxinas web, no navegador predeterminado, e os arquivos deste ordenador, despois dunha pregunta se executan un programa; ningún outro esquema. E os diálogos dos programas de consola van diante da xanela. Presenta só as zonas que cambian, e nada mentres o usuario non pode ver a xanela: minimizada, noutro escritorio virtual, coa sesión bloqueada ou co Escritorio remoto desconectado; e, en Windows 10, DWM debuxa a liña de arriba da xanela, coma no Windows Terminal. Cando o texto se despraza, move as filas que xa debuxou, no *framebuffer* e na xanela, e só debuxa as novas; e, mentres a saída pasa demasiado rápido para lela, debuxa 10 fotogramas por segundo. Tamén ten catro modos de medición (`--bench`), un rexistro dos fotogramas (`--trace-frames`), as marcas das zonas presentadas (`--marks`) e unha opción que debuxa tamén mentres a xanela non se ve, para as medicións (`--draw-unseen`). Na 1.6 desapareceu a demo, e chegaron `session.rs` e `view.rs`; na 1.7, o teclado, e as marcas pasaron da tecla P á opción `--marks`; na 1.8, o rato, a selección e o portapapeis, con `mouse.rs` e `clipboard.rs`; e na 1.9, o historial, o tamaño e o zoom, con `scrollbar.rs`. Na 1.10 non cambiou o código: só chegou a ligazón ao ADR 0017; nin na 2.1, que trouxo o modelo das tabs a `meiga-core`. Na 2.2 chegaron as tabs: unha sesión por cada unha, que segue en segundo plano, e catro atallos provisionais para abrilas, pechalas e cambiar de tab, con `tabs.rs`. Na 2.3, a barra de tabs, con `tabbar.rs`: as tabs ábrense, móstranse e péchanse tamén co rato, o rato vai á barra ou ao terminal de debaixo dela, e a xanela colle os títulos dos programas no fotograma, como moito unha vez por intervalo, e non co aviso do fío lector. Na 2.4, os menús, con `menu.rs`: o menú dunha tab, que abren o botón dereito, a tecla de menú e Maiús+F10, duplica unha tab e pecha varias dunha vez. Na 2.5, os perfís e a configuración, con `shells.rs`: meiga le ao arrancar un arquivo opcional, `%APPDATA%\meiga\config.toml`, e mostra os seus erros nunha caixa de mensaxe; atopa as shells instaladas sen lanzar ningún proceso; o botón + abre o perfil por defecto, e un botón ▾ ao seu lado e Ctrl+Maiús+Espazo, o menú dos perfís; e os programas reciben o contorno dun terminal e empezan no cartafol persoal. Na 2.6, os atallos de teclado, cun modelo en `meiga-core`: as teclas que xa collía meiga pasan a ser atallos, nunha táboa, e a táboa `[shortcuts]` do mesmo arquivo engade outros, cámbialles a acción ou libéraos; Ctrl+1…8 e Ctrl+9 mostran a tab N e a última, Ctrl+Maiús+1…9 abren o perfil N do menú dos perfís, Ctrl+RePáx e Ctrl+AvPáx mostran a tab anterior e a seguinte, e Ctrl+Maiús+D duplica a que se mostra; e AltGr nunca dispara un atallo. Na 2.7, o fin do programa e o reinicio: un programa que remata co código 0 pecha a súa tab, tamén oculta, e a última pecha a xanela; con outro código, ou se non se puido lanzar, a tab queda, e o seu terminal di como rematou e o que se pode facer: Intro, ou *Restart tab*, un elemento novo do menú da tab, lanza outra vez o mesmo programa na mesma tab, e Ctrl+D pecha a tab. Na 2.8, moitas tabs e os indicadores: as tabs miden polo menos 100 píxeles e, cando nin así caben, van nunha franxa que desprazan a roda e dous botóns nos seus lados, coa tab que se mostra sempre á vista; ao pechar tabs co rato, as outras quedan co seu ancho ata que o punteiro sae da barra; e antes do título, unha tab di se o seu programa rematou sen un fin limpo e, mentres está oculta, se tocou a campá ou escribiu algo. No M2, o peche das sesións ao saír: despois de pecharse a xanela, ou despois da caixa dun erro, meiga agarda a que rematen as sesións das súas tabs, tamén as que se bloquean ao pecharse, e só entón sae. Na 2.9, as tabs na barra de título: a xanela xa non ten a barra de título de Windows, e a barra de tabs é a súa barra de título, cos botóns da xanela debuxados á súa dereita, para minimizala, maximizala ou restaurala e pechala; restaurada, unha banda enriba das tabs, tan grosa coma o marco, cambia o alto da xanela; a barra aprende da xanela o seu marco, se ten os botóns, a banda e se está maximizada, e o foco, sen o que os glifos dos botóns se atenúan; as partes libres da barra arrastran a xanela, e o botón dereito nelas abre o menú da xanela; e, despois de cada evento, as tabs dinlle á xanela que é cada parte da barra, para que responda a Windows sen preguntarlle ao programa. Na 2.10 non cambiou o código. No M3, as sesións fóra do fío da xanela: o escritor de cada sesión crea a pseudoconsola e o programa, e a xanela xa non agarda por Windows ao abrir, duplicar ou reiniciar unha tab, nin ao arrancar; un programa que non arranca dío o fío lector, coma o fin dun programa que non é limpo, e, se o seu cartafol non existe, unha segunda liña dío, coma no Windows Terminal; e meiga agarda ao saír tamén polas sesións que se estaban a crear. Na 3.1, os títulos ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)): o código do programa non cambiou, pero o terminal de `meiga-core` leva el mesmo o título e os títulos que garda o programa, así que un reinicio da pantalla (`ESC c`) mantén o título da tab e os gardados, un programa que se reinicia na súa tab empeza sen título e sen gardados, un título de máis de 1000 caracteres ignórase, e dar outra vez o mesmo título xa non é un cambio, nin esperta a xanela polo título; a proba do título de `session.rs` cambia con iso. Na 3.2 non cambiou o código do programa: chegou a `meiga-core` o campo de texto, que o programa usará na 3.3 para renomear as tabs ([ADR 0030](../adr/0030-o-campo-de-texto.md)), e `meiga.exe` cambia un pouco sen usalo. Na 3.3, renomear as tabs ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), con `rename.rs` e `blink.rs`: un dobre clic nunha tab, *Rename tab*, o primeiro elemento do seu menú, e Ctrl+Maiús+R, unha acción nova dos atallos, abren no sitio do seu título o campo de texto da 3.2, co texto que mostra a tab todo seleccionado e un cursor que pestanexa coma o do terminal, co mesmo código; mentres tanto, todas as teclas son do campo, e o cursor do terminal vese coma sen o foco. Intro, ou un clic fóra do campo, dálle á tab o nome, e Esc déixaa coma estaba; o nome manda sobre os títulos do programa, na tab e no título da xanela, as copias da tab lévano e o reinicio do programa mantéñeno, e un nome baleiro, ou só de espazos, volta aos títulos. Na 4.1 non cambiou o código do programa: chegou a `meiga-core` o escáner que le o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que o terminal de cada tab garda para a 4.5 ([ADR 0032](../adr/0032-o-escaner-osc.md)). Na 4.2, a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), con `integration.rs`: meiga leva dentro o script `shell-integration/meiga.ps1`, e escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.ps1`, se non está alí ou é outro; un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile`, o dun perfil ou o programa da liña de comandos de meiga, cárgao despois dos seus perfís cos argumentos `-NoExit -Command "try { . '<script>' } catch {}"`, que a sesión pon despois da súa liña de comandos; e `shell_integration = false`, no `config.toml`, apágaa. Se o programa non arranca, o terminal mostra a liña de comandos do perfil, sen eses argumentos. Na 4.3, a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)): ao arrancar, as shells fan, co `PROMPT` do contorno de meiga, ou con `$P$G` se non hai ningún, un `PROMPT` coas marcas que aínda non escribe: A e B de OSC 133 arredor del, e o cartafol en OSC 9;9 despois de A; ou ningún, se xa as escribe todas; e a sesión dunha tab cuxo programa é cmd, o dun perfil ou o da liña de comandos de meiga, con calquera argumento, pono no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágaa tamén. Na 4.4, a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)): meiga leva dentro tamén o script `shell-integration/meiga.bash`, e escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.bash`, ao lado de `meiga.ps1`, se non está alí ou é outro; e dálles aos programas de todas as tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga, desde cuxa tab se arrancou este. `integration.rs` ten os dous scripts, coma dous `Script`, e `shells.rs`, tres funcións novas: `local_folder`, `install` e `terminal_environment`. `shell_integration = false` apágaa tamén, e quita o `MEIGA_BASH` herdado. Na 4.5, o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): cada tab garda o último cartafol deste equipo que deu a súa shell, tamén despois de rematar o seu programa; as súas copias, con Ctrl+Maiús+D e o seu menú, e o seu programa cando se reinicia, empezan nel, se poden: un de Windows, coma cartafol preferido, que o escritor da sesión tenta primeiro, e, se o programa non arranca nel, o do perfil; e un de Linux, coma `--cd`, nun `wsl.exe`. As tabs novas seguen empezando no cartafol do seu perfil. Mentres o programa non dá título, ou só a súa ruta, que deixa a consola, a tab e a xanela mostran o nome dese cartafol, ou `~` no persoal. E pechar unha tab, varias ou a xanela, mentres a shell dalgunha delas corre unha orde, pregunta antes, nunha caixa de mensaxe, con *Cancel* escollido; o fin dun programa nunca pregunta. Na 5.1 non cambiou o código do programa: chegaron a `meiga-core` o modelo do explorador, e a `meiga-win` a lectura dos cartafoles nun fío, que o programa usa desde a 5.2 ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)). Na 5.2, o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), con `explorer.rs`: Ctrl+Maiús+E, unha acción nova dos atallos, e un botón novo á esquerda de todo da barra de tabs, que corre as tabs á dereita, abren por riba da esquerda do terminal un panel no cartafol da tab, coa súa ruta arriba, cuxas partes levan ao seu cartafol, e as súas entradas debaixo, con iconas. As teclas e o rato percorren os cartafoles, e as teclas soben desde unha raíz a This PC, coas unidades; Ctrl+H mostra as entradas ocultas; un cartafol que tarda di «Reading…» despois de 0,3 s, e un que non se pode ler, por que, coa mensaxe de Windows; e a barra de desprazamento do terminal despraza tamén as entradas. Mentres está aberto, as teclas que baixan e o rato son seus, coma no menú, e o que cambia no terminal debaixo del non se debuxa; pero segue aberto cando un botón baixa no marco da xanela, onde atende Windows o rato, e cando a xanela perde o foco, cambia de tamaño ou de escala, ou se minimiza. Péchano o seu atallo, o seu botón, Esc, un botón que baixa fóra del, que non fai nada máis, e a súa tab. Na 5.3, o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)): as letras, os díxitos, os signos e o espazo, tamén con AltGr, cos códigos de Alt e coas teclas mortas, escriben nun filtro, cun campo de texto co cursor sempre ao final, nunha fila debaixo da ruta, mentres ten letras, coa lupa, o seu cursor, que pestanexa, e cantas entradas casan; o panel mostra só as que teñen as súas letras en orde, coa busca difusa de `meiga-core`, da mellor para abaixo, coa mellor seleccionada, e as letras que casan en azul e en negra; e, se ningunha casa, «No matching entries.». Retroceso borra a última letra, e Ctrl+Retroceso a última palabra; co filtro baleiro, Retroceso sobe, pero o que o baleirou non sobe mentres se repite; Alt+Retroceso e Alt+Maiús+Retroceso, que desfán e refán nun campo de texto, non fan nada co filtro; Ctrl+V e Maiús+Insert pegan nel, co texto do portapapeis que le a xanela; e Esc bórrao e, sen el, pecha o panel. Ir a outro cartafol, e pechar o panel, bórrano; F5 e Ctrl+H consérvano. A xanela dálle tamén as teclas que soben, para Retroceso e para o código de Alt, os axustes do cursor de Windows e o foco. E unha icona de This PC, á esquerda da ruta, vai alí co rato, seleccionando a unidade onde estaba. `meiga.exe` medra a 1 138 688 bytes, e chegaron dezaoito probas, en `explorer/tests.rs`. Na 5.4, a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)): coa primeira letra do filtro, fóra de This PC, o panel busca tamén debaixo do seu cartafol, cun fío de `meiga-win` no modo de fondo de Windows, que percorre unha vez os cartafoles de debaixo, sen os que salta, que pode cambiar a táboa `[explorer]` do `config.toml`, nin os ocultos, salvo con Ctrl+H, e filtra con cada tecla o que gardou; as entradas que atopa van entre as do cartafol, pola súa puntuación, cada unha co seu cartafol despois do nome, máis apagado, cortado pola esquerda con «…» se non cabe; a conta remata en «…» mentres busca, e en «+» se a parou un límite; mentres busca sen ningunha entrada que case, o panel di «Searching…»; e Intro, → e o dobre clic entran nun cartafol atopado debaixo, e nun arquivo atopado debaixo van ao seu cartafol, co arquivo seleccionado. Sen letras, o percorrido queda, ata que o panel vai a outro cartafol, le o mesmo outra vez, mostra ou agocha as ocultas, ou se pecha; e, ao saír, meiga agarda tamén polo fío da busca. `meiga.exe` medra a 1 167 360 bytes, e chegaron oito probas: sete en `explorer/tests.rs`, e unha en `shells.rs`. Na 5.5, as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)): → segue entrando nos cartafoles, e Intro pídelle á tab do panel unha acción: nun cartafol, levar a súa shell alí, cun `cd` coas comiñas da shell; nun arquivo, escribir a súa ruta enteira entre comiñas onde está o cursor do *prompt*, sen Intro; Maiús+Intro, o `cd` ao cartafol que mostra o panel; e Ctrl+Intro, ou Ctrl+Maiús+Intro, unha tab nova co perfil da tab, xusto despois dela, nese cartafol, no do arquivo ou na raíz dunha unidade de This PC. O dobre clic entra nun cartafol, e escribe a ruta dun arquivo. O panel péchase despois de cada acción. meiga só escribe no *prompt* dunha shell que di quen é na súa marca B, PowerShell, cmd ou o bash de WSL, coas súas comiñas, tamén dentro doutra shell; mentres non corre ningunha orde, que en cmd di o seu título, nin un programa na pantalla alternativa; e unha ruta que Windows non pode ter nin se escribe nin vai a unha tab nova. Se a liña ten algo tecleado, cancélaa antes con Ctrl+C, e escribe o `cd` cando chega o *prompt* novo, como moito en 2 s; unha tecla ou un clic no panel déixano sen escribir. Cando non pode, unha nota ao pé do panel di por que, ata a tecla ou o clic seguinte. E pechar unha tab, ou a xanela, pregunta tamén mentres unha cmd, tamén dentro doutra shell, ten un título que non é o propio. `meiga.exe` medra a 1 188 864 bytes, e chegaron cinco probas: tres en `explorer/tests.rs`, e dúas en `session.rs`. Na 5.6, as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)): cada tab garda, co cartafol da súa shell, a distribución de WSL que di a marca B do seu bash, e o panel ábrese nun cartafol de Linux pola súa ruta de Windows, coma `\\wsl.localhost\Ubuntu\home\ana`, ou pola da unidade, coma `C:\x` para `/mnt/c/x`; na distribución da súa tab, o cartafol onde WSL monta unha unidade leva á unidade; e This PC lista, despois das unidades, as distribucións de WSL, se hai `wsl.exe`. Intro e Maiús+Intro levan o bash de WSL, en calquera tab, aos cartafoles da súa distribución e ás unidades, polas súas rutas de Linux, e Ctrl+Intro, nunha tab de `wsl.exe`, abre a tab nova coa ruta de Linux; un cartafol doutra distribución, ou da rede, leva a nota, e unha ruta de Linux que o `--cd` de `wsl.exe` non pode levar, a dos nomes que meiga non pode escribir. A copia e o reinicio dunha tab de `wsl.exe` que corre outra distribución ca a do seu bash empezan onde di o perfil, e Ctrl+Intro nela leva a nota. E meiga xa non mira o nome do equipo. `meiga.exe` medra a 1 205 248 bytes, e chegaron dúas probas: unha en `tabs.rs`, e outra en `explorer/tests.rs`. Na 5.7 non cambiou o código do programa: chegou a `meiga-core` o arranxo dun fallo da 5.1, polo que a entrada que escolle o usuario no panel mentres F5 le outra vez o cartafol queda escollida ([Subfases › 5.7](../subfases/5.7-porta.md)); e `meiga.exe` medra a 1 209 344 bytes, tamén polo Rust 1.100.1. Na 6.1, o modelo dos grupos de tabs, en `meiga-core`, sen interface ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): a copia dunha tab, con *Duplicate tab* e Ctrl+Maiús+D, e a tab nova de Ctrl+Intro no explorador ábrense xusto despois da súa tab e no seu grupo, en vez de abrirse ao final e moverse despois; e pechar a tab activa, Ctrl+Tab e Ctrl+Maiús+Tab seguen as regras dos grupos. Ata a 6.2 non había grupos, así que non se vía ningún cambio. `meiga.exe` medra a 1 211 392 bytes, e non chegou ningunha proba ao programa: as dos grupos están en `meiga-core`. Na 6.2, a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)): a barra mostra os grupos coma Chrome, cunha etiqueta da súa cor co seu nome antes das súas tabs, unha liña da súa cor debaixo delas e un trazo da súa cor arredor da súa tab activa; un clic na etiqueta prega o grupo ou desprégao, e un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas, e, se ten a tab activa, esa tab e un contador «+N» das outras, que o desprega; Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra, coma Firefox e Chrome; e, ata os menús da 6.3, a opción `--group <nome> <cor> <tabs>` abre grupos ao arrancar, despois da primeira tab. `meiga.exe` medra a 1 248 256 bytes, e chegaron trece probas: dez en `tabbar.rs`, e tres en `options.rs`, dúas delas do código de antes. Na 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)): o menú dunha tab ten, despois de *Restart tab*, *Add tab to new group*, que abre no momento o nome do grupo novo na súa etiqueta, *Add tab to group*, cun submenú cos outros grupos, e *Remove from group*; o botón dereito na etiqueta dun grupo ou no seu contador, e Ctrl+Maiús+G, unha acción nova dos atallos, abren o menú do grupo, que o renomea na súa etiqueta, co mesmo editor ca o nome dunha tab, lle cambia a cor nun submenú, abre nel unha tab, o prega ou o desprega, o desagrupa e o pecha, despois de preguntar sempre; e nel, ← e → abren o menú do grupo anterior e o do seguinte. Os menús teñen submenús, que abren un clic, as teclas e o punteiro despois da pausa dos menús de Windows, cadrados de cor e chevróns. `meiga.exe` medra a 1 274 880 bytes, e chegaron vinte e unha probas: nove en `menu.rs`, oito en `tabs.rs`, tres en `tabbar.rs` e unha en `rename/tests.rs`. Na 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)): o botón esquerdo, que mostra a tab onde baixa, arrástraa pola barra en canto o punteiro pasa do limiar de Windows, sen animación: a tab segue o punteiro, sempre dentro da franxa, e as veciñas saltan ao seu sitio novo e deixan o oco no sitio máis preto, sen que ningunha tab cambie de grupo; ao soltala, as tabs móvena ao sitio do oco, unha vez. Un Esc novo, que ninguén máis recibe, e a perda do rato voltan a tab ao seu sitio; e, despois, a tab que se mostra vai á vista. Mentres o punteiro empurra a tab contra un lado da franxa, a franxa desprázase soa, un elemento de seguido e outro cada 100 ms, e as tabs que gardan o seu ancho gárdano; e só se debuxa o que se move. `meiga.exe` medra a 1 286 656 bytes, e, desde o PR #60, que leva os crates de windows-rs á 0.101.0, a 1 287 680; e chegaron vinte e cinco probas, todas en `tabbar.rs`. Na 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)): unha tab arrastrada entra nos grupos e sae deles coma en Chrome, e a liña e o trazo do seu grupo novo vense no momento; a única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta; a tab activa dun grupo pregado pode saír del; e o botón esquerdo na etiqueta dun grupo arrastra o grupo, pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar de Windows, tamén despois de que a xanela se mova. Ao soltar, as tabs moven a tab ao seu sitio e ao seu grupo, ou o grupo enteiro, unha vez; Esc e a perda do rato voltan todo ao seu sitio, tamén o grupo, despregado se o estaba. `meiga.exe` medra a 1 302 528 bytes, e chegaron vinte e tres probas, todas en `tabbar.rs`, onde marcha unha da 6.4, a da tab activa dun grupo pregado, que xa pode saír del. Na 7.1, o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)): meiga garda en `%LOCALAPPDATA%\meiga\session.toml` onde está a xanela e as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a orde da liña de comandos de meiga, o seu nome e o seu cartafol, e os grupos e a tab activa. Calquera evento da xanela, menos o temporizador dos fotogramas, arma un prazo de 2 s, que os cambios de despois non adían, e para o que só se programa o temporizador, sen ningún fotograma no momento; ao chegar, a xanela colle os cartafoles que deron as shells, tamén os das tabs ocultas coa xanela minimizada, fai o texto do arquivo e, se é outro ca o último, dállo a un fío propio, `meiga session`, que o escribe nun arquivo ao lado, o leva ao disco e o pon no sitio de `session.toml`; se non pode, nada se ve. Pechar a xanela garda todas as tabs, e pechar a última tab, ou que remate o seu programa, só a xanela, coma no Windows Terminal e en Chrome; `WM_QUERYENDSESSION` garda no momento, e `WM_ENDSESSION` agarda a que se escriba, ou, se se cancelou o fin, volta gardar; e meiga agarda polo fío antes de saír. Aínda non restaura nada: iso é a 7.2. `meiga.exe` medra a 1 333 248 bytes, e chegaron trece probas: nove en `saver.rs`, e catro en `tabs.rs`. Na 7.2, a restauración preguiceira ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): antes de abrir a xanela, meiga le a configuración, atopa as shells e, se a configuración non apaga a sesión (`session = false`), colle o arquivo, se ningún outro meiga o ten, cun mutex de Windows co hash da súa ruta no nome, e le a sesión que garda, de ata 1 MiB. A xanela ábrese onde di o arquivo, maximizada se o estaba, e na esquina da área de traballo do monitor máis próximo se a súa esquina de arriba á esquerda, a que ve o usuario, sen a parte invisíbel do marco, non cae en ningún; e móstrase coma estaba, salvo que o programa que lanza meiga a pida minimizada, maximizada ou oculta. As tabs restauradas van na súa orde e nos seus grupos, coa súa tab activa, e cada unha corre o perfil do seu nome, ou o por defecto se xa non está, ou a súa liña de comandos; o programa e os grupos da liña de comandos de meiga van despois delas, coa tab do programa activa. Das restauradas só arranca a activa, e só se a liña de comandos non trae un programa nin grupos: as outras agardan sen terminal nin sesión, co seu nome, o do seu cartafol ou o do seu perfil, sen indicador nin *Restart tab*, e pechalas non pregunta; arrancan ao mostrarse, por calquera camiño, no seu cartafol, se o seu programa pode, e as súas copias, ao abrirse. Outro meiga que se abre mentres tanto, co mesmo arquivo, nin restaura nin garda: só garda o que restaurou, que solta o mutex despois do último gardado. Un arquivo que meiga non pode ler, por un problema, outra versión ou máis de 1 MiB, abre a xanela coma sen sesión, e o seguinte gardado escribe enriba. `meiga.exe` medra a 1 380 352 bytes, e chegaron seis probas: tres en `saver.rs`, dúas en `tabs.rs` e unha en `shells.rs`. Na 7.3, a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)): meiga ábrese sempre, teña o que teña o arquivo da sesión. O meiga que colle o arquivo borra primeiro os temporais que deixaron ao seu carón meigas que remataron de golpe, `session.toml.<proceso>.tmp`. Un arquivo estragado, que non é texto UTF-8, cun TOML mal, un valor ou unha clave que non coñece, baleiro ou de máis de 1 MiB, vai a unha copia ao seu carón, cos mesmos bytes, `session.broken-<data>-<hora>.toml`, coa hora local e, se hai copias dese segundo, o número seguinte ao da última, `-2`, `-3`…; quedan as tres copias máis novas, e meiga abre unha sesión nova, que garda en `session.toml`. Un arquivo dun meiga máis novo, ou que meiga non pode abrir nin ler, ou un estragado que non pode renomear, queda coma está: meiga nin o restaura nin garda nada nel, e sóltao, para outro meiga. Unha caixa de mensaxe dío cando a xanela xa está na pantalla, coma os problemas de `config.toml`, e xunto a eles, se os hai, os da configuración primeiro. Un arquivo da versión 1, o da 7.1 e a 7.2, lese coma un da 2, que é a que se escribe, cos puntos por polgada da xanela; e as tabs dun cartafol de Linux gardan o persoal de Linux, se o saben: as restauradas mostran `~` para el, e as súas copias consérvano. `meiga.exe` medra a 1 409 024 bytes, e chegaron sete probas, todas en `saver.rs`. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): o terminal dá a cada grafema as celas que lle dá o ConPTY, e cada cela debuxa o seu grafema enteiro, cos emoji nas súas cores ([Código › meiga-core](meiga-core.md#cratesmeiga-coresrctextrs) e [› meiga-render](meiga-render.md#cratesmeiga-rendersrcdwriters)). No programa, os fotogramas baleiran antes de cada un a táboa dos grafemas do fío da xanela, se está chea, e as pantallas e a cabeceira do explorador fan outra vez as súas celas; se a táboa se enche durante un fotograma, o seguinte vén no momento, para baleirala, agás se se baleirou nese mesmo ([`frames.rs`](#cratesmeigasrcframesrs), [`explorer.rs`](#as-respostas-e-o-tempo-woke-e-update)). A vista debuxa os subliñados na cor que lles dá o programa (`SGR 58`), coma o Windows Terminal: sen ela, na do texto; e o riscado, na do texto ([`Style`](#style), [`draw_lines`](#as-liñas-draw_lines)). Os menús cortan o título dun grupo sen nome aos 30 grafemas, e non aos 30 caracteres, así que o corte nunca parte un acento nin un emoji ([`TITLE_CLUSTERS`](#os-grupos-sen-nome-nos-menús-title_clusters-e-group_title)); e a campá das tabs leva VS15, para debuxarse coma texto, no ámbar do indicador, e non coas cores do emoji ([`tabbar.rs`](#cratesmeigasrctabbarrs)). `meiga.exe` medra a 1 462 784 bytes, e chegaron cinco probas: tres en `view.rs`, unha en `frames.rs` e unha en `explorer/tests.rs`; e a de `elide`, en `tabs.rs`, marchou a `meiga-core`, coa función. Na 8.2 non cambiou o código do programa: os caracteres de caixa e os de Powerline debúxaos `meiga-render` ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), [Código › meiga-render](meiga-render.md)); nin no mantemento M4, que trouxo outro ConPTY. Na 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as shells len a táboa `[appearance]` ([`appearance`](#a-aparencia-appearance)), e as tabs danlle a cada parte as cores do tema e a mestura do texto ([`Tabs::new`](#tabs-e-new)); a barra, os menús, o explorador e a barra de desprazamento deixan as súas constantes de cores, que eran as de lousa, provisionais nos tres primeiros ata a 8.3, coma dicían os seus comentarios. A vista deixa unhas marxes de 8 píxeles arredor da grella, cuxos puntos o rato leva á cela máis próxima, e debuxa o fondo por defecto do terminal, se a configuración o pide, nun degradado, cunha cor por cada fila de píxeles ([`view.rs`](#cratesmeigasrcviewrs), [`mouse.rs`](#cratesmeigasrcmousers)); a barra, as tabs coas esquinas de arriba redondeadas, os resaltes dos seus botóns redondeados, e os glifos de maximizar e de restaurar coas esquinas redondeadas, coma os de Windows 11 ([`tabbar.rs`](#cratesmeigasrctabbarrs)); os menús, as esquinas redondeadas e, á dereita dos elementos, os seus atallos ([`menu.rs`](#cratesmeigasrcmenurs)); e os botóns da barra e da xanela, unha descrición emerxente, con `tooltip.rs` ([`tooltip.rs`](#cratesmeigasrctooltiprs)). `--bench gradient` mide o texto sobre o degradado ([`bench.rs`](#cratesmeigasrcbenchrs)). `meiga.exe` medra a 1 556 480 bytes (na 8.2, 1 488 896), e chegaron vinte e catro probas: sete en `tooltip.rs`, seis en `tabbar.rs`, cinco en `view.rs`, tres en `menu.rs`, unha en `explorer/tests.rs`, unha en `tabs.rs` e unha en `bench.rs`. Na 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): as shells gardan o arquivo e o que leron del, e relenno cando a xanela recupera o foco, se cambiou: se a súa hora ou o seu tamaño son outros, len os seus bytes, e só outros bytes son unha configuración nova; un arquivo que non se pode ler, ou que non é TOML, conserva a configuración de antes, e a caixa dío unha vez ([`reload`](#reler-reload-e-reload), [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)). As tabs collen no momento a configuración nova: o tema, a mestura, os caracteres de meiga, o degradado, as cores e o fin de cada tab, que conserva as que lle cambiou o seu programa, a fonte, os atallos, `max_fps`, os cartafoles que salta a busca e a sesión ([`Tabs::reload`](#reler-a-configuración-reload-take_appearance-e-take_session)); unha fonte que non está instalada é un problema no seu sitio, entre os do arquivo ([`font_problem`](#a-fonte-da-configuración-font_choice-e-font_problem)), e unha nova conserva o zoom ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash)). A campá avisa coma di `bell`, como moito unha vez por segundo para todas as tabs ([`ring`](#a-campá-ring)), e o fío lector esperta a xanela por ela como moito unha vez por segundo en cada tab, e perde as de entre medias, coma o Windows Terminal en cada panel ([`Shared`](#shared-e-lock)); a dunha actualización sincronizada que remata a propia xanela avisa entón ([`TerminalView::take_bell`](#a-campá-ao-rematar-unha-actualización-take_bell)); o fin dun programa pecha a súa tab coma di `close_on_exit`, que decide o fío lector ([`Exit::closes`](#como-rematou-o-programa-exit-end-take_exit-e-restart)); e os fotogramas van coma di `max_fps` ([`frames.rs`](#funcións-auxiliares)). «Open config.toml», ao final do menú dos perfís, e Ctrl+Maiús+Coma crean o arquivo co exemplo, se non está, e ábreno ([`open_config`](#abrir-configtoml-open_config)). Unha sesión que se acende mentres meiga corre colle `session.toml`, se ningún outro meiga o ten, e leo coma ao arrancar, sen restaurar nada; e unha que se apaga sóltao, despois do último gardado ([`open`](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a), [`set_file`](#gardar-save-send-stop-resume-finish-e-drop)). Os problemas da configuración e os do arquivo da sesión van nunha caixa ([`one_message`](#unha-soa-caixa-one_message)). `meiga.exe` medra a 1 624 064 bytes (na 8.3, 1 556 480), coas mesmas nove DLL: `shell32.dll` e `shlwapi.dll` cárganse só ao abrir `config.toml`; e no PR #74, despois da 8.4, co Rust 1.101.0, a 1 627 648. E chegaron trece probas: catro en `shells.rs`, tres en `tabs.rs`, e unha en `app.rs`, a primeira dese arquivo, en `view.rs`, en `session.rs`, en `frames.rs`, en `explorer/tests.rs` e en `saver.rs`. Na 8.5, as ligazóns da saída e os diálogos ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): as ligazóns teñen un subliñado de puntos, que pon o terminal de `meiga-core`, e o rato garda a cela do punteiro, na que o terminal subliña liso, enteira, a ligazón que haxa ([`mouse.rs`](#cratesmeigasrcmousers)); despois da pausa de Windows, unha descrición emerxente de dúas liñas, xunto a esa cela, di o que fai o Ctrl+clic e, para unha páxina web, o servidor ao que vai, en ASCII, e debaixo a URI ([`links.rs`](#cratesmeigasrclinksrs), [`tooltip.rs`](#cratesmeigasrctooltiprs)); gárdana as tabs, que lle fan seguir a ligazón que dá a vista ([`tabs.rs`](#cratesmeigasrctabsrs), [`view.rs`](#cratesmeigasrcviewrs)). Ctrl e o botón esquerdo nunha ligazón ábrena, só co primeiro clic, antes ca o programa e ca a selección, e o programa non recibe nada dese clic: unha páxina web, no navegador predeterminado; un arquivo deste ordenador, só tal como o nomea a súa ruta, coma a le Windows, e, se executa un programa, despois dunha pregunta coa ruta que se abre; e ningún outro esquema, que unha caixa di por que non se abre ([`open`](#abrir-unha-ligazón-open-e-open_target)). A liña do fin pecha antes a ligazón que deixase aberta o programa; e a xanela de meiga é a dona da xanela da consola de cada sesión, co ConPTY empaquetado, para que os diálogos dos programas de consola vaian diante dela ([`session.rs`](#cratesmeigasrcsessionrs)). `meiga.exe` medra a 1 659 392 bytes (no PR #74, 1 627 648), coas mesmas nove DLL: `IdnToAscii` e `GetFullPathNameW` veñen de `kernel32.dll`, e `shell32.dll` e `shlwapi.dll` cárganse só a primeira vez que fan falta. E chegaron oito probas: seis en `links.rs`, unha en `tooltip.rs` e unha en `session.rs`. Na 8.6, a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 1, 2, 3 e 7, decididas contigo, [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)): mentres o usuario non pode ver a xanela, noutro escritorio virtual, coa sesión bloqueada ou co Escritorio remoto desconectado, os fotogramas non debuxan nin compoñen nada, coma coa xanela minimizada, e a escena fai só o que non pode esperar; cando se volta ver, compoñen todo unha vez, coa escena ao día, e Windows pinta a xanela enteira ([`set_unseen`, `hide` e `reveal`](#a-xanela-que-non-se-ve-set_unseen-hide-e-reveal)). `App` pídelle á xanela, despois do primeiro fotograma, que siga se se ve, e dálles aos fotogramas cada cambio, e, nun modo de medición, pide o seguinte fotograma cando se volta ver ([`visibility_changed`](#o-que-ve-o-usuario-visibility_changed)), salvo coa opción `--draw-unseen`, para as medicións, coa que debuxa coma ata a 8.5 ([`options.rs`](#cratesmeigasrcoptionsrs)). En Windows 10, coa barra de título de meiga, os fotogramas deixan negra e transparente a primeira fila do que compoñen baixo o marco de DWM, onde DWM debuxa a liña de arriba da xanela, e opaco o resto, coma o Windows Terminal ([`cover_frame`](#funcións-auxiliares)). E cada tab garda as liñas de historial que di `config.toml`, tamén cando se rele ([`history_size`](#o-historial-de-cada-tab-history_size), [`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell)). `meiga.exe` medra a 1 675 264 bytes (na 8.5, 1 659 392), coas mesmas nove DLL: `wtsapi32.dll` cárgase despois do primeiro fotograma, salvo con `--draw-unseen`, e `dwmapi.dll`, co primeiro cambio do *cloak* da xanela ou, en Windows 10, ao creala. E chegou unha proba, en `frames.rs`. Na 8.7, para a seguridade fronte á saída e ao pegado ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 10, tomada de noite, sen ti), pegar un texto longo, de máis de 5 120 unidades de UTF-16 xa limpo, pregunta antes, tamén co *bracketed paste*, coma o Windows Terminal; e un que tamén ten varias liñas sen o *bracketed paste*, só coa pregunta das liñas ([`question`](#a-pregunta-question)). O límite do texto dunha OSC e os caracteres partidos entre lecturas son de `meiga-core` ([Código › meiga-core › `term/limit.rs`](meiga-core.md#cratesmeiga-coresrctermlimitrs)). `meiga.exe` medra a 1 682 432 bytes (na 8.6, 1 675 264), coas mesmas nove DLL. E chegou unha proba, en `clipboard.rs`. Na 9.1 non cambiou o código do programa. Na 9.2, o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), [Tecnoloxías › Desprazar o texto](../tecnoloxias.md#96-desprazar-o-texto)): cando o texto se despraza, a vista di que filas se moveron ([`view.rs`](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area)), e o fotograma móveas no *framebuffer*, sen mover os seus píxeles, e na xanela, e só compón e presenta o que é novo ([paso a paso](#un-fotograma-que-despraza-o-texto-paso-a-paso)); salvo se algo tapa unha parte do terminal, coma un menú ([`tabs.rs`](#scene-e-earliest)), sobre o degradado, ou co lampo da campá. Coa saída masiva, os fotogramas van a 10 por segundo, e voltan ao seu ritmo mentres o usuario fai algo na xanela ([Menos fotogramas](#menos-fotogramas-coa-saída-masiva-interval-e-touched)). Os fotogramas gardan o contexto de dispositivo da xanela ([`present`](#presentar-present)); o seu rexistro ten dúas columnas máis, `composed` e `scrolled` ([`trace.rs`](#cratesmeigasrctracers)); e un cursor de Windows moi groso xa non sae da súa cela ([`draw_cursor`](#o-cursor-draw_cursor)). `meiga.exe` baixa a 1 669 632 bytes (na 8.7, 1 682 432), coas mesmas nove DLL. E chegaron seis probas: catro en `frames.rs`, e dúas en `view.rs`.
 
-**Responsabilidade:** unir as pezas. Crea a xanela, as súas tabs e a barra de tabs, lanza o programa de cada tab, o do seu perfil, nunha sesión de ConPTY, leva á pantalla a saída do da tab que se mostra co fluxo de fotogramas, e as teclas e o rato a ese programa, dálles ao terminal e ao programa a grella que enche a xanela debaixo da barra, copia e pega co portapapeis de Windows e, desde a 5.2, percorre os cartafoles co panel do explorador, que desde a 5.3 filtra as súas entradas, desde a 5.4 busca tamén debaixo do seu cartafol, e desde a 5.5 leva a shell da tab a un cartafol, escribe a ruta dun arquivo no seu *prompt* ou abre alí unha tab nova, desde a 5.6 tamén nos cartafoles de Linux dun bash de WSL, e, desde a 7.1, garda a sesión da xanela nun arquivo, que desde a 7.2 restaura ao arrancar; e, desde a 8.3, debuxa todo coas cores do tema da configuración, que desde a 8.4 rele cando a xanela recupera o foco, e colle no momento; e, desde a 8.5, di a onde van as ligazóns da saída e ábreas co Ctrl+clic; e, desde a 8.6, non debuxa mentres o usuario non pode ver a xanela; e, desde a 9.2, move as filas do texto que se despraza, en vez de debuxalas outra vez; usando os outros tres crates. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates) e, para o camiño da saída, [Arquitectura › Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma); para o das teclas, [Arquitectura › O teclado](../arquitectura.md#o-teclado-da-tecla-ao-programa); para o do rato e o do texto, [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); para o dun cambio de tamaño e o da vista do historial, [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); para o das tabs, [Arquitectura › As tabs: unha sesión por tab e as tabs en segundo plano](../arquitectura.md#as-tabs-unha-sesión-por-tab-e-as-tabs-en-segundo-plano); para o da barra de tabs e o dos títulos, [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs); para o dos menús, [Arquitectura › Os menús](../arquitectura.md#os-menús); para o dos perfís, [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); para o dos atallos, [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado); para o da barra de título, [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); para o do nome das tabs, [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs); para o do explorador, [Arquitectura › O explorador](../arquitectura.md#o-explorador); e para o da sesión, [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada) e [› A sesión restaurada](../arquitectura.md#a-sesión-restaurada); e para o das ligazóns, [Arquitectura › As ligazóns e os diálogos dos programas](../arquitectura.md#as-ligazóns-e-os-diálogos-dos-programas); e para o da xanela que non se ve, [Arquitectura › A robustez do contorno](../arquitectura.md#a-robustez-do-contorno); e para o dun fotograma, [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla).
+**Responsabilidade:** unir as pezas. Crea a xanela, as súas tabs e a barra de tabs, lanza o programa de cada tab, o do seu perfil, nunha sesión de ConPTY, leva á pantalla a saída do da tab que se mostra co fluxo de fotogramas, e as teclas e o rato a ese programa, dálles ao terminal e ao programa a grella que enche a xanela debaixo da barra, copia e pega co portapapeis de Windows e, desde a 5.2, percorre os cartafoles co panel do explorador, que desde a 5.3 filtra as súas entradas, desde a 5.4 busca tamén debaixo do seu cartafol, e desde a 5.5 leva a shell da tab a un cartafol, escribe a ruta dun arquivo no seu *prompt* ou abre alí unha tab nova, desde a 5.6 tamén nos cartafoles de Linux dun bash de WSL, e, desde a 7.1, garda a sesión da xanela nun arquivo, que desde a 7.2 restaura ao arrancar; e, desde a 8.3, debuxa todo coas cores do tema da configuración, que desde a 8.4 rele cando a xanela recupera o foco, e colle no momento; e, desde a 8.5, di a onde van as ligazóns da saída e ábreas co Ctrl+clic; e, desde a 8.6, non debuxa mentres o usuario non pode ver a xanela; e, desde a 9.2, move as filas do texto que se despraza, en vez de debuxalas outra vez; e, desde a 10.1, mostra os axustes nunha páxina, e escribe en `config.toml` o que o usuario cambia nela; usando os outros tres crates. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates) e, para o camiño da saída, [Arquitectura › Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma); para o das teclas, [Arquitectura › O teclado](../arquitectura.md#o-teclado-da-tecla-ao-programa); para o do rato e o do texto, [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); para o dun cambio de tamaño e o da vista do historial, [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); para o das tabs, [Arquitectura › As tabs: unha sesión por tab e as tabs en segundo plano](../arquitectura.md#as-tabs-unha-sesión-por-tab-e-as-tabs-en-segundo-plano); para o da barra de tabs e o dos títulos, [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs); para o dos menús, [Arquitectura › Os menús](../arquitectura.md#os-menús); para o dos perfís, [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); para o dos atallos, [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado); para o da barra de título, [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); para o do nome das tabs, [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs); para o do explorador, [Arquitectura › O explorador](../arquitectura.md#o-explorador); e para o da sesión, [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada) e [› A sesión restaurada](../arquitectura.md#a-sesión-restaurada); e para o das ligazóns, [Arquitectura › As ligazóns e os diálogos dos programas](../arquitectura.md#as-ligazóns-e-os-diálogos-dos-programas); e para o da xanela que non se ve, [Arquitectura › A robustez do contorno](../arquitectura.md#a-robustez-do-contorno); e para o dun axuste que cambia na súa páxina, [Arquitectura › A páxina de configuración](../arquitectura.md#a-páxina-de-configuración); e para o dun fotograma, [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla).
 
 | Arquivo | Contido |
 |---|---|
@@ -12,19 +12,21 @@
 | [`src/main.rs`](#cratesmeigasrcmainrs) | O punto de entrada: as opcións, a xanela e a mensaxe de erro. Desde o mantemento M2, tamén a espera polas sesións pechadas antes de saír. Desde a 2.9, a xanela créase sen a barra de título de Windows, salvo nos modos de medición: a súa barra de título é a barra de tabs. Desde o mantemento M3, esa espera inclúe as sesións que se estaban a crear. Desde a 3.3, declara tamén `blink` e `rename`; desde a 4.2, `integration`; e, desde a 5.2, `explorer`. Desde a 7.1, tamén `saver`. Desde a 7.2, le a configuración e a sesión gardada antes de crear a xanela, que se abre onde di a sesión. Desde a 8.3, tamén `tooltip`; e, desde a 8.5, `links`. |
 | [`src/options.rs`](#cratesmeigasrcoptionsrs) | As opcións da liña de comandos, co programa que se lanza na primeira tab. Desde a 6.2, tamén os grupos de tabs que se abren ao arrancar, despois da primeira tab (`--group`). Desde a 8.3, `--bench gradient`, o texto sobre o degradado. Desde a 8.6, `--draw-unseen`, que debuxa tamén mentres o usuario non pode ver a xanela, para as medicións. |
 | [`src/app.rs`](#cratesmeigasrcapprs) | `App`, o *handler* da xanela: crea o contido, as tabs do terminal ou un modo de medición, e leva os eventos aos fotogramas, e ás tabs os avisos dos fíos lectores, os atallos e os clics das tabs, o rato, o tamaño e a escala e, desde a 2.4, as teclas e o foco, que ata a 2.3 ían á vista. Desde a 2.5, carga os perfís e, en canto a xanela está na pantalla e pintada, mostra nunha caixa de mensaxe os erros da configuración. Desde a 2.9, despois de cada evento, as tabs dinlle á xanela que é cada parte da barra de tabs, e, se a barra cambia de alto nunha xanela do mesmo tamaño, pide un fotograma enteiro. Desde a 3.3, leva tamén ás tabs os botóns que baixan no marco da xanela, onde Windows a arrastra ou a redimensiona, que pechan o menú e rematan a edición dun nome. Desde a 4.2, pídelles ás shells o que corre a primeira tab co programa da liña de comandos de meiga, para que cargue tamén a integración de PowerShell, coma os perfís, e, desde a 4.3, a de cmd. Desde a 4.5, a xanela pregúntalle antes de pecharse, e as tabs preguntan se as shells dalgunhas teñen unha orde en marcha; e, despois de calquera caixa de mensaxe, tamén das tabs, ponse ao día (`dialog_closed`). Desde a 5.2, leva ao panel do explorador, a través das tabs, os avisos co número 0, que ningunha tab ten: chegou a listaxe dun cartafol. Desde a 6.2, despois de crear as tabs, pídelles que abran os grupos da liña de comandos (`--group`). Desde a 6.4, leva ás tabs o movemento da xanela, que fai que un botón premido nunha tab antes de arrastrala xa non a arrastre. Desde a 7.1, con cada evento, menos o temporizador dos fotogramas, dílles ás tabs que algo que garda a sesión puido cambiar, e, se o gardado non tiña prazo, dálle a `Frames` o momento que lle dan elas, para o que só programa o temporizador; ao pecharse a xanela, as tabs gardan a sesión por última vez; e leva ás tabs os dous eventos do fin da sesión de Windows. Desde a 7.2, `Start`, o que le o terminal antes de que se abra a xanela: a configuración e as shells e, se este meiga ten o arquivo da sesión, a sesión gardada, que di onde se abre a xanela; e as tabs reciben a sesión, o que garda a sesión e o programa da liña de comandos, que vai despois das tabs restauradas, ou, só con `--group`, o perfil por defecto. Desde a 7.3, `Start` garda tamén por que non se restaurou a sesión do arquivo, e solta o arquivo se a xanela non garda nel; e a caixa de mensaxe da xanela na pantalla di, xunto aos erros da configuración, por que non se restaurou. Desde a 8.3, os modos `text` e `gradient` de `--bench` levan a fonte. Desde a 8.4, a caixa de mensaxe leva tamén os problemas que atopan as tabs, coma unha fonte que non está instalada (`one_message`); e, ao recuperar a xanela o foco, a da configuración relida, e o gardado dunha sesión que se acende. Desde `5917bc8`, ten a súa primeira proba, a de `one_message`. Desde a 8.6, despois do primeiro fotograma, pídelle á xanela que siga se o usuario a pode ver, salvo con `--draw-unseen`, e dille aos fotogramas cada cambio, tamén despois dunha caixa de mensaxe, e, nun modo de medición, pide o seguinte fotograma cando se volta ver (`visibility_changed`). Desde a 9.2, dilles aos fotogramas que o usuario fixo algo, con cada tecla e cada cousa que fai o rato (`touched`), e pásalles as filas do texto que se moveron. |
-| [`src/shells.rs`](#cratesmeigasrcshellsrs) | Desde a subfase 2.5. `Shells`, as shells que corren as tabs: os perfís, que atopa meiga e que `%APPDATA%\meiga\config.toml` cambia, oculta ou engade, o perfil por defecto, e o contorno dos seus programas, nun bloque feito unha vez. Le o arquivo ao arrancar, atopa as shells ao arrancar, cada vez que se abre o menú dos perfís e, desde a 2.6, cada vez que un atallo abre un perfil, dálles ás tabs o que corre cada tab nova, e escribe o texto da caixa cos erros do arquivo. Desde a 2.6, fai tamén os atallos da vista: os de meiga, cos do arquivo enriba. Desde a 4.2, instala ao arrancar o script da integración de PowerShell, salvo se o arquivo a apaga, e dálle a súa ruta a cada `Launch`, o dos perfís e o do programa da liña de comandos de meiga. Desde a 4.3, fai tamén ao arrancar o `PROMPT` da integración de cmd, salvo se o arquivo a apaga, e dállo a cada `Launch` coa ruta do script, nun `Integration`. Desde a 4.4, escribe tamén ao arrancar o script da integración de bash, e pon a súa ruta no contorno dos programas das tabs, en `MEIGA_BASH`, salvo se o arquivo a apaga. Desde a 4.5, dálles ás tabs o cartafol persoal do usuario e o do sistema, para o nome do cartafol de cada tab e para as súas copias. Desde a 5.4, dálles tamén os nomes dos cartafoles que salta a busca do explorador: os do arquivo ou, sen eles, os de meiga. Desde a 5.5, tamén o nome deste equipo, para saber se o bash dunha tab que non é de `wsl.exe`, coma unha de PowerShell, de cmd ou dun bash de Windows, é o de WSL. Desde a 5.6, xa non: un bash de WSL di a súa distribución na marca B, e iso abonda ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1). Desde a 7.1, dálles tamén ás tabs o cartafol dos datos locais do usuario, `%LOCALAPPDATA%`, onde gardan a sesión. Desde a 7.2, ese cartafol pídeo o arranque, para o arquivo da sesión, e as shells din se a configuración apaga a sesión (`session = false`) e o que corre unha tab da sesión gardada: o perfil do seu nome, ou o por defecto se xa non está, ou a súa liña de comandos. Desde a 8.3, gardan a aparencia da configuración, `[appearance]`: o tema, o degradado e a mestura do texto (`appearance`). Desde a 8.4, gardan o arquivo e o que leron del (`ConfigFile`), e relenno se cambiou (`reload`), conservando o que tiñan se non o poden ler ou non é TOML; crean o arquivo co exemplo para abrilo (`config_to_open`); poñen no seu sitio un problema de despois, coma unha fonte que non está (`with_problem`); e din `max_fps`, `close_on_exit` e `bell`. Desde a 8.6, din tamén `history_size`, as liñas de historial de cada tab. |
+| [`src/shells.rs`](#cratesmeigasrcshellsrs) | Desde a subfase 2.5. `Shells`, as shells que corren as tabs: os perfís, que atopa meiga e que `%APPDATA%\meiga\config.toml` cambia, oculta ou engade, o perfil por defecto, e o contorno dos seus programas, nun bloque feito unha vez. Le o arquivo ao arrancar, atopa as shells ao arrancar, cada vez que se abre o menú dos perfís e, desde a 2.6, cada vez que un atallo abre un perfil, dálles ás tabs o que corre cada tab nova, e escribe o texto da caixa cos erros do arquivo. Desde a 2.6, fai tamén os atallos da vista: os de meiga, cos do arquivo enriba. Desde a 4.2, instala ao arrancar o script da integración de PowerShell, salvo se o arquivo a apaga, e dálle a súa ruta a cada `Launch`, o dos perfís e o do programa da liña de comandos de meiga. Desde a 4.3, fai tamén ao arrancar o `PROMPT` da integración de cmd, salvo se o arquivo a apaga, e dállo a cada `Launch` coa ruta do script, nun `Integration`. Desde a 4.4, escribe tamén ao arrancar o script da integración de bash, e pon a súa ruta no contorno dos programas das tabs, en `MEIGA_BASH`, salvo se o arquivo a apaga. Desde a 4.5, dálles ás tabs o cartafol persoal do usuario e o do sistema, para o nome do cartafol de cada tab e para as súas copias. Desde a 5.4, dálles tamén os nomes dos cartafoles que salta a busca do explorador: os do arquivo ou, sen eles, os de meiga. Desde a 5.5, tamén o nome deste equipo, para saber se o bash dunha tab que non é de `wsl.exe`, coma unha de PowerShell, de cmd ou dun bash de Windows, é o de WSL. Desde a 5.6, xa non: un bash de WSL di a súa distribución na marca B, e iso abonda ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1). Desde a 7.1, dálles tamén ás tabs o cartafol dos datos locais do usuario, `%LOCALAPPDATA%`, onde gardan a sesión. Desde a 7.2, ese cartafol pídeo o arranque, para o arquivo da sesión, e as shells din se a configuración apaga a sesión (`session = false`) e o que corre unha tab da sesión gardada: o perfil do seu nome, ou o por defecto se xa non está, ou a súa liña de comandos. Desde a 8.3, gardan a aparencia da configuración, `[appearance]`: o tema, o degradado e a mestura do texto (`appearance`). Desde a 8.4, gardan o arquivo e o que leron del (`ConfigFile`), e relenno se cambiou (`reload`), conservando o que tiñan se non o poden ler ou non é TOML; crean o arquivo co exemplo para abrilo (`config_to_open`); poñen no seu sitio un problema de despois, coma unha fonte que non está (`with_problem`); e din `max_fps`, `close_on_exit` e `bell`. Desde a 8.6, din tamén `history_size`, as liñas de historial de cada tab. Desde a 10.1, cambian no arquivo o que pide a páxina de configuración, e collen o que di entón (`change`); e danlle á páxina a configuración en uso e os perfís (`config` e `profiles`). |
 | [`src/integration.rs`](#cratesmeigasrcintegrationrs) | Desde a subfase 4.2. Os scripts da integración coa shell, que `meiga.exe` leva dentro: o de PowerShell, `shell-integration/meiga.ps1`, e, desde a 4.4, o de bash en WSL, `shell-integration/meiga.bash`; onde van, `%LOCALAPPDATA%\meiga`, e como os escribe ao arrancar, se non están alí ou son outros, nun arquivo propio ao lado que despois ocupa o seu lugar. |
-| [`src/tabs.rs`](#cratesmeigasrctabsrs) | Desde a subfase 2.2. `Tabs`, as tabs da xanela: cada unha co seu terminal e a súa sesión, que segue mentres a tab está oculta, a vista, que mostra a activa, e, desde a 2.3, a barra de tabs, enriba dela. Leva os avisos dos fíos lectores á tab de cada un, remata á súa hora as actualizacións sincronizadas das tabs ocultas, baixa a prioridade dos fíos lectores das tabs ocultas, salvo mentres a xanela ten o *lock* do seu terminal, e abre, pecha e cambia de tab cos atallos e cos clics na barra. Desde a 2.3, colle no fotograma os títulos dos programas, para a xanela e para a barra, reparte o rato entre a barra e o terminal, e pon o terminal debaixo da barra. Desde a 2.4, abre o menú dunha tab, enriba de todo, dálle o rato e as teclas mentres está aberto, e péchao; e duplica unha tab ou pecha varias dunha vez. Desde a 2.5, as tabs novas corren o perfil por defecto ou o que se escolle no menú dos perfís, que abre debaixo dos botóns + e ▾; cada tab garda o que corre, o seu perfil, a súa liña de comandos e o seu cartafol, que repite a súa copia, e mostra o nome do seu perfil ata que o programa pon un título. Desde a 2.6, os atallos mostran tamén a tab dunha posición da barra e a última, abren o perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e duplican a tab que se mostra ou pechan as outras ou as da súa dereita; e a vista recibe ao creala os atallos que fan as shells. Desde a 2.7, o aviso do fin do programa dunha tab, tamén oculta, pecha a tab, e o seu menú se está aberto, se o programa rematou co código 0, e a última, a xanela; con calquera outro fin, a tab esquece a súa sesión e queda; e, sen programa, Intro ou *Restart tab*, un elemento novo do seu menú, lanza outra vez nela o mesmo programa. Desde a 2.8, cada tab garda se o seu programa escribiu algo ou tocou a campá mentres estaba oculta, e ao ocultarse esquece esas marcas da súa sesión, para que a primeira saída e a primeira campá desperten a xanela e a súa tab o diga na barra; dálle á barra a roda que xira enriba dela; os menús soltan antes o rato da barra, e as tabs conxeladas recolócanse; e o fotograma leva á vista a tab que se mostra e repite os botóns de desprazamento da barra. Desde a 2.9, os botóns da xanela, na barra, minimízana, maximízana ou restáurana e péchana; as tabs dinlle á barra o marco da xanela e se ten o foco, e á xanela, despois de cada evento, que é cada parte da barra, que é a súa barra de título. Desde o mantemento M3, unha tab móstrase en canto se abre, tamén ao arrancar: o escritor da súa sesión crea o programa, e a xanela non agarda por el; se a sesión mesma non pode empezar, o terminal dío no momento. Desde a 3.3, cada tab garda o nome que lle dá o usuario, que mostran a súa tab e, mentres se mostra, a xanela, en vez dos títulos do seu programa, e que levan as súas copias; un dobre clic na tab, *Rename tab*, o primeiro elemento do seu menú, e Ctrl+Maiús+R abren a edición do nome na propia tab, que recibe as teclas e o rato do seu campo, e un clic fóra del gárdao. Desde a 4.5, cada tab garda o último cartafol deste equipo que deu a súa shell, onde empezan as súas copias e os seus reinicios, se poden, e que mostra, coma a xanela, mentres o seu programa non dá título, ou só a súa ruta; e pechar tabs, ou a xanela, mentres corre unha orde nelas, pregunta antes, nunha caixa de mensaxe. Desde a 5.2, o atallo e o botón do explorador abren, no cartafol da tab que se mostra, o panel do explorador, enriba do terminal, que recibe as teclas que baixan e todo o rato mentres está aberto, coma o menú, vai ao seu sitio novo cando cambian o tamaño ou a escala, e péchase cun botón que baixa fóra del e coa súa tab; e o que cambia no terminal debaixo del só se debuxa á súa dereita. Desde a 5.3, o panel recibe tamén as teclas que soben, para o seu filtro, Retroceso e Alt co carácter dun código de Alt; os axustes do cursor e o foco; e o texto do portapapeis, cando unha tecla o pide para pegar no filtro. Desde a 5.4, o lector do panel recibe os cartafoles que salta a busca, que dan as shells. Desde a 5.5, fai o que pide o panel: leva a shell da súa tab a un cartafol, ou escribe a ruta dun arquivo no seu *prompt*, se a shell está nel, cancelando antes con Ctrl+C a liña tecleada e agardando polo *prompt* novo, ou abre unha tab nova despois dela; e, se non pode, dille ao panel por que. Desde a 5.6, cada tab garda tamén, co cartafol da súa shell, a distribución de WSL que di o B do seu bash; o panel ábrese nun cartafol de Linux pola súa ruta de Windows, e recibe a distribución da súa tab; e a tab nova de Ctrl+Intro nunha tab de `wsl.exe`, a súa copia e o seu reinicio levan a ruta de Linux na distribución do seu bash, se a ten, e só se o `wsl.exe` non corre outra. Desde a 6.1, a copia dunha tab e a tab nova do explorador ábrense xusto despois da súa tab e no seu grupo, co modelo dos grupos de `meiga-core`, que a barra mostra desde a 6.2. Desde a 6.2, ao arrancar, abre os grupos da liña de comandos (`--group`), despois da primeira tab; un clic na etiqueta dun grupo prégao ou desprégao, e un no contador das tabs que oculta un grupo pregado desprégao; e Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra. Desde a 6.3, xestiona os grupos: o menú dunha tab ten os elementos dos grupos; o botón dereito na etiqueta ou no contador dun grupo, e Ctrl+Maiús+G, abren o menú do grupo, cos seus veciños; o nome dun grupo edítase na súa etiqueta; e pechar un grupo pregunta sempre. Desde a 6.4, move a tab que o botón esquerdo arrastrou na barra ao sitio do seu oco, cando o botón sobe; un Esc novo volta ao seu sitio a tab que se arrastra, e ninguén máis o recibe, nin mentres se repite nin ao subir; e dálle á barra o limiar do arrastre de Windows, e o movemento da xanela. Desde a 6.5, move a tab que soltou o botón esquerdo ao sitio e ao grupo do seu oco, con `move_tab_into`, e o grupo que soltou, arrastrado pola súa etiqueta ou pola súa única tab, ao sitio do seu oco, con `move_group`; e o Esc novo volta tamén ao seu sitio o grupo que se arrastra. Desde a 7.1, garda a sesión da xanela co seu `Saver`: 2 s despois do primeiro cambio, no fotograma, tamén coa xanela minimizada, colle os cartafoles que deron as shells, tamén os das tabs ocultas, e fai o texto do arquivo, coa xanela, as tabs na orde da barra, os grupos na das súas primeiras tabs e a tab activa; e garda por última vez ao pecharse a xanela, con todas as tabs, ou, se a pecha a última tab, só coa xanela, e antes de que remate a sesión de Windows. Desde a 7.2, restaura as tabs da sesión gardada, na súa orde, nos seus grupos e coa súa tab activa, cada unha co que corría, o seu nome e o seu cartafol; pero só arranca a que se mostra: as outras agardan sen terminal nin sesión, co seu nome, o do seu cartafol ou o do seu perfil, sen indicador nin *Restart tab*, e pechalas non pregunta, ata que se mostran, por calquera camiño, e entón arrancan, no seu cartafol, se o seu programa pode. A tab do programa da liña de comandos vai despois delas, e é a que se mostra. Desde a 7.3, garda e restaura o persoal de Linux das tabs dun cartafol de Linux, se o saben: a restaurada mostra `~` para el, e as súas copias consérvano. Desde a 8.1, os menús cortan o título dun grupo sen nome aos 30 grafemas, e non aos 30 caracteres (`text::elide`). Desde a 8.3, dálle a cada parte as cores do tema e a mestura do texto, á barra a pausa das descricións emerxentes e os atallos, e á vista o degradado; os menús levan os atallos dos seus elementos, e a tab activa, a paleta da vista (`tab_palette`). Desde a 8.4, colle no momento a configuración relida (`reload`): as cores e a mestura en cada parte, as cores e o fin de cada tab (`configure`), a fonte, os atallos, `max_fps`, os cartafoles que salta a busca e a sesión; avisa da campá coma di `bell` (`ring`); pecha a tab dun programa que rematou coma di `close_on_exit`; e abre `config.toml` (`open_config`), co elemento novo do menú dos perfís. Desde a 8.5, garda a descrición emerxente da ligazón que ten o punteiro enriba (`LinkTip`), coas cores e a pausa das outras, fai que siga a ligazón que dá a vista despois de cada evento do rato e en cada fotograma (`follow_link`), e debúxaa enriba do terminal. Desde a 8.6, dálle a cada terminal novo as liñas de historial da configuración, e, ao relela, cámbiaas en cada tab que arrancou (`configure`). Desde a 9.2, dille á vista se o fotograma pode mover as súas filas de texto, que é cando nada tapa unha parte do terminal (`covers_terminal`), e dálle ao fotograma as que se moveron (`take_moved`). |
-| [`src/tabbar.rs`](#cratesmeigasrctabbarrs) | Desde a subfase 2.3. `TabBar`, a barra de tabs: unha tab por sesión, co título do seu programa ou o seu nome, e o seu ×, e o botón +. Resalta o que ten o punteiro debaixo, converte os clics en accións das tabs, di que zonas cambian, e debúxase, coa tab activa nas cores do terminal. Desde a 2.4, o botón dereito nunha tab pide o seu menú. Desde a 2.5, o nome da tab é o do seu perfil, e o botón ▾, unido ao +, pide o menú dos perfís. Desde a 2.8, as tabs miden polo menos 100 píxeles e, cando nin así caben, van nunha franxa que desprazan a roda e os dous botóns dos seus lados, que repiten mentres seguen premidos; a tab que se mostra vai á vista; ao pechar tabs co rato, as outras quedan co seu ancho ata que o punteiro sae da barra; e antes do título dunha tab vai un indicador: o fin do programa, a campá ou a actividade. Desde a 2.9, é a barra de título da xanela: á súa dereita debuxa os botóns da xanela, que resalta o punteiro, o de pechar en vermello, e cuxos glifos se atenúan sen o foco; converte os seus clics en accións das tabs; e, restaurada a xanela, deixa enriba das tabs unha banda para cambiar o seu alto. Desde a 3.3, un dobre clic nunha tab pide editar o seu nome, e no sitio do seu título debuxa o campo onde se edita, coa súa selección e o seu cursor. Desde a 5.2, á esquerda de todo, debuxa o botón do explorador, cun cartafol, acendido mentres o panel está aberto, que pide abrilo ou pechalo; as tabs van despois del. Desde a 6.2, debuxa os grupos de tabs coma Chrome: antes das tabs de cada grupo, a súa etiqueta, unha pastilla da súa cor co seu nome; debaixo delas, unha liña da súa cor; e arredor da súa tab activa, un trazo da súa cor. Un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas, e, coa tab activa, esa tab e un contador das outras; os clics na etiqueta e no contador son accións das tabs. Antes de cada fotograma, colle do modelo a fila que mostra. Desde a 6.3, o botón dereito na etiqueta ou no contador dun grupo pide o seu menú; e dálle ao menú a columna da etiqueta, e á edición do nome dun grupo o sitio do nome, onde debuxa o seu campo, coa etiqueta no seu sitio máis ancho. Desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, e arrastra a tab pola franxa en canto o punteiro pasa do limiar de Windows, despois de levala á vista se a franxa a corta: as veciñas saltan ao seu sitio novo, a franxa desprázase soa mentres o punteiro empurra a tab contra un dos seus lados, e, ao soltala, pídelles ás tabs que a movan ao sitio do seu oco; Esc e a perda do rato voltan a tab ao seu sitio; e, despois, a tab que se mostra vai á vista. Desde a 6.5, a tab arrastrada entra nos grupos e sae deles coma en Chrome, coa liña e o trazo do seu grupo novo no momento, e a única tab dun grupo arrastra o grupo, coa súa etiqueta; e o botón esquerdo na etiqueta dun grupo arrastra o grupo, que a fila mostra pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar. Ao soltalos, pídelles ás tabs que movan a tab ao sitio e ao grupo do seu oco, ou o grupo ao sitio do seu; Esc e a perda do rato voltan tamén o grupo ao seu sitio. Desde a 8.1, a campá do indicador debúxase coma texto, co VS15, no seu ámbar, e non coas cores do emoji. Desde a 8.3, as cores do tema e a mestura do texto (`set_ui` e `set_blending`); as tabs, coas esquinas de arriba redondeadas, e os resaltes dos botóns da barra, redondeados; os glifos de maximizar e restaurar, coas esquinas redondeadas (`Square`); e a descrición emerxente dos botóns da barra e da xanela (`tip`, `set_tip_delay` e `set_shortcuts`). Desde a 9.2, di se mostra unha, por riba do terminal (`shows_tip`). |
+| [`src/tabs.rs`](#cratesmeigasrctabsrs) | Desde a subfase 2.2. `Tabs`, as tabs da xanela: cada unha co seu terminal e a súa sesión, que segue mentres a tab está oculta, a vista, que mostra a activa, e, desde a 2.3, a barra de tabs, enriba dela. Leva os avisos dos fíos lectores á tab de cada un, remata á súa hora as actualizacións sincronizadas das tabs ocultas, baixa a prioridade dos fíos lectores das tabs ocultas, salvo mentres a xanela ten o *lock* do seu terminal, e abre, pecha e cambia de tab cos atallos e cos clics na barra. Desde a 2.3, colle no fotograma os títulos dos programas, para a xanela e para a barra, reparte o rato entre a barra e o terminal, e pon o terminal debaixo da barra. Desde a 2.4, abre o menú dunha tab, enriba de todo, dálle o rato e as teclas mentres está aberto, e péchao; e duplica unha tab ou pecha varias dunha vez. Desde a 2.5, as tabs novas corren o perfil por defecto ou o que se escolle no menú dos perfís, que abre debaixo dos botóns + e ▾; cada tab garda o que corre, o seu perfil, a súa liña de comandos e o seu cartafol, que repite a súa copia, e mostra o nome do seu perfil ata que o programa pon un título. Desde a 2.6, os atallos mostran tamén a tab dunha posición da barra e a última, abren o perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e duplican a tab que se mostra ou pechan as outras ou as da súa dereita; e a vista recibe ao creala os atallos que fan as shells. Desde a 2.7, o aviso do fin do programa dunha tab, tamén oculta, pecha a tab, e o seu menú se está aberto, se o programa rematou co código 0, e a última, a xanela; con calquera outro fin, a tab esquece a súa sesión e queda; e, sen programa, Intro ou *Restart tab*, un elemento novo do seu menú, lanza outra vez nela o mesmo programa. Desde a 2.8, cada tab garda se o seu programa escribiu algo ou tocou a campá mentres estaba oculta, e ao ocultarse esquece esas marcas da súa sesión, para que a primeira saída e a primeira campá desperten a xanela e a súa tab o diga na barra; dálle á barra a roda que xira enriba dela; os menús soltan antes o rato da barra, e as tabs conxeladas recolócanse; e o fotograma leva á vista a tab que se mostra e repite os botóns de desprazamento da barra. Desde a 2.9, os botóns da xanela, na barra, minimízana, maximízana ou restáurana e péchana; as tabs dinlle á barra o marco da xanela e se ten o foco, e á xanela, despois de cada evento, que é cada parte da barra, que é a súa barra de título. Desde o mantemento M3, unha tab móstrase en canto se abre, tamén ao arrancar: o escritor da súa sesión crea o programa, e a xanela non agarda por el; se a sesión mesma non pode empezar, o terminal dío no momento. Desde a 3.3, cada tab garda o nome que lle dá o usuario, que mostran a súa tab e, mentres se mostra, a xanela, en vez dos títulos do seu programa, e que levan as súas copias; un dobre clic na tab, *Rename tab*, o primeiro elemento do seu menú, e Ctrl+Maiús+R abren a edición do nome na propia tab, que recibe as teclas e o rato do seu campo, e un clic fóra del gárdao. Desde a 4.5, cada tab garda o último cartafol deste equipo que deu a súa shell, onde empezan as súas copias e os seus reinicios, se poden, e que mostra, coma a xanela, mentres o seu programa non dá título, ou só a súa ruta; e pechar tabs, ou a xanela, mentres corre unha orde nelas, pregunta antes, nunha caixa de mensaxe. Desde a 5.2, o atallo e o botón do explorador abren, no cartafol da tab que se mostra, o panel do explorador, enriba do terminal, que recibe as teclas que baixan e todo o rato mentres está aberto, coma o menú, vai ao seu sitio novo cando cambian o tamaño ou a escala, e péchase cun botón que baixa fóra del e coa súa tab; e o que cambia no terminal debaixo del só se debuxa á súa dereita. Desde a 5.3, o panel recibe tamén as teclas que soben, para o seu filtro, Retroceso e Alt co carácter dun código de Alt; os axustes do cursor e o foco; e o texto do portapapeis, cando unha tecla o pide para pegar no filtro. Desde a 5.4, o lector do panel recibe os cartafoles que salta a busca, que dan as shells. Desde a 5.5, fai o que pide o panel: leva a shell da súa tab a un cartafol, ou escribe a ruta dun arquivo no seu *prompt*, se a shell está nel, cancelando antes con Ctrl+C a liña tecleada e agardando polo *prompt* novo, ou abre unha tab nova despois dela; e, se non pode, dille ao panel por que. Desde a 5.6, cada tab garda tamén, co cartafol da súa shell, a distribución de WSL que di o B do seu bash; o panel ábrese nun cartafol de Linux pola súa ruta de Windows, e recibe a distribución da súa tab; e a tab nova de Ctrl+Intro nunha tab de `wsl.exe`, a súa copia e o seu reinicio levan a ruta de Linux na distribución do seu bash, se a ten, e só se o `wsl.exe` non corre outra. Desde a 6.1, a copia dunha tab e a tab nova do explorador ábrense xusto despois da súa tab e no seu grupo, co modelo dos grupos de `meiga-core`, que a barra mostra desde a 6.2. Desde a 6.2, ao arrancar, abre os grupos da liña de comandos (`--group`), despois da primeira tab; un clic na etiqueta dun grupo prégao ou desprégao, e un no contador das tabs que oculta un grupo pregado desprégao; e Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra. Desde a 6.3, xestiona os grupos: o menú dunha tab ten os elementos dos grupos; o botón dereito na etiqueta ou no contador dun grupo, e Ctrl+Maiús+G, abren o menú do grupo, cos seus veciños; o nome dun grupo edítase na súa etiqueta; e pechar un grupo pregunta sempre. Desde a 6.4, move a tab que o botón esquerdo arrastrou na barra ao sitio do seu oco, cando o botón sobe; un Esc novo volta ao seu sitio a tab que se arrastra, e ninguén máis o recibe, nin mentres se repite nin ao subir; e dálle á barra o limiar do arrastre de Windows, e o movemento da xanela. Desde a 6.5, move a tab que soltou o botón esquerdo ao sitio e ao grupo do seu oco, con `move_tab_into`, e o grupo que soltou, arrastrado pola súa etiqueta ou pola súa única tab, ao sitio do seu oco, con `move_group`; e o Esc novo volta tamén ao seu sitio o grupo que se arrastra. Desde a 7.1, garda a sesión da xanela co seu `Saver`: 2 s despois do primeiro cambio, no fotograma, tamén coa xanela minimizada, colle os cartafoles que deron as shells, tamén os das tabs ocultas, e fai o texto do arquivo, coa xanela, as tabs na orde da barra, os grupos na das súas primeiras tabs e a tab activa; e garda por última vez ao pecharse a xanela, con todas as tabs, ou, se a pecha a última tab, só coa xanela, e antes de que remate a sesión de Windows. Desde a 7.2, restaura as tabs da sesión gardada, na súa orde, nos seus grupos e coa súa tab activa, cada unha co que corría, o seu nome e o seu cartafol; pero só arranca a que se mostra: as outras agardan sen terminal nin sesión, co seu nome, o do seu cartafol ou o do seu perfil, sen indicador nin *Restart tab*, e pechalas non pregunta, ata que se mostran, por calquera camiño, e entón arrancan, no seu cartafol, se o seu programa pode. A tab do programa da liña de comandos vai despois delas, e é a que se mostra. Desde a 7.3, garda e restaura o persoal de Linux das tabs dun cartafol de Linux, se o saben: a restaurada mostra `~` para el, e as súas copias consérvano. Desde a 8.1, os menús cortan o título dun grupo sen nome aos 30 grafemas, e non aos 30 caracteres (`text::elide`). Desde a 8.3, dálle a cada parte as cores do tema e a mestura do texto, á barra a pausa das descricións emerxentes e os atallos, e á vista o degradado; os menús levan os atallos dos seus elementos, e a tab activa, a paleta da vista (`tab_palette`). Desde a 8.4, colle no momento a configuración relida (`reload`): as cores e a mestura en cada parte, as cores e o fin de cada tab (`configure`), a fonte, os atallos, `max_fps`, os cartafoles que salta a busca e a sesión; avisa da campá coma di `bell` (`ring`); pecha a tab dun programa que rematou coma di `close_on_exit`; e abre `config.toml` (`open_config`), co elemento novo do menú dos perfís. Desde a 8.5, garda a descrición emerxente da ligazón que ten o punteiro enriba (`LinkTip`), coas cores e a pausa das outras, fai que siga a ligazón que dá a vista despois de cada evento do rato e en cada fotograma (`follow_link`), e debúxaa enriba do terminal. Desde a 8.6, dálle a cada terminal novo as liñas de historial da configuración, e, ao relela, cámbiaas en cada tab que arrancou (`configure`). Desde a 9.2, dille á vista se o fotograma pode mover as súas filas de texto, que é cando nada tapa unha parte do terminal (`covers_terminal`), e dálle ao fotograma as que se moveron (`take_moved`). Desde a 10.1, a páxina de configuración, por riba do terminal: ábrea e péchaa (`toggle_settings`), dálle as teclas que baixan e o rato debaixo da barra (`settings_key` e `settings_mouse`), e fai o que pide (`answer_settings` e `change_config`); e as accións que levan a unha tab péchana antes (`leaves_settings`). |
+| [`src/tabbar.rs`](#cratesmeigasrctabbarrs) | Desde a subfase 2.3. `TabBar`, a barra de tabs: unha tab por sesión, co título do seu programa ou o seu nome, e o seu ×, e o botón +. Resalta o que ten o punteiro debaixo, converte os clics en accións das tabs, di que zonas cambian, e debúxase, coa tab activa nas cores do terminal. Desde a 2.4, o botón dereito nunha tab pide o seu menú. Desde a 2.5, o nome da tab é o do seu perfil, e o botón ▾, unido ao +, pide o menú dos perfís. Desde a 2.8, as tabs miden polo menos 100 píxeles e, cando nin así caben, van nunha franxa que desprazan a roda e os dous botóns dos seus lados, que repiten mentres seguen premidos; a tab que se mostra vai á vista; ao pechar tabs co rato, as outras quedan co seu ancho ata que o punteiro sae da barra; e antes do título dunha tab vai un indicador: o fin do programa, a campá ou a actividade. Desde a 2.9, é a barra de título da xanela: á súa dereita debuxa os botóns da xanela, que resalta o punteiro, o de pechar en vermello, e cuxos glifos se atenúan sen o foco; converte os seus clics en accións das tabs; e, restaurada a xanela, deixa enriba das tabs unha banda para cambiar o seu alto. Desde a 3.3, un dobre clic nunha tab pide editar o seu nome, e no sitio do seu título debuxa o campo onde se edita, coa súa selección e o seu cursor. Desde a 5.2, á esquerda de todo, debuxa o botón do explorador, cun cartafol, acendido mentres o panel está aberto, que pide abrilo ou pechalo; as tabs van despois del. Desde a 6.2, debuxa os grupos de tabs coma Chrome: antes das tabs de cada grupo, a súa etiqueta, unha pastilla da súa cor co seu nome; debaixo delas, unha liña da súa cor; e arredor da súa tab activa, un trazo da súa cor. Un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas, e, coa tab activa, esa tab e un contador das outras; os clics na etiqueta e no contador son accións das tabs. Antes de cada fotograma, colle do modelo a fila que mostra. Desde a 6.3, o botón dereito na etiqueta ou no contador dun grupo pide o seu menú; e dálle ao menú a columna da etiqueta, e á edición do nome dun grupo o sitio do nome, onde debuxa o seu campo, coa etiqueta no seu sitio máis ancho. Desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, e arrastra a tab pola franxa en canto o punteiro pasa do limiar de Windows, despois de levala á vista se a franxa a corta: as veciñas saltan ao seu sitio novo, a franxa desprázase soa mentres o punteiro empurra a tab contra un dos seus lados, e, ao soltala, pídelles ás tabs que a movan ao sitio do seu oco; Esc e a perda do rato voltan a tab ao seu sitio; e, despois, a tab que se mostra vai á vista. Desde a 6.5, a tab arrastrada entra nos grupos e sae deles coma en Chrome, coa liña e o trazo do seu grupo novo no momento, e a única tab dun grupo arrastra o grupo, coa súa etiqueta; e o botón esquerdo na etiqueta dun grupo arrastra o grupo, que a fila mostra pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar. Ao soltalos, pídelles ás tabs que movan a tab ao sitio e ao grupo do seu oco, ou o grupo ao sitio do seu; Esc e a perda do rato voltan tamén o grupo ao seu sitio. Desde a 8.1, a campá do indicador debúxase coma texto, co VS15, no seu ámbar, e non coas cores do emoji. Desde a 8.3, as cores do tema e a mestura do texto (`set_ui` e `set_blending`); as tabs, coas esquinas de arriba redondeadas, e os resaltes dos botóns da barra, redondeados; os glifos de maximizar e restaurar, coas esquinas redondeadas (`Square`); e a descrición emerxente dos botóns da barra e da xanela (`tip`, `set_tip_delay` e `set_shortcuts`). Desde a 9.2, di se mostra unha, por riba do terminal (`shows_tip`). Desde a 10.1, o botón da configuración, unha roda dentada antes dos da xanela (`draw_gear`), acesa mentres a páxina está aberta (`set_settings`). |
 | [`src/rename.rs`](#cratesmeigasrcrenamers) | Desde a subfase 3.3. `Editor`, a edición do nome dunha tab na propia tab: o campo de texto de `meiga-core`, co texto que mostra a tab todo seleccionado; as teclas, que remata Intro co nome, sen os espazos dos extremos, e Esc sen el; o rato no campo, que ao arrastrar fóra del segue mostrando máis texto; e o seu cursor, que pestanexa coma o do terminal. Desde a 6.3, tamén a do nome dun grupo, na súa etiqueta, coas mesmas regras. |
 | [`src/rename/tests.rs`](#as-probas-renametestsrs) | Desde a subfase 3.3. As probas do editor do nome, sen xanela: como remata, as súas teclas, o seu rato, o seu sitio e o seu cursor; e, desde a 6.3, o nome dun grupo. |
-| [`src/menu.rs`](#cratesmeigasrcmenurs) | Desde a subfase 2.4. `MenuView`, un menú da xanela, debuxado enriba da barra de tabs e do terminal: o seu marco e os seus elementos, o resalte, que segue o punteiro e as frechas, o elemento que escollen un clic, Intro ou Espazo, e as zonas que cambian. O primeiro é o menú dunha tab, e, desde a 2.5, o segundo, o dos perfís, co perfil por defecto en negra. Desde a 6.3, o terceiro, o dun grupo; e os menús teñen submenús, que abren un clic, as teclas e o punteiro despois da pausa dos menús de Windows, cadrados de cor, chevróns e veciños, que piden ← e →. Desde a 8.3, coas cores do tema (`set_ui`), as esquinas redondeadas, e os atallos dos elementos á dereita (`draw_chord`). |
+| [`src/menu.rs`](#cratesmeigasrcmenurs) | Desde a subfase 2.4. `MenuView`, un menú da xanela, debuxado enriba da barra de tabs e do terminal: o seu marco e os seus elementos, o resalte, que segue o punteiro e as frechas, o elemento que escollen un clic, Intro ou Espazo, e as zonas que cambian. O primeiro é o menú dunha tab, e, desde a 2.5, o segundo, o dos perfís, co perfil por defecto en negra. Desde a 6.3, o terceiro, o dun grupo; e os menús teñen submenús, que abren un clic, as teclas e o punteiro despois da pausa dos menús de Windows, cadrados de cor, chevróns e veciños, que piden ← e →. Desde a 8.3, coas cores do tema (`set_ui`), as esquinas redondeadas, e os atallos dos elementos á dereita (`draw_chord`). Desde a 10.1, un menú máis alto ca a xanela desprázase, coa roda (`wheel`) e co teclado, e a lista dun axuste ábrese co valor que ten á vista. |
 | [`src/tooltip.rs`](#cratesmeigasrctooltiprs) | Desde a subfase 8.3. `Tooltip`, a descrición emerxente dun botón da barra: agarda a que o punteiro quede nel o tempo de Windows, móstrase debaixo da barra, e escóndese cando o punteiro sae do botón ou baixa un botón do rato; debúxase coas cores do tema, sobre o terminal. Desde a 8.5, tamén a da ligazón que ten o punteiro enriba, dentro dun `LinkTip` ([`links.rs`](#cratesmeigasrclinksrs)), e o seu texto pode ter varias liñas, unha debaixo doutra, cada unha cortada ao seu sitio. Desde a 9.2, di se se mostra (`is_shown`). |
 | [`src/explorer.rs`](#cratesmeigasrcexplorerrs) | Desde a subfase 5.2. `ExplorerView`, o panel do explorador, por riba da esquerda do terminal: o modelo do explorador de `meiga-core` e a súa disposición (`ui::explorer`); as súas teclas e o seu rato, coa barra de desprazamento do terminal nas súas entradas; as respostas, e «Reading…» cando un cartafol tarda; o debuxo da ruta, das entradas e das súas iconas, debuxadas con formas; e as zonas que cambian. E o lector dos cartafoles, `Threads`, que le cada un nun fío de `meiga-win` e esperta a xanela co número 0, ou un falso nas probas. Desde a 5.3, o filtro das entradas, nunha fila debaixo da ruta mentres ten letras, co campo de texto, o seu cursor e cantas casan; as letras que casan, en azul e en negra; «No matching entries.»; o pegado, que lle pide á xanela o portapapeis; e This PC, unha icona á esquerda da ruta. Desde a 5.4, a busca debaixo do cartafol, mentres o filtro ten letras: o lector busca, pausa e para a busca, nun fío de `meiga-win`; as entradas que atopa van entre as do cartafol, co seu cartafol, máis apagado; e a conta di «…» mentres busca, e «+» se a parou un límite, e o panel, «Searching…». Desde a 5.5, → entra nos cartafoles, e Intro e o dobre clic nun arquivo pídenlle á xanela unha acción (`Action`): levar a shell da tab a un cartafol, escribir a ruta dun arquivo no seu *prompt*, ou unha tab nova; e unha nota ao pé do panel di por que non pode (`Cannot`). Desde a 5.6, recibe das tabs a distribución de WSL da súa tab, coa que o cartafol onde WSL monta unha unidade leva á unidade (`set_distribution`). Desde a 8.1, fai outra vez a súa cabeceira cando o fío da xanela baleira a táboa dos grafemas (`update`). Desde a 8.3, coas cores do tema (`set_ui`). Desde a 8.4, os cartafoles que salta a busca cambian coa configuración (`set_ignored`). |
 | [`src/explorer/tests.rs`](#cratesmeigasrcexplorertestsrs) | Desde a subfase 5.2. As probas do panel, sen xanela, sen fíos e sen cartafoles, cun lector falso: onde vai, o que debuxa, as súas teclas, o seu rato, as respostas e o tempo; desde a 5.3, This PC e o filtro; e, desde a 5.4, a busca debaixo do cartafol, co lector falso, que garda tamén as buscas, as pausas e as paradas, e dá partes das respostas; e, desde a 5.5, as accións que pide e a nota do seu pé; e, desde a 8.1, a cabeceira que se fai outra vez cando se baleira a táboa dos grafemas. Desde a 8.3, as cores doutro tema. Desde a 8.4, os cartafoles que salta a busca, que van ao lector. |
-| [`src/saver.rs`](#cratesmeigasrcsaverrs) | Desde a subfase 7.1. `Saver`, o que garda a sesión da xanela en `%LOCALAPPDATA%\meiga\session.toml`: o prazo dos 2 s, o último texto, para non escribir outra vez o mesmo, e o fío que escribe os textos, `meiga session`, nun arquivo propio ao lado, que leva ao disco e pon no sitio do vello; o último texto, ao pecharse a xanela ou antes do fin da sesión de Windows, e a espera polo fío antes de saír. Desde a 7.2, `SessionFile`, o arquivo mentres o ten este meiga, cun mutex de Windows co hash da súa ruta no nome, e a súa lectura, de ata 1 MiB: só un meiga o ten de cada vez, o que restaurou nel a sesión, que é o único que a garda. Desde a 7.3, o meiga que o colle borra os temporais que deixaron ao seu carón meigas que remataron de golpe; e un arquivo estragado vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, das que quedan as tres máis novas, e un dun meiga máis novo, ou que non pode ler, queda coma está, sen gardar nada nel; `Trouble` di por que, co texto da caixa de mensaxe. Desde a 8.4, o arquivo pode cambiar mentres meiga corre, cando `session` se acende ou se apaga (`set_file`), e un meiga le o arquivo antes de gardar nel, tamén entón (`open`). |
+| [`src/settings.rs`](#cratesmeigasrcsettingsrs) | Desde a subfase 10.1. `SettingsView`, a páxina de configuración, por riba do terminal: debuxa as súas seccións e as filas da que se mostra, leva o rato, o teclado e o desprazamento, abre a lista dun axuste, que é un menú, e agarda polas teclas dun atallo. Non escribe nada: pídelle á xanela o que cambia un clic ou unha tecla (`Asked`), e a xanela dálle despois o que hai (`Now`), ou por que non puido (`say`). |
+| [`src/settings/tests.rs`](#cratesmeigasrcsettingstestsrs) | Desde a subfase 10.1. As probas da páxina, sen xanela: o que pide cada clic e cada tecla, comparado co texto do arquivo cambiado, e o que se debuxa. |
+| [`src/saver.rs`](#cratesmeigasrcsaverrs) | Desde a subfase 7.1. `Saver`, o que garda a sesión da xanela en `%LOCALAPPDATA%\meiga\session.toml`: o prazo dos 2 s, o último texto, para non escribir outra vez o mesmo, e o fío que escribe os textos, `meiga session`, nun arquivo propio ao lado, que leva ao disco e pon no sitio do vello; o último texto, ao pecharse a xanela ou antes do fin da sesión de Windows, e a espera polo fío antes de saír. Desde a 7.2, `SessionFile`, o arquivo mentres o ten este meiga, cun mutex de Windows co hash da súa ruta no nome, e a súa lectura, de ata 1 MiB: só un meiga o ten de cada vez, o que restaurou nel a sesión, que é o único que a garda. Desde a 7.3, o meiga que o colle borra os temporais que deixaron ao seu carón meigas que remataron de golpe; e un arquivo estragado vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, das que quedan as tres máis novas, e un dun meiga máis novo, ou que non pode ler, queda coma está, sen gardar nada nel; `Trouble` di por que, co texto da caixa de mensaxe. Desde a 8.4, o arquivo pode cambiar mentres meiga corre, cando `session` se acende ou se apaga (`set_file`), e un meiga le o arquivo antes de gardar nel, tamén entón (`open`). Desde a 10.1, a escritura dun arquivo enteiro, a través dun temporal ao seu carón (`write`), vale tamén para `config.toml`. |
 | [`src/session.rs`](#cratesmeigasrcsessionrs) | A sesión dunha tab: o programa, e o fío lector que lle dá a súa saída ao terminal da tab, responde ao programa e esperta a xanela co identificador da tab. Desde a 2.3, tamén como colle a xanela o título dunha tab, unha vez por cada título novo. Desde a 2.5, lanza o que di o perfil da tab, no seu cartafol e co contorno dos programas, e xa non proba ningún shell por defecto. Desde a 2.7, apunta como rematou o programa, que a xanela colle unha vez, e o fin esperta sempre a xanela; debaixo da liña do fin, ou do erro dun programa que non se lanza, di o que se pode facer; e deixa o terminal coma o espera un programa novo, para os reinicios. Desde a 2.8, apunta tamén a campá, nunha quinta marca, e a primeira desde que se ocultou a tab esperta a xanela, para o indicador; e o reinicio esquece tamén as marcas da pantalla e da campá. Desde o mantemento M3, lanza a sesión sen agardar polo programa, que crea o seu escritor, no ConPTY que carga o primeiro escritor; se o programa non arranca, o fío lector dío coma un fin que non é limpo, cunha segunda liña se o cartafol non existe; e o fío lector esperta o que implemente `Wake`, que nas probas é falso. Desde a 4.2, a sesión corre a liña de comandos do `Launch` cos argumentos da integración de PowerShell despois dela, se os ten. Desde a 4.3, pon no contorno do programa o `PROMPT` da integración de cmd, se o `Launch` o leva. Desde a 4.5, apunta tamén o cartafol que dá a shell, nunha marca máis, que a xanela colle, con onde empezou a shell, e di se a shell ten unha orde en marcha; e dálle ao escritor o cartafol preferido do `Launch`, que nomea o erro dun programa que non arranca, ou o do perfil, se o escritor tivo que voltar a el. Desde a 5.5, di se a shell está no seu *prompt*, para o explorador, e cal, pola súa marca B, e se chegou un *prompt* novo coa liña sen tocar; e cmd corre unha orde salvo que o seu título sexa o propio, tamén dentro doutra shell. Desde a 5.6, dálle á xanela, co cartafol, a distribución de WSL que di o último B dun bash, e o mesmo cartafol noutra distribución é outro; e un B de bash é o dun bash de WSL pola súa distribución, en calquera tab, e xa non polo nome do equipo. Desde a 8.4, o fío lector esperta a xanela pola campá, unha vez que colleu a de antes e como moito unha vez por segundo, e perde as de entre medias (`ring` e `take_bell`), e decide se o fin do programa pecha a súa tab, coma di `close_on_exit` (`End`). Desde a 8.5, o que esperta o fío lector di tamén a súa xanela, que o escritor fai dona da xanela da consola do programa (`Wake::window`), e a liña do fin pecha antes a ligazón que deixase aberta o programa. |
-| [`src/view.rs`](#cratesmeigasrcviewrs) | `TerminalView`, o terminal da tab que mostra a xanela, a mesma vista para todas as tabs, debaixo da barra de tabs: a súa copia da pantalla, posta ao día antes de cada fotograma, o debuxo das celas, as súas liñas, a selección e o cursor, e as teclas e o foco, que lle envía ao programa, salvo as que colle para copiar e pegar, para mover a vista do historial, para o zoom e para as tabs, coma, desde a 2.5, Ctrl+Maiús+Espazo, que abre o menú dos perfís, e, desde a 2.4, as que baixan mentres un menú está aberto; desde a 2.6, as que colle son os atallos, unha táboa de combinacións e accións que cambia o arquivo de configuración, e Esc cunha selección; a grella que enche a súa área, que lles dá ao terminal e ao programa ao ritmo dos fotogramas; a fonte, que crea de novo co zoom e coa escala; o texto que copia o programa, e o título, que lles deixa ás tabs; e o cambio ao terminal doutra tab. Desde a 2.7, cando non corre ningún programa na tab, porque rematou ou non se lanzou, Intro lánzao outra vez e Ctrl+D pecha a tab, e as outras teclas que non son atallos non fan nada. Desde a 2.9, cando a barra de tabs cambia de alto, debuxa a xanela enteira no seguinte fotograma. Desde a 3.3, Ctrl+Maiús+R pide renomear a tab que se mostra; mentres se edita o nome dunha tab, o cursor vese coma sen o foco, e non pestanexa; dille ás tabs que teclas están abaixo, que a edición que se abre non fai nada coas súas repeticións; e o pestanexo e o grosor do cursor calcúlaos `blink.rs`. Desde a 4.5, o seu aviso di tamén se a shell deu outro cartafol, que colle o fotograma, coma o título, e ao mostrar outra tab dálle o que deu mentres estaba oculta. Desde a 5.2, o atallo do explorador pídelles ás tabs que abran o seu panel, e a vista di a acción dunha tecla, coa que as tabs o pechan co mesmo atallo. Desde a 5.6, a vista dá o cartafol tamén cando a shell di outra distribución de WSL ca a da tab. Desde a 6.3, o atallo `group_menu` pídelles ás tabs o menú dun grupo. Desde a 6.4, a vista colle coma a dun atallo a tecla Esc que volta ao seu sitio unha tab arrastrada, e as súas repeticións non fan nada. Desde a 8.1, os subliñados levan a cor que lles dá o programa (`SGR 58`), e o riscado, a do texto. Desde a 8.3, a grella vai dentro dunhas marxes (`MARGIN`); o fondo por defecto pode ser un degradado (`set_gradient`), tamén nas marxes e na franxa da barra; ten as cores do tema (`set_ui`), e dálle á barra a paleta da tab activa (`tab_palette`) e aos menús os atallos (`shortcuts`). Desde a 8.4, a fonte da configuración, que cambia conservando o zoom (`set_font`), á que volta Ctrl+0; a mestura, os caracteres de meiga e os atallos, que cambian mentres corre; e o lampo da campá (`flash`), e a campá dunha actualización sincronizada que remata a xanela (`take_bell`). Desde a 8.5, a cela e a URI da ligazón que ten o punteiro enriba, para a súa descrición emerxente (`hovered_link`); e, ao mostrar outra tab, a ligazón baixo o punteiro pasa a ser a do terminal que se mostra. Desde a 9.2, dá as filas do texto que se moveron, en píxeles da xanela, para que as mova o fotograma (`note_moved` e `take_moved`), e cantas veces pasou a saída pola pantalla (`screens_passed`); e o cursor non sae da súa cela. |
+| [`src/view.rs`](#cratesmeigasrcviewrs) | `TerminalView`, o terminal da tab que mostra a xanela, a mesma vista para todas as tabs, debaixo da barra de tabs: a súa copia da pantalla, posta ao día antes de cada fotograma, o debuxo das celas, as súas liñas, a selección e o cursor, e as teclas e o foco, que lle envía ao programa, salvo as que colle para copiar e pegar, para mover a vista do historial, para o zoom e para as tabs, coma, desde a 2.5, Ctrl+Maiús+Espazo, que abre o menú dos perfís, e, desde a 2.4, as que baixan mentres un menú está aberto; desde a 2.6, as que colle son os atallos, unha táboa de combinacións e accións que cambia o arquivo de configuración, e Esc cunha selección; a grella que enche a súa área, que lles dá ao terminal e ao programa ao ritmo dos fotogramas; a fonte, que crea de novo co zoom e coa escala; o texto que copia o programa, e o título, que lles deixa ás tabs; e o cambio ao terminal doutra tab. Desde a 2.7, cando non corre ningún programa na tab, porque rematou ou non se lanzou, Intro lánzao outra vez e Ctrl+D pecha a tab, e as outras teclas que non son atallos non fan nada. Desde a 2.9, cando a barra de tabs cambia de alto, debuxa a xanela enteira no seguinte fotograma. Desde a 3.3, Ctrl+Maiús+R pide renomear a tab que se mostra; mentres se edita o nome dunha tab, o cursor vese coma sen o foco, e non pestanexa; dille ás tabs que teclas están abaixo, que a edición que se abre non fai nada coas súas repeticións; e o pestanexo e o grosor do cursor calcúlaos `blink.rs`. Desde a 4.5, o seu aviso di tamén se a shell deu outro cartafol, que colle o fotograma, coma o título, e ao mostrar outra tab dálle o que deu mentres estaba oculta. Desde a 5.2, o atallo do explorador pídelles ás tabs que abran o seu panel, e a vista di a acción dunha tecla, coa que as tabs o pechan co mesmo atallo. Desde a 5.6, a vista dá o cartafol tamén cando a shell di outra distribución de WSL ca a da tab. Desde a 6.3, o atallo `group_menu` pídelles ás tabs o menú dun grupo. Desde a 6.4, a vista colle coma a dun atallo a tecla Esc que volta ao seu sitio unha tab arrastrada, e as súas repeticións non fan nada. Desde a 8.1, os subliñados levan a cor que lles dá o programa (`SGR 58`), e o riscado, a do texto. Desde a 8.3, a grella vai dentro dunhas marxes (`MARGIN`); o fondo por defecto pode ser un degradado (`set_gradient`), tamén nas marxes e na franxa da barra; ten as cores do tema (`set_ui`), e dálle á barra a paleta da tab activa (`tab_palette`) e aos menús os atallos (`shortcuts`). Desde a 8.4, a fonte da configuración, que cambia conservando o zoom (`set_font`), á que volta Ctrl+0; a mestura, os caracteres de meiga e os atallos, que cambian mentres corre; e o lampo da campá (`flash`), e a campá dunha actualización sincronizada que remata a xanela (`take_bell`). Desde a 8.5, a cela e a URI da ligazón que ten o punteiro enriba, para a súa descrición emerxente (`hovered_link`); e, ao mostrar outra tab, a ligazón baixo o punteiro pasa a ser a do terminal que se mostra. Desde a 9.2, dá as filas do texto que se moveron, en píxeles da xanela, para que as mova o fotograma (`note_moved` e `take_moved`), e cantas veces pasou a saída pola pantalla (`screens_passed`); e o cursor non sae da súa cela. Desde a 10.1, o nome da fonte coa que debuxa (`family`), que mostra a páxina de configuración. |
 | [`src/blink.rs`](#cratesmeigasrcblinkrs) | Desde a subfase 3.3. Cando se ve un cursor que pestanexa coma o de Windows, e o seu grosor á escala da xanela: o do terminal, que ata a 3.2 calculaba `view.rs`, e o do campo onde se edita o nome dunha tab; e, desde a 5.3, o do filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeigasrcmousers) | `Mouse`, o rato da vista: selecciona texto, cópiao ao soltar o botón e pega co dereito, ou envíalle ao programa os clics, os movementos e a roda. A roda tamén despraza o historial, ou fai o zoom con Ctrl; a barra de desprazamento é súa; unha selección arrastrada fóra da grella despraza a vista soa; e, desde a 2.3, di se ten o rato, para que as tabs lle sigan dando os seus eventos. Desde a 5.2, dálle á barra a súa área coma un rectángulo. Desde a 8.3, conta as celas desde a orixe da grella, despois das marxes, e un punto nunha marxe vai á cela máis próxima (`in_grid`). Desde a 8.5, garda a cela do punteiro, na que o terminal subliña enteira a ligazón que haxa, e pide o aviso de cando o punteiro sae da xanela (`hover`); e Ctrl e o botón esquerdo nunha ligazón ábrena (`links::open`), antes ca o programa e ca a selección. |
 | [`src/scrollbar.rs`](#cratesmeigasrcscrollbarrs) | `ScrollBar`, a barra de desprazamento: a franxa á dereita da xanela, co polgar que mostra que parte do historial se ve, que se arrastra, e as páxinas cun clic na franxa. Desde a 5.2, despraza calquera lista nunha área calquera, coma as entradas do panel do explorador: o que despraza é un `Scrolled`, coma o terminal. Desde a 8.3, a franxa vai sobre o fondo do terminal, liso ou co degradado, e o polgar ten as cores do tema. Desde a 9.2, di onde está a súa franxa (`strip`), que se debuxa outra vez cando as filas do texto se moven. |
@@ -74,6 +76,11 @@ graph LR
     explorer -- "co filtro, a busca debaixo do cartafol:<br/>Searches::search, pause e stop" --> walk["walk<br/>(meiga-win)<br/>a busca debaixo do cartafol"]
     walk -- "as partes, por unha canle,<br/>e WM_WAKE co número 0" --> win
     explorer -- "os clics na franxa<br/>das súas entradas" --> bar
+    content -- "a páxina de configuración: o seu atallo<br/>e a roda dentada (open e close),<br/>o rato debaixo da barra e as teclas<br/>que baixan mentres está aberta,<br/>o tamaño, a escala e as cores,<br/>o que hai agora (refresh), por que<br/>non cambiou o arquivo (say),<br/>update e draw; o que pide (Asked)" --> settings["SettingsView<br/>(settings.rs)<br/>a páxina de configuración"]
+    settings -- "a lista dun axuste" --> menu
+    settings -- "os clics na franxa<br/>das súas filas" --> bar
+    content -- "o que cambia a páxina:<br/>Shells::change" --> shells
+    shells -- "o arquivo cambiado, a través<br/>dun temporal ao seu carón<br/>(saver::write)" --> file
     content -- "os títulos, no fotograma:<br/>SetWindowTextW" --> win
     content -- "despois de cada evento, que é cada parte<br/>da barra: set_title_bar; os botóns da xanela:<br/>minimize, toggle_maximize e close" --> win
     content -- "a pausa dos submenús, ao arrancar<br/>e co foco: menu_delay" --> win
@@ -154,6 +161,7 @@ graph LR
 35. Desde a subfase 8.5, as ligazóns da saída e os diálogos ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), [Arquitectura › As ligazóns e os diálogos dos programas](../arquitectura.md#as-ligazóns-e-os-diálogos-dos-programas), [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)). O terminal de cada tab, que xa gardaba a ligazón OSC 8 de cada cela, déixaa coa URI e o `id` dentro dos límites do VTE, e a súa copia da pantalla dálles ás celas cunha ligazón un subliñado de puntos, salvo se teñen un propio, que a vista debuxa coma calquera outro ([Código › meiga-core › `term/link.rs`](meiga-core.md#cratesmeiga-coresrctermlinkrs)). O rato da vista garda a cela da grella onde está o punteiro e dálla ao terminal, que na seguinte copia da pantalla subliña liso a ligazón que haxa nela, en todas as súas celas, tamén nas doutras filas; e, mentres o punteiro está na grella, pide o aviso de cando sae da xanela, que a quita ([A ligazón baixo o punteiro](#a-ligazón-baixo-o-punteiro-hover)). Ao cambiar de tab, a ligazón baixo o punteiro pasa a ser a do terminal que se mostra ([`show`](#mostrar-outra-tab-show)). As tabs gardan a descrición emerxente desa ligazón ([`LinkTip`](#a-descrición-emerxente-dunha-ligazón-linktip)): despois de cada evento do rato que non é do menú nin do explorador, e en cada fotograma, pídenlle á vista a cela e a URI da ligazón que ten o punteiro enriba ([`hovered_link`](#terminalview)), e, cando o punteiro queda nela a pausa de Windows, a descrición móstrase xunto a esa cela, debaixo ou enriba, dentro do terminal, coa fonte da barra: o que fai o Ctrl+clic e, para unha páxina web, o servidor ao que vai, en ASCII, e debaixo a URI ([`tip`](#o-texto-da-descrición-tip), [`follow_link`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed), [`Scene`](#scene-e-earliest)). Ctrl e o botón esquerdo nunha ligazón ábrena, só co primeiro clic, antes ca o rato do programa e ca a selección, e o programa non recibe nin a presión nin a soltura ([`down`](#premer-un-botón-down)): `links::open` decide con `meiga-core` que abre, e `meiga-win` ábreo nun fío propio: unha páxina web, no navegador predeterminado; un arquivo deste ordenador, só tal como o nomea a súa ruta, coma a le Windows, despois dunha pregunta se executa un programa; e nada máis: unha caixa di por que ([`open`](#abrir-unha-ligazón-open-e-open_target)). Despois da pregunta ou da caixa, `App` ponse ao día, coma despois da que pregunta antes de pegar, e a ligazón baixo o punteiro esquécese ata que o punteiro se move. A liña do fin pecha antes a ligazón que deixase aberta o programa ([`ending`](#o-fin-do-programa-exit_line-e-ending)); e o escritor de cada sesión, co ConPTY empaquetado, fai a xanela de meiga dona da xanela da consola do programa, para que os diálogos que abren os programas de consola vaian diante dela ([`Wake`](#a-quen-esperta-o-fío-lector-wake), [`start`](#start-lanzar-o-programa)).
 36. Desde a subfase 8.6, a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), [Arquitectura › A robustez do contorno](../arquitectura.md#a-robustez-do-contorno), [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)). En canto a xanela está na pantalla (`Event::Shown`), `App` pídelle que siga se o usuario a pode ver ([`Window::watch_visibility`](meiga-win.md#cratesmeiga-winsrcwindowrs)): se DWM a agocha (*cloaked*), coma noutro escritorio virtual, e se a sesión está bloqueada ou desconectada ([Código › meiga-win › `visibility.rs`](meiga-win.md#cratesmeiga-winsrcvisibilityrs)); e, con cada `Event::VisibilityChanged` e despois dunha caixa de mensaxe, dille a `Frames` se non se ve ([`visibility_changed`](#o-que-ve-o-usuario-visibility_changed)). Mentres non se ve, coma minimizada, non hai fotogramas nin composicións: `hide` para o temporizador e o *pacer*, e a escena só fai o que non pode esperar (punto 4). Cando se volta ver, `reveal` compón o *framebuffer* enteiro coa escena ao día, esquece as zonas pendentes e invalida a xanela, que Windows pinta enteira, e un modo de medición pide o seu seguinte fotograma; un cambio de tamaño mentres non se ve só cambia a superficie ([`set_unseen`, `hide` e `reveal`](#a-xanela-que-non-se-ve-set_unseen-hide-e-reveal), [O tamaño da xanela](#o-tamaño-da-xanela)). Coa opción `--draw-unseen`, para as medicións, `App` non lle pide nada á xanela, e meiga debuxa tamén mentres non se ve, coma ata a 8.5 ([`options.rs`](#cratesmeigasrcoptionsrs)). En Windows 10, coa barra de título de meiga, a xanela estende o marco de DWM dentro da súa área cliente, para que DWM debuxe alí a súa liña de arriba ([Código › meiga-win › `dwm.rs`](meiga-win.md#cratesmeiga-winsrcdwmrs)); despois de cada composición, os fotogramas deixan negra e transparente a primeira fila do que compuxeron baixo o marco, e opacas as outras ([`cover_frame`](#funcións-auxiliares), [`Canvas::opaque`](meiga-render.md#canvas)). E as shells din as liñas de historial de cada tab, `history_size` ([`history_size`](#o-historial-de-cada-tab-history_size)), que recibe cada terminal novo e, ao reler `config.toml`, cada tab que arrancou ([`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell); [Código › meiga-core › O historial e a súa vista](meiga-core.md#o-historial-e-a-súa-vista)).
 37. Desde a subfase 9.2, o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla), [Tecnoloxías › Desprazar o texto](../tecnoloxias.md#96-desprazar-o-texto)). Cando o texto se despraza, cambian case todas as celas, pero case todas as filas xa estaban debuxadas, noutro sitio. Ao copiar a pantalla, `meiga-core` atopa as que se moveron, polo seu contido ([Código › meiga-core › `moves.rs`](meiga-core.md#cratesmeiga-coresrctermmovesrs)); a vista dáas en píxeles da xanela, en vez das celas que cambiaron ([As filas que se moveron](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area)); e o fotograma móveas no *framebuffer*, sen mover os seus píxeles, e na xanela, pedíndollo a Windows, e só compón e presenta o que falta ([paso a paso](#un-fotograma-que-despraza-o-texto-paso-a-paso)). Nada se move se algo tapa unha parte do terminal, agora ou no último fotograma, coma o menú, o panel do explorador ou unha descrición emerxente ([`Scene`](#scene-e-earliest)), nin sobre o degradado, nin co lampo da campá: entón debúxase o que cambiou, coma ata a 9.1. Cando a saída pasa dúas veces ou máis pola pantalla enteira en cada un de tres fotogramas seguidos, ninguén a pode ler, e os seguintes van a 10 por segundo; cada tecla e cada cousa que fai o rato, que `App` lle di a `Frames`, devólveos ao seu ritmo durante un segundo ([Menos fotogramas](#menos-fotogramas-coa-saída-masiva-interval-e-touched)). E os fotogramas gardan o contexto de dispositivo da xanela, que ata a 9.1 se pedía e se soltaba en cada un ([`present`](#presentar-present)).
+38. Desde a subfase 10.1, a páxina de configuración ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), [Arquitectura › A páxina de configuración](../arquitectura.md#a-páxina-de-configuración), [Tecnoloxías › Cambiar un arquivo TOML](../tecnoloxias.md#100-cambiar-un-arquivo-toml-sen-perder-o-que-ten)). O atallo `settings`, Ctrl+Coma, e un clic na roda dentada da barra abren a páxina por riba do terminal, ou péchana ([`toggle_settings`](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)). As tabs dánlle o que é certo agora, unha copia da configuración, os perfís e o nome da fonte do terminal; e, mentres está aberta, as teclas que baixan, que o programa da tab non recibe, e o rato debaixo da barra ([`settings_mouse`](#o-rato-coa-páxina-de-configuración-settings_mouse)): a barra segue viva, e as accións que levan a unha tab pechan antes a páxina. As filas de cada sección e o que escribe cada unha son de `meiga-core` ([Código › meiga-core › `settings.rs`](meiga-core.md#cratesmeiga-coresrcsettingsrs)), coma o sitio de cada parte ([`ui/settings.rs`](meiga-core.md#cratesmeiga-coresrcuisettingsrs)); a vista debúxaas, leva o foco do teclado e o desprazamento, abre as listas, que son menús, e agarda polas teclas dun atallo ([`SettingsView`](#cratesmeigasrcsettingsrs)). Non escribe nada: pídelle á xanela os cambios (`Asked`). A xanela rele antes o arquivo, por se cambiou nun editor; as shells cambian no seu texto só o valor que toca, comproban que o arquivo novo di o que se pediu e nada máis, e escríbeno a través dun temporal ao seu carón ([`change`](#cambiar-o-arquivo-change-take-e-config), [Código › meiga-core › `config/edit.rs`](meiga-core.md#cratesmeiga-coresrcconfigeditrs)); e as tabs collen a configuración nova coma cando cambia nun editor (punto 34), e danlle á páxina o que hai agora. Se o arquivo non se pode cambiar, porque non é TOML, está protexido ou o ten aberto outro programa, queda coma estaba, e a páxina di por que na súa liña de abaixo. Mentres a páxina está aberta, o terminal, que segue lendo a saída, non se debuxa, coma debaixo do panel do explorador; e, en repouso, a páxina non fai nada: só pide un fotograma cando algo dela cambia.
 
 ## `crates/meiga/Cargo.toml`
 
@@ -481,6 +489,7 @@ mod rename;
 mod saver;
 mod scrollbar;
 mod session;
+mod settings;
 mod shells;
 mod tabbar;
 mod tabs;
@@ -558,7 +567,7 @@ fn report(text: &str) {
 
 - `#![cfg_attr(condición, atributo)]` aplica o atributo só se se cumpre a condición. `debug_assertions` está activado nas compilacións de depuración e desactivado en *release*, así que en *release* meiga é unha aplicación gráfica, sen xanela de consola. Ver [Tecnoloxías › Subsistema](../tecnoloxias.md#6-subsistema-de-windows).
 - `#![forbid(unsafe_code)]`: o programa non ten nin un bloque `unsafe`. Todas as chamadas a Windows pasan por `meiga-win` e `meiga-render`, que as envolven en funcións seguras.
-- `mod …;` declara os vinte e un módulos do programa, que están nos arquivos do mesmo nome. Desde a subfase 1.8 hai dous máis: `mouse`, o rato da vista ([`mouse.rs`](#cratesmeigasrcmousers)), e `clipboard`, copiar e pegar ([`clipboard.rs`](#cratesmeigasrcclipboardrs)); desde a 1.9, `scrollbar`, a barra de desprazamento ([`scrollbar.rs`](#cratesmeigasrcscrollbarrs)); desde a 2.2, `tabs`, as tabs da xanela ([`tabs.rs`](#cratesmeigasrctabsrs)); desde a 2.3, `tabbar`, a barra de tabs ([`tabbar.rs`](#cratesmeigasrctabbarrs)); desde a 2.4, `menu`, os menús da xanela ([`menu.rs`](#cratesmeigasrcmenurs)); desde a 2.5, `shells`, os perfís e o contorno dos programas ([`shells.rs`](#cratesmeigasrcshellsrs)); desde a 3.3, `blink`, cando se ve un cursor que pestanexa ([`blink.rs`](#cratesmeigasrcblinkrs)), e `rename`, a edición do nome dunha tab ([`rename.rs`](#cratesmeigasrcrenamers)); desde a 4.2, `integration`, o script da integración de PowerShell ([`integration.rs`](#cratesmeigasrcintegrationrs)); e desde a 5.2, `explorer`, o panel do explorador ([`explorer.rs`](#cratesmeigasrcexplorerrs)); e desde a 7.1, `saver`, o gardado da sesión ([`saver.rs`](#cratesmeigasrcsaverrs)); e desde a 8.3, `tooltip`, as descricións emerxentes dos botóns da barra ([`tooltip.rs`](#cratesmeigasrctooltiprs)); e desde a 8.5, `links`, as ligazóns da saída ([`links.rs`](#cratesmeigasrclinksrs)). Ata a 3.2, eran catorce; na 3.3, dezaseis; da 4.2 á 5.1, dezasete; da 5.2 á 6.5, dezaoito; da 7.1 á 8.2, dezanove; e na 8.3 e na 8.4, vinte.
+- `mod …;` declara os vinte e dous módulos do programa, que están nos arquivos do mesmo nome. Desde a subfase 1.8 hai dous máis: `mouse`, o rato da vista ([`mouse.rs`](#cratesmeigasrcmousers)), e `clipboard`, copiar e pegar ([`clipboard.rs`](#cratesmeigasrcclipboardrs)); desde a 1.9, `scrollbar`, a barra de desprazamento ([`scrollbar.rs`](#cratesmeigasrcscrollbarrs)); desde a 2.2, `tabs`, as tabs da xanela ([`tabs.rs`](#cratesmeigasrctabsrs)); desde a 2.3, `tabbar`, a barra de tabs ([`tabbar.rs`](#cratesmeigasrctabbarrs)); desde a 2.4, `menu`, os menús da xanela ([`menu.rs`](#cratesmeigasrcmenurs)); desde a 2.5, `shells`, os perfís e o contorno dos programas ([`shells.rs`](#cratesmeigasrcshellsrs)); desde a 3.3, `blink`, cando se ve un cursor que pestanexa ([`blink.rs`](#cratesmeigasrcblinkrs)), e `rename`, a edición do nome dunha tab ([`rename.rs`](#cratesmeigasrcrenamers)); desde a 4.2, `integration`, o script da integración de PowerShell ([`integration.rs`](#cratesmeigasrcintegrationrs)); e desde a 5.2, `explorer`, o panel do explorador ([`explorer.rs`](#cratesmeigasrcexplorerrs)); e desde a 7.1, `saver`, o gardado da sesión ([`saver.rs`](#cratesmeigasrcsaverrs)); e desde a 8.3, `tooltip`, as descricións emerxentes dos botóns da barra ([`tooltip.rs`](#cratesmeigasrctooltiprs)); e desde a 8.5, `links`, as ligazóns da saída ([`links.rs`](#cratesmeigasrclinksrs)); e desde a 10.1, `settings`, a páxina de configuración ([`settings.rs`](#cratesmeigasrcsettingsrs)). Ata a 3.2, eran catorce; na 3.3, dezaseis; da 4.2 á 5.1, dezasete; da 5.2 á 6.5, dezaoito; da 7.1 á 8.2, dezanove; na 8.3 e na 8.4, vinte; e da 8.5 ao M10, vinte e un.
 - `use meiga_win::window::{self, Window, WindowOptions};` importa o módulo (`self`, para escribir `window::show_error`) e os dous tipos.
 - `use meiga_win::conpty;`, desde o mantemento M2, importa o módulo das sesións de `meiga-win`, para chamar a `conpty::wait_for_closed_sessions` co nome do seu módulo, coma `window::show_error`.
 - `TITLE` é o título da xanela, «meiga»: o que ten ao abrila e sempre que o programa da tab que se mostra non pon outro (ver [`app.rs`](#cratesmeigasrcapprs)). Desde a subfase 2.9, coa barra de título de meiga, a xanela non o mostra dentro: vai á barra de tarefas e a Alt+Tab, e na barra de tabs cada tab mostra o título do seu programa, ou o nome do seu perfil ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 1). Desde a 3.3, tampouco o ten mentres a tab que se mostra ten un nome, que leva entón a xanela, e a tab tamén ([`window_title`](#o-título-de-reserva-program_title-window_title-e-label), [ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 8). Desde a 4.5, nin mentres a súa shell deu un cartafol: a xanela leva o seu nome ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 8).
@@ -1407,9 +1416,9 @@ Desde a subfase 4.5. Windows pídelle o peche á xanela con `WM_CLOSE`, desde o 
 
 ## `crates/meiga/src/shells.rs`
 
-Desde a subfase 2.5. As **shells que corren as tabs** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración), [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)): os perfís, que atopa meiga e que `config.toml` cambia, oculta ou engade; o perfil por defecto, que abre o botón +; e o contorno dos seus programas. Desde a 2.6, tamén os atallos, que `config.toml` cambia tamén ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Este módulo xunta o que fan outros catro: le o arquivo de configuración, que analiza `meiga-core`, sen Windows ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)); atopa as shells instaladas e o contorno de meiga con `meiga-win`, que mira os arquivos e o rexistro ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)); fai con eles os perfís ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); e fai o contorno dos programas ([`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)), os dous tamén de `meiga-core`. Desde a 2.6, fai tamén a táboa dos atallos da vista, cos do arquivo, co modelo dos atallos, tamén de `meiga-core` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). Desde a 4.2, tamén a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), como di agora o comentario do módulo: instala ao arrancar o script que cargan os PowerShell das tabs, con [`integration.rs`](#cratesmeigasrcintegrationrs), e pásalle a súa ruta a cada `Launch`, que leva os argumentos que o cargan se o seu programa é un PowerShell sen outros argumentos ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)). Desde a 4.3, tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), como di agora o comentario do módulo: fai ao arrancar, co `PROMPT` do contorno de meiga, o das tabs de cmd, e pásallo a cada `Launch` coa ruta do script, nun [`Integration`](meiga-core.md#cratesmeiga-coresrcshellrs); o `Launch` lévao se o seu programa é cmd. Desde a 4.4, tamén a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), como di agora o comentario do módulo: escribe ao arrancar o script de bash, ao lado do de PowerShell, e pon a súa ruta no contorno dos programas das tabs, en `MEIGA_BASH`, que WSL traduce a Linux. Desde a 4.5, dálles tamén ás tabs o cartafol persoal do usuario e o do sistema, para o nome do cartafol de cada tab e para as súas copias ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Desde a 5.4, tamén os nomes dos cartafoles que salta a busca do explorador, que `config.toml` cambia na súa táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo. Desde a 5.5, tamén o nome deste equipo, que as tabs lle dan á sesión para o explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): un bash de WSL arrancado desde unha tab doutro programa, coma PowerShell, cmd ou un bash de Windows, coma Git Bash ou o `bash.exe` do sistema, dá os seus cartafoles con ese nome, coma di o comentario do módulo. Ata `af10093`, un bash de WSL nunha tab dun bash de Windows non recibía nada. Desde a 5.6, xa non ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): un bash de WSL di a súa distribución na marca B, e un B cunha distribución é un bash de WSL deste equipo, en calquera tab; o nome do equipo xa non conta, e o comentario do módulo xa non o nomea. Desde a 7.1, dálles tamén ás tabs o cartafol dos datos locais do usuario, o `LOCALAPPDATA` do contorno de meiga, onde gardan a sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4). Desde a 7.2, ese cartafol pídeo o arranque, antes da xanela, para o arquivo da sesión; e as shells din se a configuración apaga a sesión, e o que corre unha tab da sesión gardada: o perfil do seu nome, coma están agora as shells, ou o por defecto, se xa non está, ou a liña de comandos de meiga que corría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisións 3 e 7). Desde a 8.3, dálles tamén ás tabs a aparencia que di a táboa `[appearance]` de `config.toml`: o tema, o degradado, a gamma e o contraste ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11). Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)), como di agora o comentario do módulo: rele o arquivo cando a xanela recupera o foco, se cambiou, e fai con el outra vez o que fixo ao arrancar ([`reload`](#reler-reload-e-reload)); un arquivo que non se pode ler, ou que non é TOML, ignórase enteiro, coma ao arrancar, pero meiga conserva a configuración que tiña, coma o Windows Terminal. Dálles tamén ás tabs, na aparencia, a fonte, `font` e `size`, se meiga debuxa os caracteres de caixa, `builtin_glyphs`, e un tema que pode ser un dos propios de `[[themes]]`; os fotogramas por segundo, `max_fps`; que fins dun programa pechan a súa tab, `close_on_exit`; e como avisa a campá, `bell` ([Os fotogramas, o fin e a campá](#os-fotogramas-o-fin-e-a-campá-max_fps-close_on_exit-e-bell)). E, para «Open config.toml», a ruta do arquivo, que crea antes, co seu cartafol e o exemplo comentado, se non está ([`config_to_open`](#abrir-o-arquivo-config_to_open)). Créao [`App::new`](#appnew), desde a 7.2 a través de [`Start::load`](#start-o-que-le-o-terminal-antes-da-xanela), antes de que exista a xanela, que mostra os erros do arquivo cando a xanela xa está na pantalla ([Os eventos](#os-eventos)), e as tabs quédanse con el, para as tabs novas e para o menú dos perfís, e, desde a 2.6, para os atallos da vista ([`Tabs` e `new`](#tabs-e-new)), e, desde a 8.4, para relelo. Desde a 8.6, dálles tamén ás tabs cantas liñas de historial garda cada unha, `history_size` ([O historial de cada tab](#o-historial-de-cada-tab-history_size); [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3).
+Desde a subfase 2.5. As **shells que corren as tabs** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración), [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)): os perfís, que atopa meiga e que `config.toml` cambia, oculta ou engade; o perfil por defecto, que abre o botón +; e o contorno dos seus programas. Desde a 2.6, tamén os atallos, que `config.toml` cambia tamén ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Este módulo xunta o que fan outros catro: le o arquivo de configuración, que analiza `meiga-core`, sen Windows ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)); atopa as shells instaladas e o contorno de meiga con `meiga-win`, que mira os arquivos e o rexistro ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)); fai con eles os perfís ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); e fai o contorno dos programas ([`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)), os dous tamén de `meiga-core`. Desde a 2.6, fai tamén a táboa dos atallos da vista, cos do arquivo, co modelo dos atallos, tamén de `meiga-core` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). Desde a 4.2, tamén a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), como di agora o comentario do módulo: instala ao arrancar o script que cargan os PowerShell das tabs, con [`integration.rs`](#cratesmeigasrcintegrationrs), e pásalle a súa ruta a cada `Launch`, que leva os argumentos que o cargan se o seu programa é un PowerShell sen outros argumentos ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)). Desde a 4.3, tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), como di agora o comentario do módulo: fai ao arrancar, co `PROMPT` do contorno de meiga, o das tabs de cmd, e pásallo a cada `Launch` coa ruta do script, nun [`Integration`](meiga-core.md#cratesmeiga-coresrcshellrs); o `Launch` lévao se o seu programa é cmd. Desde a 4.4, tamén a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), como di agora o comentario do módulo: escribe ao arrancar o script de bash, ao lado do de PowerShell, e pon a súa ruta no contorno dos programas das tabs, en `MEIGA_BASH`, que WSL traduce a Linux. Desde a 4.5, dálles tamén ás tabs o cartafol persoal do usuario e o do sistema, para o nome do cartafol de cada tab e para as súas copias ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Desde a 5.4, tamén os nomes dos cartafoles que salta a busca do explorador, que `config.toml` cambia na súa táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo. Desde a 5.5, tamén o nome deste equipo, que as tabs lle dan á sesión para o explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): un bash de WSL arrancado desde unha tab doutro programa, coma PowerShell, cmd ou un bash de Windows, coma Git Bash ou o `bash.exe` do sistema, dá os seus cartafoles con ese nome, coma di o comentario do módulo. Ata `af10093`, un bash de WSL nunha tab dun bash de Windows non recibía nada. Desde a 5.6, xa non ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): un bash de WSL di a súa distribución na marca B, e un B cunha distribución é un bash de WSL deste equipo, en calquera tab; o nome do equipo xa non conta, e o comentario do módulo xa non o nomea. Desde a 7.1, dálles tamén ás tabs o cartafol dos datos locais do usuario, o `LOCALAPPDATA` do contorno de meiga, onde gardan a sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4). Desde a 7.2, ese cartafol pídeo o arranque, antes da xanela, para o arquivo da sesión; e as shells din se a configuración apaga a sesión, e o que corre unha tab da sesión gardada: o perfil do seu nome, coma están agora as shells, ou o por defecto, se xa non está, ou a liña de comandos de meiga que corría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisións 3 e 7). Desde a 8.3, dálles tamén ás tabs a aparencia que di a táboa `[appearance]` de `config.toml`: o tema, o degradado, a gamma e o contraste ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11). Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)), como di agora o comentario do módulo: rele o arquivo cando a xanela recupera o foco, se cambiou, e fai con el outra vez o que fixo ao arrancar ([`reload`](#reler-reload-e-reload)); un arquivo que non se pode ler, ou que non é TOML, ignórase enteiro, coma ao arrancar, pero meiga conserva a configuración que tiña, coma o Windows Terminal. Dálles tamén ás tabs, na aparencia, a fonte, `font` e `size`, se meiga debuxa os caracteres de caixa, `builtin_glyphs`, e un tema que pode ser un dos propios de `[[themes]]`; os fotogramas por segundo, `max_fps`; que fins dun programa pechan a súa tab, `close_on_exit`; e como avisa a campá, `bell` ([Os fotogramas, o fin e a campá](#os-fotogramas-o-fin-e-a-campá-max_fps-close_on_exit-e-bell)). E, para «Open config.toml», a ruta do arquivo, que crea antes, co seu cartafol e o exemplo comentado, se non está ([`config_to_open`](#abrir-o-arquivo-config_to_open)). Créao [`App::new`](#appnew), desde a 7.2 a través de [`Start::load`](#start-o-que-le-o-terminal-antes-da-xanela), antes de que exista a xanela, que mostra os erros do arquivo cando a xanela xa está na pantalla ([Os eventos](#os-eventos)), e as tabs quédanse con el, para as tabs novas e para o menú dos perfís, e, desde a 2.6, para os atallos da vista ([`Tabs` e `new`](#tabs-e-new)), e, desde a 8.4, para relelo. Desde a 8.6, dálles tamén ás tabs cantas liñas de historial garda cada unha, `history_size` ([O historial de cada tab](#o-historial-de-cada-tab-history_size); [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3). Desde a 10.1, cambia tamén o arquivo, coma di agora o comentario do módulo: a páxina de configuración escribe nel só os valores que cambia o usuario, e o resto queda coma está, cos seus comentarios; o arquivo novo ocupa o sitio do vello dunha vez, e meiga colle o que di, coma cando cambia nun editor ([`change`](#cambiar-o-arquivo-change-take-e-config); [ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5).
 
-- **Cando.** O arquivo lese unha vez, ao arrancar (decisión 1), e o contorno dos programas faise entón, tamén unha vez (decisión 9); e a táboa dos atallos, desde a 2.6, tamén, ao crear as tabs, e, desde a 5.4, os nomes dos cartafoles que salta a busca do explorador; e, desde a 4.2, o script da integración de PowerShell escríbese tamén ao arrancar, se fai falta, e, desde a 4.3, o `PROMPT` de cmd faise tamén ao arrancar, unha vez, e, desde a 4.4, o script de bash, que vai co de PowerShell, e a súa ruta, no contorno dos programas. As shells búscanse ao arrancar e cada vez que se abre o menú dos perfís, para mostrar as que se instalaron mentres tanto (decisión 4), e, desde a 2.6, cada vez que un atallo abre un perfil, para que sexa o que mostraría o menú ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 6). En repouso, nada: nin fíos nin temporizadores. Desde a 8.4, o arquivo lese tamén cada vez que a xanela recupera o foco, se cambiou: se ten outra hora de modificación ou outro tamaño, e, entón, outros bytes ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 1; [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)); e, cun arquivo novo, fanse outra vez os perfís, os scripts, o `PROMPT` de cmd e o contorno dos programas, e as tabs collen os atallos, os cartafoles que salta a busca e o resto ([`reload`](#reler-reload-e-reload)). Segue sen fíos nin temporizadores: nin un vixiante do cartafol, coma o do Windows Terminal, nin unha ollada en repouso.
+- **Cando.** O arquivo lese unha vez, ao arrancar (decisión 1), e o contorno dos programas faise entón, tamén unha vez (decisión 9); e a táboa dos atallos, desde a 2.6, tamén, ao crear as tabs, e, desde a 5.4, os nomes dos cartafoles que salta a busca do explorador; e, desde a 4.2, o script da integración de PowerShell escríbese tamén ao arrancar, se fai falta, e, desde a 4.3, o `PROMPT` de cmd faise tamén ao arrancar, unha vez, e, desde a 4.4, o script de bash, que vai co de PowerShell, e a súa ruta, no contorno dos programas. As shells búscanse ao arrancar e cada vez que se abre o menú dos perfís, para mostrar as que se instalaron mentres tanto (decisión 4), e, desde a 2.6, cada vez que un atallo abre un perfil, para que sexa o que mostraría o menú ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 6). En repouso, nada: nin fíos nin temporizadores. Desde a 8.4, o arquivo lese tamén cada vez que a xanela recupera o foco, se cambiou: se ten outra hora de modificación ou outro tamaño, e, entón, outros bytes ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 1; [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)); e, cun arquivo novo, fanse outra vez os perfís, os scripts, o `PROMPT` de cmd e o contorno dos programas, e as tabs collen os atallos, os cartafoles que salta a busca e o resto ([`reload`](#reler-reload-e-reload)). Segue sen fíos nin temporizadores: nin un vixiante do cartafol, coma o do Windows Terminal, nin unha ollada en repouso. Desde a 10.1, o arquivo escríbese cada vez que o usuario cambia algo na páxina de configuración, e nunca doutro xeito.
 - **Un erro non para nada** (decisión 2). Un arquivo que non se pode ler, que non é TOML, que non é UTF-8 ou que pasa de 1 MiB ignórase enteiro, e meiga usa os seus valores por defecto; un valor mal, ou unha chave que meiga non coñece, só el; e, desde a 2.6, un atallo mal, ou cunha combinación que xa ten outro antes, tamén só el ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3). Cada erro vai ao informe (`Report`), coa súa liña e a súa columna, se as ten. Un arquivo que non está non é ningún erro: é opcional. Desde a 8.4, ao relelo, un arquivo que non se pode ler, ou que non é TOML, ignórase tamén enteiro, pero meiga conserva a configuración que tiña, coma o Windows Terminal, e o informe dío; un valor mal ignórase só el, coma ao arrancar; e un arquivo que xa non está volta aos valores por defecto, sen informe, coma ao arrancar sen el ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 3). Os erros de cada versión do arquivo dinse unha vez. E un problema que meiga atopa ao usar a configuración, coma unha fonte que non está instalada, vai tamén ao informe, no seu sitio entre os outros ([`with_problem`](#un-problema-de-despois-with_problem)).
 
 ### `MAX_PROBLEMS` e `Shells`
@@ -1508,7 +1517,7 @@ Le a configuración, atopa as shells e fai o contorno dos programas; desde a 4.2
 
 1. **O contorno de meiga** ([`profiles::environment`](meiga-win.md#cratesmeiga-winsrcprofilesrs)): as variábeis que lle deu Windows, ou quen o lanzou, coma o `APPDATA` propio das comprobacións. Cóllese unha vez: unha tab nova non ve un `PATH` cambiado despois, ata reiniciar meiga (decisión 9). Facelo de novo para cada tab desde o rexistro, coma o Windows Terminal, perdería o que lle dá a meiga quen o lanza.
 2. **O cartafol do sistema** ([`profiles::system_folder`](meiga-win.md#cratesmeiga-winsrcprofilesrs)): o que di Windows, coma `C:\WINDOWS\system32`; se non o di, o `System32` de `%SystemRoot%`; e, se tampouco está, o de sempre. `or_else` e `unwrap_or_else` só calculan o seguinte se falla o anterior, e `r"…"` é un texto sen escapes: a barra invertida é unha barra.
-3. **O arquivo**: o que di, ou os valores por defecto, e os seus erros. Ata a 8.3, facíao `read_config`, que daba xa o informe. Desde a 8.4, un [`ConfigFile`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), coa ruta do arquivo, se a hai ([`config_path`](#o-arquivo-config_path-create_example-e-read_file)), mírao por primeira vez (`look`) e garda o que ten, para relelo despois só se cambia. Sen arquivo, ou sen ruta, os valores por defecto, sen erros: o arquivo é opcional. Un que non se pode ler, os valores por defecto, e o erro que di por que, sen liña nin columna ([`unreadable`](#o-que-collen-as-shells-taken-e-unreadable)). E un que se leu, o que di o seu texto, que analiza [`config::parse`](meiga-core.md#cratesmeiga-coresrcconfigrs), cos seus erros; ou, se non o pode ler enteiro, porque non é TOML, non é UTF-8 ou pasa de 1 MiB, os valores por defecto, e o erro que o fixo ignorar. `outcome` garda o que fixo meiga, para o informe: coller o que di o arquivo, sen os seus erros (`Took`), ou ignoralo enteiro e coller os valores por defecto (`Defaults`). A primeira ollada nunca dá `Change::Same`, porque antes non había nada: vai co `Missing`, que o `match` debe cubrir igual.
+3. **O arquivo**: o que di, ou os valores por defecto, e os seus erros. Ata a 8.3, facíao `read_config`, que daba xa o informe. Desde a 8.4, un [`ConfigFile`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), coa ruta do arquivo, se a hai ([`config_path`](#o-arquivo-config_path-create_example-change_file-e-read_file)), mírao por primeira vez (`look`) e garda o que ten, para relelo despois só se cambia. Sen arquivo, ou sen ruta, os valores por defecto, sen erros: o arquivo é opcional. Un que non se pode ler, os valores por defecto, e o erro que di por que, sen liña nin columna ([`unreadable`](#o-que-collen-as-shells-taken-e-unreadable)). E un que se leu, o que di o seu texto, que analiza [`config::parse`](meiga-core.md#cratesmeiga-coresrcconfigrs), cos seus erros; ou, se non o pode ler enteiro, porque non é TOML, non é UTF-8 ou pasa de 1 MiB, os valores por defecto, e o erro que o fixo ignorar. `outcome` garda o que fixo meiga, para o informe: coller o que di o arquivo, sen os seus erros (`Took`), ou ignoralo enteiro e coller os valores por defecto (`Defaults`). A primeira ollada nunca dá `Change::Same`, porque antes non había nada: vai co `Missing`, que o `match` debe cubrir igual.
 4. **As shells instaladas** ([`profiles::detect`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), sen lanzar ningún proceso: PowerShell 7, Windows PowerShell, Command Prompt, as distribucións de WSL e Git Bash, nos cartafoles onde os deixan os seus instaladores e no rexistro, coas súas rutas completas (decisión 4).
 5. **Os perfís** ([`Profiles::merge`](meiga-core.md#cratesmeiga-coresrcprofilers)): as shells atopadas, co que o arquivo cambia, oculta ou engade, coas variábeis `%NOME%` expandidas co contorno de meiga, e o perfil por defecto (decisións 3 e 5). Devolve tamén os erros que só se ven ao xuntalos: un `default_profile` que non é un perfil visíbel, ou todos os perfís ocultos.
 6. **O informe.** Os erros dos perfís súmanse aos do arquivo; se o arquivo non tiña, fan un informe novo, coa súa ruta, que sempre hai, porque estes erros veñen del. Desde a 8.4, van todos nun `Vec`, `problems`, que `extend` alarga cos dos perfís, e o informe faino ao final [`ConfigFile::report`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), co `outcome`, só se hai algún. [`config::sort`](meiga-core.md#cratesmeiga-coresrcconfigrs) pon todos na orde do arquivo, polo seu sitio, e os que non teñen sitio ao final: un `default_profile` que non é un perfil vai na súa liña, entre os outros. A ordenación é por inserción, de `meiga-core`, e non a da biblioteca estándar, que sumaría ao executábel o código dos seus algoritmos para unha lista de poucos elementos ([`sort.rs`](meiga-core.md#cratesmeiga-coresrcsortrs), decisión 12).
@@ -1527,7 +1536,7 @@ Le a configuración, atopa as shells e fai o contorno dos programas; desde a 4.2
 
 ```rust
 pub fn reload(&mut self) -> Reload {
-    let (config, mut problems) = match self.file.look() {
+    let (config, problems) = match self.file.look() {
         Change::Same => return Reload::Unchanged,
         Change::Missing => (Config::default(), Vec::new()),
         Change::Unreadable(error) => {
@@ -1542,13 +1551,7 @@ pub fn reload(&mut self) -> Reload {
             }
         },
     };
-    let taken = Taken::new(&config, &self.environment, &self.system);
-    problems.extend(taken.problems);
-    self.config = config;
-    self.profiles = taken.profiles;
-    self.script = taken.script;
-    self.prompt = taken.prompt;
-    self.block = taken.block;
+    let problems = self.take(config, problems);
     Reload::Changed(self.file.report(problems, Outcome::Took))
 }
 
@@ -1580,13 +1583,60 @@ Paso a paso:
 2. **Sen arquivo**, despois doutra cousa, os valores por defecto, sen erros: borralo volta ao de meiga.
 3. **Un que non se pode ler**, ou cuxo texto non pode ler enteiro `config::parse` (`Err`): o informe dese erro, con `Kept`, e nada máis: nin `config` nin os perfís cambian. `map_or` dá `Unchanged` sen informe, que non pode pasar: sen ruta, `look` nunca le nada.
 4. **Un que se leu**: o que di, cos seus erros (`read`, o par que devolve `parse`).
-5. **O resto, coma `load`** ([`Taken::new`](#o-que-collen-as-shells-taken-e-unreadable)): os perfís, cos seus erros, que se suman aos do arquivo, os scripts da integración, o `PROMPT` de cmd e o contorno dos programas, co mesmo contorno de meiga e o mesmo cartafol do sistema; e as shells quedan con todo. `environment`, `home` e `system` non cambian: son os do proceso.
+5. **O resto, coma `load`** ([`Taken::new`](#o-que-collen-as-shells-taken-e-unreadable)), desde a 10.1 en `take`, que chama tamén `change`: os perfís, cos seus erros, que se suman aos do arquivo, os scripts da integración, o `PROMPT` de cmd e o contorno dos programas, co mesmo contorno de meiga e o mesmo cartafol do sistema; e as shells quedan con todo. `environment`, `home` e `system` non cambian: son os do proceso.
 6. **O informe**, con `Took`, se hai algún erro: `Changed(None)` sen eles.
 
 - **Os programas que corren** quedan coma están, coas súas tabs (decisión 2): o seu `Launch`, co seu perfil e a súa integración, e o seu contorno, xa os teñen a tab e a súa sesión. Os perfís e o contorno novos valen para as tabs que se abren despois: as do + e do menú dos perfís, cos perfís novos; e as copias e os reinicios, co `Launch` da súa tab e o contorno novo. O resto, a aparencia, os atallos, os fotogramas, a campá, os fins que pechan as tabs, os cartafoles que salta a busca e a sesión, collen as tabs no momento, en todas.
 - **Unha vez por versión.** `look` só dá un arquivo que non se pode ler, ou que falta, cando antes había outra cousa, e só dá o texto dun arquivo cando cambiou: un TOML mal dá a súa caixa unha vez, e a seguinte volta á xanela, co mesmo arquivo, non a repite.
 - **Sen arquivo, sen caixa.** Borralo non é un erro, coma ao arrancar sen el; e un arquivo novo, despois, lese coma calquera outro.
 - **`Debug`**, coma `Report`, que leva dentro. As probas miran as variantes con `matches!` e con `let … else`, que fai `panic!` se a variante é outra.
+
+### Cambiar o arquivo: `change`, `take` e `config`
+
+```rust
+pub fn change(&mut self, edits: &[Edit]) -> Result<(), Problem> {
+    let path = self.file.path.as_deref().ok_or_else(|| {
+        Problem::new(
+            None,
+            "there is no folder of application data to write it in",
+        )
+    })?;
+    let bytes = change_file(path, edits)?;
+    let (config, problems) = config::parse(&bytes)?;
+    // meiga knows what the file has, but not its time: the next look
+    // reads it once, and finds the same.
+    self.file.last = Last::Read {
+        modified: None,
+        size: bytes.len() as u64,
+        bytes,
+    };
+    self.take(config, problems);
+    Ok(())
+}
+
+fn take(&mut self, config: Config, mut problems: Vec<Problem>) -> Vec<Problem> {
+    let taken = Taken::new(&config, &self.environment, &self.system);
+    problems.extend(taken.problems);
+    self.config = config;
+    self.profiles = taken.profiles;
+    self.script = taken.script;
+    self.prompt = taken.prompt;
+    self.block = taken.block;
+    problems
+}
+
+pub const fn config(&self) -> &Config {
+    &self.config
+}
+```
+
+Desde a subfase 10.1 ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4, 5 e 6), para a páxina de configuración ([`settings.rs`](#cratesmeigasrcsettingsrs)): cada cambio do usuario nela é unha lista de `Edit`, que `Tabs` lle dá a `change` ([`change_config`](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)).
+
+- **`change`**: cambia o arquivo de configuración con `edits`, e colle o que di entón, coma di o comentario. O arquivo puido cambiar desde que meiga o leu por última vez: `change_file` leo outra vez, e os seus outros valores contan tamén. Sen arquivo, meiga créao antes, co exemplo, coma [`config_to_open`](#abrir-o-arquivo-config_to_open). Se non o pode cambiar, coma cando non é TOML ou outro programa o ten aberto só para el, o arquivo e a configuración quedan coma estaban, e o problema di por que. O que máis estea mal no arquivo non se di outra vez: díxose cando meiga o leu.
+- **O arquivo que meiga acaba de escribir** queda en `last`, cos seus bytes, pero sen a hora, coma di o comentario de dentro: a seguinte ollada, cando a xanela recupera o foco, leo unha vez, atopa os mesmos bytes, e non volta coller nada ([`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)).
+- **`take`**: colle `config`, a que ten agora o arquivo, e atopa outra vez as shells con ela, coma di o comentario; devolve os problemas do arquivo, e despois deles os dos seus perfís. Ata o M10 facíao `reload` el mesmo; `change` non os mira.
+- **`config`**: a configuración que ten agora meiga, que mostra a páxina, coma di o comentario.
+- **Un cambio sen efecto** non escribe nada: se os bytes son os mesmos, `change_file` deixa o arquivo coma está, coa súa hora.
 
 ### Un problema de despois: `with_problem`
 
@@ -1622,7 +1672,7 @@ pub fn config_to_open(&self) -> Result<Option<&str>, (&str, io::Error)> {
 }
 ```
 
-Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 4 e 6). A ruta do arquivo de configuración, para abrilo, unha vez que está, coma di o comentario: se non está, meiga créao, co seu cartafol, co exemplo, que ten cada opción comentada co seu valor por defecto ([`config::EXAMPLE`](meiga-core.md#cratesmeiga-coresrcconfigexampletoml)), con [`create_example`](#o-arquivo-config_path-create_example-e-read_file). Chámaa [`open_config`](#abrir-configtoml-open_config), co elemento «Open config.toml» do menú dos perfís e co atallo `open_config`, Ctrl+Maiús+Coma.
+Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 4 e 6). A ruta do arquivo de configuración, para abrilo, unha vez que está, coma di o comentario: se non está, meiga créao, co seu cartafol, co exemplo, que ten cada opción comentada co seu valor por defecto ([`config::EXAMPLE`](meiga-core.md#cratesmeiga-coresrcconfigexampletoml)), con [`create_example`](#o-arquivo-config_path-create_example-change_file-e-read_file). Chámaa [`open_config`](#abrir-configtoml-open_config), co elemento «Open config.toml» do menú dos perfís e co atallo `open_config`, Ctrl+Maiús+Coma.
 
 - **`Ok(Some(path))`**: o arquivo xa estaba, e queda coma estaba, ou meiga acaba de crealo. `map(|()| Some(path))` cambia o `()` do `Ok` pola ruta.
 - **`Ok(None)`**: sen un `APPDATA` no contorno de meiga, non hai arquivo que abrir, e nada pasa.
@@ -1767,7 +1817,7 @@ Desde a subfase 5.4. Os nomes dos cartafoles que salta a busca debaixo dun carta
 - **Os da configuración** son os de `ignore`, na táboa `[explorer]` do `config.toml`, que leu [`config.rs`](meiga-core.md#os-cartafoles-que-salta-a-busca-explorer-e-folder_names) co resto do arquivo: na orde do arquivo, sen os que estaban mal, un nome baleiro, cunha `\` ou unha `/`, ou que non é texto, que foron ao informe. Substitúen os de meiga, e non se engaden a eles: `ignore = []` non salta ningún.
 - **Os de sempre**, sen a clave, sen a táboa, sen arquivo ou se se ignorou enteiro: os nove de [`explorer::IGNORED`](meiga-core.md#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept), `.git`, `.hg`, `.jj`, `.svn`, `.vs`, `bin`, `node_modules`, `obj` e `target`, os dos sistemas de control de versións e os dos paquetes e das compilacións. `use meiga_core::explorer;` trae o módulo.
 - **Unha lista nova**, súa, coma a táboa de `shortcuts`: `clone` copia a do arquivo, que segue en `config`, e `unwrap_or_else` fai a de meiga só se fai falta. Ata a 8.4, facíase unha vez, porque o arquivo só se lía ao arrancar: cambiala necesitaba reiniciar meiga, coma os atallos. Desde a 8.4, faise tamén cada vez que meiga rele un arquivo que cambiou: a busca seguinte salta os novos, coma os atallos ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2).
-- **A proba**, `the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones`, está coas outras do módulo, despois de [O arquivo](#o-arquivo-config_path-create_example-e-read_file): coa configuración por defecto, os de sempre, e cunha propia, os seus.
+- **A proba**, `the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones`, está coas outras do módulo, despois de [O arquivo](#o-arquivo-config_path-create_example-change_file-e-read_file): coa configuración por defecto, os de sempre, e cunha propia, os seus.
 - **Como se comparan os nomes** non é cousa deste módulo: a busca compáraos enteiros, sen distinguir maiúsculas, coma Windows compara os nomes dos arquivos ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)): `Node_Modules` salta `node_modules`, e `bin` non salta `bins`.
 
 ### Os fotogramas, o fin e a campá: `max_fps`, `close_on_exit` e `bell`
@@ -1995,14 +2045,14 @@ Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisi
 
 | Campo | Que garda |
 |---|---|
-| `path` | Onde está, `%APPDATA%\meiga\config.toml`, se o usuario ten un cartafol de datos de aplicacións, coma di o comentario: a ruta de [`config_path`](#o-arquivo-config_path-create_example-e-read_file), ou `None`. |
+| `path` | Onde está, `%APPDATA%\meiga\config.toml`, se o usuario ten un cartafol de datos de aplicacións, coma di o comentario: a ruta de [`config_path`](#o-arquivo-config_path-create_example-change_file-e-read_file), ou `None`. |
 | `last` | O que atopou a última vez, un `Last`, coma din os comentarios das súas variantes: nada aínda (`Nothing`), ningún arquivo, ou ningún cartafol para el (`Missing`), un arquivo que non puido ler (`Unreadable`), ou un arquivo, cos seus bytes, a súa hora de modificación, se Windows a deu, e o seu tamaño (`Read`). |
 
 **`look`** mira o arquivo e di o que ten agora, despois da última vez, un `Change`, coma din os comentarios das súas variantes: o mesmo (`Same`); ningún arquivo (`Missing`); un que non se pode ler, co erro de Windows (`Unreadable`); ou un cos seus bytes (`Read`), que presta do que garda, sen copialos. Os tres últimos, só despois doutra cousa: así, cada versión do arquivo, e cada arquivo que falta ou que non se pode ler, dáse unha vez. Paso a paso:
 
 1. **Sen ruta**, nunca hai arquivo: `Missing` a primeira vez, e despois `Same`. `mem::replace` pon `Missing` en `last` e devolve o que había, para comparalo, sen copiar nada.
 2. **A hora e o tamaño** (`fs::metadata`), sen abrir o arquivo. Se son os da última lectura, e Windows deu a hora, `Same`, e non se le nada: é o caso de cada vez que a xanela recupera o foco sen que cambie o arquivo, e custa unha chamada a Windows. Sen hora, se Windows non a dá, lese sempre, e os bytes din se cambiou. A condición é unha cadea (*let chains*): o `if let` colle a hora e o tamaño de antes, se había un arquivo lido.
-3. **Os bytes** ([`read_file`](#o-arquivo-config_path-create_example-e-read_file)), como moito 1 MiB e un byte, coa hora e o tamaño de agora, nun `Last::Read`. O erro de `metadata` vai polo mesmo camiño ca o da lectura.
+3. **Os bytes** ([`read_file`](#o-arquivo-config_path-create_example-change_file-e-read_file)), como moito 1 MiB e un byte, coa hora e o tamaño de agora, nun `Last::Read`. O erro de `metadata` vai polo mesmo camiño ca o da lectura.
 4. **Un arquivo que non está** (`NotFound`) é `Last::Missing`; e un que non se pode ler por outro erro, coma un cartafol no seu sitio ou sen permiso, `Unreadable`, co erro, só se antes non o era: se o era, `Same`. `last` queda `Unreadable`, sen os bytes de antes: o seguinte arquivo que se lea é un cambio, aínda que sexa coma o último lido.
 5. **O mesmo, ou outro**: dous `Missing` seguidos son o mesmo, e dous `Read` cos mesmos bytes tamén, aínda que a hora sexa outra, coma o dun editor que garda sen cambios. `last` garda o novo, e `look` dá `Same`, os bytes novos, ou `Missing`. O `match` final presta os bytes de `self.last`, despois de gardalos: por iso `Change` leva o tempo de vida de `ConfigFile` (`'a`, e `'_` en `look`), e quen o recibe non pode mirar o arquivo outra vez mentres os usa.
 
@@ -2097,7 +2147,7 @@ Desde a subfase 4.3, privada: o `PROMPT` das tabs de cmd ([ADR 0034](../adr/0034
 - **A cadea**, coma a de [`local_folder`](#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment), e ata a 4.3 a do script en `load`: `bool::then` só chama a `shell::cmd_prompt` se a integración está acendida, e `flatten` deixa o `Option<Option<String>>` nun. `environment.get(shell::PROMPT)` le a variábel `PROMPT`, sen distinguir maiúsculas, e `as_deref` dá un `Option<&str>` do `Option<String>` que dá `get`.
 - **O mesmo nome** ca a función de `meiga-core`, que se chama co seu módulo diante, `shell::cmd_prompt`: unha non tapa a outra. Para isto, desde a 4.3, o módulo importa `meiga_core::shell` e o seu `Integration`.
 
-### O arquivo: `config_path`, `create_example` e `read_file`
+### O arquivo: `config_path`, `create_example`, `change_file` e `read_file`
 
 ```rust
 fn config_path(environment: &Environment) -> Option<String> {
@@ -2117,6 +2167,21 @@ fn create_example(path: &Path) -> io::Result<()> {
     }
 }
 
+fn change_file(path: &str, edits: &[Edit]) -> Result<Vec<u8>, Problem> {
+    let failed = |what: &str, error: io::Error| {
+        Problem::new(None, format!("could not {what} the file: {error}"))
+    };
+    let link = Path::new(path);
+    create_example(link).map_err(|error| failed("create", error))?;
+    let bytes = read_file(path).map_err(|error| unreadable(&error))?;
+    let changed = edit::apply(&bytes, edits)?;
+    if changed != bytes {
+        let file = fs::canonicalize(link).unwrap_or_else(|_| link.to_owned());
+        saver::write(&file, &changed).map_err(|error| failed("write", error))?;
+    }
+    Ok(changed)
+}
+
 fn read_file(path: &str) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)?
@@ -2129,9 +2194,10 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 - **`config_path`**: a ruta do arquivo, `%APPDATA%\meiga\config.toml`, co `APPDATA` do contorno de meiga (decisión 1), ou `None` se non o ten: entón non hai arquivo. As comprobacións e as medicións danlle a meiga un `APPDATA` propio, un cartafol baleiro, para que o `config.toml` do usuario non cambie os seus resultados ([Comprobacións feitas](#comprobacións-feitas)). Desde a 8.4, a ruta vai a `ConfigFile`, que a garda para relelo e para abrilo.
 - **`read_config`**, ata a 8.3: o que dicía o arquivo, ou os valores por defecto, e o seu informe, se tiña erros. Sen `APPDATA`, ou sen arquivo, os valores por defecto, sen erros; con outro erro ao lelo (`read_file`), ou cun texto que [`config::parse`](meiga-core.md#cratesmeiga-coresrcconfigrs) non podía ler enteiro, os valores por defecto, e un informe só con ese erro, co arquivo ignorado (`ignored`, unha *closure* que o facía); e, se non, o que dicía, e o informe dos seus erros, se os tiña. Desde a 8.4 non está: `load` mira o arquivo cun [`ConfigFile`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), `unreadable` fai o erro dun arquivo que non se pode ler, e `ConfigFile::report` fai o informe, cos erros dos perfís xa dentro, e co que fixo meiga (`Outcome`).
 - **`create_example`**, desde a 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 6): crea o arquivo de configuración en `path`, e o seu cartafol, co exemplo, se non está, coma di o comentario: un arquivo que está queda coma está. `create_dir_all` crea o cartafol `meiga`, e os que falten por riba, e non fai nada se xa están; `parent` dá `None` só cunha raíz, un prefixo ou unha ruta baleira, que `config_path` nunca dá; cun nome sen cartafol, `Some("")`, e `create_dir_all` non fai nada cunha ruta baleira. `create_new(true)` crea o arquivo só se non existe, nunha soa operación de Windows: se xa está, coma un que gardou o usuario mentres tanto, dá `AlreadyExists`, e meiga non o toca, sen a carreira de mirar antes se existe. O exemplo, `config::EXAMPLE`, vai dentro de `meiga.exe` ([Código › meiga-core › `config.example.toml`](meiga-core.md#cratesmeiga-coresrcconfigexampletoml)), e `write_all` escríbeo enteiro. Un erro, coma un arquivo no sitio do cartafol, sae co `?` ou co último brazo, e [`open_config`](#abrir-configtoml-open_config) dío nunha caixa. Chámaa [`config_to_open`](#abrir-o-arquivo-config_to_open).
+- **`change_file`**, desde a 10.1 ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 5 e 6): cambia o arquivo de `path` con `edits`, e devolve o que ten entón, coma di o comentario. Se non está, créao antes, co exemplo; leo enteiro; [`edit::apply`](meiga-core.md#cratesmeiga-coresrcconfigeditrs) fai os bytes novos, ou di por que non pode; e, se cambian, [`saver::write`](#o-fío-que-escribe-writerstart-write_each-latest-write-e-write_new), o mesmo que garda a sesión, escribe un arquivo novo ao lado e ponno no sitio do vello dunha vez: outro meiga, ou un editor, atopan un dos dous, enteiro. Se `path` é unha ligazón, coma nas configuracións que un usuario garda nun repositorio, segue séndoo, e cambia o arquivo ao que apunta: `canonicalize` dá a súa ruta. A *closure* `failed` di o que non puido facer, co erro de Windows: `could not create the file: …` ou `could not write the file: …`.
 - **`read_file`**: os bytes do arquivo, como moito `MAX_SIZE` máis un, 1 MiB e un byte: abondan para que `parse` saiba que o arquivo pasa de 1 MiB, sen ler enteiro un arquivo enorme. `take` limita o que le `read_to_end`, e conta en `u64`. Bytes, e non un texto: `parse` mira se son UTF-8 e quita o BOM, e un erro dálle a liña e a columna onde está. Desde a 8.4, chámaa `look`, coa ruta que garda `ConfigFile`, só cando cambiaron a hora ou o tamaño do arquivo.
 
-**Probas.** Dez, seis ata a 8.3, e cinco ata a 7.1. A primeira, `the_report_says_where_each_problem_is_and_what_meiga_did`: un informe cun erro na liña 2, columna 3 (`` unknown key `colour` ``), e outro sen sitio (`all the profiles are hidden`), dá o texto enteiro: a ruta, unha liña por erro, a primeira con `Line 2, column 3: `, e que meiga os ignorou; e, con 23 erros, das liñas 1 a 23, e o arquivo ignorado, mostra ata o da liña 20, e non o da 21, e remata con `…and 3 more` e que meiga ignorou o arquivo. Desde a 8.4, os informes levan o seu `outcome`, `Took` e `Defaults`, en vez de `ignored`, e un terceiro, o dun arquivo relido que non é texto UTF-8 (`Kept`), remata con «meiga ignored the file, and keeps the configuration it had.». E, desde a 4.3, dúas máis. `the_prompt_of_cmd_comes_from_the_environment_of_meiga_unless_the_integration_is_off`, o `PROMPT` de [`cmd_prompt`](#o-prompt-de-cmd-cmd_prompt): coa configuración por defecto e un contorno baleiro, o que dá `shell::cmd_prompt` sen ningún; cun `Prompt=$P$_$G`, que se le igual con outras maiúsculas, coma di o comentario, o que dá con `$P$_$G`, que é outro; e con `shell_integration = false`, ningún. E `the_tabs_of_each_shell_get_its_shell_integration_however_they_open`: unhas shells feitas a man, sen ler nada do equipo, con dous perfís, PowerShell, `pwsh.exe`, e Command Prompt, `C:\WINDOWS\system32\cmd.exe`, a configuración por defecto, un contorno baleiro, a ruta dun script e un `PROMPT`, `$P$G!`. Do menú, ou cun atallo (`launch`), coma di o comentario, a tab do primeiro perfil leva os argumentos que cargan o script, os mesmos que dá `shell::powershell_integration`, e ningún `PROMPT`; a do segundo, o `PROMPT`, e ningún argumento; e unha posición sen perfil, a terceira, nada. O perfil por defecto, PowerShell, dá o mesmo ca o primeiro do menú; e o programa da liña de comandos de meiga, coma di o outro comentario, `cmd /k vcvars64.bat`, leva o `PROMPT`, e `pwsh.exe`, os argumentos. Chegou despois da proba de mutación do *diff* da 4.3 (`cargo mutants --in-diff`), coma di a mensaxe do seu *commit*: ningunha proba vía que `launch` dese `None`, nin que `integration` dese o valor por defecto, sen nada, porque só os corrían as comprobacións con xanela, e ningunha abre cmd desde o menú. Con ela, co código de `8799ac1`, dos 25 mutantes do *diff*, as probas collían 17, e 8 non compilaban, porque `Launch`, `Shells` e `Pty` non teñen `Default`. Para facer as shells, o módulo das probas importa os nomes de dous perfís, `Folder` e `Profile`. Desde a 4.5, a proba copia tamén un `wsl.exe` do cartafol do sistema, `C:\WINDOWS\system32\wsl.exe -d Ubuntu`, o programa da liña de comandos de meiga, no cartafol da súa shell, `/srv`, coma di o seu último comentario: a copia leva `--cd "/srv"` antes dos seus argumentos, co programa entre comiñas ([`in_folder`](meiga-core.md#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), porque `system` dá o cartafol do sistema das shells. Chegou cando `cargo mutants` atopou que ningunha proba vía un `system` que dese outro texto. Desde a 5.6, `in_folder` recibe tamén a distribución de WSL do bash da tab, ningunha (`None`), coma unha tab cuxo bash non a dixo, e a copia é a mesma. `Folder` é o dos perfís, e o do terminal escríbese co seu camiño, `meiga_core::term::Folder`. E, desde a 4.4, `the_tabs_get_the_script_of_bash_unless_the_integration_is_off`, coas tres funcións de [O contorno e os scripts](#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment): un contorno feito a man, cun `LOCALAPPDATA` no cartafol temporal do sistema, cun nome con comiñas, espazos e un acento (`Local O'Brien Ó`), e o `MEIGA_BASH` doutro meiga, desde cuxa tab arrancou este, coma di o comentario. Con `shell_integration = false`, `local_folder` non dá ningún cartafol, e `install` sen cartafol non dá ningún script. Coa configuración por defecto, `local_folder` dá o `LOCALAPPDATA`, e `install` escribe nel o script de bash, cos seus bytes, e dá a súa ruta. Con ela, `terminal_environment` dálles ás tabs `MEIGA_BASH` coa ruta, en vez da do outro meiga, `MEIGA_BASH/p` ao final do `WSLENV`, despois dos nomes dun terminal, e `TERM_PROGRAM=meiga`. E sen ela, coma coa integración apagada, nin `MEIGA_BASH`, tampouco o do outro meiga, nin `MEIGA_BASH/p` no `WSLENV`, coma di o outro comentario; e o contorno de meiga queda como estaba, co do outro meiga. Ao final, borra o cartafol. Que `load` pon ese contorno no bloque das tabs compróbao `check-shell.ps1`. E, desde a 5.4, `the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones`, a de [`ignored`](#os-cartafoles-que-salta-a-busca-ignored) ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5): unhas shells feitas a man, sen ler nada do equipo, cun contorno baleiro e os perfís sen ningunha shell atopada (`Profiles::merge` cunha lista baleira), que fai unha *closure* para cada configuración. Coa configuración por defecto, `ignored` dá os de sempre, os de `explorer::IGNORED`; e cun `explorer_ignore` só con `dist`, coma o que deixa `ignore = ["dist"]` na táboa `[explorer]`, só `dist`: os da configuración substitúen os de sempre. Na 5.5, as shells feitas a man levaban tamén un nome do equipo, `ANA-PC`, ou ningún (`computer`), que ningunha proba deste módulo miraba: o que facía con el a sesión probábao [`session.rs`](#cratesmeigasrcsessionrs); e que `load` o collía de `COMPUTERNAME` non o miraba ningunha comprobación, porque só o usaba un bash de WSL nunha tab que non era de `wsl.exe`. Desde a 5.6, xa non o levan: o campo non está. E, desde a 7.2, `a_tab_of_the_saved_session_runs_its_profile_or_else_the_default_one`, a de [`saved_launch`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment) ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 7), despois da da integración: unhas shells feitas a man, coma nela, con PowerShell, `pwsh.exe`, e Command Prompt, a configuración por defecto, un contorno baleiro, a ruta dun script e un `PROMPT`, `$P$G!`. A tab dun perfil corre ese perfil, polo seu nome, coma están agora as shells, e non o primeiro, coma di o comentario: Command Prompt dá o mesmo ca a posición 1 do menú (`launch(1)`), co seu `PROMPT`. Un perfil que xa non está, `Ubuntu`, e un co nome noutras maiúsculas, `command prompt`, porque os nomes son exactos, coma na configuración, coma di o outro comentario, dan o perfil por defecto, PowerShell, que a tab leva desde entón (`program`). E a liña de comandos de meiga, `cmd /k vcvars64.bat`, coma di o último, dá o mesmo ca `command_line`, co `PROMPT` da integración. `Program` chega ás probas con `use super::*`, porque o módulo xa o importa. E, desde a 8.4, catro máis, e as shells feitas a man das de antes levan o seu arquivo, sen ruta (`ConfigFile::new(None)`). `a_problem_found_later_goes_in_its_place_or_in_a_report_of_its_own`, a de [`with_problem`](#un-problema-de-despois-with_problem): unhas shells feitas a man, cunha ruta para o arquivo, e o problema dunha fonte, «`Fira Code` is not installed: meiga uses Cascadia Mono», na liña 3. Sen informe, fai un propio, coa ruta, só co problema, e con `Took`; nun informe con erros nas liñas 5 e 1, vai entre eles, e quedan na orde 1, 3 e 5; e, sen ruta, coma sen cartafol para o arquivo, ningún. `the_file_is_read_again_only_when_it_changes`, a de [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), cun arquivo nun cartafol propio do cartafol temporal do sistema, co número do proceso no nome, cuxa hora pon a proba a man (`set_modified`), nun momento fixo, e 2, 4 e 6 s despois. Sen o arquivo, `Missing` unha vez, e despois `Same`. Escrito, os seus bytes, e despois `Same`; os mesmos bytes cunha hora nova, `Same`; outros do mesmo tamaño, `session = true ` cun espazo ao final, os novos; outros coa mesma hora e o mesmo tamaño, `Same`, porque nin se len, e cunha hora nova, os seus. Borrado, `Missing`; un cartafol no seu sitio, `Unreadable` unha vez, e despois `Same`; sen el, `Missing`; e un arquivo baleiro, os seus bytes, ningún. E, sen cartafol de datos de aplicacións, `Missing` e despois `Same`. Ao final, borra o cartafol. `a_new_configuration_is_taken_and_a_broken_one_keeps_the_last_one`, a de [`reload`](#reler-reload-e-reload), con dúas funcións de axuda: `reading`, unhas shells feitas a man que len a súa configuración nunha ruta, sen shells propias, coas de Windows, e `write_at`, que escribe un texto cunha hora. `session = false` e `max_fps = 30` dan `Changed` sen informe, e as shells collen os dous; e outra vez, `Unchanged`. Un texto que non é TOML, `session = ` sen valor, dá `Ignored`, cun informe con `Kept`, e as shells conservan os dous; e outra vez, `Unchanged`. Un valor mal, `max_fps = 45`, con `bell = "all"`, dá `Changed` co seu informe, con `Took` e o problema na liña 1, columna 11, «`max_fps` has to be "auto", 30 or 60, not 45»; e as shells collen o valor por defecto de `session`, `true`, o de `max_fps`, `Auto`, e `Bell::ALL`. E, sen o arquivo, `Changed` sen informe, coa campá por defecto, `Bell::TASKBAR`, e despois `Unchanged`. E `opening_the_configuration_creates_it_with_the_example`, a de [`config_to_open`](#abrir-o-arquivo-config_to_open): sen o cartafol `meiga`, dá a ruta e crea o arquivo co exemplo enteiro, e o seu cartafol; un arquivo que está, `session = false`, queda coma está; un cartafol que non se pode crear, porque hai un arquivo no seu sitio, dá o erro, coa ruta; un arquivo que non se pode crear nun cartafol que está, `config<.toml`, cun carácter que Windows non admite nos nomes, dá un erro que non é o dun arquivo que xa está (`AlreadyExists`), coma di o comentario, porque só un arquivo que xa está vale; e, sen cartafol de datos de aplicacións, ningunha ruta. O caso de `config<.toml` chegou despois da proba de mutación das liñas da 8.4 (`cargo mutants`), coma di a mensaxe do seu *commit*: ningunha proba vía un erro de `create_example` que non fose o dun arquivo que xa está. O resto próbano `meiga-core`, o arquivo, os perfís e o contorno ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)), e `meiga-win`, as shells que atopa ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)); desde a 4.2, `integration.rs`, o script, e desde a 4.4 os dous ([as súas probas](#cratesmeigasrcintegrationrs)); e `check-profiles.ps1`, a caixa, o contorno, a liña de comandos e o cartafol de cada perfil, e o menú dos perfís ([Comprobacións feitas](#comprobacións-feitas)); e, desde a 2.6, `check-shortcuts.ps1`, os atallos do arquivo ([`shortcuts`](#os-atallos-shortcuts)); e, desde a 4.3, `check-shell.ps1`, o `PROMPT` das tabs de cmd, co perfil por defecto, con `shell_integration = false` e co programa da liña de comandos de meiga ([Código › ferramentas](ferramentas.md#toolscheck-shellps1)); e, desde a 4.4, a ruta do script de bash no contorno das tabs, en vez da doutro meiga, e ningunha con `shell_integration = false`, e, con WSL, unha tab de WSL cuxo bash carga o script. E, desde a 7.2, [`check-restore.ps1`](ferramentas.md#toolscheck-restoreps1), coa xanela, que a tab dun perfil que xa non está corre o perfil por defecto, e a dunha liña de comandos, a súa liña (paso 3), e que con `session = false` meiga nin restaura nin escribe a sesión (paso 10). E, desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1), coa xanela, que meiga rele `config.toml` cando a xanela recupera o foco, e colle no momento un tema propio, outro tamaño da fonte e un atallo (paso 2); que un arquivo que non é TOML conserva a configuración, e a caixa dío unha vez (paso 3); que un valor mal, un tema que non está e unha fonte que non está instalada van á caixa, cada un coa súa liña e a súa columna, e o resto ten o seu valor por defecto (paso 4); e que Ctrl+Maiús+Coma crea o arquivo que falta, co seu cartafol e o exemplo, que non cambia nada, e ábreo (paso 5).
+**Probas.** Trece, dez ata o M10, seis ata a 8.3, e cinco ata a 7.1. A primeira, `the_report_says_where_each_problem_is_and_what_meiga_did`: un informe cun erro na liña 2, columna 3 (`` unknown key `colour` ``), e outro sen sitio (`all the profiles are hidden`), dá o texto enteiro: a ruta, unha liña por erro, a primeira con `Line 2, column 3: `, e que meiga os ignorou; e, con 23 erros, das liñas 1 a 23, e o arquivo ignorado, mostra ata o da liña 20, e non o da 21, e remata con `…and 3 more` e que meiga ignorou o arquivo. Desde a 8.4, os informes levan o seu `outcome`, `Took` e `Defaults`, en vez de `ignored`, e un terceiro, o dun arquivo relido que non é texto UTF-8 (`Kept`), remata con «meiga ignored the file, and keeps the configuration it had.». E, desde a 4.3, dúas máis. `the_prompt_of_cmd_comes_from_the_environment_of_meiga_unless_the_integration_is_off`, o `PROMPT` de [`cmd_prompt`](#o-prompt-de-cmd-cmd_prompt): coa configuración por defecto e un contorno baleiro, o que dá `shell::cmd_prompt` sen ningún; cun `Prompt=$P$_$G`, que se le igual con outras maiúsculas, coma di o comentario, o que dá con `$P$_$G`, que é outro; e con `shell_integration = false`, ningún. E `the_tabs_of_each_shell_get_its_shell_integration_however_they_open`: unhas shells feitas a man, sen ler nada do equipo, con dous perfís, PowerShell, `pwsh.exe`, e Command Prompt, `C:\WINDOWS\system32\cmd.exe`, a configuración por defecto, un contorno baleiro, a ruta dun script e un `PROMPT`, `$P$G!`. Do menú, ou cun atallo (`launch`), coma di o comentario, a tab do primeiro perfil leva os argumentos que cargan o script, os mesmos que dá `shell::powershell_integration`, e ningún `PROMPT`; a do segundo, o `PROMPT`, e ningún argumento; e unha posición sen perfil, a terceira, nada. O perfil por defecto, PowerShell, dá o mesmo ca o primeiro do menú; e o programa da liña de comandos de meiga, coma di o outro comentario, `cmd /k vcvars64.bat`, leva o `PROMPT`, e `pwsh.exe`, os argumentos. Chegou despois da proba de mutación do *diff* da 4.3 (`cargo mutants --in-diff`), coma di a mensaxe do seu *commit*: ningunha proba vía que `launch` dese `None`, nin que `integration` dese o valor por defecto, sen nada, porque só os corrían as comprobacións con xanela, e ningunha abre cmd desde o menú. Con ela, co código de `8799ac1`, dos 25 mutantes do *diff*, as probas collían 17, e 8 non compilaban, porque `Launch`, `Shells` e `Pty` non teñen `Default`. Para facer as shells, o módulo das probas importa os nomes de dous perfís, `Folder` e `Profile`. Desde a 4.5, a proba copia tamén un `wsl.exe` do cartafol do sistema, `C:\WINDOWS\system32\wsl.exe -d Ubuntu`, o programa da liña de comandos de meiga, no cartafol da súa shell, `/srv`, coma di o seu último comentario: a copia leva `--cd "/srv"` antes dos seus argumentos, co programa entre comiñas ([`in_folder`](meiga-core.md#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), porque `system` dá o cartafol do sistema das shells. Chegou cando `cargo mutants` atopou que ningunha proba vía un `system` que dese outro texto. Desde a 5.6, `in_folder` recibe tamén a distribución de WSL do bash da tab, ningunha (`None`), coma unha tab cuxo bash non a dixo, e a copia é a mesma. `Folder` é o dos perfís, e o do terminal escríbese co seu camiño, `meiga_core::term::Folder`. E, desde a 4.4, `the_tabs_get_the_script_of_bash_unless_the_integration_is_off`, coas tres funcións de [O contorno e os scripts](#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment): un contorno feito a man, cun `LOCALAPPDATA` no cartafol temporal do sistema, cun nome con comiñas, espazos e un acento (`Local O'Brien Ó`), e o `MEIGA_BASH` doutro meiga, desde cuxa tab arrancou este, coma di o comentario. Con `shell_integration = false`, `local_folder` non dá ningún cartafol, e `install` sen cartafol non dá ningún script. Coa configuración por defecto, `local_folder` dá o `LOCALAPPDATA`, e `install` escribe nel o script de bash, cos seus bytes, e dá a súa ruta. Con ela, `terminal_environment` dálles ás tabs `MEIGA_BASH` coa ruta, en vez da do outro meiga, `MEIGA_BASH/p` ao final do `WSLENV`, despois dos nomes dun terminal, e `TERM_PROGRAM=meiga`. E sen ela, coma coa integración apagada, nin `MEIGA_BASH`, tampouco o do outro meiga, nin `MEIGA_BASH/p` no `WSLENV`, coma di o outro comentario; e o contorno de meiga queda como estaba, co do outro meiga. Ao final, borra o cartafol. Que `load` pon ese contorno no bloque das tabs compróbao `check-shell.ps1`. E, desde a 5.4, `the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones`, a de [`ignored`](#os-cartafoles-que-salta-a-busca-ignored) ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5): unhas shells feitas a man, sen ler nada do equipo, cun contorno baleiro e os perfís sen ningunha shell atopada (`Profiles::merge` cunha lista baleira), que fai unha *closure* para cada configuración. Coa configuración por defecto, `ignored` dá os de sempre, os de `explorer::IGNORED`; e cun `explorer_ignore` só con `dist`, coma o que deixa `ignore = ["dist"]` na táboa `[explorer]`, só `dist`: os da configuración substitúen os de sempre. Na 5.5, as shells feitas a man levaban tamén un nome do equipo, `ANA-PC`, ou ningún (`computer`), que ningunha proba deste módulo miraba: o que facía con el a sesión probábao [`session.rs`](#cratesmeigasrcsessionrs); e que `load` o collía de `COMPUTERNAME` non o miraba ningunha comprobación, porque só o usaba un bash de WSL nunha tab que non era de `wsl.exe`. Desde a 5.6, xa non o levan: o campo non está. E, desde a 7.2, `a_tab_of_the_saved_session_runs_its_profile_or_else_the_default_one`, a de [`saved_launch`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment) ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 7), despois da da integración: unhas shells feitas a man, coma nela, con PowerShell, `pwsh.exe`, e Command Prompt, a configuración por defecto, un contorno baleiro, a ruta dun script e un `PROMPT`, `$P$G!`. A tab dun perfil corre ese perfil, polo seu nome, coma están agora as shells, e non o primeiro, coma di o comentario: Command Prompt dá o mesmo ca a posición 1 do menú (`launch(1)`), co seu `PROMPT`. Un perfil que xa non está, `Ubuntu`, e un co nome noutras maiúsculas, `command prompt`, porque os nomes son exactos, coma na configuración, coma di o outro comentario, dan o perfil por defecto, PowerShell, que a tab leva desde entón (`program`). E a liña de comandos de meiga, `cmd /k vcvars64.bat`, coma di o último, dá o mesmo ca `command_line`, co `PROMPT` da integración. `Program` chega ás probas con `use super::*`, porque o módulo xa o importa. E, desde a 8.4, catro máis, e as shells feitas a man das de antes levan o seu arquivo, sen ruta (`ConfigFile::new(None)`). `a_problem_found_later_goes_in_its_place_or_in_a_report_of_its_own`, a de [`with_problem`](#un-problema-de-despois-with_problem): unhas shells feitas a man, cunha ruta para o arquivo, e o problema dunha fonte, «`Fira Code` is not installed: meiga uses Cascadia Mono», na liña 3. Sen informe, fai un propio, coa ruta, só co problema, e con `Took`; nun informe con erros nas liñas 5 e 1, vai entre eles, e quedan na orde 1, 3 e 5; e, sen ruta, coma sen cartafol para o arquivo, ningún. `the_file_is_read_again_only_when_it_changes`, a de [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report), cun arquivo nun cartafol propio do cartafol temporal do sistema, co número do proceso no nome, cuxa hora pon a proba a man (`set_modified`), nun momento fixo, e 2, 4 e 6 s despois. Sen o arquivo, `Missing` unha vez, e despois `Same`. Escrito, os seus bytes, e despois `Same`; os mesmos bytes cunha hora nova, `Same`; outros do mesmo tamaño, `session = true ` cun espazo ao final, os novos; outros coa mesma hora e o mesmo tamaño, `Same`, porque nin se len, e cunha hora nova, os seus. Borrado, `Missing`; un cartafol no seu sitio, `Unreadable` unha vez, e despois `Same`; sen el, `Missing`; e un arquivo baleiro, os seus bytes, ningún. E, sen cartafol de datos de aplicacións, `Missing` e despois `Same`. Ao final, borra o cartafol. `a_new_configuration_is_taken_and_a_broken_one_keeps_the_last_one`, a de [`reload`](#reler-reload-e-reload), con dúas funcións de axuda: `reading`, unhas shells feitas a man que len a súa configuración nunha ruta, sen shells propias, coas de Windows, e `write_at`, que escribe un texto cunha hora. `session = false` e `max_fps = 30` dan `Changed` sen informe, e as shells collen os dous; e outra vez, `Unchanged`. Un texto que non é TOML, `session = ` sen valor, dá `Ignored`, cun informe con `Kept`, e as shells conservan os dous; e outra vez, `Unchanged`. Un valor mal, `max_fps = 45`, con `bell = "all"`, dá `Changed` co seu informe, con `Took` e o problema na liña 1, columna 11, «`max_fps` has to be "auto", 30 or 60, not 45»; e as shells collen o valor por defecto de `session`, `true`, o de `max_fps`, `Auto`, e `Bell::ALL`. E, sen o arquivo, `Changed` sen informe, coa campá por defecto, `Bell::TASKBAR`, e despois `Unchanged`. E `opening_the_configuration_creates_it_with_the_example`, a de [`config_to_open`](#abrir-o-arquivo-config_to_open): sen o cartafol `meiga`, dá a ruta e crea o arquivo co exemplo enteiro, e o seu cartafol; un arquivo que está, `session = false`, queda coma está; un cartafol que non se pode crear, porque hai un arquivo no seu sitio, dá o erro, coa ruta; un arquivo que non se pode crear nun cartafol que está, `config<.toml`, cun carácter que Windows non admite nos nomes, dá un erro que non é o dun arquivo que xa está (`AlreadyExists`), coma di o comentario, porque só un arquivo que xa está vale; e, sen cartafol de datos de aplicacións, ningunha ruta. O caso de `config<.toml` chegou despois da proba de mutación das liñas da 8.4 (`cargo mutants`), coma di a mensaxe do seu *commit*: ningunha proba vía un erro de `create_example` que non fose o dun arquivo que xa está. E, desde a 10.1, tres da páxina de configuración, as de [`change`](#cambiar-o-arquivo-change-take-e-config), coa axuda de `edit`, o cambio dunha das primeiras chaves do arquivo. `a_change_of_the_settings_page_keeps_the_rest_of_the_file_and_meiga_takes_it`: sen o arquivo, nin o seu cartafol, `max_fps = 30` crea o exemplo e engade esa liña, e nada máis, e as shells teñen os 30; dúas olladas despois dan `Unchanged`. O que escribiu outro mentres tanto, `session = false # Why not.` e un `bell` mal, queda, e meiga cólleo tamén, sen dicir outra vez o que está mal. Un cambio que deixa o arquivo coma está non o escribe: conserva a súa hora. E non queda ningún arquivo de meiga ao lado. `a_file_that_the_settings_page_cannot_change_stays_as_it_was`: un arquivo que non é TOML (`Line 1, column 11: …`), un de só lectura (`could not write the file: …`), un que outro programa ten aberto só para el (`could not read the file: …`), un arquivo no sitio do seu cartafol (`could not create the file: …`) e un usuario sen cartafol de datos de aplicacións (`there is no folder of application data to write it in`) dan cadanseu problema, e o arquivo e a configuración quedan coma estaban. E `a_configuration_that_is_a_link_stays_as_one_when_the_settings_page_changes_it`: unha ligazón simbólica segue séndoo, e o arquivo ao que apunta cambia; se Windows non deixa creala, coma di o comentario, porque só os administradores poden, ou todos no modo de programador, a proba non mira nada. Para elas, o módulo das probas importa `OpenOptionsExt`, polo `share_mode(0)` do arquivo aberto, e `Place`. O resto próbano `meiga-core`, o arquivo, os perfís e o contorno ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)), e `meiga-win`, as shells que atopa ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)); desde a 4.2, `integration.rs`, o script, e desde a 4.4 os dous ([as súas probas](#cratesmeigasrcintegrationrs)); e `check-profiles.ps1`, a caixa, o contorno, a liña de comandos e o cartafol de cada perfil, e o menú dos perfís ([Comprobacións feitas](#comprobacións-feitas)); e, desde a 2.6, `check-shortcuts.ps1`, os atallos do arquivo ([`shortcuts`](#os-atallos-shortcuts)); e, desde a 4.3, `check-shell.ps1`, o `PROMPT` das tabs de cmd, co perfil por defecto, con `shell_integration = false` e co programa da liña de comandos de meiga ([Código › ferramentas](ferramentas.md#toolscheck-shellps1)); e, desde a 4.4, a ruta do script de bash no contorno das tabs, en vez da doutro meiga, e ningunha con `shell_integration = false`, e, con WSL, unha tab de WSL cuxo bash carga o script. E, desde a 7.2, [`check-restore.ps1`](ferramentas.md#toolscheck-restoreps1), coa xanela, que a tab dun perfil que xa non está corre o perfil por defecto, e a dunha liña de comandos, a súa liña (paso 3), e que con `session = false` meiga nin restaura nin escribe a sesión (paso 10). E, desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1), coa xanela, que meiga rele `config.toml` cando a xanela recupera o foco, e colle no momento un tema propio, outro tamaño da fonte e un atallo (paso 2); que un arquivo que non é TOML conserva a configuración, e a caixa dío unha vez (paso 3); que un valor mal, un tema que non está e unha fonte que non está instalada van á caixa, cada un coa súa liña e a súa columna, e o resto ten o seu valor por defecto (paso 4); e que Ctrl+Maiús+Coma crea o arquivo que falta, co seu cartafol e o exemplo, que non cambia nada, e ábreo (paso 5).
 
 ## `crates/meiga/src/integration.rs`
 
@@ -2200,7 +2266,7 @@ fn is_installed(path: &Path, script: Script) -> bool {
 
 - `||` só mira `is_file` se `write` fallou. O erro de `write` non se mostra en ningures: sen o script, as tabs corren igual, sen a integración.
 
-**`is_installed`**: se o arquivo de `path` é `script`. Le como moito un byte máis ca o script, coma di o seu comentario, que abonda para saber que é outro: un arquivo máis longo ten ese byte de máis, e xa non é igual; e un enorme non se le enteiro. `with_capacity` reserva eses bytes unha vez, e `take` limita o que le `read_to_end`, e conta en `u64`, coma en [`read_file`](#o-arquivo-config_path-create_example-e-read_file). `is_ok_and` só dá `true` se o arquivo se puido abrir e ler, e os seus bytes son os do script: calquera erro, coma un arquivo que non está ou un cartafol, quere dicir que non está instalado. Desde a 4.4, a lectura vai nunha *closure* de varias liñas: con `script.text`, xa non cabía nunha, e `rustfmt` partiuna.
+**`is_installed`**: se o arquivo de `path` é `script`. Le como moito un byte máis ca o script, coma di o seu comentario, que abonda para saber que é outro: un arquivo máis longo ten ese byte de máis, e xa non é igual; e un enorme non se le enteiro. `with_capacity` reserva eses bytes unha vez, e `take` limita o que le `read_to_end`, e conta en `u64`, coma en [`read_file`](#o-arquivo-config_path-create_example-change_file-e-read_file). `is_ok_and` só dá `true` se o arquivo se puido abrir e ler, e os seus bytes son os do script: calquera erro, coma un arquivo que non está ou un cartafol, quere dicir que non está instalado. Desde a 4.4, a lectura vai nunha *closure* de varias liñas: con `script.text`, xa non cabía nunha, e `rustfmt` partiuna.
 
 ```rust
 fn write(path: &Path, script: Script) -> io::Result<()> {
@@ -2242,7 +2308,7 @@ fn write(path: &Path, script: Script) -> io::Result<()> {
 
 ## `crates/meiga/src/tabs.rs`
 
-Desde a subfase 2.2. As **tabs da xanela**: cada unha co seu terminal e a súa sesión, que segue mentres a tab está oculta, e a vista, unha soa, que mostra a activa ([ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md), [Arquitectura › As tabs: unha sesión por tab e as tabs en segundo plano](../arquitectura.md#as-tabs-unha-sesión-por-tab-e-as-tabs-en-segundo-plano)); e, desde a 2.3, a barra de tabs, enriba da vista ([`tabbar.rs`](#cratesmeigasrctabbarrs), [ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs)). A orde das tabs, cal está activa e cal se activa ao pechar unha decídeos o modelo de `meiga-core` ([`model::Window`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs), [ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que non sabe nada de terminais nin de Windows. Este módulo pon dentro de cada tab o seu terminal e a súa sesión, leva o aviso de cada fío lector á súa tab, remata á súa hora as actualizacións sincronizadas das tabs ocultas, cambia a prioridade dos fíos lectores, e abre, pecha e cambia de tab cando o pide un atallo ou, desde a 2.3, un clic na barra. Desde a 2.3, ademais, colle no fotograma os títulos dos programas, para a xanela e para a barra; reparte o rato entre a barra e o terminal; e pon o terminal debaixo da barra: o tamaño, as zonas, o debuxo e os puntos do rato da vista cóntanse desde o bordo de abaixo da barra. Desde a 2.4, o menú dunha tab ([`menu.rs`](#cratesmeigasrcmenurs), [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), [Arquitectura › Os menús](../arquitectura.md#os-menús)): ábreo co botón dereito nunha tab, e coa tecla de menú ou Maiús+F10 na que se mostra; mentres está aberto, dálle todo o rato e as teclas que baixan, e non debuxa o que cambia debaixo del; péchao cando a xanela perde o foco, cambia de tamaño ou de escala, empeza a moverse ou se minimiza, e, desde a 2.7, cando pecha a súa tab, e, desde a 3.3, cando un botón baixa fóra del, tamén no marco da xanela, onde atende Windows o rato, como di agora o comentario do módulo; e fai o que pide o seu elemento, coma un atallo: duplicar a tab, pechala, ou pechar as outras tabs ou as da súa dereita. Desde a 2.5, os perfís ([`shells.rs`](#cratesmeigasrcshellsrs), [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)): unha tab nova corre o perfil por defecto ou o que se escolle no menú dos perfís, que este módulo abre debaixo dos botóns + e ▾, co mesmo `MenuView`; cada tab garda o que corre, que repite a súa copia, e mostra o nome do seu perfil ata que o programa pon un título. Desde a 2.6, os atallos de teclado ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)): ademais de abrir, pechar e cambiar de tab, mostran a tab dunha posición da barra ou a última, abren o perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e duplican a tab que se mostra ou pechan as outras ou as da súa dereita, coma os elementos do seu menú; e a vista recibe ao creala os atallos que fan as shells. Desde a 2.7, o fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), [Arquitectura › O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio)): o aviso do fin, tamén dunha tab oculta, pecha a tab se o programa rematou co código 0, coma se a pechase quen a usa, e a última, a xanela; con calquera outro fin, a tab esquece a súa sesión, e o seu terminal di como rematou o programa; e Intro, sen programa, ou *Restart tab*, un elemento novo do seu menú, lanza outra vez o mesmo programa na mesma tab. Desde a 2.8, moitas tabs ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)): cada tab garda se o seu programa escribiu algo ou tocou a campá mentres estaba oculta, e a barra móstrao antes do seu título, coma o fin do programa; ao ocultar unha tab, a xanela esquece as marcas da súa pantalla e da súa campá, para que a primeira saída e a primeira campá a esperten; a roda na barra vai á barra, que despraza as tabs; a barra sabe que tab pecha o rato, para que as outras queden co seu ancho, e solta o rato antes de que se abra un menú; e o fotograma leva á vista a tab que se mostra, e repite os botóns de desprazamento da barra mentres seguen premidos. Desde o mantemento M3, as sesións fóra do fío da xanela ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), [Arquitectura › Sesións](../arquitectura.md#sesións-a-shell-o-conpty-e-os-dous-fíos)), como di agora o comentario do módulo: unha tab móstrase en canto se abre, tamén ao arrancar, porque o escritor da súa sesión crea a pseudoconsola e o programa, e a xanela nunca agarda a que Windows os cree; mentres tanto, para a xanela, a tab xa corre o seu programa, e o que se escribe e o tamaño do terminal agardan por el, na sesión. Se o programa non arranca, a tab sábeo coma o fin dun programa que non é limpo; e se a sesión mesma non pode empezar, o terminal dío no momento. Desde a 3.3, o nome das tabs ([ADR 0031](../adr/0031-o-nome-das-tabs.md), [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs)): cada tab garda o nome que lle dá o usuario, que mostran a súa tab e, mentres se mostra, a xanela, no canto dos títulos do seu programa, e que levan as súas copias e mantén o reinicio; un dobre clic na tab, *Rename tab* no seu menú e Ctrl+Maiús+R mostran a tab e abren nela a edición do seu nome ([`rename.rs`](#cratesmeigasrcrenamers)), á que este módulo dá as teclas que baixan, coma a un menú, e o rato no seu campo; un botón que baixa fóra do campo, tamén onde Windows arrastra ou redimensiona a xanela, garda o nome, como di o comentario do módulo, e o fotograma pon o campo no sitio do título e fai pestanexar o seu cursor. Desde a 4.5, o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), [Tecnoloxías › O estado de cada tab noutros programas](../tecnoloxias.md#72-o-estado-de-cada-tab-noutros-programas)), como di agora o comentario do módulo: cada tab garda o último cartafol deste equipo que deu a súa shell, tamén despois de rematar o seu programa, e as súas copias, e o seu programa cando se reinicia, empezan nel, se poden; unha tab nova empeza onde di o seu perfil ([O cartafol de cada tab](#o-cartafol-de-cada-tab-take_folder_now-set_folder-e-launch_here)). Mentres o programa non dá título, ou só a súa ruta, que deixa a consola, a tab e a xanela mostran o nome dese cartafol ([O título de reserva](#o-título-de-reserva-program_title-window_title-e-label)). E, cando o usuario pecha tabs, ou a xanela, mentres as shells dalgunhas teñen unha orde en marcha, unha caixa de mensaxe pregunta antes, con *Cancel* escollido; o fin dun programa nunca pregunta ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)). Desde a 5.2, o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md), [Arquitectura › O explorador](../arquitectura.md#o-explorador)), como di agora o comentario do módulo: Ctrl+Maiús+E, ou o botón á esquerda da barra, ábreo no cartafol da tab que se mostra, o último de Windows que deu a súa shell ou, sen el, onde empezou o seu programa. Coma o menú, recibe todo o rato e as teclas que baixan, e un botón que baixa fóra del péchao e non fai nada máis; pero segue aberto, no seu sitio novo, cando un botón baixa no marco da xanela, onde atende Windows o rato, e cando a xanela perde o foco, cambia de tamaño ou de escala, se move ou se minimiza; e péchase coa súa tab, co seu atallo ou co seu botón, e con Esc. O terminal segue debaixo del, e só se debuxa o que cambia á súa dereita ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). Desde a 5.5, as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), coma di desde `f6550ef` o comentario do módulo, nun parágrafo novo: despois de cada tecla e de cada botón que baixa no panel, as tabs fan o que este lle pide á súa tab, unha tab nova co seu programa nun cartafol, xusto despois dela, ou, se a súa shell está no seu *prompt*, o `cd` a un cartafol ou a ruta dun arquivo, coma un pegado; e despois pechan o panel, e o comentario conta tamén iso entre o que o pecha. Se a liña do *prompt* ten algo tecleado, mandan antes Ctrl+C, e o `cd` agarda polo *prompt* novo, como moito 2 s, co panel aberto, nos fotogramas; e, se non poden, a nota do panel di por que ([As accións do explorador](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)). Desde a 5.6, as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 3, 8 e 10): cada tab garda, co cartafol da súa shell, a distribución de WSL que di o último B do seu bash ([`Tab`](#tab)); o panel ábrese tamén nun cartafol de Linux, pola súa ruta de Windows, coma `\\wsl.localhost\Ubuntu\home\ana`, ou, nunha unidade, coma `C:\x`, coma di desde `589b647` o comentario do módulo, que ata entón seguía dicindo que se abría no último cartafol de Windows que deu a shell; e recibe a distribución da tab ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). A tab nova de Ctrl+Intro nunha tab de `wsl.exe`, a súa copia e o seu reinicio levan a ruta de Linux nesa distribución, só se o `wsl.exe` non corre outra; se non, ou se o `--cd` non pode levar esa ruta, Ctrl+Intro leva a nota ([As accións do explorador](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)). Desde a 6.1, os grupos de tabs, no modelo de `meiga-core`, sen interface ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), [Tecnoloxías › Os grupos de tabs noutros programas](../tecnoloxias.md#80-os-grupos-de-tabs-noutros-programas)): a copia dunha tab e a tab nova de Ctrl+Intro ábrense xusto despois da súa tab e no seu grupo, como din agora o comentario do módulo e o de `Duplicate` ([`open_tab`](#os-atallos-e-os-clics-act-select-open-e-close)), e pechar a tab activa e mostrar a seguinte ou a anterior seguen as regras dos grupos; ata a 6.2 non había grupos, así que non cambiaba nada do que se ve. Desde a 6.2, a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): ao arrancar, as tabs abren os grupos da liña de comandos (`--group`), despois da primeira tab ([Os grupos da liña de comandos](#os-grupos-da-liña-de-comandos-open_groups)); un clic na etiqueta dun grupo, na barra, prégao ou desprégao, e un no contador das tabs que oculta un grupo pregado desprégao; e Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra, coma Firefox e Chrome ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o menú dunha tab ten tres elementos máis, para poñela nun grupo novo, cuxo nome se edita no momento na súa etiqueta, para poñela noutro grupo, nun submenú cos outros grupos, e para sacala do seu ([O menú da tab](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); o botón dereito na etiqueta dun grupo ou no seu contador, e Ctrl+Maiús+G, abren o menú do grupo, no mesmo `MenuView`, para editar o seu nome, cambiar a súa cor, abrir nel unha tab, pregalo ou despregalo, desagrupalo e pechalo ([O menú dun grupo](#o-menú-dun-grupo-open_group_menu-regrouped-e-forget_closed_menu)); o nome dun grupo edítase na súa etiqueta, co mesmo `Editor` ca o dunha tab ([O nome dun grupo](#o-nome-dun-grupo-rename_group)); e pechar un grupo pregunta sempre antes, nunha caixa de mensaxe, e, se o grupo ten todas as tabs, abre antes unha co perfil por defecto, fóra del ([Pechar un grupo](#pechar-un-grupo-close_group_asking-group_close_question-e-close_group)). Dío desde `a08e1bb` o comentario do módulo. Desde a 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)): a barra arrastra unha tab co botón esquerdo, e, cando o botón sobe, as tabs móvena no modelo ao sitio do seu oco ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)); un Esc novo, mentres tanto, volta a tab ao seu sitio, e ninguén máis o recibe, nin ao baixar, nin mentres se repite, nin ao subir, e un que xa estaba abaixo non lle fai nada ([`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); e a barra recibe o limiar do arrastre de Windows ao crearse, ao cambiar de escala e cando a xanela recupera o foco ([`Tabs` e `new`](#tabs-e-new)). Desde a 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), [Tecnoloxías › O arrastre cos grupos en Chrome e en Firefox](../tecnoloxias.md#84-o-arrastre-cos-grupos-en-chrome-e-en-firefox)): cando o botón sobe, as tabs moven a tab que arrastrou a barra ao sitio e ao grupo do seu oco, ou fóra dos grupos, e o grupo que arrastrou pola súa etiqueta ou pola súa única tab, ao sitio do seu oco ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)); e o Esc novo volta tamén ao seu sitio o grupo que se arrastra ([`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Desde a 7.1, o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): as tabs gardan a sesión da xanela co seu `Saver` ([`saver.rs`](#cratesmeigasrcsaverrs)), 2 s despois do primeiro evento que a puido cambiar, no fotograma, tamén coa xanela minimizada; e por última vez ao pecharse a xanela e antes de que remate a sesión de Windows ([O gardado da sesión](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)). O texto do arquivo leva onde está a xanela, as tabs na orde da barra, co que escolleu o usuario que corra cada unha, o seu nome e o seu cartafol ([A tab na sesión gardada](#a-tab-na-sesión-gardada-saved-e-saved_folder)), os grupos na orde das súas primeiras tabs, e a tab activa; e, antes de facelo, as tabs collen os cartafoles que deron as shells, tamén os das ocultas, que coa xanela minimizada non colle ningún fotograma. Desde a 7.2, as tabs restauran a sesión que gardaron ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), [A sesión restaurada](#a-sesión-restaurada-restored_tabs)): as tabs do arquivo, na súa orde, nos seus grupos, co seu nome e o seu cartafol, e coa súa tab activa, que arranca no momento, no seu cartafol; as outras agardan, sen terminal nin programa, ata que se mostran, coma as tabs pendentes de Firefox ([Tecnoloxías › Restaurar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#86-restaurar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox); [A tab restaurada](#a-tab-restaurada-restored)). Cun programa ou `--group` na liña de comandos, as súas tabs van despois, e a do programa é a activa. Desde a 7.3, as tabs dun cartafol de Linux gardan tamén o seu persoal de Linux, se o saben, e as restauradas mostran `~` para el ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 5; [A tab na sesión gardada](#a-tab-na-sesión-gardada-saved-e-saved_folder), [A tab restaurada](#a-tab-restaurada-restored)). Desde a 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as tabs collen ao arrancar a aparencia que di `config.toml` e dánlle a cada parte da xanela o seu: o tema á barra, aos menús, á vista e ao explorador; a súa paleta ao terminal de cada tab que arranca; o degradado, se o pide, á vista; e a mestura do texto ás fontes ([`Tabs` e `new`](#tabs-e-new), [`blending`](#a-mestura-do-texto-blending)). Os menús levan os acordes dos atallos dos seus elementos ([O menú da tab](#o-menú-da-tab-open_menu-key-focus-e-close_menu), [O menú dos perfís](#o-menú-dos-perfís-open_profile_menu-e-show_menu)); a barra, a pausa das descricións emerxentes dos seus botóns, ao arrancar e co foco, e os acordes que mostran; e a tab activa da barra leva a cor de arriba do degradado ([`Scene`](#scene-e-earliest)). Desde a 8.4, a configuración en vivo ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): cando a xanela recupera o foco, as tabs relen `config.toml`, se cambiou, e collen no momento, en todas as tabs, o que di: o tema, o degradado, a mestura do texto, a fonte e os caracteres que debuxa meiga, cos atallos, os fotogramas por segundo, os fins que pechan as tabs, os cartafoles que salta a busca e a sesión; os programas que corren quedan co seu perfil e a súa integración ([Reler a configuración](#reler-a-configuración-reload-take_appearance-e-take_session)). Unha fonte da configuración que non está instalada é un problema máis, no seu sitio ([A fonte da configuración](#a-fonte-da-configuración-font_choice-e-font_problem)). A campá dunha tab, tamén da que se mostra, avisa coma di `bell`, como moito unha vez por segundo para todas: co son de erro do sistema, cun lampo da vista ou co botón da barra de tarefas ([A campá](#a-campá-ring)). O fin dun programa pecha a súa tab se o di `close_on_exit` ([`ended`](#o-fin-do-programa-ended)). E «Open config.toml», ao final do menú dos perfís, e Ctrl+Maiús+Coma abren `config.toml`, creándoo antes co exemplo, se non está ([Abrir `config.toml`](#abrir-configtoml-open_config)). Desde a 8.5, as ligazóns da saída ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): as tabs gardan a descrición emerxente da ligazón que ten o punteiro enriba ([`LinkTip`](#a-descrición-emerxente-dunha-ligazón-linktip)), coas cores do tema e a pausa de Windows, coma a barra as dos seus botóns; despois de cada evento do rato da barra ou do terminal, e en cada fotograma, fana seguir a ligazón que di a vista, e debúxana enriba do terminal ([`follow_link`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed), [`Scene`](#scene-e-earliest)). Desde a 8.6, a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3): o terminal de cada tab garda as liñas de historial que di `history_size`, en `config.toml`, desde que arranca ([`NewTerminal`](#tab)), e as novas, en todas as tabs, cando meiga rele un arquivo que cambiou ([`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell)). Desde a 9.2, o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), decisión 2): as tabs dinlle á vista se o fotograma pode mover as súas filas de texto, que é cando nada tapa unha parte do terminal, nin o menú, nin o panel do explorador, nin unha descrición emerxente; e pásanlle a `Frames` as que se moveron ([`Scene`](#scene-e-earliest)).
+Desde a subfase 2.2. As **tabs da xanela**: cada unha co seu terminal e a súa sesión, que segue mentres a tab está oculta, e a vista, unha soa, que mostra a activa ([ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md), [Arquitectura › As tabs: unha sesión por tab e as tabs en segundo plano](../arquitectura.md#as-tabs-unha-sesión-por-tab-e-as-tabs-en-segundo-plano)); e, desde a 2.3, a barra de tabs, enriba da vista ([`tabbar.rs`](#cratesmeigasrctabbarrs), [ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs)). A orde das tabs, cal está activa e cal se activa ao pechar unha decídeos o modelo de `meiga-core` ([`model::Window`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs), [ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que non sabe nada de terminais nin de Windows. Este módulo pon dentro de cada tab o seu terminal e a súa sesión, leva o aviso de cada fío lector á súa tab, remata á súa hora as actualizacións sincronizadas das tabs ocultas, cambia a prioridade dos fíos lectores, e abre, pecha e cambia de tab cando o pide un atallo ou, desde a 2.3, un clic na barra. Desde a 2.3, ademais, colle no fotograma os títulos dos programas, para a xanela e para a barra; reparte o rato entre a barra e o terminal; e pon o terminal debaixo da barra: o tamaño, as zonas, o debuxo e os puntos do rato da vista cóntanse desde o bordo de abaixo da barra. Desde a 2.4, o menú dunha tab ([`menu.rs`](#cratesmeigasrcmenurs), [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), [Arquitectura › Os menús](../arquitectura.md#os-menús)): ábreo co botón dereito nunha tab, e coa tecla de menú ou Maiús+F10 na que se mostra; mentres está aberto, dálle todo o rato e as teclas que baixan, e non debuxa o que cambia debaixo del; péchao cando a xanela perde o foco, cambia de tamaño ou de escala, empeza a moverse ou se minimiza, e, desde a 2.7, cando pecha a súa tab, e, desde a 3.3, cando un botón baixa fóra del, tamén no marco da xanela, onde atende Windows o rato, como di agora o comentario do módulo; e fai o que pide o seu elemento, coma un atallo: duplicar a tab, pechala, ou pechar as outras tabs ou as da súa dereita. Desde a 2.5, os perfís ([`shells.rs`](#cratesmeigasrcshellsrs), [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)): unha tab nova corre o perfil por defecto ou o que se escolle no menú dos perfís, que este módulo abre debaixo dos botóns + e ▾, co mesmo `MenuView`; cada tab garda o que corre, que repite a súa copia, e mostra o nome do seu perfil ata que o programa pon un título. Desde a 2.6, os atallos de teclado ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)): ademais de abrir, pechar e cambiar de tab, mostran a tab dunha posición da barra ou a última, abren o perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e duplican a tab que se mostra ou pechan as outras ou as da súa dereita, coma os elementos do seu menú; e a vista recibe ao creala os atallos que fan as shells. Desde a 2.7, o fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), [Arquitectura › O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio)): o aviso do fin, tamén dunha tab oculta, pecha a tab se o programa rematou co código 0, coma se a pechase quen a usa, e a última, a xanela; con calquera outro fin, a tab esquece a súa sesión, e o seu terminal di como rematou o programa; e Intro, sen programa, ou *Restart tab*, un elemento novo do seu menú, lanza outra vez o mesmo programa na mesma tab. Desde a 2.8, moitas tabs ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)): cada tab garda se o seu programa escribiu algo ou tocou a campá mentres estaba oculta, e a barra móstrao antes do seu título, coma o fin do programa; ao ocultar unha tab, a xanela esquece as marcas da súa pantalla e da súa campá, para que a primeira saída e a primeira campá a esperten; a roda na barra vai á barra, que despraza as tabs; a barra sabe que tab pecha o rato, para que as outras queden co seu ancho, e solta o rato antes de que se abra un menú; e o fotograma leva á vista a tab que se mostra, e repite os botóns de desprazamento da barra mentres seguen premidos. Desde o mantemento M3, as sesións fóra do fío da xanela ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), [Arquitectura › Sesións](../arquitectura.md#sesións-a-shell-o-conpty-e-os-dous-fíos)), como di agora o comentario do módulo: unha tab móstrase en canto se abre, tamén ao arrancar, porque o escritor da súa sesión crea a pseudoconsola e o programa, e a xanela nunca agarda a que Windows os cree; mentres tanto, para a xanela, a tab xa corre o seu programa, e o que se escribe e o tamaño do terminal agardan por el, na sesión. Se o programa non arranca, a tab sábeo coma o fin dun programa que non é limpo; e se a sesión mesma non pode empezar, o terminal dío no momento. Desde a 3.3, o nome das tabs ([ADR 0031](../adr/0031-o-nome-das-tabs.md), [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs)): cada tab garda o nome que lle dá o usuario, que mostran a súa tab e, mentres se mostra, a xanela, no canto dos títulos do seu programa, e que levan as súas copias e mantén o reinicio; un dobre clic na tab, *Rename tab* no seu menú e Ctrl+Maiús+R mostran a tab e abren nela a edición do seu nome ([`rename.rs`](#cratesmeigasrcrenamers)), á que este módulo dá as teclas que baixan, coma a un menú, e o rato no seu campo; un botón que baixa fóra do campo, tamén onde Windows arrastra ou redimensiona a xanela, garda o nome, como di o comentario do módulo, e o fotograma pon o campo no sitio do título e fai pestanexar o seu cursor. Desde a 4.5, o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), [Tecnoloxías › O estado de cada tab noutros programas](../tecnoloxias.md#72-o-estado-de-cada-tab-noutros-programas)), como di agora o comentario do módulo: cada tab garda o último cartafol deste equipo que deu a súa shell, tamén despois de rematar o seu programa, e as súas copias, e o seu programa cando se reinicia, empezan nel, se poden; unha tab nova empeza onde di o seu perfil ([O cartafol de cada tab](#o-cartafol-de-cada-tab-take_folder_now-set_folder-e-launch_here)). Mentres o programa non dá título, ou só a súa ruta, que deixa a consola, a tab e a xanela mostran o nome dese cartafol ([O título de reserva](#o-título-de-reserva-program_title-window_title-e-label)). E, cando o usuario pecha tabs, ou a xanela, mentres as shells dalgunhas teñen unha orde en marcha, unha caixa de mensaxe pregunta antes, con *Cancel* escollido; o fin dun programa nunca pregunta ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)). Desde a 5.2, o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md), [Arquitectura › O explorador](../arquitectura.md#o-explorador)), como di agora o comentario do módulo: Ctrl+Maiús+E, ou o botón á esquerda da barra, ábreo no cartafol da tab que se mostra, o último de Windows que deu a súa shell ou, sen el, onde empezou o seu programa. Coma o menú, recibe todo o rato e as teclas que baixan, e un botón que baixa fóra del péchao e non fai nada máis; pero segue aberto, no seu sitio novo, cando un botón baixa no marco da xanela, onde atende Windows o rato, e cando a xanela perde o foco, cambia de tamaño ou de escala, se move ou se minimiza; e péchase coa súa tab, co seu atallo ou co seu botón, e con Esc. O terminal segue debaixo del, e só se debuxa o que cambia á súa dereita ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). Desde a 5.5, as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), coma di desde `f6550ef` o comentario do módulo, nun parágrafo novo: despois de cada tecla e de cada botón que baixa no panel, as tabs fan o que este lle pide á súa tab, unha tab nova co seu programa nun cartafol, xusto despois dela, ou, se a súa shell está no seu *prompt*, o `cd` a un cartafol ou a ruta dun arquivo, coma un pegado; e despois pechan o panel, e o comentario conta tamén iso entre o que o pecha. Se a liña do *prompt* ten algo tecleado, mandan antes Ctrl+C, e o `cd` agarda polo *prompt* novo, como moito 2 s, co panel aberto, nos fotogramas; e, se non poden, a nota do panel di por que ([As accións do explorador](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)). Desde a 5.6, as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 3, 8 e 10): cada tab garda, co cartafol da súa shell, a distribución de WSL que di o último B do seu bash ([`Tab`](#tab)); o panel ábrese tamén nun cartafol de Linux, pola súa ruta de Windows, coma `\\wsl.localhost\Ubuntu\home\ana`, ou, nunha unidade, coma `C:\x`, coma di desde `589b647` o comentario do módulo, que ata entón seguía dicindo que se abría no último cartafol de Windows que deu a shell; e recibe a distribución da tab ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). A tab nova de Ctrl+Intro nunha tab de `wsl.exe`, a súa copia e o seu reinicio levan a ruta de Linux nesa distribución, só se o `wsl.exe` non corre outra; se non, ou se o `--cd` non pode levar esa ruta, Ctrl+Intro leva a nota ([As accións do explorador](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)). Desde a 6.1, os grupos de tabs, no modelo de `meiga-core`, sen interface ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), [Tecnoloxías › Os grupos de tabs noutros programas](../tecnoloxias.md#80-os-grupos-de-tabs-noutros-programas)): a copia dunha tab e a tab nova de Ctrl+Intro ábrense xusto despois da súa tab e no seu grupo, como din agora o comentario do módulo e o de `Duplicate` ([`open_tab`](#os-atallos-e-os-clics-act-select-open-e-close)), e pechar a tab activa e mostrar a seguinte ou a anterior seguen as regras dos grupos; ata a 6.2 non había grupos, así que non cambiaba nada do que se ve. Desde a 6.2, a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): ao arrancar, as tabs abren os grupos da liña de comandos (`--group`), despois da primeira tab ([Os grupos da liña de comandos](#os-grupos-da-liña-de-comandos-open_groups)); un clic na etiqueta dun grupo, na barra, prégao ou desprégao, e un no contador das tabs que oculta un grupo pregado desprégao; e Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra, coma Firefox e Chrome ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o menú dunha tab ten tres elementos máis, para poñela nun grupo novo, cuxo nome se edita no momento na súa etiqueta, para poñela noutro grupo, nun submenú cos outros grupos, e para sacala do seu ([O menú da tab](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); o botón dereito na etiqueta dun grupo ou no seu contador, e Ctrl+Maiús+G, abren o menú do grupo, no mesmo `MenuView`, para editar o seu nome, cambiar a súa cor, abrir nel unha tab, pregalo ou despregalo, desagrupalo e pechalo ([O menú dun grupo](#o-menú-dun-grupo-open_group_menu-regrouped-e-forget_closed_menu)); o nome dun grupo edítase na súa etiqueta, co mesmo `Editor` ca o dunha tab ([O nome dun grupo](#o-nome-dun-grupo-rename_group)); e pechar un grupo pregunta sempre antes, nunha caixa de mensaxe, e, se o grupo ten todas as tabs, abre antes unha co perfil por defecto, fóra del ([Pechar un grupo](#pechar-un-grupo-close_group_asking-group_close_question-e-close_group)). Dío desde `a08e1bb` o comentario do módulo. Desde a 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)): a barra arrastra unha tab co botón esquerdo, e, cando o botón sobe, as tabs móvena no modelo ao sitio do seu oco ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)); un Esc novo, mentres tanto, volta a tab ao seu sitio, e ninguén máis o recibe, nin ao baixar, nin mentres se repite, nin ao subir, e un que xa estaba abaixo non lle fai nada ([`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); e a barra recibe o limiar do arrastre de Windows ao crearse, ao cambiar de escala e cando a xanela recupera o foco ([`Tabs` e `new`](#tabs-e-new)). Desde a 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), [Tecnoloxías › O arrastre cos grupos en Chrome e en Firefox](../tecnoloxias.md#84-o-arrastre-cos-grupos-en-chrome-e-en-firefox)): cando o botón sobe, as tabs moven a tab que arrastrou a barra ao sitio e ao grupo do seu oco, ou fóra dos grupos, e o grupo que arrastrou pola súa etiqueta ou pola súa única tab, ao sitio do seu oco ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)); e o Esc novo volta tamén ao seu sitio o grupo que se arrastra ([`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Desde a 7.1, o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): as tabs gardan a sesión da xanela co seu `Saver` ([`saver.rs`](#cratesmeigasrcsaverrs)), 2 s despois do primeiro evento que a puido cambiar, no fotograma, tamén coa xanela minimizada; e por última vez ao pecharse a xanela e antes de que remate a sesión de Windows ([O gardado da sesión](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)). O texto do arquivo leva onde está a xanela, as tabs na orde da barra, co que escolleu o usuario que corra cada unha, o seu nome e o seu cartafol ([A tab na sesión gardada](#a-tab-na-sesión-gardada-saved-e-saved_folder)), os grupos na orde das súas primeiras tabs, e a tab activa; e, antes de facelo, as tabs collen os cartafoles que deron as shells, tamén os das ocultas, que coa xanela minimizada non colle ningún fotograma. Desde a 7.2, as tabs restauran a sesión que gardaron ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), [A sesión restaurada](#a-sesión-restaurada-restored_tabs)): as tabs do arquivo, na súa orde, nos seus grupos, co seu nome e o seu cartafol, e coa súa tab activa, que arranca no momento, no seu cartafol; as outras agardan, sen terminal nin programa, ata que se mostran, coma as tabs pendentes de Firefox ([Tecnoloxías › Restaurar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#86-restaurar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox); [A tab restaurada](#a-tab-restaurada-restored)). Cun programa ou `--group` na liña de comandos, as súas tabs van despois, e a do programa é a activa. Desde a 7.3, as tabs dun cartafol de Linux gardan tamén o seu persoal de Linux, se o saben, e as restauradas mostran `~` para el ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 5; [A tab na sesión gardada](#a-tab-na-sesión-gardada-saved-e-saved_folder), [A tab restaurada](#a-tab-restaurada-restored)). Desde a 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as tabs collen ao arrancar a aparencia que di `config.toml` e dánlle a cada parte da xanela o seu: o tema á barra, aos menús, á vista e ao explorador; a súa paleta ao terminal de cada tab que arranca; o degradado, se o pide, á vista; e a mestura do texto ás fontes ([`Tabs` e `new`](#tabs-e-new), [`blending`](#a-mestura-do-texto-blending)). Os menús levan os acordes dos atallos dos seus elementos ([O menú da tab](#o-menú-da-tab-open_menu-key-focus-e-close_menu), [O menú dos perfís](#o-menú-dos-perfís-open_profile_menu-e-show_menu)); a barra, a pausa das descricións emerxentes dos seus botóns, ao arrancar e co foco, e os acordes que mostran; e a tab activa da barra leva a cor de arriba do degradado ([`Scene`](#scene-e-earliest)). Desde a 8.4, a configuración en vivo ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): cando a xanela recupera o foco, as tabs relen `config.toml`, se cambiou, e collen no momento, en todas as tabs, o que di: o tema, o degradado, a mestura do texto, a fonte e os caracteres que debuxa meiga, cos atallos, os fotogramas por segundo, os fins que pechan as tabs, os cartafoles que salta a busca e a sesión; os programas que corren quedan co seu perfil e a súa integración ([Reler a configuración](#reler-a-configuración-reload-take_appearance-e-take_session)). Unha fonte da configuración que non está instalada é un problema máis, no seu sitio ([A fonte da configuración](#a-fonte-da-configuración-font_choice-e-font_problem)). A campá dunha tab, tamén da que se mostra, avisa coma di `bell`, como moito unha vez por segundo para todas: co son de erro do sistema, cun lampo da vista ou co botón da barra de tarefas ([A campá](#a-campá-ring)). O fin dun programa pecha a súa tab se o di `close_on_exit` ([`ended`](#o-fin-do-programa-ended)). E «Open config.toml», ao final do menú dos perfís, e Ctrl+Maiús+Coma abren `config.toml`, creándoo antes co exemplo, se non está ([Abrir `config.toml`](#abrir-configtoml-open_config)). Desde a 8.5, as ligazóns da saída ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): as tabs gardan a descrición emerxente da ligazón que ten o punteiro enriba ([`LinkTip`](#a-descrición-emerxente-dunha-ligazón-linktip)), coas cores do tema e a pausa de Windows, coma a barra as dos seus botóns; despois de cada evento do rato da barra ou do terminal, e en cada fotograma, fana seguir a ligazón que di a vista, e debúxana enriba do terminal ([`follow_link`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed), [`Scene`](#scene-e-earliest)). Desde a 8.6, a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3): o terminal de cada tab garda as liñas de historial que di `history_size`, en `config.toml`, desde que arranca ([`NewTerminal`](#tab)), e as novas, en todas as tabs, cando meiga rele un arquivo que cambiou ([`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell)). Desde a 9.2, o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), decisión 2): as tabs dinlle á vista se o fotograma pode mover as súas filas de texto, que é cando nada tapa unha parte do terminal, nin o menú, nin o panel do explorador, nin unha descrición emerxente; e pásanlle a `Frames` as que se moveron ([`Scene`](#scene-e-earliest)). Desde a 10.1, a páxina de configuración ([`settings.rs`](#cratesmeigasrcsettingsrs); [ADR 0066](../adr/0066-a-paxina-de-configuracion.md)): ábrea e péchaa Ctrl+Coma ou a roda dentada da barra, e tapa o terminal enteiro. Mentres está aberta, son dela as teclas que baixan e o rato debaixo da barra; a barra segue coma sempre, e o que leva a unha tab pecha antes a páxina. Cada cambio vai no momento a `config.toml`, e a xanela colle o que di entón o arquivo, coma cando cambia nun editor ([A páxina de configuración nas tabs](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)). Os programas seguen debaixo, e deles non se debuxa nada.
 
 | | A tab que se mostra | Unha tab oculta |
 |---|---|---|
@@ -2389,6 +2455,9 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Open the settings page, or close it: its shortcut, or its button on
+    /// the tab bar (subphase 10.1).
+    Settings,
     /// Open `config.toml`, creating it first with an example if it is not
     /// there: its shortcut, or the menu of the profiles (subphase 8.4).
     OpenConfig,
@@ -2402,13 +2471,69 @@ pub enum TabAction {
     /// ([`Tabs::close_requested`]).
     CloseWindow,
 }
+
+impl TabAction {
+    /// Whether it takes the user to a tab, to its name or to its folder,
+    /// which the settings page covers: the page closes first (subphase
+    /// 10.1). The others leave it open: what they change shows on the bar.
+    const fn leaves_settings(self) -> bool {
+        match self {
+            Self::New
+            | Self::OpenProfile(_)
+            | Self::Profile(_)
+            | Self::Next
+            | Self::Previous
+            | Self::Nth(_)
+            | Self::Last
+            | Self::Activate(_)
+            | Self::NewGroup(_)
+            | Self::RenameGroup(_)
+            | Self::NewTabInGroup(_)
+            | Self::Duplicate(_)
+            | Self::DuplicateActive
+            | Self::Rename(_)
+            | Self::RenameActive
+            | Self::Restart(_)
+            | Self::RestartActive
+            | Self::Explorer => true,
+            Self::ProfileMenu { .. }
+            | Self::Move(..)
+            | Self::MoveGroup(..)
+            | Self::ToggleGroup(_)
+            | Self::ExpandGroup(_)
+            | Self::AddToGroup(..)
+            | Self::RemoveFromGroup(_)
+            | Self::Menu(..)
+            | Self::ActiveMenu
+            | Self::GroupMenu(..)
+            | Self::ActiveGroupMenu
+            | Self::NeighbourGroupMenu(..)
+            | Self::RecolorGroup(..)
+            | Self::Ungroup(_)
+            | Self::Close
+            | Self::CloseTab(_)
+            | Self::CloseOthers(_)
+            | Self::CloseAllButActive
+            | Self::CloseToTheRight(_)
+            | Self::CloseRightOfActive
+            | Self::CloseGroup(_)
+            | Self::Settings
+            | Self::OpenConfig
+            | Self::Minimize
+            | Self::ToggleMaximize
+            | Self::CloseWindow => false,
+        }
+    }
+}
 ```
 
-O que pide un atallo das tabs ou, desde a subfase 2.3, un clic na barra, ou, desde a 2.4, un elemento dun menú: abrir unha (`New`), desde a 2.5 co perfil por defecto, mostrar a seguinte (`Next`) ou a anterior (`Previous`), dando a volta, pechar a que se mostra (`Close`) e, desde a 2.3, mostrar unha tab (`Activate`) ou pechar unha, mostrese ou non (`CloseTab`), co seu identificador. Desde a 2.4, tamén abrir o menú dunha tab, co botón dereito, coa súa esquina de arriba á esquerda no punto onde subiu o botón (`Menu`), ou o da tab que se mostra, co teclado, debaixo da súa tab (`ActiveMenu`); e o que piden os elementos do menú: duplicar unha tab (`Duplicate`), e pechar todas menos ela (`CloseOthers`) ou as da súa dereita (`CloseToTheRight`), coas súas sesións. *Close tab* pide `CloseTab`, coma o × ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Desde a 2.5, tamén abrir o menú dos perfís debaixo dos botóns + e ▾ (`ProfileMenu`), co primeiro elemento resaltado se o pide o teclado (`keyboard`); e o que pide cada elemento dese menú: abrir ao final unha tab co perfil da súa posición no menú, e mostrala (`OpenProfile`) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Desde a 2.6, o teclado pide tamén mostrar a tab dunha posición da barra, contando desde 0 (`Nth`), ou a última (`Last`); abrir ao final, sen o menú, unha tab co perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e mostrala (`Profile`); e o mesmo ca tres elementos do menú dunha tab, coa tab que se mostra: duplicala (`DuplicateActive`), e pechar todas menos ela (`CloseAllButActive`) ou as da súa dereita (`CloseRightOfActive`) ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 4 a 8). Desde a 2.7, tamén lanzar outra vez, na mesma tab, o programa dunha tab que rematou sen un fin limpo, desde a 8.4 sen pechar a súa tab, coma di desde `5f17cf3` o comentario de `Restart`, ou que non se lanzou: *Restart tab*, no seu menú (`Restart`), ou Intro, sen programa, na tab que se mostra (`RestartActive`) ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisións 5, 6 e 7). Desde a 2.9, tamén o que piden os botóns da xanela, na barra de tabs: minimizala (`Minimize`), maximizala ou, se está maximizada, restaurala (`ToggleMaximize`), e pechala, e con ela todas as tabs (`CloseWindow`) ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4). Desde a 3.3, tamén editar o nome dunha tab, na propia tab, despois de mostrala: un dobre clic nela, ou *Rename tab* no seu menú (`Rename`), ou Ctrl+Maiús+R, coa tab que se mostra (`RenameActive`) ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 4.5, os comentarios de `Close`, `CloseTab`, `CloseOthers` e `CloseToTheRight` din que antes se pregunta, se a shell dalgunha das tabs que se pechan ten unha orde en marcha, e o de `CloseWindow`, que pregunta a xanela ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)); e os de `Duplicate` e `Restart`, que a copia e o reinicio empezan no cartafol da shell, se poden ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 5). Desde a 5.2, tamén abrir o panel do explorador no cartafol da tab que se mostra, ou pechalo (`Explorer`): o seu atallo, Ctrl+Maiús+E, ou o seu botón na barra, coma di o seu comentario ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3 e 5). Desde a 6.2, tamén pregar ou despregar un grupo, un clic na súa etiqueta (`ToggleGroup`), e despregalo, un clic no contador das tabs que oculta (`ExpandGroup`), co identificador do grupo, como din os seus comentarios ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 6 e 7); e os comentarios de `Nth` e `Last` din agora que a posición e a última son as da barra, onde non teñen sitio as tabs que oculta un grupo pregado, coma en Firefox e en Chrome, como di o de `Nth` (decisión 2). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), como din os seus comentarios: os tres elementos dos grupos do menú dunha tab piden poñela nun grupo novo e editar o nome do grupo na súa etiqueta (`NewGroup`), poñela noutro grupo (`AddToGroup`, co identificador da tab e o do grupo) e sacala do seu (`RemoveFromGroup`) (decisións 1 e 6); o botón dereito, cando sobe na etiqueta dun grupo ou no seu contador, pide abrir o menú do grupo coa súa esquina de arriba á esquerda no punto onde subiu (`GroupMenu`); o teclado, o do grupo da tab que se mostra ou, se non está en ningún, o do grupo máis próximo, á súa dereita e, se non, á súa esquerda, debaixo da súa etiqueta (`ActiveGroupMenu`); e ← e →, nese menú, o do grupo anterior ou o do seguinte na barra, dando a volta (`NeighbourGroupMenu`, co grupo do menú e un [`Neighbour`](meiga-core.md#cratesmeiga-coresrcuimenurs)) (decisións 2 e 7). Os elementos do menú dun grupo piden editar o seu nome, na súa etiqueta (`RenameGroup`); darlle unha cor (`RecolorGroup`, cunha [`GroupColor`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs)); abrir unha tab co perfil por defecto ao final do grupo, que se desprega se está pregado, e mostrala (`NewTabInGroup`); sacar del todas as súas tabs, alí onde están (`Ungroup`); e pechalo coas súas tabs e as súas sesións, despois de preguntar, e, se o grupo ten todas as tabs, abrir antes unha co perfil por defecto ao final (`CloseGroup`) (decisións 2, 8 e 9). *Collapse group* e *Expand group*, no mesmo menú, piden `ToggleGroup`, coma un clic na etiqueta, como di agora o seu comentario. Desde a 6.4, tamén mover unha tab a unha posición das tabs, contando desde 0 (`Move`, co identificador da tab e a posición), como di o seu comentario: o botón esquerdo arrastrouna alí na barra, que xa a mostra alí ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 3). Desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 2, 3 e 6), como din agora os seus comentarios, `Move` leva tamén o grupo onde vai a tab, ou ningún (`Option<GroupId>`); e as tabs moven tamén un grupo enteiro, para que a súa primeira tab vaia a unha posición das tabs, contando desde 0 (`MoveGroup`, co identificador do grupo e a posición): o botón esquerdo arrastrouno alí pola súa etiqueta, ou pola súa única tab. Desde a 8.4, tamén abrir `config.toml`, creándoo antes cun exemplo se non está (`OpenConfig`), coma di o seu comentario: o seu atallo, Ctrl+Maiús+Coma, ou «Open config.toml», o último elemento do menú dos perfís ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Abrir `config.toml`](#abrir-configtoml-open_config)). Non leva ningún identificador, coma `Explorer`: o arquivo é un para toda a xanela.
+O que pide un atallo das tabs ou, desde a subfase 2.3, un clic na barra, ou, desde a 2.4, un elemento dun menú: abrir unha (`New`), desde a 2.5 co perfil por defecto, mostrar a seguinte (`Next`) ou a anterior (`Previous`), dando a volta, pechar a que se mostra (`Close`) e, desde a 2.3, mostrar unha tab (`Activate`) ou pechar unha, mostrese ou non (`CloseTab`), co seu identificador. Desde a 2.4, tamén abrir o menú dunha tab, co botón dereito, coa súa esquina de arriba á esquerda no punto onde subiu o botón (`Menu`), ou o da tab que se mostra, co teclado, debaixo da súa tab (`ActiveMenu`); e o que piden os elementos do menú: duplicar unha tab (`Duplicate`), e pechar todas menos ela (`CloseOthers`) ou as da súa dereita (`CloseToTheRight`), coas súas sesións. *Close tab* pide `CloseTab`, coma o × ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Desde a 2.5, tamén abrir o menú dos perfís debaixo dos botóns + e ▾ (`ProfileMenu`), co primeiro elemento resaltado se o pide o teclado (`keyboard`); e o que pide cada elemento dese menú: abrir ao final unha tab co perfil da súa posición no menú, e mostrala (`OpenProfile`) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Desde a 2.6, o teclado pide tamén mostrar a tab dunha posición da barra, contando desde 0 (`Nth`), ou a última (`Last`); abrir ao final, sen o menú, unha tab co perfil dunha posición do menú dos perfís, despois de buscar outra vez as shells, e mostrala (`Profile`); e o mesmo ca tres elementos do menú dunha tab, coa tab que se mostra: duplicala (`DuplicateActive`), e pechar todas menos ela (`CloseAllButActive`) ou as da súa dereita (`CloseRightOfActive`) ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 4 a 8). Desde a 2.7, tamén lanzar outra vez, na mesma tab, o programa dunha tab que rematou sen un fin limpo, desde a 8.4 sen pechar a súa tab, coma di desde `5f17cf3` o comentario de `Restart`, ou que non se lanzou: *Restart tab*, no seu menú (`Restart`), ou Intro, sen programa, na tab que se mostra (`RestartActive`) ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisións 5, 6 e 7). Desde a 2.9, tamén o que piden os botóns da xanela, na barra de tabs: minimizala (`Minimize`), maximizala ou, se está maximizada, restaurala (`ToggleMaximize`), e pechala, e con ela todas as tabs (`CloseWindow`) ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4). Desde a 3.3, tamén editar o nome dunha tab, na propia tab, despois de mostrala: un dobre clic nela, ou *Rename tab* no seu menú (`Rename`), ou Ctrl+Maiús+R, coa tab que se mostra (`RenameActive`) ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 4.5, os comentarios de `Close`, `CloseTab`, `CloseOthers` e `CloseToTheRight` din que antes se pregunta, se a shell dalgunha das tabs que se pechan ten unha orde en marcha, e o de `CloseWindow`, que pregunta a xanela ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)); e os de `Duplicate` e `Restart`, que a copia e o reinicio empezan no cartafol da shell, se poden ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 5). Desde a 5.2, tamén abrir o panel do explorador no cartafol da tab que se mostra, ou pechalo (`Explorer`): o seu atallo, Ctrl+Maiús+E, ou o seu botón na barra, coma di o seu comentario ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3 e 5). Desde a 6.2, tamén pregar ou despregar un grupo, un clic na súa etiqueta (`ToggleGroup`), e despregalo, un clic no contador das tabs que oculta (`ExpandGroup`), co identificador do grupo, como din os seus comentarios ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 6 e 7); e os comentarios de `Nth` e `Last` din agora que a posición e a última son as da barra, onde non teñen sitio as tabs que oculta un grupo pregado, coma en Firefox e en Chrome, como di o de `Nth` (decisión 2). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), como din os seus comentarios: os tres elementos dos grupos do menú dunha tab piden poñela nun grupo novo e editar o nome do grupo na súa etiqueta (`NewGroup`), poñela noutro grupo (`AddToGroup`, co identificador da tab e o do grupo) e sacala do seu (`RemoveFromGroup`) (decisións 1 e 6); o botón dereito, cando sobe na etiqueta dun grupo ou no seu contador, pide abrir o menú do grupo coa súa esquina de arriba á esquerda no punto onde subiu (`GroupMenu`); o teclado, o do grupo da tab que se mostra ou, se non está en ningún, o do grupo máis próximo, á súa dereita e, se non, á súa esquerda, debaixo da súa etiqueta (`ActiveGroupMenu`); e ← e →, nese menú, o do grupo anterior ou o do seguinte na barra, dando a volta (`NeighbourGroupMenu`, co grupo do menú e un [`Neighbour`](meiga-core.md#cratesmeiga-coresrcuimenurs)) (decisións 2 e 7). Os elementos do menú dun grupo piden editar o seu nome, na súa etiqueta (`RenameGroup`); darlle unha cor (`RecolorGroup`, cunha [`GroupColor`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs)); abrir unha tab co perfil por defecto ao final do grupo, que se desprega se está pregado, e mostrala (`NewTabInGroup`); sacar del todas as súas tabs, alí onde están (`Ungroup`); e pechalo coas súas tabs e as súas sesións, despois de preguntar, e, se o grupo ten todas as tabs, abrir antes unha co perfil por defecto ao final (`CloseGroup`) (decisións 2, 8 e 9). *Collapse group* e *Expand group*, no mesmo menú, piden `ToggleGroup`, coma un clic na etiqueta, como di agora o seu comentario. Desde a 6.4, tamén mover unha tab a unha posición das tabs, contando desde 0 (`Move`, co identificador da tab e a posición), como di o seu comentario: o botón esquerdo arrastrouna alí na barra, que xa a mostra alí ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 3). Desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 2, 3 e 6), como din agora os seus comentarios, `Move` leva tamén o grupo onde vai a tab, ou ningún (`Option<GroupId>`); e as tabs moven tamén un grupo enteiro, para que a súa primeira tab vaia a unha posición das tabs, contando desde 0 (`MoveGroup`, co identificador do grupo e a posición): o botón esquerdo arrastrouno alí pola súa etiqueta, ou pola súa única tab. Desde a 8.4, tamén abrir `config.toml`, creándoo antes cun exemplo se non está (`OpenConfig`), coma di o seu comentario: o seu atallo, Ctrl+Maiús+Coma, ou «Open config.toml», o último elemento do menú dos perfís ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Abrir `config.toml`](#abrir-configtoml-open_config)). Non leva ningún identificador, coma `Explorer`: o arquivo é un para toda a xanela. Desde a 10.1, tamén abrir a páxina de configuración, ou pechala se está aberta (`Settings`), coma di o seu comentario ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1).
 
-- **Quen o pide e quen o fai.** A vista recoñece os atallos ([`act`](#as-teclas-e-o-foco-key-e-focus)) e, desde a 2.3, a barra, os clics ([`down` e `up`](#os-botóns-down-up-e-capture_lost)), desde a 3.3 tamén o dobre clic nunha tab, e, desde a 2.4, o menú, o elemento que se escolle co rato ou co teclado ([`up`](#os-botóns-no-menú-down-up-e-capture_lost) e [`key`](#as-teclas-no-menú-key)), e, desde a 2.7, sen programa, Intro e Ctrl+D ([`without_program`](#as-teclas-e-o-foco-key-e-focus)); a acción vai na resposta (`Response::tab`, [`Response`](#context-e-response)), e `App::respond` dálla a `Tabs::act` ([`respond`](#respond-o-que-pide-a-vista)). Nin a vista, nin a barra, nin o menú poden facelo: están dentro de `Tabs`, e non teñen as tabs. É o mesmo camiño ca o dos fotogramas, que a vista tampouco pide: di o que fai falta, e faino quen pode. Desde a 6.3, a barra pide tamén `GroupMenu`, co botón dereito na etiqueta ou no contador dun grupo ([`up`](#os-botóns-down-up-e-capture_lost)); a vista, `ActiveGroupMenu`, co atallo `group_menu` ([`act`](#as-teclas-e-o-foco-key-e-focus)); e o menú dun grupo, as accións dos seus elementos e, con ← e →, as dos seus veciños ([`key`](#as-teclas-no-menú-key)). Desde a 6.4, a barra pide tamén `Move`, cando o esquerdo solta a tab que arrastra ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, co grupo do oco da tab; e `MoveGroup`, cando solta o grupo que arrastra pola súa etiqueta, ou a única tab dun grupo. Desde a 8.4, a vista pide `OpenConfig` co atallo `open_config` ([`act`](#as-teclas-e-o-foco-key-e-focus)), e o menú dos perfís, co seu último elemento ([O menú dos perfís](#o-menú-dos-perfís-open_profile_menu-e-show_menu)).
+**`leaves_settings`**, desde a 10.1: se a acción leva a unha tab, ao seu nome ou ao seu cartafol, que a páxina de configuración tapa, coma di o comentario. Entón a páxina péchase antes ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)): abrir unha tab, mostrar outra, duplicar, reiniciar, un grupo novo ou unha tab nova nel, editar un nome e o explorador. As outras déixana aberta, porque o que cambian vese na barra: os menús, mover unha tab ou un grupo, pregar, cambiar a cor, pechar tabs, os botóns da xanela, abrir `config.toml` e a propia páxina. É un `match` sen `_`: unha acción nova non compila ata que alguén decide de que lado vai.
+
+- **Quen o pide e quen o fai.** A vista recoñece os atallos ([`act`](#as-teclas-e-o-foco-key-e-focus)) e, desde a 2.3, a barra, os clics ([`down` e `up`](#os-botóns-down-up-e-capture_lost)), desde a 3.3 tamén o dobre clic nunha tab, e, desde a 2.4, o menú, o elemento que se escolle co rato ou co teclado ([`up`](#os-botóns-no-menú-down-up-e-capture_lost) e [`key`](#as-teclas-no-menú-key)), e, desde a 2.7, sen programa, Intro e Ctrl+D ([`without_program`](#as-teclas-e-o-foco-key-e-focus)); a acción vai na resposta (`Response::tab`, [`Response`](#context-e-response)), e `App::respond` dálla a `Tabs::act` ([`respond`](#respond-o-que-pide-a-vista)). Nin a vista, nin a barra, nin o menú poden facelo: están dentro de `Tabs`, e non teñen as tabs. É o mesmo camiño ca o dos fotogramas, que a vista tampouco pide: di o que fai falta, e faino quen pode. Desde a 6.3, a barra pide tamén `GroupMenu`, co botón dereito na etiqueta ou no contador dun grupo ([`up`](#os-botóns-down-up-e-capture_lost)); a vista, `ActiveGroupMenu`, co atallo `group_menu` ([`act`](#as-teclas-e-o-foco-key-e-focus)); e o menú dun grupo, as accións dos seus elementos e, con ← e →, as dos seus veciños ([`key`](#as-teclas-no-menú-key)). Desde a 6.4, a barra pide tamén `Move`, cando o esquerdo solta a tab que arrastra ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, co grupo do oco da tab; e `MoveGroup`, cando solta o grupo que arrastra pola súa etiqueta, ou a única tab dun grupo. Desde a 8.4, a vista pide `OpenConfig` co atallo `open_config` ([`act`](#as-teclas-e-o-foco-key-e-focus)), e o menú dos perfís, co seu último elemento ([O menú dos perfís](#o-menú-dos-perfís-open_profile_menu-e-show_menu)). Desde a 10.1, a vista pide `Settings` co atallo `settings`, Ctrl+Coma, e a barra, coa súa roda dentada ([`up`](#os-botóns-down-up-e-capture_lost)).
 - **Unha acción, e non unha tecla nin un botón.** `Tabs` non sabe que tecla nin que botón foi: o + pide `New`, coma Ctrl+Maiús+T; un clic nunha tab, `Activate`; e o × e o botón do medio, `CloseTab`, que pecha a tab que se mostra, coma Ctrl+Maiús+W, ou outra ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 9). Desde a 2.4, o menú pide o mesmo `CloseTab` co seu *Close tab*, e a tecla de menú e Maiús+F10 piden `ActiveMenu`. Desde a 2.5, o ▾ pide `ProfileMenu` sen nada resaltado, e Ctrl+Maiús+Espazo, co primeiro elemento resaltado. Desde a 2.6, os atallos son configurábeis: cada acción dun atallo pide unha destas, teña a combinación que teña ([`act`](#as-teclas-e-o-foco-key-e-focus)), e duplicar e pechar varias co teclado piden o mesmo ca os elementos do menú, pero coa tab que se mostra. Desde a 2.7, sen programa, Ctrl+D pide `Close`, coma Ctrl+Maiús+W, e Intro, `RestartActive`, o mesmo ca *Restart tab* no menú da tab que se mostra. Desde a 2.9, os botóns da xanela piden `Minimize`, `ToggleMaximize` e `CloseWindow`: a barra non ten a xanela, e son as tabs as que lle piden a Windows que a minimice, a maximice ou a restaure, ou a peche ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)). Ningún atallo de meiga pide estas tres: Windows xa ten os seus, coma Alt+F4 e Win+frechas, que seguen sendo de Windows, e Alt+Espazo, co que Windows lle pide á xanela o seu menú, que desde a 2.9 abre `meiga-win` debaixo da barra ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Desde a 3.3, o dobre clic nunha tab e *Rename tab* no seu menú piden `Rename`, e Ctrl+Maiús+R, `RenameActive`: o primeiro clic xa pediu `Activate`, e o segundo pide editar o nome da mesma tab. Desde a 6.3, Ctrl+Maiús+G pide `ActiveGroupMenu`, e *Collapse group* e *Expand group*, no menú dun grupo, o mesmo `ToggleGroup` ca un clic na súa etiqueta: pregar e despregar fanse tamén co teclado (ADR 0046, decisión 2).
-- **A tab que se mostra, sen o seu identificador**: `Close` e, desde a 2.4, `ActiveMenu` e, desde a 2.6, `DuplicateActive`, `CloseAllButActive` e `CloseRightOfActive` e, desde a 2.7, `RestartActive` e, desde a 3.3, `RenameActive` piden o mesmo ca `CloseTab`, `Menu`, `Duplicate`, `CloseOthers`, `CloseToTheRight`, `Restart` e `Rename` coa tab que se mostra. Desde a 5.2, `Explorer` tampouco leva identificador: abre o panel no cartafol da tab que se mostra, que busca `toggle_explorer`. Pídeas a vista, que non sabe que tab mostra: desde a 2.3 non garda o seu identificador ([`TerminalView`](#terminalview)). Atópao `Tabs::act` ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)). Desde a 6.3, `ActiveGroupMenu` tampouco leva grupo: `act` busca o da tab que se mostra ou, se non está en ningún, o máis próximo ([`keyboard_group`](#que-grupo-e-que-cores-group_index-keyboard_group-neighbour_group-color_name-e-colour_entries)).
+- **A tab que se mostra, sen o seu identificador**: `Close` e, desde a 2.4, `ActiveMenu` e, desde a 2.6, `DuplicateActive`, `CloseAllButActive` e `CloseRightOfActive` e, desde a 2.7, `RestartActive` e, desde a 3.3, `RenameActive` piden o mesmo ca `CloseTab`, `Menu`, `Duplicate`, `CloseOthers`, `CloseToTheRight`, `Restart` e `Rename` coa tab que se mostra. Desde a 5.2, `Explorer` tampouco leva identificador: abre o panel no cartafol da tab que se mostra, que busca `toggle_explorer`. Desde a 10.1, `Settings` tampouco: a páxina é unha para toda a xanela. Pídeas a vista, que non sabe que tab mostra: desde a 2.3 non garda o seu identificador ([`TerminalView`](#terminalview)). Atópao `Tabs::act` ([`act`](#os-atallos-e-os-clics-act-select-open-e-close)). Desde a 6.3, `ActiveGroupMenu` tampouco leva grupo: `act` busca o da tab que se mostra ou, se non está en ningún, o máis próximo ([`keyboard_group`](#que-grupo-e-que-cores-group_index-keyboard_group-neighbour_group-color_name-e-colour_entries)).
 - **Cos identificadores**, e non coas posicións na barra: o modelo busca as tabs polo seu identificador, e un identificador sempre é da mesma tab, aínda que outras se abran ou se pechen ([`TabId`](meiga-core.md#cratesmeiga-coresrcmodelmodrs)). Desde a 2.4, cada elemento do menú leva o da tab do menú, que non ten por que ser a que se mostra. Os perfís, desde a 2.5, non teñen identificador: `OpenProfile` leva a posición do perfil no menú, que vale mentres o menú está aberto, porque os perfís só se fan outra vez ao abrilo ([`refresh`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)). Desde a 2.6, `Profile` leva tamén unha posición do menú, e `Nth`, unha da barra: o teclado pide un sitio, e non unha tab nin un perfil, e `Tabs::act` mira que hai nel nese momento: no menú, despois de facer outra vez os perfís. Desde a 6.2, `ToggleGroup` e `ExpandGroup` levan o identificador do grupo ([`GroupId`](meiga-core.md#cratesmeiga-coresrcmodelmodrs)), que tampouco cambia, e non a súa posición entre os grupos, coa que os coñece a barra, que o traduce co modelo ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.3, as accións dos grupos levan tamén o seu `GroupId`, e `AddToGroup`, o da tab e o do grupo. Desde a 6.4, `Move` leva o identificador da tab e unha posición das tabs do modelo, que conta tamén as que oculta un grupo pregado, e non unha da barra: a que di [`drop_index`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index) cando sobe o botón. Vale porque a acción chega ás tabs xa, desde a resposta do mesmo evento, antes de que cambie nada. Desde a 6.5, `Move` leva tamén o identificador do grupo onde vai a tab, ou `None`, que a barra traduce desde a posición entre os grupos do grupo do seu oco; e `MoveGroup`, o identificador do grupo e a posición das tabs do modelo onde vai a súa primeira tab, que conta tamén as que oculta un grupo pregado: a que di [`group_drop_index`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index).
 - **Os `derive`.** `Response` deriva `Clone`, `Copy`, `Debug`, `PartialEq` e `Eq`, e leva un `Option<TabAction>`, así que `TabAction` ten que derivalos tamén. `Default` non lle fai falta: un `Option` vale `None` por defecto. Copiala segue sen custar nada: como moito leva un `TabId`, que é un número, e, desde a 2.4, un punto, dous números, e, desde a 2.5, un `bool` ou unha posición (`usize`), coma, desde a 2.6, `Nth` e `Profile`, e, desde a 6.2, un `GroupId`, outro número, e, desde a 6.3, un `Neighbour` ou unha `GroupColor`, dous `enum` sen datos, e, desde a 6.4, un `TabId` e unha posición (`Move`), e, desde a 6.5, no mesmo `Move`, un `Option<GroupId>`, e un `GroupId` e unha posición (`MoveGroup`); todos son `Copy`. O menú tamén o necesita: devolve unha copia da acción do elemento que se escolle ([`MenuView`](#shown-e-menuview)).
 
@@ -3101,6 +3226,8 @@ pub struct Tabs {
     /// The tab in whose folder the panel of the explorer opened, while it is
     /// open: it closes with the tab.
     explorer_tab: Option<TabId>,
+    /// The settings page, open or closed (subphase 10.1).
+    settings: SettingsView,
     /// The command that waits for the new prompt of the shell of that tab.
     pending: Option<Pending>,
     /// Whether the window has the focus: the caret of a name blinks with it.
@@ -3230,6 +3357,8 @@ impl Tabs {
         let reader = Threads::new(window.waker(), shells.ignored());
         let mut explorer = ExplorerView::new(Box::new(reader));
         explorer.set_ui(ui);
+        let mut settings = SettingsView::new();
+        settings.set_ui(ui);
         let mut link_tip = LinkTip::new();
         link_tip.set_delay(window::hover_time());
         link_tip.set_ui(ui);
@@ -3243,6 +3372,7 @@ impl Tabs {
             editor: None,
             explorer,
             explorer_tab: None,
+            settings,
             pending: None,
             focused: false,
             shells,
@@ -3276,6 +3406,7 @@ impl Tabs {
 | `editor` | Desde a 3.3. A edición do nome dunha tab, mentres está aberta ([`Editor`](#editor-e-new), [ADR 0031](../adr/0031-o-nome-das-tabs.md)): ábrea `rename`, e péchaa `finish` ([O nome dunha tab](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)). Desde a 6.3, tamén a do nome dun grupo, na súa etiqueta, que abre `rename_group` ([O nome dun grupo](#o-nome-dun-grupo-rename_group)), como di desde `a08e1bb` o comentario ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)). Mentres a hai, as teclas que baixan son dela ([`edit_key`](#as-teclas-mentres-se-edita-un-nome-edit_key-e-edit)), e o rato no seu campo tamén ([`edit_mouse`](#o-rato-mentres-se-edita-un-nome-edit_mouse)). Unha soa, coma o menú: abrir outra remata antes a que hai. |
 | `explorer` | Desde a 5.2. O explorador, co seu panel aberto ou pechado, coma di o comentario ([`ExplorerView`](#o-panel-explorerview-open-pressed-settings-keyed-e-rows), [ADR 0038](../adr/0038-o-panel-do-explorador.md)). Un só, para toda a xanela: garda o seu cartafol, a súa selección e o seu desprazamento mentres o panel está pechado, para cando se abra outra vez no mesmo cartafol. Mentres o panel está aberto, as teclas que baixan e todo o rato son del ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). |
 | `explorer_tab` | Desde a 5.2. A tab en cuxo cartafol se abriu o panel do explorador, mentres está aberto, coma di o comentario: péchase coa tab, coma o menú coa súa (`menu_tab`). `None` co panel pechado. |
+| `settings` | Desde a 10.1. A páxina de configuración, que tapa o terminal mentres está aberta, coma di o comentario ([`settings.rs`](#cratesmeigasrcsettingsrs)). |
 | `pending` | Desde a 5.5. A orde que agarda polo *prompt* novo da shell desa tab, coma di o comentario, despois do Ctrl+C que cancelou a súa liña ([`Pending`](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)), ou `None`. Unha soa, coma o panel. |
 | `focused` | Desde a 3.3. Se a xanela ten o foco, como di o comentario: a edición dun nome que se abre recíbeo, porque o cursor do seu campo só se ve con el; e o foco que chega despois de non telo fai que a barra lea outra vez cando dous clics son un dobre clic ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Empeza a `false`, coma o da vista e o da barra: o foco chega coma un evento, cando se mostra a xanela. |
 | `shells` | Desde a 2.5. Os perfís e o bloque do contorno dos seus programas ([`Shells`](#cratesmeigasrcshellsrs)), que fixo `App::new` ao arrancar, e desde a 7.2 `Start::load`, antes da xanela: as tabs novas corren o perfil por defecto ou o que se escolle no menú dos perfís, e todas reciben o mesmo bloque. Desde a 8.4, coa configuración enteira, que as tabs lles piden reler cando a xanela recupera o foco ([`reload`](#reler-a-configuración-reload-take_appearance-e-take_session)). |
@@ -3297,7 +3428,7 @@ impl Tabs {
 5. **O modelo, coa primeira tab**, que corre `first`, o que escolleu `App::new`: desde a 2.5, o programa da liña de comandos, no cartafol de meiga, ou, sen el, o perfil por defecto ([`App::new`](#appnew), [`Tab::start`](#tab)). Ata a 2.4, `new` recibía `command`, o programa da liña de comandos, ou `None` para o shell por defecto. Desde a 4.5, sen outro cartafol (`None`): a primeira tab empeza onde di o seu perfil, ou no cartafol de meiga. As tabs que se abren despois corren, desde a 2.5, o perfil por defecto ou o que se escolle no menú dos perfís ([`open`](#os-atallos-e-os-clics-act-select-open-e-close)), e, ata a 2.4, o shell por defecto; e, desde a 2.4, as copias dunha tab corren o mesmo ca ela ([`duplicate`](#duplicar-e-pechar-varias-duplicate-e-close_several)). Desde a 7.2, a tab nova faina `start`, unha *closure* que chama a `Tab::start` sen outro cartafol, co `Launch` e o identificador que recibe; e o modelo depende da sesión e de `first`, nun `match` co par (máis abaixo): sen sesión, a tab de `first`, ou, se é `None`, a do perfil por defecto, coma ata entón.
 6. **A vista** mostra a primeira tab, que é a activa: `active` dá a tab do modelo, e o seu contido dá o seu terminal (`terminal`). Recibe tamén as fontes do sistema, a fonte, o DPI e o tamaño da súa área ([`TerminalView`](#terminalview)): desde a 2.3, o de debaixo da barra, e non o da área cliente enteira. Desde a 2.6, recibe tamén os atallos, os de meiga cos do arquivo de configuración enriba, que fan as shells ([`shortcuts`](#os-atallos-shortcuts)): unha soa táboa, para a única vista, feita unha vez. Desde a 7.2, a activa é a tab que se mostra, restaurada ou non, que xa arrancou, e `terminal` dá un `Option`, que para ela sempre ten o terminal: `ok_or` converte o `None`, que non pode chegar, nun erro, «the active tab did not start», que `?` devolve coma un `HandlerError`, sen `unwrap`. Restaurando (`restoring`), a xanela recibe xa o título da tab activa, o seu nome ou o do seu cartafol, ata que o seu programa dea un, e a barra recibe todas as tabs e os seus grupos, coma di o comentario ([`tabs_changed`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)): `TabBar::new` faina cunha tab. Sen restaurar, a xanela queda co título de meiga, e a barra coa súa tab, coma ata entón. Desde a 8.3, a barra recibe os atallos antes ca a vista, para os acordes das súas descricións emerxentes ([`set_shortcuts`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)), que garda sen quedar coa táboa; e a vista, as cores do tema ([`set_ui`](#terminalview)) e o degradado, se `config.toml` o pide (`gradient = true`), co fondo do tema, onde vai mentres o programa non cambia o fondo ([`set_gradient`](#terminalview)): `then_some` dá o par só con `gradient`, e `None` sen el. Desde a 8.4, a vista recibe tamén a escolla da fonte, `choice`, para o zoom e para as fontes novas ([`TerminalView`](#terminalview)), e o tema é un préstamo, `&appearance.theme`.
 7. **O punteiro**, desde a subfase 1.8, é a barra de texto ([`Pointer::Text`](meiga-win.md#cratesmeiga-winsrcwindowrs)): os clics seleccionan texto mentres o programa non pide o rato. A xanela empeza coa frecha, a da súa clase, que queda nos modos de medición. Despois, o rato da vista escolle o punteiro en cada movemento ([`moved`](#mover-o-rato-moved)) e, desde a 2.3, a barra pon a frecha ([`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)), coma, desde a 2.4, o menú ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)).
-8. **O menú**, desde a 2.4, empeza pechado (`MenuView::new`), sen reservar memoria; e, desde a 2.7, sen tab (`menu_tab`), e, desde a 6.3, sen grupo (`menu_group`). Desde a 6.3, faise antes, na variábel `menu`, para darlle a pausa dos menús de Windows, que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), antes de que se abra o primeiro ([`set_delay`](#shown-e-menuview)); despois, `focus` volta lela cada vez que a xanela recupera o foco ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Desde a 8.3, recibe tamén as cores do tema ([`set_ui`](#shown-e-menuview)), coma o explorador, que se fai antes por iso, en `explorer`. Desde a 3.3, tampouco se edita ningún nome (`editor`), e a xanela aínda non ten o foco (`focused`), que chega cando se mostra. Desde a 5.2, o explorador empeza co panel pechado, sen ningún cartafol, e sen tab (`explorer_tab`), co seu lector, uns fíos que espertan a xanela cunha copia do seu `Waker` ([`Threads`](#o-lector-dos-cartafoles-reader-threads-e-failure)): mentres non se le ningún cartafol, non hai ningún fío. Desde a 5.4, o lector recibe tamén os nomes dos cartafoles que salta a busca debaixo dun cartafol, que dan as shells ([`ignored`](#os-cartafoles-que-salta-a-busca-ignored)): faise antes, en `reader`, mentres `shells` aínda non se moveu ás tabs. Desde a 5.5, tampouco hai ningunha orde que agarde por un *prompt* (`pending`). Desde a 7.1, o que garda a sesión, `saver`, empeza co cartafol dos datos locais do usuario, que dan as shells ([`local_data`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)), sen prazo e sen fío: nacen co primeiro evento e co primeiro gardado ([`Saver::new`](#o-prazo-new-changed-due-e-take)). Faise antes, en `saver`, coma `reader`, mentres `shells` aínda non se moveu ás tabs. Desde a 7.2, chega feito, de `App::new`, co arquivo da sesión, se este meiga o ten, e `new` só o move ás tabs. Desde a 8.5, a descrición emerxente das ligazóns, `link_tip`, empeza sen ningunha ligazón, coa pausa de Windows (`hover_time`) e as cores do tema, coma a barra as dos seus botóns ([`LinkTip`](#a-descrición-emerxente-dunha-ligazón-linktip)).
+8. **O menú**, desde a 2.4, empeza pechado (`MenuView::new`), sen reservar memoria; e, desde a 2.7, sen tab (`menu_tab`), e, desde a 6.3, sen grupo (`menu_group`). Desde a 6.3, faise antes, na variábel `menu`, para darlle a pausa dos menús de Windows, que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), antes de que se abra o primeiro ([`set_delay`](#shown-e-menuview)); despois, `focus` volta lela cada vez que a xanela recupera o foco ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Desde a 8.3, recibe tamén as cores do tema ([`set_ui`](#shown-e-menuview)), coma o explorador, que se fai antes por iso, en `explorer`. Desde a 3.3, tampouco se edita ningún nome (`editor`), e a xanela aínda non ten o foco (`focused`), que chega cando se mostra. Desde a 5.2, o explorador empeza co panel pechado, sen ningún cartafol, e sen tab (`explorer_tab`), co seu lector, uns fíos que espertan a xanela cunha copia do seu `Waker` ([`Threads`](#o-lector-dos-cartafoles-reader-threads-e-failure)): mentres non se le ningún cartafol, non hai ningún fío. Desde a 5.4, o lector recibe tamén os nomes dos cartafoles que salta a busca debaixo dun cartafol, que dan as shells ([`ignored`](#os-cartafoles-que-salta-a-busca-ignored)): faise antes, en `reader`, mentres `shells` aínda non se moveu ás tabs. Desde a 5.5, tampouco hai ningunha orde que agarde por un *prompt* (`pending`). Desde a 7.1, o que garda a sesión, `saver`, empeza co cartafol dos datos locais do usuario, que dan as shells ([`local_data`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)), sen prazo e sen fío: nacen co primeiro evento e co primeiro gardado ([`Saver::new`](#o-prazo-new-changed-due-e-take)). Faise antes, en `saver`, coma `reader`, mentres `shells` aínda non se moveu ás tabs. Desde a 7.2, chega feito, de `App::new`, co arquivo da sesión, se este meiga o ten, e `new` só o move ás tabs. Desde a 8.5, a descrición emerxente das ligazóns, `link_tip`, empeza sen ningunha ligazón, coa pausa de Windows (`hover_time`) e as cores do tema, coma a barra as dos seus botóns ([`LinkTip`](#a-descrición-emerxente-dunha-ligazón-linktip)). Desde a 10.1, a páxina de configuración empeza pechada (`SettingsView::new`), sen ler nada, coas cores do tema.
 9. **As shells**, desde a 2.5, quedan nas tabs, para as tabs novas e para o menú dos perfís, e, desde a 2.6, para os perfís dos atallos.
 10. **A barra de título**, desde a 2.9: antes de devolver as tabs, `new` dille á xanela que é cada parte da barra ([`title_bar`](#a-barra-de-título-title_bar-e-frame)). Sen iso, ata o primeiro evento, toda a área cliente sería área cliente para Windows: nin as partes libres da barra arrastrarían a xanela, nin a banda cambiaría o seu alto, nin os botóns da xanela serían os seus botóns. Por iso as tabs van primeiro nunha variábel, `tabs`, que tapa o modelo, xa movido a elas.
 
@@ -3514,9 +3645,11 @@ pub fn resized(&mut self, window: &Window, client: Size) -> bool {
     if moved {
         self.view.redraw();
     }
-    // The panel of the explorer stays open, in its new place.
-    self.explorer
-        .place(self.terminal_area(), self.view.dpi(), self.bar.cell());
+    // The panel of the explorer, or the settings page, stays open, in
+    // its new place.
+    let (area, dpi, cell) = (self.terminal_area(), self.view.dpi(), self.bar.cell());
+    self.explorer.place(area, dpi, cell);
+    self.settings.place(area, dpi, cell);
     same && moved
 }
 
@@ -3533,8 +3666,9 @@ pub fn dpi_changed(&mut self, window: &Window, dpi: u32) {
     // The bar can have another height: until the new size comes, the
     // terminal has the rest of the same window.
     self.view.resized(below_bar(self.client, self.bar.height()));
-    self.explorer
-        .place(self.terminal_area(), dpi, self.bar.cell());
+    let (area, cell) = (self.terminal_area(), self.bar.cell());
+    self.explorer.place(area, dpi, cell);
+    self.settings.place(area, dpi, cell);
 }
 
 pub fn window_moved(&mut self) {
@@ -3554,7 +3688,7 @@ Desde a subfase 2.3. A barra e o terminal repártense a área cliente: a barra, 
 - **`dpi_changed`**: a xanela pasou a un monitor con outra escala, ou cambiou a do seu. Chámaa `App` con `Event::DpiChanged`, que chega antes ca o tamaño novo. Desde a 2.4, o menú péchase sempre: as súas medidas e a cela do seu texto eran as da escala vella. A barra faise para o DPI novo, coa súa fonte e as súas medidas ([`set_dpi`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)), e, desde a 2.8, sen tabs conxeladas, e coa tab que se mostra á vista no seguinte fotograma; e a vista tamén ([`dpi_changed`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font)). A barra pode ter agora outro alto, 48 píxeles ao 150 % e, desde a 2.9, coa banda e a xanela restaurada, 59: mentres non chega o tamaño novo, o terminal recibe o resto da mesma área cliente, que garda `client`. Se a xanela non cambia de tamaño, queda ese, e o seguinte fotograma dálles a grella ao terminal e ao programa ([`resize_grid`](#o-tamaño-resized-resize_grid-e-grid_size)). Desde a 2.9, despois do DPI, a barra recibe tamén o marco ao DPI novo, coma di o comentario: a banda é tan grosa coma o marco da xanela, que cambia coa escala, 8 píxeles a 96 DPI e 11 a 144 coas métricas habituais ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 2). Primeiro vai `set_dpi`, que fai o *layout* coa banda de antes, e despois `set_frame`, que cambia só a banda. Desde a 3.3, se se edita o nome dunha tab, o cursor do seu campo colle o grosor da escala nova ([`set_dpi`](#o-sitio-a-escala-e-os-axustes-tab-place-set_dpi-e-set_settings)), e o seguinte fotograma pon o campo no sitio novo do título, coas celas da fonte nova da barra ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)): a edición segue, e non se pecha coma o menú. Desde a 6.4, despois de `set_dpi`, a barra recibe tamén o limiar do arrastre para o DPI novo ([`drag_threshold`](meiga-win.md#cratesmeiga-winsrcwindowrs)): Windows dá o mesmo a calquera escala, pero meiga pídeo para a da xanela, e seguiríao se algún día o escalase ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 4). Unha tab que se estea arrastrando segue arrastrándose na fila da escala nova ([`set_dpi`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout); decisión 11). Desde a 6.5, tamén un grupo que se arrastra pola súa etiqueta ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8).
 - **`window_moved`**, desde a 6.4: a xanela moveuse na pantalla, como di o comentario. Chámaa `App` con `Event::Moved` ([Os eventos](#os-eventos)), que chega cando a xanela se move, tamén con Win+Maiús+Frecha ou cando desaparece o seu monitor. Só lle importa á barra: un esquerdo premido nunha tab que aínda agarda polo limiar do arrastre xa non arrastra nada ata que sobe ([`TabBar::window_moved`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index); [ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 11). Desde a 6.5, tamén un esquerdo premido na etiqueta dun grupo, que, se sobe nela, segue pregando ou despregando o grupo ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Non debuxa nada, e non pide ningún fotograma.
 - **`below_bar`**: o tamaño do terminal nunha área cliente de `client` píxeles, debaixo dunha barra de `bar` píxeles de alto: o mesmo ancho, e o alto sen a barra. `saturating_sub` dá 0 nunha xanela máis baixa ca a barra: entón o terminal non se ve, e a súa grella é a mínima, 2 × 1 ([`grid_size`](#o-tamaño-resized-resize_grid-e-grid_size)). Úsana tamén `new`, para a primeira grella.
-- **O panel do explorador**, desde a 5.2, segue aberto cando a xanela cambia de tamaño ou de escala, a diferenza do menú ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8), coma di o comentario de `resized`: vai ao seu sitio novo ([`place`](#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), na área do terminal, debaixo da barra ([`terminal_area`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)), co DPI da vista e as celas da fonte da barra. En `dpi_changed`, co DPI novo e o resto da mesma área cliente, ata que chegue o tamaño novo, coma o terminal. `resized` dállo sempre, tamén co mesmo tamaño, e o panel debúxase enteiro no seguinte fotograma. Pechado, `place` non fai nada.
+- **O panel do explorador**, desde a 5.2, segue aberto cando a xanela cambia de tamaño ou de escala, a diferenza do menú ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8), coma di o comentario de `resized`: vai ao seu sitio novo ([`place`](#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), na área do terminal, debaixo da barra ([`terminal_area`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)), co DPI da vista e as celas da fonte da barra. En `dpi_changed`, co DPI novo e o resto da mesma área cliente, ata que chegue o tamaño novo, coma o terminal. `resized` dállo sempre, tamén co mesmo tamaño, e o panel debúxase enteiro no seguinte fotograma. Pechado, `place` non fai nada. Desde a 10.1, igual a páxina de configuración: segue aberta, no seu sitio novo, coma di agora o comentario, e pechada tampouco fai nada ([`place`](#cratesmeigasrcsettingsrs)).
 
 ### A barra de título: `title_bar` e `frame`
 
@@ -3806,6 +3940,13 @@ fn redraw(redraw: bool) -> Response {
 }
 
 pub fn act(&mut self, window: &Window, action: TabAction, now: Instant) -> Response {
+    let closed = action.leaves_settings() && self.close_settings(window);
+    let mut response = self.do_action(window, action, now);
+    response.redraw |= closed;
+    response
+}
+
+fn do_action(&mut self, window: &Window, action: TabAction, now: Instant) -> Response {
     let active = self.tabs.active().id();
     let switch = match action {
         TabAction::New => self.open(window, self.shells.default_launch()),
@@ -3947,6 +4088,7 @@ pub fn act(&mut self, window: &Window, action: TabAction, now: Instant) -> Respo
         TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
         TabAction::RestartActive => return redraw(self.restart(window, active, now)),
         TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
+        TabAction::Settings => return redraw(self.toggle_settings(window)),
         TabAction::OpenConfig => {
             return Response {
                 dialog: self.open_config(window),
@@ -4093,9 +4235,12 @@ fn close(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
 - **`Menu` e `ActiveMenu`**, desde a 2.4, tamén: `open_menu` abre o menú dunha tab, e di que un fotograma ten que debuxalo ([O menú da tab](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). `Menu`, o botón dereito, ábreo coa súa esquina no punto onde subiu o botón, sen nada resaltado; `ActiveMenu`, a tecla de menú ou Maiús+F10, ábreo, o da tab que se mostra (`active`), debaixo dela, desde o seu lado esquerdo, co primeiro elemento resaltado. Desde a 2.8, `act` só lle dá o punto, ou `None` co teclado, e `open_menu` fai o resto: co teclado, despraza antes a franxa ata a tab, e despois pídelle á barra o seu rectángulo. Ata a 2.7, `act` facía o sitio do menú, `Anchor::At` co punto ou `Anchor::Below` co rectángulo da tab, que daba a barra ([`tab`](#para-o-menú-tab-e-font_mut)), e dicía se o abría o teclado.
 - **`Rename` e `RenameActive`**, desde a 3.3, tamén voltan xa: `rename` mostra a tab, se non se mostra, lévaa á vista na franxa e abre nela a edición do seu nome, e di se un fotograma ten que mostrala ([O nome dunha tab](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor); [ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). `Rename`, o dobre clic nunha tab ou *Rename tab* no seu menú, coa súa tab; `RenameActive`, Ctrl+Maiús+R, coa tab que se mostra (`active`).
 - **`Restart` e `RestartActive`**, desde a 2.7, tamén voltan xa: `restart` lanza outra vez o programa dunha tab que xa non ten programa, na mesma tab, e di se un fotograma ten que mostralo ([Reiniciar o programa](#reiniciar-o-programa-restart); [ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisións 5, 6 e 7). `Restart`, *Restart tab* no menú dunha tab, coa tab do menú, mostrese ou non; `RestartActive`, Intro na tab que se mostra, cando o seu programa xa non corre ([`without_program`](#as-teclas-e-o-foco-key-e-focus)).
-- **`Explorer`**, desde a 5.2, tamén volta xa: `toggle_explorer` abre o panel do explorador no cartafol da tab que se mostra, ou péchao se está aberto, e di se un fotograma ten que mostralo ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto); [ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3, 5 e 9). Pídeno Ctrl+Maiús+E ([`act`](#as-teclas-e-o-foco-key-e-focus)) e o botón do explorador, á esquerda da barra ([`Target::Explorer`](#cratesmeigasrctabbarrs)). Co panel aberto, nin o atallo nin o botón chegan eiquí: as teclas son do panel, e péchao `explorer_key` co atallo; e o rato tamén, e un botón que baixa fóra del, tamén no botón, péchao.
-- **`OpenConfig`**, desde a 8.4, Ctrl+Maiús+Coma ou «Open config.toml» no menú dos perfís, volta xa: `open_config` abre `config.toml`, creándoo antes co exemplo se non está, e di se unha caixa de mensaxe dixo que non puido (`dialog`), para que `App` se poña ao día despois dela ([Abrir `config.toml`](#abrir-configtoml-open_config); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4). Non pide ningún fotograma: o arquivo ábreo outro programa, noutra xanela, e o que cambie nel lese cando a xanela de meiga recupera o foco.
+- **`Explorer`**, desde a 5.2, tamén volta xa: `toggle_explorer` abre o panel do explorador no cartafol da tab que se mostra, ou péchao se está aberto, e di se un fotograma ten que mostralo ([O explorador](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto); [ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3, 5 e 9). Pídeno Ctrl+Maiús+E ([`act`](#as-teclas-e-o-foco-key-e-focus)) e o botón do explorador, á esquerda da barra ([`Target::Explorer`](#cratesmeigasrctabbarrs)). Co panel aberto, nin o atallo nin o botón chegan eiquí: as teclas son do panel, e péchao `explorer_key` co atallo; e o rato tamén, e un botón que baixa fóra del, tamén no botón, péchao. Desde a 10.1, coa páxina de configuración aberta, `act` péchaa antes.
+- **`Settings`**, desde a 10.1, tamén volta xa: `toggle_settings` abre a páxina de configuración, ou péchaa se está aberta ([A páxina de configuración nas tabs](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key); [ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1). Pídeno Ctrl+Coma ([`act`](#as-teclas-e-o-foco-key-e-focus)) e a roda dentada da barra ([`Target::Settings`](#cratesmeigasrctabbarrs)). Coa páxina aberta, o atallo non chega eiquí, porque as teclas son dela, e péchaa `settings_key`; a roda, si.
+- **`OpenConfig`**, desde a 8.4, Ctrl+Maiús+Coma ou «Open config.toml» no menú dos perfís, volta xa: `open_config` abre `config.toml`, creándoo antes co exemplo se non está, e di se unha caixa de mensaxe dixo que non puido (`dialog`), para que `App` se poña ao día despois dela ([Abrir `config.toml`](#abrir-configtoml-open_config); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4). Non pide ningún fotograma: o arquivo ábreo outro programa, noutra xanela, e o que cambie nel lese cando a xanela de meiga recupera o foco. Desde a 10.1, ábreo tamén a páxina de configuración, sen pasar por `act`, co seu «Open config.toml» (`answer_settings`).
 - **`Minimize`, `ToggleMaximize` e `CloseWindow`**, desde a 2.9, os botóns da xanela na barra ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4), tamén voltan xa, como di o comentario: fainos Windows. `minimize` e `toggle_maximize` publican na xanela o seu `WM_SYSCOMMAND`, o mesmo que enviaría a barra de título de Windows (`SC_MINIMIZE`, e `SC_MAXIMIZE` ou, se xa está maximizada, `SC_RESTORE`), e `close` publica `WM_CLOSE`, coma cando se pecha a última tab ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Desde a 4.5, como di o comentario, a xanela pregunta antes de pecharse, se as shells dalgunhas tabs teñen unha orde en marcha ([`close_requested`](#o-peche-da-xanela-close_requested)). Windows faino cando o *handler* volta: a xanela recibe despois os seus eventos, o tamaño novo, a xanela minimizada ou pechada. `act` só pide un fotograma se a barra ten algo que debuxar (`has_damage`): o botón, que deixa de estar premido ao subir o esquerdo, coma o resto dos botóns da barra ([`up`](#os-botóns-down-up-e-capture_lost)).
+
+**`do_action`**, desde a 10.1, é o que ata o M10 facía `act`, coma di o seu comentario; e `act` pecha antes a páxina de configuración, se está aberta e a acción leva a unha tab, que a páxina tapa ([`leaves_settings`](#tabaction); [ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 2). Se a pechou, un fotograma ten que debuxar o terminal, faga o que faga a acción: `redraw |= closed`. Pecha antes, e non despois, porque a acción pode abrir outra cousa enriba do terminal, coma o explorador.
 
 **`select`**, desde a revisión do PR da 2.8: activa a tab `id`, que escolleu un atallo ou un clic nela, e devolve o cambio, como di o comentario. Ata entón, `act` chamaba directamente a `activate` do modelo, e un atallo ou un clic na tab que xa se mostra non facían nada: se a roda ou os botóns de desprazamento a deixaran fóra da franxa, alí seguía. Na revisión do PR decidiches que ten que ir á vista ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 5):
 
@@ -4573,6 +4718,10 @@ pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         response.redraw |= self.explorer.wants_frame();
         return response;
     }
+    // A menu of the bar may be open over the settings page.
+    if self.settings.is_open() && !self.menu.is_open() && event.down {
+        return self.settings_key(window, event);
+    }
     if !self.menu.is_open() || !event.down {
         return self.view.key(window, event);
     }
@@ -4597,6 +4746,7 @@ pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) -> Option<
     let mut report = None;
     if !focused {
         self.close_menu(window);
+        self.settings.blur();
     } else if !self.focused {
         let mouse = window::mouse_settings();
         self.bar.set_click_settings(mouse.clicks);
@@ -4605,6 +4755,7 @@ pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) -> Option<
         self.bar.set_tip_delay(window::hover_time());
         self.link_tip.set_delay(window::hover_time());
         self.menu.set_delay(window::menu_delay());
+        self.menu.set_wheel(mouse.wheel_lines);
         if let Some(editor) = &mut self.editor {
             editor.set_settings(Settings::read(window.dpi()));
         }
@@ -4612,6 +4763,7 @@ pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) -> Option<
             mouse,
             caret: window::caret_settings(),
         });
+        self.settings.set_wheel(mouse.wheel_lines);
         report = self.reload();
     }
     self.focused = focused;
@@ -4666,7 +4818,7 @@ Os elementos son os do menú dunha tab de Chrome, ata a 6.2 sen submenús, e, de
 - ***Restart tab* desactivado**, desde a 2.7, mentres corre o programa da tab: o Windows Terminal só mostra *Restart connection* cando se pode usar, pero así os elementos non cambian de sitio dun menú a outro, e as frechas e o rato atopan sempre o mesmo en cada lugar (decisión 6 do ADR 0024). Coma os outros elementos, nunha tab oculta reiníciaa sen mostrala.
 - **Os elementos fanse cando se abre o menú**, e non cambian mentres está aberto: un menú que se abriu antes de que o programa da súa tab remate sen un fin limpo, desde a 8.4 sen pechar a tab, deixa *Restart tab* desactivado ata que se abra outra vez. Acéptase na 2.7.
 
-**`key`**: unha tecla da xanela, que lle dá [`App`](#os-eventos). Desde a 6.4, antes de nada, un Esc novo que baixa mentres o botón esquerdo arrastra unha tab na barra volta a tab ao seu sitio ([`cancel_drag`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)), e a vista cólleo coma a tecla dun atallo ([`take_shortcut_key`](#as-teclas-e-o-foco-key-e-focus)): xa non é de ninguén máis, nin agora, nin mentres se repite, nin ao subir, como di agora o comentario ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 7). Desde a 6.5, o mesmo mentres o esquerdo arrastra un grupo pola súa etiqueta, ou coa súa única tab, como din agora o comentario e o de `VK_ESCAPE`: o grupo volta ao seu sitio, despregado se o estaba ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Nin o programa, nin a edición dun nome, que pode estar aberta mentres se arrastra, nin o panel do explorador ou un menú que se abran mentres segue abaixo reciben as súas repeticións: os tres miran antes se a colleu un atallo (`took_for_a_shortcut`, en [`edit_key`](#as-teclas-mentres-se-edita-un-nome-edit_key-e-edit), en [`explorer_key`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto) e máis abaixo). Só cando baixa (`event.down`), e só se Esc non estaba xa abaixo, para o programa ou para meiga ([`keys_down`](#as-teclas-e-o-foco-key-e-focus)): coma no resto de meiga, as repeticións dun Esc que baixou antes do arrastre non lle fan nada, e as dun Esc que o programa tiña abaixo seguen sendo do programa; nin as do Esc que volta unha tab ao seu sitio cancelan outro arrastre que empece mentres tanto. Hai que soltalo e premelo outra vez. Sen arrastre, `cancel_drag` devolve `false`, e Esc segue o seu camiño, coma ata a 6.3: antes do limiar, a tab aínda non se arrastra, e Esc vai ao programa. A resposta pide un fotograma se a barra ten algo que debuxar. Vai antes ca a edición, o panel e o menú, pero co panel ou cun menú aberto non hai arrastre: ao abrirse, a barra solta o rato, e a tab volta ao seu sitio ([`leave_bar`](#o-menú-dos-perfís-open_profile_menu-e-show_menu)). `VK_ESCAPE`, o código de tecla virtual de Esc, defínese eiquí, como di o seu comentario, coma `VK_MENU` e `VK_C`. Desde a 3.3, mentres se edita un nome, todas van á edición ([`edit_key`](#as-teclas-mentres-se-edita-un-nome-edit_key-e-edit)), do mesmo xeito ca ao menú, como di agora o comentario. Míraa antes ca o menú, pero as dúas cousas non están abertas á vez: un botón que baixa fóra do campo remata a edición, e co menú aberto as teclas e o rato son del. Desde a 5.2, co panel do explorador aberto, as teclas que baixan son del ([`explorer_key`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)), coma as dun menú; tampouco está aberto á vez ca a edición nin ca o menú, porque, mentres está aberto, as teclas e o rato son del. O comentario de `key` dío desde `5e139f6`; ata entón, falaba só do menú e da edición. Desde a 5.3, co panel aberto, as que soben van á vista, coma co menú, e tamén ao panel, para o seu filtro, coma di agora o comentario ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 11): Retroceso, que pode subir outra vez ao cartafol de enriba, e Alt, que trae o carácter do código que se tecleou con el no teclado numérico; pero non Alt sen ese carácter, nin cando baixou para o programa antes de abrirse o panel e o ten a vista (`holds_key`), que entón lle dá o carácter ao programa. As outras que soben tamén lle chegan, e o panel non fai nada con elas ([`key`](#as-teclas-do-panel-key-paste-e-page)). A resposta da vista pide ademais un fotograma se o panel quere un: o carácter dun código de Alt filtra as entradas. Co menú pechado, ou se a tecla sobe, vai á vista, coma ata a 2.3 ([`key`](#as-teclas-e-o-foco-key-e-focus)). Co menú aberto, as que baixan son para el (decisión 7), salvo as repeticións das que ten abaixo o programa e, desde a 2.5, as das que colleu un atallo:
+**`key`**: unha tecla da xanela, que lle dá [`App`](#os-eventos). Desde a 6.4, antes de nada, un Esc novo que baixa mentres o botón esquerdo arrastra unha tab na barra volta a tab ao seu sitio ([`cancel_drag`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)), e a vista cólleo coma a tecla dun atallo ([`take_shortcut_key`](#as-teclas-e-o-foco-key-e-focus)): xa non é de ninguén máis, nin agora, nin mentres se repite, nin ao subir, como di agora o comentario ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 7). Desde a 6.5, o mesmo mentres o esquerdo arrastra un grupo pola súa etiqueta, ou coa súa única tab, como din agora o comentario e o de `VK_ESCAPE`: o grupo volta ao seu sitio, despregado se o estaba ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Nin o programa, nin a edición dun nome, que pode estar aberta mentres se arrastra, nin o panel do explorador ou un menú que se abran mentres segue abaixo reciben as súas repeticións: os tres miran antes se a colleu un atallo (`took_for_a_shortcut`, en [`edit_key`](#as-teclas-mentres-se-edita-un-nome-edit_key-e-edit), en [`explorer_key`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto) e máis abaixo). Só cando baixa (`event.down`), e só se Esc non estaba xa abaixo, para o programa ou para meiga ([`keys_down`](#as-teclas-e-o-foco-key-e-focus)): coma no resto de meiga, as repeticións dun Esc que baixou antes do arrastre non lle fan nada, e as dun Esc que o programa tiña abaixo seguen sendo do programa; nin as do Esc que volta unha tab ao seu sitio cancelan outro arrastre que empece mentres tanto. Hai que soltalo e premelo outra vez. Sen arrastre, `cancel_drag` devolve `false`, e Esc segue o seu camiño, coma ata a 6.3: antes do limiar, a tab aínda non se arrastra, e Esc vai ao programa. A resposta pide un fotograma se a barra ten algo que debuxar. Vai antes ca a edición, o panel e o menú, pero co panel ou cun menú aberto non hai arrastre: ao abrirse, a barra solta o rato, e a tab volta ao seu sitio ([`leave_bar`](#o-menú-dos-perfís-open_profile_menu-e-show_menu)). `VK_ESCAPE`, o código de tecla virtual de Esc, defínese eiquí, como di o seu comentario, coma `VK_MENU` e `VK_C`. Desde a 3.3, mentres se edita un nome, todas van á edición ([`edit_key`](#as-teclas-mentres-se-edita-un-nome-edit_key-e-edit)), do mesmo xeito ca ao menú, como di agora o comentario. Míraa antes ca o menú, pero as dúas cousas non están abertas á vez: un botón que baixa fóra do campo remata a edición, e co menú aberto as teclas e o rato son del. Desde a 5.2, co panel do explorador aberto, as teclas que baixan son del ([`explorer_key`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)), coma as dun menú; tampouco está aberto á vez ca a edición nin ca o menú, porque, mentres está aberto, as teclas e o rato son del. O comentario de `key` dío desde `5e139f6`; ata entón, falaba só do menú e da edición. Desde a 5.3, co panel aberto, as que soben van á vista, coma co menú, e tamén ao panel, para o seu filtro, coma di agora o comentario ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 11): Retroceso, que pode subir outra vez ao cartafol de enriba, e Alt, que trae o carácter do código que se tecleou con el no teclado numérico; pero non Alt sen ese carácter, nin cando baixou para o programa antes de abrirse o panel e o ten a vista (`holds_key`), que entón lle dá o carácter ao programa. As outras que soben tamén lle chegan, e o panel non fai nada con elas ([`key`](#as-teclas-do-panel-key-paste-e-page)). A resposta da vista pide ademais un fotograma se o panel quere un: o carácter dun código de Alt filtra as entradas. Desde a 10.1, despois do panel, coa páxina de configuración aberta e sen ningún menú enriba dela, as teclas que baixan son da páxina ([`settings_key`](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)); as que soben van á vista, coma sempre, que lle dá ao programa só as súas. Co menú pechado, ou se a tecla sobe, vai á vista, coma ata a 2.3 ([`key`](#as-teclas-e-o-foco-key-e-focus)). Co menú aberto, as que baixan son para el (decisión 7), salvo as repeticións das que ten abaixo o programa e, desde a 2.5, as das que colleu un atallo:
 
 1. **A repetición dunha tecla do programa**, desde a revisión do código da 2.4, non fai nada: se a tecla baixou para el antes de abrirse o menú e aínda non subiu ([`holds_key`](#as-teclas-e-o-foco-key-e-focus)), a que baixa agora é unha repetición, porque Windows repite unha tecla mentres segue abaixo, con máis mensaxes `WM_KEYDOWN`. Nin o menú nin o programa a reciben, e a vista non a colle: cando a tecla sobe, o programa recibe a súa soltura.
 2. **A repetición dunha tecla dun atallo**, desde a 2.5, tampouco: se un atallo colleu a tecla antes de abrirse o menú e aínda non subiu ([`took_for_a_shortcut`](#as-teclas-e-o-foco-key-e-focus)), coma o Espazo de Ctrl+Maiús+Espazo, que o abriu, a que baixa agora é unha repetición. Se fose ao menú, a primeira repetición do Espazo escollería o elemento resaltado, porque o menú escolle co Espazo coma con Intro, e o primeiro está resaltado cando o abre o teclado: manter as teclas un pouco abriría unha tab sen querer ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 7, que concreta a decisión 7 do ADR 0021). Cando a tecla sobe, non a recibe ninguén, coma ao baixar. Desde a 6.4, tamén as do Esc que volta ao seu sitio unha tab arrastrada, que a vista colle coma a dun atallo, se un menú se abre co teclado mentres segue abaixo.
@@ -4684,8 +4836,9 @@ Os elementos son os do menú dunha tab de Chrome, ata a 6.2 sen submenús, e, de
 
 - **A edición dun nome non se pecha** ao perder o foco, coma o menú: segue, sen o cursor do seu campo, e, co foco outra vez, o cursor pestanexa de novo desde o principio ([`focus`](#as-teclas-que-xa-estaban-abaixo-e-o-foco-ignore-was_down-key_up-e-focus)), coma en VS Code ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 6). Un Alt+Tab para copiar un nome noutro programa non a remata.
 - **O panel do explorador tampouco se pecha**, desde a 5.2, a diferenza do menú ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8), coma di desde `5e139f6` o comentario: segue aberto, e cando a xanela recupera o foco recibe outra vez os axustes do rato de Windows, os clics e a roda ([`set_settings`](#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)); desde a 5.3, tamén os do cursor do seu filtro, con [`window::caret_settings`](meiga-win.md#caretsettings-e-caret_settings), nuns `explorer::Settings`. Pechado, non os garda: [`toggle_explorer`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto) dállos ao abrilo. E desde a 5.3, coma a edición dun nome, o filtro segue sen o seu cursor ata que a xanela recupera o foco, coma di agora o comentario: o panel sabe do foco sempre, aberto ou pechado ([`focus`](#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)).
+- **A páxina de configuración tampouco se pecha**, desde a 10.1: sen o foco, deixa de agardar polas teclas dun atallo e pecha a lista dun axuste (`blur`), coma o menú, que se pecha.
 - **As tabs gardan se a xanela ten o foco** (`focused`), para a edición que se abra despois, que non o pode preguntar.
-- **A barra, a edición e o explorador len outra vez os axustes de Windows** cando a xanela recupera o foco despois de non telo, como di o comentario. Os do rato, unha vez, con [`window::mouse_settings`](meiga-win.md#mousesettings-e-mouse_settings): a barra colle cando dous clics son un dobre clic, o seu tempo e o seu rectángulo ([`set_click_settings`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), e o panel do explorador, eses e canto despraza a roda. A edición dun nome, só se está aberta, os seus, con [`Settings::read`](#place-settings-e-view), á escala da xanela: eses mesmos clics e os do seu cursor, o tempo do pestanexo, o tempo de espera e o grosor ([`set_settings`](#o-sitio-a-escala-e-os-axustes-tab-place-set_dpi-e-set_settings)). Ata `5e139f6`, `Settings::read` lía sempre os da barra e os da edición, e, na 5.2, o explorador lía outra vez os do rato: os clics líanse dúas veces. Poden cambiar mentres meiga corre, coma os axustes do cursor e do rato, que le outra vez a vista ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1): por exemplo, ao conectarse á sesión polo Escritorio remoto, que pode desactivar o pestanexo. Só cando o foco chega e a xanela non o tiña (`!self.focused`): outro aviso do foco seguido non os le outra vez. Antes de `editor.focus`, que fai pestanexar o cursor do campo desde o principio, xa cos axustes novos. Desde a 6.3, tamén o menú, a pausa antes de que o punteiro abra ou peche un submenú, que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), como di agora o comentario ([`set_delay`](#shown-e-menuview); ADR 0046, decisión 3): vale desde o seguinte menú que se abra, porque sen o foco o menú está pechado. Desde a 6.4, a barra le tamén o limiar do arrastre para o DPI da xanela ([`drag_threshold`](meiga-win.md#cratesmeiga-winsrcwindowrs), [`set_drag_threshold`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), como di agora o comentario: tamén pode cambiar mentres meiga corre ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 4). Desde a 8.3, tamén canto queda o punteiro nun botón antes da súa descrición emerxente, o tempo de Windows (`hover_time`, [`set_tip_delay`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)), como di agora o comentario: o que cambia no Panel de control vale desde que a xanela volta ter o foco ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8). Desde a 8.5, o mesmo tempo para a descrición emerxente das ligazóns ([`set_delay`](#a-descrición-emerxente-dunha-ligazón-linktip)), aínda que o comentario só fale dos botóns.
+- **A barra, a edición e o explorador len outra vez os axustes de Windows** cando a xanela recupera o foco despois de non telo, como di o comentario. Os do rato, unha vez, con [`window::mouse_settings`](meiga-win.md#mousesettings-e-mouse_settings): a barra colle cando dous clics son un dobre clic, o seu tempo e o seu rectángulo ([`set_click_settings`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), e o panel do explorador, eses e canto despraza a roda. A edición dun nome, só se está aberta, os seus, con [`Settings::read`](#place-settings-e-view), á escala da xanela: eses mesmos clics e os do seu cursor, o tempo do pestanexo, o tempo de espera e o grosor ([`set_settings`](#o-sitio-a-escala-e-os-axustes-tab-place-set_dpi-e-set_settings)). Ata `5e139f6`, `Settings::read` lía sempre os da barra e os da edición, e, na 5.2, o explorador lía outra vez os do rato: os clics líanse dúas veces. Poden cambiar mentres meiga corre, coma os axustes do cursor e do rato, que le outra vez a vista ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1): por exemplo, ao conectarse á sesión polo Escritorio remoto, que pode desactivar o pestanexo. Só cando o foco chega e a xanela non o tiña (`!self.focused`): outro aviso do foco seguido non os le outra vez. Antes de `editor.focus`, que fai pestanexar o cursor do campo desde o principio, xa cos axustes novos. Desde a 6.3, tamén o menú, a pausa antes de que o punteiro abra ou peche un submenú, que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), como di agora o comentario ([`set_delay`](#shown-e-menuview); ADR 0046, decisión 3): vale desde o seguinte menú que se abra, porque sen o foco o menú está pechado. Desde a 6.4, a barra le tamén o limiar do arrastre para o DPI da xanela ([`drag_threshold`](meiga-win.md#cratesmeiga-winsrcwindowrs), [`set_drag_threshold`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), como di agora o comentario: tamén pode cambiar mentres meiga corre ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 4). Desde a 8.3, tamén canto queda o punteiro nun botón antes da súa descrición emerxente, o tempo de Windows (`hover_time`, [`set_tip_delay`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)), como di agora o comentario: o que cambia no Panel de control vale desde que a xanela volta ter o foco ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8). Desde a 8.5, o mesmo tempo para a descrición emerxente das ligazóns ([`set_delay`](#a-descrición-emerxente-dunha-ligazón-linktip)), aínda que o comentario só fale dos botóns. Desde a 10.1, a roda, as liñas que Windows move por paso, vai tamén ao menú, que se despraza se non cabe, e á páxina de configuración (`set_wheel`).
 - **E `config.toml`**, desde a 8.4, coma di agora o comentario: despois dos axustes de Windows, no mesmo brazo, as tabs releno, se cambiou, e collen o que di ([Reler a configuración](#reler-a-configuración-reload-take_appearance-e-take_session)). `focus` devolve desde entón o texto do que hai que dicir, se hai algo, que `App` mostra nunha caixa diante da xanela ([Os eventos](#os-eventos)): os problemas do arquivo relido e, desde `3ad2254`, despois deles, por que non se restaurou o arquivo da sesión que se colleu. `report` empeza en `None`, e só o brazo do foco gañado o cambia: perder o foco, ou recibilo outra vez sen perdelo, non rele nada.
 
 **`close_menu`**: pecha o menú, se está aberto, e solta o rato se un botón estaba premido nel, porque entón a xanela tíñao capturado ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)). Devolve se estaba aberto: un fotograma ten que debuxar o que tapaba. Chámana `focus`, [`resized` e `dpi_changed`](#o-tamaño-e-a-escala-resized-dpi_changed-e-below_bar), e [`App`](#os-eventos), cando a xanela se minimiza ou o usuario empeza a movela ou a cambiar o seu tamaño: se non, o menú quedaría lonxe da súa tab ou, desde a 2.5, dos botóns + e ▾, ou fóra da xanela (decisión 9). Desde a 2.7, chámaa tamén [`close`](#os-atallos-e-os-clics-act-select-open-e-close), cando pecha a tab do menú, desde a 6.3 a través de `forget_closed_menu`, que a chama tamén cando vai o grupo do menú ([O menú dun grupo](#o-menú-dun-grupo-open_group_menu-regrouped-e-forget_closed_menu)); e, desde a 3.3, [`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down), cando un botón baixa no marco da xanela, onde o atende Windows, coma calquera botón que baixa fóra do menú (decisión 8); e, desde a 4.5, `ask_to_close`, antes da súa caixa. Desde a 6.3, chámaa tamén [`close_group_asking`](#pechar-un-grupo-close_group_asking-group_close_question-e-close_group), antes da súa caixa. O menú tamén se pecha só, cando se escolle un elemento, con Esc ou cun clic fóra ([`menu.rs`](#cratesmeigasrcmenurs)): entón solta o rato quen lle deu o evento, `menu_mouse` ou, desde a revisión do código da 2.4, `key`.
@@ -4700,18 +4853,31 @@ fn reload(&mut self) -> Option<String> {
         Reload::Unchanged => None,
         Reload::Ignored(report) => Some(report.text()),
         Reload::Changed(report) => {
-            let report = self.take_appearance(&before, report);
-            let trouble = self.take_session(saved);
-            let shortcuts = self.shells.shortcuts();
-            self.bar.set_shortcuts(&shortcuts);
-            self.view.set_shortcuts(shortcuts);
-            frames::set_max_fps(self.shells.max_fps());
-            self.explorer.set_ignored(self.shells.ignored());
-            // The bar, and the terminal, with the colours of the theme.
-            self.view.redraw();
+            let (report, trouble) = self.take_config(&before, saved, report);
             app::one_message(report.map(|report| report.text()), trouble)
         }
     }
+}
+
+fn take_config(
+    &mut self,
+    before: &Appearance,
+    saved: bool,
+    report: Option<Report>,
+) -> (Option<Report>, Option<String>) {
+    let report = self.take_appearance(before, report);
+    let trouble = self.take_session(saved);
+    let shortcuts = self.shells.shortcuts();
+    self.bar.set_shortcuts(&shortcuts);
+    self.view.set_shortcuts(shortcuts);
+    frames::set_max_fps(self.shells.max_fps());
+    self.explorer.set_ignored(self.shells.ignored());
+    // The bar, and the terminal, with the colours of the theme.
+    self.view.redraw();
+    if self.settings.is_open() {
+        self.settings.refresh(self.settings_now());
+    }
+    (report, trouble)
 }
 
 fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
@@ -4722,6 +4888,7 @@ fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Op
     self.menu.set_ui(ui);
     self.view.set_ui(ui);
     self.explorer.set_ui(ui);
+    self.settings.set_ui(ui);
     self.link_tip.set_ui(ui);
     let blending = blending(&appearance);
     self.bar.set_blending(blending);
@@ -4738,12 +4905,16 @@ fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Op
         tab.configure(&theme.palette, close_on_exit, history_size);
     }
     // Another font, or the same one that was not installed, which may
-    // be now: DirectWrite looks for the fonts installed meanwhile.
+    // be now: DirectWrite looks for the fonts installed meanwhile, which
+    // takes 20 ms. Another size does not need it, and the settings page
+    // changes it with each repeat of a key.
     let choice = font_choice(&appearance);
+    let old = font_choice(before);
     let missing = font_problem(before, self.view.family()).is_some();
-    if (choice != font_choice(before) || missing)
-        && let Ok(fonts) = FontSystem::with_new_fonts()
-    {
+    let fonts = (choice.family != old.family || missing)
+        .then(|| FontSystem::with_new_fonts().ok())
+        .flatten();
+    if choice != old || fonts.is_some() {
         self.view.set_font(fonts, choice);
     }
     match font_problem(&appearance, self.view.family()) {
@@ -4771,7 +4942,7 @@ fn take_session(&mut self, saved: bool) -> Option<String> {
 
 Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1, 2 e 3; [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)).
 
-**`reload`** le outra vez `config.toml`, se cambiou desde que meiga o leu por última vez, e colle no momento o que di, en todas as tabs, coma di o comentario: o tema, o seu degradado, como se mestura o texto co seu fondo, a fonte, os caracteres que debuxa meiga, os atallos, os fotogramas por segundo, como avisa a campá, que fins pechan as tabs, os cartafoles que salta a busca do explorador e se meiga garda a sesión. Os programas que corren quedan co seu perfil e a súa integración, e as tabs novas corren os perfís do arquivo. Chámaa [`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), cando a xanela gaña o foco que non tiña. Devolve o texto do que hai que dicir, se hai algo, para a caixa de `App` ([Os eventos](#os-eventos)): os problemas do arquivo, tamén se non se puido ler e meiga conserva a configuración que tiña; e, desde `3ad2254`, despois deles, por que non se restaurou o arquivo da sesión que colleu. Paso a paso:
+**`reload`** le outra vez `config.toml`, se cambiou desde que meiga o leu por última vez, e colle no momento o que di, en todas as tabs, coma di o comentario: o tema, o seu degradado, como se mestura o texto co seu fondo, a fonte, os caracteres que debuxa meiga, os atallos, os fotogramas por segundo, como avisa a campá, que fins pechan as tabs, os cartafoles que salta a busca do explorador e se meiga garda a sesión. Os programas que corren quedan co seu perfil e a súa integración, e as tabs novas corren os perfís do arquivo. Chámaa [`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), cando a xanela gaña o foco que non tiña. Devolve o texto do que hai que dicir, se hai algo, para a caixa de `App` ([Os eventos](#os-eventos)): os problemas do arquivo, tamén se non se puido ler e meiga conserva a configuración que tiña; e, desde `3ad2254`, despois deles, por que non se restaurou o arquivo da sesión que colleu. Desde a 10.1, chámaa tamén `change_config`, antes de cada cambio da páxina de configuración; e o que vai despois de `Changed`, dos pasos 3 a 8, é **`take_config`**, que comparten as dúas: colle a configuración que teñen agora as shells alí onde a usa a xanela, dálla tamén á páxina, se está aberta (`refresh`), e devolve por separado os problemas do arquivo e o da sesión, coma di o seu comentario. Paso a paso:
 
 1. **O de antes**: unha copia da aparencia, e se meiga gardaba a sesión, para comparalos co de despois.
 2. **As shells relen** ([`Shells::reload`](#reler-reload-e-reload)): `Unchanged`, nada, e ningún texto; `Ignored`, o texto do informe, e nada máis cambia; e `Changed`, o resto, co informe, se o hai.
@@ -4788,11 +4959,11 @@ Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisi
 
 **`take_appearance`**: as tabs collen a aparencia da configuración, que era `before`, na barra, nos menús, no explorador, na vista e nos terminais de todas as tabs, que conservan as cores que mudaron os seus programas; e os fins que pechan as tabs, coma di o comentario. Desde a 8.6, tamén as liñas de historial de cada tab, coma di o comentario desde `564cef6`: ata entón non as nomeaba, e atopouno a documentación do código. Devolve `report`, os problemas da configuración, co dunha fonte que non está instalada. Paso a paso:
 
-1. **As cores da xanela** do tema (`ui`), á barra, ao menú, á vista e ao explorador, coma en [`new`](#tabs-e-new): cada parte debúxase enteira se cambian. Desde a 8.5, tamén á descrición emerxente das ligazóns, que debuxa outra vez o seu recadro, se se mostra.
+1. **As cores da xanela** do tema (`ui`), á barra, ao menú, á vista e ao explorador, coma en [`new`](#tabs-e-new): cada parte debúxase enteira se cambian. Desde a 8.5, tamén á descrición emerxente das ligazóns, que debuxa outra vez o seu recadro, se se mostra. Desde a 10.1, tamén á páxina de configuración.
 2. **A mestura do texto** ([`blending`](#a-mestura-do-texto-blending)), á fonte da barra e á da vista; e os caracteres que debuxa meiga, á vista ([`set_blending` e `set_builtin_glyphs`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash)).
 3. **O degradado**, se o pide, co fondo do tema, coma en `new` ([`set_gradient`](#terminalview)).
 4. **Cada tab** ([`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell)): o seu terminal colle a paleta do tema, que conserva as cores que cambiou o seu programa, e os fins que pechan a tab; e, desde a subfase 8.6, as liñas de historial de `history_size`, que as shells dan unha vez para todas ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3). `contents_mut` dá o contido de cada tab, co seu identificador, que non fai falta (`_`).
-5. **A fonte**, só se a escolla é outra, ou se a familia de antes non estaba instalada, e pode estalo agora, coma di o comentario: a vista fai a fonte da escolla, co zoom de agora ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash)), cunha `FontSystem` nova, que ve as fontes instaladas mentres meiga corre ([`FontSystem::with_new_fonts`](meiga-render.md#cratesmeiga-rendersrcdwriters)). A familia de antes non estaba se tiña o seu problema (`font_problem` con `before`). Se DirectWrite non pode facer a `FontSystem`, a fonte de antes queda: `if … && let Ok(fonts) = …` encadea a condición e o patrón. Coa mesma escolla, nin se fai a `FontSystem`, que le outra vez as fontes do sistema.
+5. **A fonte**, só se a escolla é outra, ou se a familia de antes non estaba instalada, e pode estalo agora, coma di o comentario: a vista fai a fonte da escolla, co zoom de agora ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash)), cunha `FontSystem` nova, que ve as fontes instaladas mentres meiga corre ([`FontSystem::with_new_fonts`](meiga-render.md#cratesmeiga-rendersrcdwriters)). A familia de antes non estaba se tiña o seu problema (`font_problem` con `before`). Se DirectWrite non pode facer a `FontSystem`, a fonte de antes queda: `if … && let Ok(fonts) = …` encadea a condición e o patrón. Coa mesma escolla, nin se fai a `FontSystem`, que le outra vez as fontes do sistema. Desde a 10.1, con outro tamaño da mesma familia tampouco: `fonts` é `None`, e a vista fai a fonte coa `FontSystem` que ten, coma di agora o comentario. Voltar ler as fontes instaladas leva 20 ms, e a páxina de configuración cambia o tamaño con cada repetición dunha tecla. Se a familia é outra, ou faltaba, e non se pode facer a `FontSystem`, a vista proba coa de sempre.
 6. **O problema da fonte**, se a familia que pide a aparencia non é a que usa agora a vista: vai ao informe, no seu sitio ([`with_problem`](#un-problema-de-despois-with_problem)).
 
 - **A aparencia**, unha copia (`clone`), coma en `new`.
@@ -4803,6 +4974,149 @@ Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisi
 - **De `true` a `false`**: o `Saver` deixa o arquivo coma está, despois do último texto que lle chegou ao seu fío ([`set_file`](#gardar-save-send-stop-resume-finish-e-drop)), e solta o seu mutex, para outro meiga.
 - **Sen cambio**, nada.
 - **`time::now()`**, a hora local, para o nome dunha copia, coma en [`Start::load`](#start-o-que-le-o-terminal-antes-da-xanela) ([Código › meiga-win › `time.rs`](meiga-win.md#cratesmeiga-winsrctimers)). Para isto, desde `3ad2254`, o módulo importa `meiga_win::time` e `crate::app`, para `one_message`.
+
+### A páxina de configuración nas tabs: `toggle_settings`, `close_settings`, `settings_now`, `answer_settings` e `settings_key`
+
+```rust
+fn toggle_settings(&mut self, window: &Window) -> bool {
+    if self.settings.is_open() {
+        return self.close_settings(window);
+    }
+    self.close_explorer(window);
+    // The profiles that the page offers are the ones that are there now.
+    self.shells.refresh();
+    self.view.forget_mouse(window);
+    window.set_pointer(Pointer::Arrow);
+    self.settings
+        .set_wheel(window::mouse_settings().wheel_lines);
+    self.settings.open(
+        self.settings_now(),
+        self.terminal_area(),
+        self.view.dpi(),
+        self.bar.cell(),
+    );
+    self.bar.set_settings(true);
+    true
+}
+
+fn close_settings(&mut self, window: &Window) -> bool {
+    if self.settings.is_pressed() {
+        window.release_mouse();
+    }
+    let closed = self.settings.close();
+    self.settings_closed();
+    closed
+}
+
+fn settings_closed(&mut self) {
+    if !self.settings.is_open() {
+        self.bar.set_settings(false);
+    }
+}
+
+fn settings_now(&self) -> Now {
+    Now {
+        config: self.shells.config().clone(),
+        profiles: self.shells.profiles().clone(),
+        font: self.view.family().to_owned(),
+    }
+}
+```
+
+Desde a subfase 10.1 ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md)). A páxina é de [`settings.rs`](#cratesmeigasrcsettingsrs), que sabe como se ve, que ten debaixo do punteiro e o que pide cada cousa que o usuario fai nela; as tabs ábrena, dánlle os eventos e fan o que pide.
+
+**`toggle_settings`** abre a páxina enriba do terminal, ou péchaa se está aberta, coma di o seu comentario, e di se un fotograma ten que mostralo. Chámaa [`act`](#os-atallos-e-os-clics-act-select-open-e-close), con `TabAction::Settings`. Paso a paso:
+
+1. **Aberta, péchaa** (`close_settings`): a roda dentada pecha o que abriu.
+2. **O explorador péchase.** Hoxe nunca está aberto cando se chega eiquí, porque co panel aberto as teclas e o rato son del ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8): Ctrl+Coma non fai nada, e un clic na roda só pecha o panel. Quedan así as dúas cousas sen poder estar abertas á vez, tamén se algún día outra acción abre a páxina.
+3. **Os perfís**, outra vez, coma ao abrir o seu menú, coma di o comentario ([`refresh`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)): a páxina ofréceos para o perfil por defecto.
+4. **A vista perde o rato** ([`forget_mouse`](#o-rato-mouse-e-dialog_closed)) e o punteiro pasa a ser a frecha: o terminal xa non está debaixo. A barra segue coma estaba, tamén cun botón premido nela: a diferenza dun menú, a páxina non a tapa.
+5. **A roda**: as liñas que Windows move por paso, que puideron cambiar.
+6. **A páxina ábrese** co que é certo agora (`settings_now`), na área do terminal, ao DPI da vista e coas celas da fonte da barra; e a roda dentada queda acesa ([`set_settings`](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)).
+
+**`close_settings`** pecha a páxina, se está aberta, e solta o rato se un botón estaba premido nela, coma `close_menu` e `close_explorer`. Devolve se estaba aberta. **`settings_closed`** apaga a roda dentada se a páxina xa non está: pode terse pechado ela soa, con Esc.
+
+**`settings_now`**: o que mostra a páxina, tal como é agora, coma di o comentario: unha copia da configuración que meiga ten en uso, os perfís, e a familia coa que debuxa a vista, que non é a do arquivo se esa non está instalada. A páxina só ve esta copia: non lle pregunta nada ás shells nin á vista, e recibe outra cada vez que cambia algo ([`take_config`](#reler-a-configuración-reload-take_appearance-e-take_session)).
+
+```rust
+fn answer_settings(&mut self, window: &Window, asked: Option<Asked>) -> Response {
+    let changed = matches!(asked, Some(Asked::Change(_)));
+    let dialog = match asked {
+        Some(Asked::Change(edits)) => self.change_config(window, &edits),
+        Some(Asked::OpenFile) => self.open_config(window),
+        None => false,
+    };
+    Response {
+        redraw: changed || self.settings.has_damage() || self.bar.has_damage(),
+        dialog,
+        ..Response::default()
+    }
+}
+
+fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
+    let report = self.reload();
+    let before = self.shells.appearance().clone();
+    let saved = self.shells.session();
+    let trouble = match self.shells.change(edits) {
+        // What else is wrong in the file was told when meiga read it.
+        Ok(()) => self.take_config(&before, saved, None).1,
+        Err(problem) => {
+            self.settings
+                .say(format!("config.toml did not change: {problem}."));
+            None
+        }
+    };
+    let Some(text) = app::one_message(report, trouble) else {
+        return false;
+    };
+    window.alert(TITLE, &text);
+    true
+}
+```
+
+**`answer_settings`** fai o que pediu a páxina despois dun evento, se pediu algo: un cambio (`Asked::Change`), cos seus `Edit`, ou abrir `config.toml` (`Asked::OpenFile`, [`open_config`](#abrir-configtoml-open_config)). E di que facer despois: un fotograma, se houbo un cambio ou se a páxina ou a barra teñen algo que debuxar; e se se mostrou unha caixa de mensaxe (`dialog`), para que `App` se poña ao día.
+
+**`change_config`** escribe en `config.toml` o que pediu a páxina, e colle no momento o que di entón o arquivo, en todas as tabs, coma cando cambia nun editor ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 6):
+
+1. **Rele antes o arquivo** (`reload`), coma di o comentario: puido cambiar desde que meiga o leu, porque outro programa o escribiu mentres a xanela tiña o foco. Así, o cambio vai sobre o de agora, e nin se perde o que escribiu o outro nin se compara cunha configuración vella.
+2. **As shells fan o cambio** ([`Shells::change`](#cratesmeigasrcshellsrs)): editan o texto, comproban que o arquivo novo di o que se pediu, e só entón o escriben.
+3. **Se puideron**, a xanela colle a configuración nova (`take_config`), sen os problemas do arquivo: eses xa os dixo o paso 1, coma di o comentario, e o usuario non ten que lelos outra vez con cada cambio.
+4. **Se non**, a páxina di por que, na súa liña de abaixo, e todo queda coma estaba: `config.toml did not change: …`.
+5. **A caixa de mensaxe**, só se hai algo que dicir: os problemas da versión que se releu, ou por que non se restaurou o arquivo da sesión, se o cambio foi gardala. Devolve se a houbo.
+
+```rust
+fn settings_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
+    if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
+        return Response::default();
+    }
+    let repeats = self.view.keys_down().any(|down| down == event.key);
+    self.view.take_key(event);
+    let pressed = self.settings.is_pressed();
+    let mut asked = None;
+    if self.view.action(event) == Some(Action::Settings) && !self.settings.is_waiting() {
+        // The keys that the page just took for its shortcut do not close
+        // it while they repeat.
+        if !repeats {
+            self.settings.close();
+        }
+    } else {
+        asked = self.settings.key(event, repeats);
+    }
+    // Closed with a button down in it: the window lets the mouse go.
+    if pressed && !self.settings.is_pressed() {
+        window.release_mouse();
+    }
+    self.settings_closed();
+    self.answer_settings(window, asked)
+}
+```
+
+**`settings_key`**: unha tecla que baixa mentres a páxina está aberta, que lle dá [`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu). Coma no menú e no explorador, é da páxina, e o programa non a recibe, nin ao subir; e unha que xa estaba abaixo, para o programa ou para un atallo, non fai nada mentres se repite.
+
+- **O atallo da propia páxina** péchaa, salvo que estea agardando polas teclas dun atallo: entón son as que o usuario quere poñer, e van a ela (`is_waiting`).
+- **`repeats`**: se a tecla xa estaba abaixo. A páxina pode acabar de coller Ctrl+Coma para outra acción, e as repeticións desas mesmas teclas, que xa son o seu atallo outra vez, pecharíana, coma di o comentario. Mírase antes de `take_key`, que apunta a tecla. E a páxina tamén o usa: unha repetición move ou despraza, pero non abre nin activa nada.
+- **Os outros atallos de meiga** non fan nada: a páxina recibe as súas teclas, e ignora as que levan Ctrl ou Alt.
+- **O rato**: se a tecla pechou a páxina cun botón premido nela, a xanela sóltao, coma nos menús.
 
 ### A campá: `ring`
 
@@ -4866,7 +5180,7 @@ fn open_config(&self, window: &Window) -> bool {
 }
 ```
 
-Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 4, 5 e 6). Abre `config.toml` co programa que Windows asocia con `.toml`, ou, se non, co Bloc de notas, despois de crealo, co seu cartafol, se non está, co exemplo de meiga, coma di o comentario: cando a xanela de meiga recupera o foco, meiga réleo. Devolve se unha caixa de mensaxe da xanela dixo que non puido crealo, ou abrilo, coma di o comentario desde `5f17cf3`: ata entón, dicía só crealo. Chámaa [`act`](#os-atallos-e-os-clics-act-select-open-e-close), con `OpenConfig`. Paso a paso:
+Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 4, 5 e 6). Abre `config.toml` co programa que Windows asocia con `.toml`, ou, se non, co Bloc de notas, despois de crealo, co seu cartafol, se non está, co exemplo de meiga, coma di o comentario: cando a xanela de meiga recupera o foco, meiga réleo. Devolve se unha caixa de mensaxe da xanela dixo que non puido crealo, ou abrilo, coma di o comentario desde `5f17cf3`: ata entón, dicía só crealo. Chámaa [`act`](#os-atallos-e-os-clics-act-select-open-e-close), con `OpenConfig`, e, desde a 10.1, [`answer_settings`](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key), co «Open config.toml» da páxina de configuración. Paso a paso:
 
 1. **A ruta** ([`config_to_open`](#abrir-o-arquivo-config_to_open)), despois de crear o arquivo, se non está.
 2. **O Bloc de notas**: `notepad.exe` no cartafol do sistema das shells ([`system`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)), coa ruta enteira.
@@ -5692,7 +6006,7 @@ pub fn explorer_woke(&mut self) -> bool {
 
 Desde a subfase 5.2. O **panel do explorador** ([`explorer.rs`](#cratesmeigasrcexplorerrs), [ADR 0038](../adr/0038-o-panel-do-explorador.md), [Arquitectura › O explorador](../arquitectura.md#o-explorador)): `Tabs` ábreo no cartafol da tab que se mostra, dálle as teclas que baixan e todo o rato mentres está aberto, coma ao menú, e péchao co seu atallo ou co seu botón, cun botón que baixa fóra del, con Esc, e coa súa tab (decisión 8). A diferenza do menú, segue aberto cando un botón baixa no marco da xanela, onde atende Windows o rato ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)), e cando a xanela perde o foco, cambia de tamaño ou de escala, se move ou se minimiza: o tamaño e a escala lévano ao seu sitio novo ([`resized` e `dpi_changed`](#o-tamaño-e-a-escala-resized-dpi_changed-e-below_bar)). O que fai dentro, coas teclas, co rato e cos cartafoles, é cousa do panel ([`ExplorerView`](#o-panel-explorerview-open-pressed-settings-keyed-e-rows)). Desde a 5.5, tamén se pecha despois dunha acción: o `cd`, a ruta dun arquivo ou a tab nova, que fai `Tabs` coa súa tab ([As accións do explorador](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)). Desde a 5.6, ábreo tamén no cartafol de Linux dun bash de WSL, pola súa ruta de Windows, e dálle a distribución de WSL da tab ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)).
 
-**`toggle_explorer`** abre o panel do explorador no cartafol da tab que se mostra, en `now`, ou péchao se está aberto, coma di o seu comentario, e di se un fotograma ten que mostralo. Chámaa [`act`](#os-atallos-e-os-clics-act-select-open-e-close), con `TabAction::Explorer`: o atallo, Ctrl+Maiús+E, e o botón do explorador, á esquerda da barra. Paso a paso:
+**`toggle_explorer`** abre o panel do explorador no cartafol da tab que se mostra, en `now`, ou péchao se está aberto, coma di o seu comentario, e di se un fotograma ten que mostralo. Chámaa [`act`](#os-atallos-e-os-clics-act-select-open-e-close), con `TabAction::Explorer`: o atallo, Ctrl+Maiús+E, e o botón do explorador, á esquerda da barra. Desde a 10.1, coa páxina de configuración xa pechada. Paso a paso:
 
 1. **Aberto, péchao** (`close_explorer`). Co panel aberto, nin o atallo nin o botón chegan eiquí: as teclas van a `explorer_key`, que o pecha co atallo; e o rato, a `explorer_mouse`, e o botón, fóra do panel, péchao.
 2. **O cartafol da tab**, primeiro ao día, coma di o comentario: a tecla pode chegar antes ca o fotograma que colle o cartafol que deu a súa shell, coma nunha copia ([`refolder`](#duplicar-e-pechar-varias-duplicate-e-close_several)). Despois, `explorer_folder` di cal é. Desde a 5.6, tamén a distribución de WSL da tab, unha copia, que o panel recibe xusto antes de abrirse ([`set_distribution`](#a-distribución-da-tab-set_distribution); [ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 10): `None` nunha tab cuxa shell non é un bash de WSL.
@@ -5712,7 +6026,7 @@ Desde a subfase 5.2. O **panel do explorador** ([`explorer.rs`](#cratesmeigasrce
 2. **Sen el**, coma nunha tab sen integración, ou, desde a 5.6, nunha de WSL cuxo bash non di a súa distribución, **onde empezou o seu programa**: o cartafol do seu `Launch`, o do seu perfil, que nas tabs de WSL é o persoal de Windows, absoluto (`std::path::absolute`); ou, sen cartafol, o de meiga (`current_dir`), coma o programa da liña de comandos de meiga.
 3. **Se non se pode**, porque non se pode facer absoluto ou non é Unicode válido (`to_str`), o persoal de Windows ([`home`](#cratesmeigasrcshellsrs)) e, sen el, This PC ([`THIS_PC`](meiga-core.md#this-pc-this_pc)).
 
-**`terminal_area`**: a parte da xanela debaixo da barra, onde está o terminal, coma di o comentario: a área cliente, desde o bordo de abaixo da barra. O panel vai por riba da súa esquerda ([`Layout::new`](meiga-core.md#facer-o-panel-layoutnew-with_filter-e-build)).
+**`terminal_area`**: a parte da xanela debaixo da barra, onde está o terminal, coma di o comentario: a área cliente, desde o bordo de abaixo da barra. O panel vai por riba da súa esquerda ([`Layout::new`](meiga-core.md#facer-o-panel-layoutnew-with_filter-e-build)). Desde a 10.1, a páxina de configuración tápaa enteira.
 
 **`explorer_woke`**: unha lectura do explorador ou, desde a 5.4, a súa busca debaixo do cartafol espertou a xanela ([`App::wake`](#wake-o-aviso-do-fío-lector)), e o explorador colle as respostas que chegaron, coma di o comentario ([`woke`](#as-respostas-e-o-tempo-woke-e-update)). Devolve se un fotograma ten que mostralas: só co panel aberto.
 
@@ -6142,6 +6456,9 @@ pub fn mouse(&mut self, window: &Window, event: &Event) -> Response {
     if let Some(response) = self.edit_mouse(window, event) {
         return response;
     }
+    if self.settings.is_open() {
+        return self.settings_mouse(window, event);
+    }
     let at = match *event {
         Event::MouseDown { at, .. }
         | Event::MouseUp { at, .. }
@@ -6234,6 +6551,7 @@ fn bar_mouse(&mut self, window: &Window, event: &Event, at: Point) -> Response {
 
 pub fn dialog_closed(&mut self, window: &Window) {
     self.bar.capture_lost(&self.tabs);
+    self.settings.capture_lost();
     self.view.dialog_closed(window);
 }
 
@@ -6261,6 +6579,7 @@ Desde a subfase 2.3. O rato é da barra ou do terminal: do que tiña o punteiro 
 1. **O menú**, desde a 2.4: mentres está aberto, recibe todos os eventos (`menu_mouse`), e nin a barra nin o terminal ven ningún ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 8).
    Desde a 5.2, despois do menú, o panel do explorador: mentres está aberto, recibe tamén todos os eventos ([`explorer_mouse`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)), coma o menú ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8). Os dous non están abertos á vez: mentres un o está, as teclas e o rato son del.
 2. **A edición dun nome**, desde a 3.3: mentres está aberta, recibe primeiro o evento ([`edit_mouse`](#o-rato-mentres-se-edita-un-nome-edit_mouse)), e fai con el o seu, se é do seu campo, e nin a barra nin o terminal teñen o rato con outro botón; se non, dá `None`, e o evento segue: un botón que baixa fóra do campo remata antes a edición, e despois fai o seu na barra ou no terminal ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5).
+   Desde a 10.1, despois da edición, a páxina de configuración: mentres está aberta, os eventos van a [`settings_mouse`](#o-rato-coa-páxina-de-configuración-settings_mouse), que os reparte entre a barra e a páxina.
 3. **O punto.** Os eventos co punteiro, os botóns que baixan e soben, o movemento e a roda, traen o punto onde está.
 4. **`MouseLeft` e `CaptureLost` van ás dúas:** o punteiro saíu da xanela, ou outra xanela colleu o rato. A barra perde o resalte (`left`) e, desde a 2.8, recoloca as tabs conxeladas, ou, se perdeu o rato, perde o botón que tiña premido, sen facer nada, e, desde a 6.4, volta ao seu sitio a tab que arrastraba (`capture_lost`, [Os botóns](#os-botóns-down-up-e-capture_lost)); e a vista recibe o evento coma ata a 2.2 ([`mouse`](#o-rato-mouse-e-dialog_closed)). O fotograma debuxa o que cambiou nas dúas: `redraw` dío a vista, e súmase o da barra (`has_damage`).
 5. **Os outros eventos** non chegan: `App` só lle dá os do rato. Se chegasen, `Response::default()`: nada.
@@ -6287,7 +6606,7 @@ Desde a 8.5, despois de cada evento que vai á barra ou ao terminal, tamén `Mou
 5. **A roda**, desde a 2.8, despraza as tabs, se non caben ([`wheel`](#desprazar-as-tabs-wheel-tick-e-scroll)), salvo mentres hai un botón premido na barra, que o mira a barra mesma: o botón do medio é a propia roda, e, mentres está premido nunha tab, as tabs quedan onde están, e o clic pecha a tab onde baixou ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 3). Desde a 6.4, tamén mentres o esquerdo está premido nunha tab, que pode arrastrala ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Os outros eventos non fan nada. Ata a 2.7, a roda tampouco facía nada, e ata a 2.3, o botón dereito. Ata a 2.8, a barra baleira tampouco; desde a 2.9, coa barra de título de meiga, os clics das partes libres da barra nin lle chegan: para Windows son a barra de título (`HTCAPTION`), e Windows arrastra a xanela co botón esquerdo, e maximízaa ou restáuraa cun dobre clic; e o dereito, ao subir, abre o menú da xanela, que abre `meiga-win` ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs), [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 5 e 6). Tampouco os da banda, onde Windows cambia o alto da xanela (decisión 2). Delas, á barra só lle chegan os movementos; e, desde a 3.3, antes de que Windows faga o seu, as tabs saben que baixou alí un botón, que remata a edición dun nome, pecha o menú, se está aberto, e fai que a barra esqueza os seus clics ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)). Mentres un menú de meiga está aberto, as partes libres son área cliente, e un clic nelas só pecha o menú ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse), decisión 10). Sen a barra de título de meiga, son da barra, coma ata a 2.8, e non fan nada.
 6. **A resposta** leva o que pide o clic (`tab`), que [`App::respond`](#respond-o-que-pide-a-vista) lle dá a [`act`](#os-atallos-e-os-clics-act-select-open-e-close), e se hai que debuxar algo (`redraw`): na barra, ou na franxa da barra de desprazamento. Desde a 6.4, a barra di se quere un fotograma ([`wants_frame`](#as-zonas-que-cambian-set_hover-damage-e-take_damage)), e non só se ten algo que debuxar (`has_damage`): tamén cando o punteiro empurra a tab arrastrada contra un lado da franxa sen movela, porque xa o tocaba. Ese fotograma empeza a desprazar a franxa ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); sen el, non chegaría ningún ata que cambiase outra cousa ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 8).
 
-**`dialog_closed`**: pechouse unha caixa de mensaxe da vista, a que pregunta antes de pegar, ou, desde a 2.5, a dos erros da configuración, que mostra `App`, ou, desde a 4.5, unha pregunta antes de pechar tabs ou a xanela, como di desde `1a7d5a5` o seu comentario ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)). Mentres estaba aberta, os eventos da xanela non chegaban ás tabs, e os botóns puideron subir nela: a barra solta o seu, sen facer nada, e, desde a 6.4, volta ao seu sitio a tab que arrastraba (`capture_lost`), e a vista, os seus ([`dialog_closed`](#o-rato-mouse-e-dialog_closed)). Chámaa `App`: ata a 4.4, `respond`, e desde a 4.5, a súa función `dialog_closed`, despois de calquera caixa, desde [`respond`](#respond-o-que-pide-a-vista) e [`close_requested`](#o-peche-da-xanela-close_requested).
+**`dialog_closed`**: pechouse unha caixa de mensaxe da vista, a que pregunta antes de pegar, ou, desde a 2.5, a dos erros da configuración, que mostra `App`, ou, desde a 4.5, unha pregunta antes de pechar tabs ou a xanela, como di desde `1a7d5a5` o seu comentario ([As preguntas antes de pechar](#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)). Mentres estaba aberta, os eventos da xanela non chegaban ás tabs, e os botóns puideron subir nela: a barra solta o seu, sen facer nada, e, desde a 6.4, volta ao seu sitio a tab que arrastraba (`capture_lost`), e a vista, os seus ([`dialog_closed`](#o-rato-mouse-e-dialog_closed)). Desde a 10.1, tamén a páxina de configuración o seu (`capture_lost`): a caixa puido saír dun cambio dela. Chámaa `App`: ata a 4.4, `respond`, e desde a 4.5, a súa función `dialog_closed`, despois de calquera caixa, desde [`respond`](#respond-o-que-pide-a-vista) e [`close_requested`](#o-peche-da-xanela-close_requested).
 
 - **`raised`** copia o evento (`Event` é `Copy`) co seu punto `by` píxeles máis arriba. O patrón `if let A | B | C | D = &mut event` toma o punto de calquera dos catro eventos que o teñen, para cambialo; os outros quedan como están. `saturating_sub` non pode desbordar, nin cun punto moi lonxe da xanela.
 - **`coordinate`**: o alto da barra coma unha coordenada. Os puntos son `i32`, e os tamaños, `u32`; o alto da barra son unhas poucas ducias de píxeles, e `unwrap_or(i32::MAX)` evita `unwrap`, que as regras do proxecto prohiben.
@@ -6311,9 +6630,18 @@ fn menu_mouse(&mut self, window: &Window, event: &Event) -> Response {
             self.menu.down(button, at);
         }
         Event::MouseUp { button, at, .. } => tab = self.menu.up(button, at),
+        Event::Wheel {
+            at,
+            delta,
+            horizontal,
+            ..
+        } => {
+            if self.menu.wheel(at, delta, horizontal, Instant::now()) {
+                window.track_mouse_leave();
+            }
+        }
         Event::MouseLeft => self.menu.left(),
         Event::CaptureLost => self.menu.capture_lost(),
-        // The wheel does nothing.
         _ => {}
     }
     match (pressed, self.menu.is_pressed()) {
@@ -6439,6 +6767,77 @@ Desde a subfase 3.3. Mentres se edita o nome dunha tab ou, desde a 6.3, o dun gr
 - **Como se comproba.** [`check-rename.ps1`](ferramentas.md#toolscheck-renameps1), no paso 6: mentres o botón esquerdo está abaixo no campo, a xanela ten o rato capturado, e sóltao ao subir; un clic ao final do título pon alí o cursor, e só se debuxa a tab; e un clic no terminal garda o nome. No paso 8, un clic no campo entre dous clics na tab fai que non sexan un dobre clic. No paso 9, mentres o botón esquerdo que baixou no terminal segue abaixo, Ctrl+Maiús+R abre o campo, e un movemento enriba del é do terminal, que debuxa a súa selección; e, mentres o do medio está abaixo na tab, un clic no campo é da barra, que solta o do medio cando sobe fóra da tab, sen pechala ([Comprobacións feitas](#comprobacións-feitas)). O resto próbano sen xanela as probas de `rename.rs`: o dobre e o triplo clic, Maiús, os outros botóns, o arrastre fóra do campo e a perda do rato ([As probas](#as-probas-renametestsrs)). Desde `51db667`, que a etiqueta garde o seu sitio, a proba `a_button_that_ends_the_editing_of_a_name_on_the_bar_acts_on_what_was_under_the_pointer` da barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)).
 - **A etiqueta que garda o seu sitio**, desde `51db667`. Ao rematar a edición do nome dun grupo, a súa etiqueta volta ter o ancho do seu nome, e as tabs da súa dereita móvense ([`finish`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)). Se iso pasase antes de que a barra reciba o botón que a rematou, o botón podería caer noutra tab, ou no seu ×, e pechala. Coma as tabs que gardan o seu ancho cando o rato pecha unha ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6), a etiqueta recupera o ancho do seu nome cando o punteiro sae da barra ([`left`](#o-punteiro-moved-left-e-target_at)). Un botón que baixa no terminal non o necesita: a barra non o recibe. Sen o nome dun grupo, `keep_label` non fai nada. Compróbano, sen xanela, `a_button_that_ends_the_editing_of_a_name_on_the_bar_acts_on_what_was_under_the_pointer`, na barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), e, desde `2de0c14`, con xanela, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1): un clic no título dunha tab, que remata a edición do nome dun grupo, mostra esa tab, e non a pecha.
 
+### O rato coa páxina de configuración: `settings_mouse`
+
+```rust
+fn settings_mouse(&mut self, window: &Window, event: &Event) -> Response {
+    let at = match *event {
+        Event::MouseDown { at, .. }
+        | Event::MouseUp { at, .. }
+        | Event::MouseMoved { at, .. }
+        | Event::Wheel { at, .. } => at,
+        Event::MouseLeft => {
+            self.bar.left(&self.tabs);
+            self.settings.left();
+            return self.answer_settings(window, None);
+        }
+        Event::CaptureLost => {
+            self.bar.capture_lost(&self.tabs);
+            self.settings.capture_lost();
+            return self.answer_settings(window, None);
+        }
+        _ => return Response::default(),
+    };
+    let pressed = self.settings.is_pressed();
+    if !pressed && (self.bar.is_pressed() || self.bar.contains(at)) {
+        self.settings.left();
+        if let Event::MouseDown { .. } = event {
+            self.settings.blur();
+        }
+        let mut response = self.bar_mouse(window, event, at);
+        response.redraw |= self.settings.has_damage();
+        return response;
+    }
+    self.bar.left(&self.tabs);
+    let now = Instant::now();
+    let mut asked = None;
+    match *event {
+        Event::MouseDown { button, .. } => {
+            self.bar.forget_clicks();
+            self.settings.down(button, at, now);
+        }
+        Event::MouseUp { button, .. } => asked = self.settings.up(button, at),
+        Event::Wheel {
+            delta, horizontal, ..
+        } => self.settings.wheel(at, delta, horizontal, now),
+        _ => {
+            window.set_pointer(Pointer::Arrow);
+            if self.settings.moved(at, now) {
+                window.track_mouse_leave();
+            }
+        }
+    }
+    match (pressed, self.settings.is_pressed()) {
+        (false, true) => window.capture_mouse(),
+        (true, false) => {
+            window.release_mouse();
+            // Holding the mouse may have ended the tracking of its
+            // leave.
+            window.track_mouse_leave();
+        }
+        _ => {}
+    }
+    self.answer_settings(window, asked)
+}
+```
+
+Desde a subfase 10.1 ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 2). Un evento do rato mentres a páxina está aberta, que lle dá [`mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed): na barra, é da barra, e no resto, da páxina, ou da das dúas que ten un botón premido, coma di o comentario. É o reparto de sempre entre a barra e o terminal, coa páxina no sitio do terminal:
+
+- **`MouseLeft` e `CaptureLost`** van ás dúas, coma sen a páxina.
+- **Na barra**, a páxina perde o punteiro (`left`), e un botón que baixa pecha a lista dun axuste e deixa de agardar polas teclas dun atallo (`blur`), coma se baixase noutro sitio da páxina. O resto faino `bar_mouse`, coma sempre: por iso a barra arrastra, mostra menús e pecha tabs coa páxina aberta. O que cambia na páxina conta para o fotograma.
+- **Na páxina**, a barra perde o punteiro, e un botón que baixa fai que esqueza os seus clics: un clic na barra antes e outro despois non son un dobre clic. O botón que sobe é o que pode pedir algo (`up`): coma nos menús e nos botóns da barra, un clic é baixar e subir na mesma cousa. O movemento pon a frecha e, se o punteiro acaba de entrar, pídelle a Windows que avise cando saia (`track_mouse_leave`).
+- **A captura**: a xanela colle o rato cando baixa un botón na páxina, para que o polgar da súa barra de desprazamento siga o punteiro tamén fóra da xanela, e sóltao cando sobe o último. Coller o rato pode rematar o seguimento da saída, coma di o comentario, e por iso se pide outra vez.
+
 ### Os botóns no marco da xanela: `frame_mouse_down`
 
 ```rust
@@ -6446,7 +6845,8 @@ pub fn frame_mouse_down(&mut self, window: &Window) -> bool {
     self.bar.forget_clicks();
     let closed = self.close_menu(window);
     self.commit(window);
-    closed || self.bar.has_damage()
+    self.settings.blur();
+    closed || self.bar.has_damage() || self.settings.has_damage()
 }
 ```
 
@@ -6455,7 +6855,7 @@ Desde a subfase 3.3. Un botón do rato baixou no marco da xanela, onde Windows a
 1. **A barra esquece os seus clics** ([`forget_clicks`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)): un clic nunha tab antes deste botón e outro despois non son un dobre clic, coma en Windows, que conta tamén este.
 2. **O menú, se está aberto, péchase** ([`close_menu`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)), e solta o rato, se tiña un botón premido. Co botón esquerdo, Windows empezaría a arrastrar ou a redimensionar a xanela, e o menú pecharíase igual ao empezar ([Os eventos](#os-eventos), `SizeMoveStarted`); pero co dereito ou co do medio na banda ou nos bordos, Windows non fai nada, e sen isto o menú quedaría aberto, contra a decisión 8 do ADR 0021. Mentres o menú está aberto, as partes libres da barra son área cliente ([`title_bar`](#a-barra-de-título-title_bar-e-frame)): un clic nelas vai ao menú, e non chega eiquí.
 3. **A edición dun nome, se está aberta, remata co nome** ([`commit`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)), coma con Intro; despois, Windows fai o seu: arrastra a xanela ou cambia o seu tamaño, ou maximízaa ou restáuraa cun dobre clic; e, co botón dereito na barra de título, a xanela abre o seu menú ao subir ([`system_menu`](meiga-win.md#o-menú-da-xanela-system_menu)). O menú e a edición non están abertos á vez, pero `frame_mouse_down` non o dá por feito.
-4. **Devolve se un fotograma ten que debuxalo**: se se pechou o menú, o que tapaba (`closed`); e, se se pechou a edición, a súa tab, co seu nome no canto do campo, que ten a barra (`has_damage`). `App` pide entón o fotograma.
+4. **Devolve se un fotograma ten que debuxalo**: se se pechou o menú, o que tapaba (`closed`); e, se se pechou a edición, a súa tab, co seu nome no canto do campo, que ten a barra (`has_damage`). `App` pide entón o fotograma. Desde a 10.1, antes, a páxina de configuración pecha a lista dun axuste e deixa de agardar polas teclas dun atallo (`blur`), coma con calquera botón que baixa fóra delas; e o que cambia nela conta igual.
 
 - **Sen o botón nin o punto.** O que fai despois o botón faino Windows, e ás tabs só lles importa que baixou fóra do menú e do campo.
 - **Sen a barra de título de meiga**, se Windows non deixa cambiar o marco, a xanela ten a barra de título de Windows, e os seus botóns chegan igual: a edición remata, e o menú péchase, antes de que Windows arrastre a xanela.
@@ -6482,7 +6882,8 @@ impl Scene for Tabs {
         // inside it, is not drawn: it shows when the menu closes, which
         // draws again all that it covered. Under the panel of the explorer,
         // which is as high as the terminal, only what changes on its right
-        // is drawn. The view gives its areas from its own top-left corner,
+        // is drawn, and under the settings page, which covers all of it,
+        // nothing. The view gives its areas from its own top-left corner,
         // and the whole window when it draws all of it, with the bar: when
         // it shows another tab, or the colours of the terminal change.
         //
@@ -6491,11 +6892,15 @@ impl Scene for Tabs {
         let covered = self.covered || self.covers_terminal();
         let menu = &self.menu;
         let panel = self.explorer.panel();
+        let page = self.settings.is_open();
         let shown = self
             .view
             .update(window, now, (!covered).then_some(top), &mut |area| {
                 if area == frames::ALL {
                     damage(area);
+                    return;
+                }
+                if page {
                     return;
                 }
                 let area = area.offset(Point::new(0, top));
@@ -6531,6 +6936,7 @@ impl Scene for Tabs {
         let waiting = self.update_pending(window, now);
         let saving = self.save_if_due(window, now);
         let exploring = self.explorer.update(now);
+        let setting = self.settings.update(now);
         // The link under a still pointer may have changed with the output
         // or the view: its tooltip, inside the terminal (subphase 8.5).
         self.follow_link(None);
@@ -6558,6 +6964,11 @@ impl Scene for Tabs {
                 damage(area);
             }
         });
+        self.settings.take_damage(&mut |area| {
+            if !menu.covers(area) {
+                damage(area);
+            }
+        });
         self.menu.take_damage(damage);
         self.explorer.take_damage(damage);
         earliest(
@@ -6565,7 +6976,10 @@ impl Scene for Tabs {
                 earliest(earliest(shown, hidden), earliest(repeat, link)),
                 editing,
             ),
-            earliest(earliest(earliest(exploring, waiting), submenu), saving),
+            earliest(
+                earliest(earliest(exploring, waiting), earliest(submenu, setting)),
+                saving,
+            ),
         )
     }
 
@@ -6614,8 +7028,9 @@ impl Scene for Tabs {
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
         self.covered = self.covers_terminal();
         // Under the menu there is only the menu, which covers all of it, and
-        // under the panel of the explorer, only the panel.
-        if !self.menu.covers(canvas.clip()) && !self.explorer.covers(canvas.clip()) {
+        // under the panel of the explorer, or the settings page, only them.
+        let clip = canvas.clip();
+        if !self.menu.covers(clip) && !self.explorer.covers(clip) && !self.settings.covers(clip) {
             let Self {
                 editor, tabs, bar, ..
             } = self;
@@ -6632,13 +7047,16 @@ impl Scene for Tabs {
                 ..Rect::from_size(canvas.size())
             };
             let mut terminal = canvas.region(terminal);
-            if !terminal.clip().is_empty() {
+            if !terminal.clip().is_empty() && !self.settings.is_open() {
                 self.view.draw(&mut terminal);
             }
             // Over the terminal (subphase 8.5).
             self.link_tip.draw(canvas, self.bar.font_mut());
         }
         self.explorer.draw(canvas, self.bar.font_mut());
+        if !self.menu.covers(clip) {
+            self.settings.draw(canvas, self.bar.font_mut());
+        }
         // Over the terminal, which is below it (subphase 8.3).
         self.bar.draw_tip(canvas);
         self.menu.draw(canvas, self.bar.font_mut());
@@ -6646,10 +7064,11 @@ impl Scene for Tabs {
 }
 
 /// Whether something is drawn over a part of the terminal: the menu, the
-/// panel of the explorer, or a tooltip.
+/// panel of the explorer, the settings page, or a tooltip.
 fn covers_terminal(&self) -> bool {
     self.menu.is_open()
         || self.explorer.is_open()
+        || self.settings.is_open()
         || self.link_tip.is_shown()
         || self.bar.shows_tip()
 }
@@ -6659,21 +7078,21 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 }
 ```
 
-Desde a 2.2, `Tabs` é a [`Scene`](#scene) do terminal: `Frames` pona ao día e debúxaa ([`Content`](#content-e-app)). Ata a 2.2, `update` e `draw` só chamaban á vista, que tamén implementaba `Scene`; desde a 2.3, a escena son a barra e, debaixo dela, a vista, e a vista xa non é unha `Scene`: as súas `update`, `update_hidden` e `draw` son métodos seus, que só chama `Tabs`. Desde a 2.4, a escena ten tamén o menú dunha tab ou, desde a 2.5, o dos perfís ou, desde a 6.3, o dun grupo, co seu submenú, enriba das dúas. Desde a 5.2, tamén o panel do explorador, enriba do terminal e debaixo do menú ([`explorer.rs`](#cratesmeigasrcexplorerrs)).
+Desde a 2.2, `Tabs` é a [`Scene`](#scene) do terminal: `Frames` pona ao día e debúxaa ([`Content`](#content-e-app)). Ata a 2.2, `update` e `draw` só chamaban á vista, que tamén implementaba `Scene`; desde a 2.3, a escena son a barra e, debaixo dela, a vista, e a vista xa non é unha `Scene`: as súas `update`, `update_hidden` e `draw` son métodos seus, que só chama `Tabs`. Desde a 2.4, a escena ten tamén o menú dunha tab ou, desde a 2.5, o dos perfís ou, desde a 6.3, o dun grupo, co seu submenú, enriba das dúas. Desde a 5.2, tamén o panel do explorador, enriba do terminal e debaixo do menú ([`explorer.rs`](#cratesmeigasrcexplorerrs)). Desde a 10.1, tamén a páxina de configuración, no sitio do terminal enteiro e debaixo do menú ([`settings.rs`](#cratesmeigasrcsettingsrs)).
 
 **`update`**, antes de cada fotograma, paso a paso. Desde `9ee7344`, antes do paso 1, **a campá da tab que se mostra**, coma di o comentario ([`TerminalView::take_bell`](#a-campá-ao-rematar-unha-actualización-take_bell)): a vista remata a actualización sincronizada que o programa deixou aberta, se é a súa hora, e colle a campá que a xanela aínda non colleu, tamén a que tocou o programa dentro dela, pola que nada espertou a xanela; e a xanela avisa agora ([`ring`](#a-campá-ring)), antes de que a vista se poña ao día, para que o seu lampo se debuxe neste mesmo fotograma. De `d7ff0d5` a `9ee7344`, esa campá agardaba ao seguinte aviso da tab.
 
-1. **A vista** ponse ao día coa tab que se mostra ([`update`](#poñer-ao-día-update)). Dá as zonas que cambian desde a súa propia esquina, e `update` báixaas o alto da barra (`offset`), salvo [`frames::ALL`](#scene), a xanela enteira, que a vista dá cando debuxa todo: ao mostrar outra tab, ou cando cambian as cores do terminal. Esa zona non se baixa, porque inclúe a barra, que tamén se debuxa enteira: a súa tab activa ten a cor do fondo do terminal. `Frames` recórtaa á xanela. Desde a 2.4, as zonas que o menú aberto tapa enteiras non se debuxan (`covers`). Desde a 5.2, co panel do explorador aberto, só o que cambia á súa dereita, coma di agora o comentario: unha zona que non pasa do bordo dereito do panel non se debuxa, e unha que o pasa, só desde el (`left: area.left.max(panel.right)`). `frames::ALL` vai xa, enteira, sen mirar o menú nin o panel, que non a poden tapar. Desde a 9.2, a vista recibe tamén en que fila de píxeles da xanela empeza, `top`, se o fotograma pode mover as súas filas de texto, ou `None`, se non (`then_some`): só se nada tapa unha parte do terminal, nin agora nin no último fotograma, coma di o comentario (máis abaixo).
+1. **A vista** ponse ao día coa tab que se mostra ([`update`](#poñer-ao-día-update)). Dá as zonas que cambian desde a súa propia esquina, e `update` báixaas o alto da barra (`offset`), salvo [`frames::ALL`](#scene), a xanela enteira, que a vista dá cando debuxa todo: ao mostrar outra tab, ou cando cambian as cores do terminal. Esa zona non se baixa, porque inclúe a barra, que tamén se debuxa enteira: a súa tab activa ten a cor do fondo do terminal. `Frames` recórtaa á xanela. Desde a 2.4, as zonas que o menú aberto tapa enteiras non se debuxan (`covers`). Desde a 5.2, co panel do explorador aberto, só o que cambia á súa dereita, coma di agora o comentario: unha zona que non pasa do bordo dereito do panel non se debuxa, e unha que o pasa, só desde el (`left: area.left.max(panel.right)`). `frames::ALL` vai xa, enteira, sen mirar o menú nin o panel, que non a poden tapar. Desde a 9.2, a vista recibe tamén en que fila de píxeles da xanela empeza, `top`, se o fotograma pode mover as súas filas de texto, ou `None`, se non (`then_some`): só se nada tapa unha parte do terminal, nin agora nin no último fotograma, coma di o comentario (máis abaixo). Desde a 10.1, coa páxina de configuración aberta non se debuxa ningunha zona da vista, salvo `frames::ALL`: a páxina tápaas todas. Pero a vista segue póndose ao día, para que o programa non agarde por ninguén e o terminal estea listo ao pechala.
 2. **O título da tab que se mostra** (`retitle_active`), despois da vista, que pode ter rematado unha actualización sincronizada cun título dentro: sae no mesmo fotograma.
 3. **As tabs ocultas** rematan as actualizacións sincronizadas que xa teñen que rematar (`end_hidden_syncs`), e despois cóllense os seus títulos (`retitle_hidden`), tamén os que traian esas actualizacións.
 4. **A barra ponse ao día**, desde a 2.8, como di o comentario: leva á vista a tab que se mostra, se ten que ir, e as tabs non están conxeladas ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)); e, mentres o botón esquerdo segue premido nun botón de desprazamento, co punteiro enriba, despraza outra tab se xa é a hora, e di cando toca a seguinte (`repeat`, [`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)). Despois dos títulos e antes das zonas: o que fan as dúas debuxa a barra enteira. Desde a 6.2, `settle` colle antes outra vez a fila de tabs, e, se cambiou, a barra enteira debúxase outra vez, e, se non, só a etiqueta dun grupo cuxo primeiro indicador das tabs ocultas cambiou ([A fila](#a-fila-take_row-e-groups_changed)): tamén por iso vai despois das tabs ocultas, cuxos indicadores poden cambiar a etiqueta dun grupo pregado. Desde a 6.4, `settle` non leva á vista a tab que se mostra mentres o botón esquerdo arrastra unha tab, e `tick` despraza tamén a franxa, como di agora o comentario, mentres o punteiro empurra a tab arrastrada contra un dos seus lados, un elemento de seguido e outro cada 100 ms, e di cando toca o seguinte ([`push_strip`](#desprazar-as-tabs-wheel-tick-e-scroll); [ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 8 e 12). Desde a 8.3, `tick` mostra tamén a descrición emerxente do botón onde o punteiro quedou a pausa, e, se aínda non a quedou, di cando voltar ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll); [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8).
 5. **A pausa do punteiro**, desde a 6.3, como di o comentario: o menú abre ou pecha o submenú, se é a súa hora, e di cando voltar, se aínda non o é (`submenu`, [`tick`](#o-submenú-tick-is_waiting-open_sub-e-close_sub)). Antes de que o menú dea as súas zonas, que inclúen as do submenú que se abre ou se pecha (paso 10). Desde `7298cde`, un evento do rato pide un fotograma mentres a pausa agarda, e é esta posta ao día a que leva a súa hora ao temporizador ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)).
 6. **A edición dun nome**, desde a 3.3, ponse ao día, como di o comentario ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)): despois da barra, que pode ter desprazado a franxa, o seu campo vai onde está agora o título da súa tab, e o seu cursor pestanexa. Se cambiou algo que se ve, a barra apunta o rectángulo do título, que dá no paso 9. Desde a 6.3, o campo do nome dun grupo vai onde está agora o nome na súa etiqueta, e a barra apunta a etiqueta ([`group_label_changed`](#para-o-menú-e-o-nome-dun-grupo-label_column-label_text_area-scroll_to_label-set_editing-keep_label-e-group_label_changed)).
 7. **A orde que agarda por un *prompt* novo**, desde a 5.5 ([`update_pending`](#as-accións-do-explorador-pending-explorer_action-open_at-e-update_pending)): vai, se a shell da tab do panel xa está nun *prompt* novo, coa liña sen tocar, e pecha o panel; ou desiste, á súa hora ou se o programa rematou, e a nota do panel di por que. Antes de que o explorador dea as súas zonas, coma di o comentario: se o pecha, o panel dá entón o seu rectángulo enteiro. Devolve ata cando agarda (`waiting`).
-8. **O explorador**, desde a 5.2, ponse ao día ([`update`](#as-respostas-e-o-tempo-woke-e-update)): di que le un cartafol, se xa agardou abondo por el, e a súa barra de desprazamento pasa outra páxina, se é a hora, mentres o botón segue premido fóra do polgar. Devolve cando voltar (`exploring`).
+8. **O explorador**, desde a 5.2, ponse ao día ([`update`](#as-respostas-e-o-tempo-woke-e-update)): di que le un cartafol, se xa agardou abondo por el, e a súa barra de desprazamento pasa outra páxina, se é a hora, mentres o botón segue premido fóra do polgar. Devolve cando voltar (`exploring`). Desde a 10.1, despois do explorador, a páxina de configuración, igual (`setting`): a súa barra de desprazamento, ou a da lista dun axuste, pasa outra páxina, se é a hora.
 9. **A barra** dá as zonas que cambiaron nela ([`take_damage`](#as-zonas-que-cambian-set_hover-damage-e-take_damage)): o resalte do punteiro, un botón premido, os títulos novos e, desde a 2.8, os indicadores, ou a barra enteira se cambiaron as tabs, o ancho ou a escala, ou, desde a 2.8, se a franxa se desprazou ou as tabs se recolocaron; e, desde a 6.4, onde estaba e onde está a tab que se arrastra, e as columnas dos elementos que corren. As tabs ocultas non debuxan nada máis ca a súa tab na barra ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 8), e, desde a 2.8, só o que cae dentro da franxa; desde a 6.2, as que oculta un grupo pregado non debuxan nada: se cambia o primeiro indicador das súas tabs ocultas, que mostra a etiqueta do grupo, `settle` debuxa a etiqueta, ou a barra enteira, se a etiqueta cambia de ancho (paso 4). Desde a 2.4, tampouco se debuxan as que o menú tapa enteiras. Desde a 8.3, a barra dá tamén as da súa descrición emerxente, debaixo dela, sobre o terminal: o seu recadro, cando aparece e cando desaparece ([`tooltip.rs`](#cratesmeigasrctooltiprs)).
 10. **O menú**, desde a 2.4, dá as súas ([`take_damage`](#as-zonas-que-cambian-no-menú-highlight_changed-damage-has_damage-e-take_damage)): o menú enteiro, ao abrirse e ao pecharse, e os resaltes que cambian, e, desde a 6.3, o submenú enteiro, ao abrirse e ao pecharse. Todas: tamén o rectángulo que deixa ao pecharse, que o menú xa non tapa.
-11. **O explorador**, desde a 5.2, dá as súas ([`take_damage`](#o-que-cambia-has_damage-wants_frame-e-take_damage)), tamén todas: o panel enteiro ao abrirse e ao pecharse, as filas e as partes da ruta que cambian, as entradas cando se desprazan, e o polgar da súa barra, e, desde a 5.5, a súa nota. Unha zona do panel que o menú tapase non se descarta, pero o menú e o panel non están abertos á vez.
+11. **O explorador**, desde a 5.2, dá as súas ([`take_damage`](#o-que-cambia-has_damage-wants_frame-e-take_damage)), tamén todas: o panel enteiro ao abrirse e ao pecharse, as filas e as partes da ruta que cambian, as entradas cando se desprazan, e o polgar da súa barra, e, desde a 5.5, a súa nota. Unha zona do panel que o menú tapase non se descarta, pero o menú e o panel non están abertos á vez. Desde a 10.1, as da páxina de configuración van antes das do menú, e as que o menú tapa enteiras descártanse, porque un menú da barra si se abre enriba da páxina.
 
 Desde a 7.1, entre os pasos 7 e 8, **o gardado da sesión**, se é a súa hora ([`save_if_due`](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)): colle os cartafoles que deron as shells e dálle ao `Saver` a sesión, que fai o texto e, se é outro, lévao ao seu fío; e devolve cando toca outra vez, se algo cambiou mentres tanto (`saving`). Antes de que a barra dea as súas zonas (paso 9): o cartafol dunha tab oculta pode cambiar a súa etiqueta. Nun fotograma, case nunca colle nada: `retitle_active` e `retitle_hidden` xa os colleron nos pasos 2 e 3.
 
@@ -6681,7 +7100,7 @@ Desde a 8.5, entre os pasos 8 e 9, **a descrición emerxente da ligazón** que t
 
 - **O que cambia debaixo do menú non se debuxa** mentres está aberto, se o menú o tapa enteiro ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 12): debuxaría e presentaría outra vez os mesmos píxeles do menú. Vese ao pecharse: o menú dá entón o seu rectángulo enteiro, e o fotograma debuxa nel a barra e o terminal, tal como están. A vista xa copiou o que cambiou na súa pantalla, e só se descarta a zona, para non debuxala. Unha zona que asoma polos lados do menú debúxase enteira, e o menú, despois, enriba (`draw`). `frames::ALL` nunca a tapa: a xanela enteira debúxase sempre. Desde a 8.3, as esquinas redondeadas do menú deixan ver o que hai debaixo delas, e o menú non tapa os cadrados das súas esquinas ([`covers`](#abrir-e-pechar-open-close-e-covers)): o que cambia neles debúxase, e o menú, enriba, mestura con iso as súas esquinas.
 - **Debaixo do panel do explorador**, desde a 5.2: o panel é tan alto coma o terminal, e o terminal segue debaixo del, sen cambiar de tamaño nin moverse ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 1). O que cambia no terminal debaixo do panel non se debuxa, e o panel non se debuxa outra vez por iso; vese ao pecharse o panel, que dá entón o seu rectángulo enteiro, e o fotograma debuxa nel o terminal tal como está. `panel` lese antes da *closure*: é unha copia do rectángulo, ou `None` co panel pechado.
-- **As filas que se moven**, desde a 9.2 ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), decisión 2). Cando o texto se despraza, o fotograma move as filas que xa estaban no *framebuffer*, dun lado ao outro da xanela ([paso a paso](#un-fotograma-que-despraza-o-texto-paso-a-paso)). Se algo tapa unha parte do terminal, os seus píxeles están alí por riba do texto, e irían con el. **`covers_terminal`** di se o hai agora, coma di o comentario: o menú, o panel do explorador, ou unha descrición emerxente, a da ligazón ou a da barra. E `covered`, se o había cando se debuxou por última vez: no fotograma no que se pecha un menú xa non hai nada por riba, pero os píxeles do menú seguen no *framebuffer*. Con calquera dos dous, a vista recibe `None`, e dá as zonas que cambiaron, coma ata a 9.1. Unha descrición que aparece neste mesmo fotograma non estorba: móstrase despois de poñer ao día a vista, e debúxase cando as filas xa se moveron.
+- **As filas que se moven**, desde a 9.2 ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md), decisión 2). Cando o texto se despraza, o fotograma move as filas que xa estaban no *framebuffer*, dun lado ao outro da xanela ([paso a paso](#un-fotograma-que-despraza-o-texto-paso-a-paso)). Se algo tapa unha parte do terminal, os seus píxeles están alí por riba do texto, e irían con el. **`covers_terminal`** di se o hai agora, coma di o comentario: o menú, o panel do explorador, ou unha descrición emerxente, a da ligazón ou a da barra. Desde a 10.1, tamén a páxina de configuración. E `covered`, se o había cando se debuxou por última vez: no fotograma no que se pecha un menú xa non hai nada por riba, pero os píxeles do menú seguen no *framebuffer*. Con calquera dos dous, a vista recibe `None`, e dá as zonas que cambiaron, coma ata a 9.1. Unha descrición que aparece neste mesmo fotograma non estorba: móstrase despois de poñer ao día a vista, e debúxase cando as filas xa se moveron.
 - **`take_moved` e `screens_passed`**, desde a 9.2, danlle a `Frames` o que di a vista ([As filas que se moveron](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area)), sen cambiar nada: as filas van xa en píxeles da xanela, e as tabs ocultas non contan.
 - **Os préstamos.** As dúas *closures* miran o menú cunha referencia, `menu`, mentres a vista e a barra, que son outros campos, cambian. A referencia cóllese dúas veces: entre medias, `retitle_active` e as outras collen `&mut self` enteiro, e a primeira non podería seguir prestada.
 - **Por que no fotograma**, desde a 2.8. Levar á vista a tab que se mostra espera ao fotograma: `shown`, `tabs_changed`, `tab_closed`, `resize` e `set_dpi` só o apuntan. Así, cando un evento cambia varias cousas, coma pechar a tab que se mostra, que mostra outra e pecha unha, a franxa desprázase unha vez, co *layout* do final, e non se despraza mentres as tabs quedan conxeladas. E a repetición dos botóns de desprazamento usa o temporizador dos fotogramas, coma a franxa da barra de desprazamento do terminal: o fotograma desprázaa á hora, e di cando toca a seguinte, sen temporizadores nin fíos novos ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4).
@@ -6696,16 +7115,16 @@ Desde a 8.5, entre os pasos 8 e 9, **a descrición emerxente da ligazón** que t
 - **A orde que agarda por un *prompt* novo**, desde a 5.5, tamén vai, ou desiste, coma en `update`, coma di o comentario: a xanela pode minimizarse durante os 2 s da espera, e a shell segue escribindo. O panel que pecha, e a súa nota, debúxanse ao restaurar a xanela, coa escena enteira. Se segue agardando, a súa hora vai co título.
 - **O gardado da sesión**, desde a 7.1, tamén, á súa hora, coma en `update` ([`save_if_due`](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)): eiquí si colle os cartafoles que deron as shells, que ningún fotograma colleu, o da tab que se mostra co seu título, coma `retitle_active`, e os das ocultas sen el, cuxos títulos seguen agardando a que se restaure a xanela ([`refolder`](#mentres-está-oculta-set_priority-learn-e-retitle); [ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 11). A súa hora vai co título.
 
-**O seguinte momento** é o máis próximo dos que hai: o da vista e o das tabs ocultas e, desde a 2.8, o do seguinte paso dun botón de desprazamento premido, ou, coa xanela minimizada, o do título; e, desde a 3.3, o da edición dun nome: o seguinte cambio do pestanexo do seu cursor, ou o seguinte paso do arrastre fóra do seu campo; e, desde a 5.2, o do explorador: cando ten que dicir que le un cartafol, ou o seguinte paso da súa barra de desprazamento; e, desde a 5.5, tamén coa xanela minimizada, a hora da orde que agarda por un *prompt* novo, para desistir; e, desde a 6.3, a hora da pausa do punteiro nun menú, para abrir ou pechar o seu submenú; e, desde a 7.1, tamén coa xanela minimizada, a do gardado da sesión; e, desde a 8.3, o final da pausa do punteiro nun botón da barra, para mostrar a súa descrición emerxente, que dá a barra co seu (`repeat`); e, desde a 8.5, o final da pausa do punteiro nunha ligazón, para mostrar a súa (`link`). `Frames` programa para el o temporizador. Coa xanela minimizada, a edición non se pon ao día: o seu cursor non se ve, e non esperta a xanela; nin a pausa, porque o menú se pechou ao minimizala.
+**O seguinte momento** é o máis próximo dos que hai: o da vista e o das tabs ocultas e, desde a 2.8, o do seguinte paso dun botón de desprazamento premido, ou, coa xanela minimizada, o do título; e, desde a 3.3, o da edición dun nome: o seguinte cambio do pestanexo do seu cursor, ou o seguinte paso do arrastre fóra do seu campo; e, desde a 5.2, o do explorador: cando ten que dicir que le un cartafol, ou o seguinte paso da súa barra de desprazamento; e, desde a 5.5, tamén coa xanela minimizada, a hora da orde que agarda por un *prompt* novo, para desistir; e, desde a 6.3, a hora da pausa do punteiro nun menú, para abrir ou pechar o seu submenú; e, desde a 7.1, tamén coa xanela minimizada, a do gardado da sesión; e, desde a 8.3, o final da pausa do punteiro nun botón da barra, para mostrar a súa descrición emerxente, que dá a barra co seu (`repeat`); e, desde a 8.5, o final da pausa do punteiro nunha ligazón, para mostrar a súa (`link`). Desde a 10.1, tamén o da páxina de configuración (`setting`). `Frames` programa para el o temporizador. Coa xanela minimizada, a edición non se pon ao día: o seu cursor non se ve, e non esperta a xanela; nin a pausa, porque o menú se pechou ao minimizala.
 
-**`draw`**: a barra, arriba, coa paleta do terminal que se mostra, para a súa tab activa ([`palette`](#terminalview), [Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)), e debaixo dela a vista, nun anaco do lenzo coa súa propia orixe ([`Canvas::region`](meiga-render.md#cratesmeiga-rendersrccanvasrs)): a vista debuxa no punto (0, 0) a súa esquina de arriba á esquerda, coma se fose a área cliente enteira, e o anaco desprázao e recórtao ([`draw`](#debuxar-draw-e-draw_row)). O recorte do anaco é a parte do recorte do lenzo que cae nel: se está baleiro, a zona que se debuxa é só da barra, e a vista non debuxa nada. A barra tampouco debuxa nada se a zona non a toca. Desde a 2.4, despois, o menú dunha tab ou, desde a 2.5, o dos perfís ou, desde a 6.3, o dun grupo, co seu submenú, enriba das dúas, coa fonte da barra ([`draw`](#debuxar-o-menú-draw-e-draw_chord), [`font_mut`](#para-o-menú-tab-e-font_mut)): pechado, ou se a zona non o toca, non debuxa nada. Desde a 3.3, se se edita un nome, a barra recibe tamén a posición da súa tab e o que mostra o seu campo ([`view`](#poñer-ao-día-e-mostrar-update-e-view)), que debuxa no sitio do título ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)); se a tab do editor xa non está, o `?` da *closure* dá `None`, e non se debuxa ningún campo. Desde a 6.3, a barra recibe onde vai o campo ([`Edited`](#target-press-look-e-style)): na tab da súa posición (`Edited::Tab`) ou, se o nome é dun grupo, na etiqueta do grupo da súa posición, que atopa `group_index` (`Edited::Label`); se o grupo xa non está, tampouco hai campo. Desde a 5.2, o panel do explorador debúxase despois da barra e da vista, e antes do menú ([`draw`](#debuxar-draw-draw_header-draw_message-e-draw_text)), coa fonte da barra; e, se o recorte cae enteiro dentro del (`covers`), a barra e a vista non se debuxan, coma debaixo do menú, coma di agora o comentario: o panel pinta todos os seus píxeles. Desde a 8.3, a barra recibe a paleta para a tab activa, e non a do terminal ([`tab_palette`](#terminalview)): co degradado, o fondo é a cor de arriba del, para que a tab activa siga unida ao terminal ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). E a descrición emerxente da barra debúxase despois do explorador e antes do menú, coma di o comentario, enriba do terminal, que xa está debaixo dela ([`draw_tip`](#debuxar-draw-draw_tab-draw_new-e-button_color)): no lenzo enteiro, porque o seu sitio se mide desde a esquina da xanela, coma o da barra; as súas esquinas mestúranse co que hai debaixo, e por iso vai despois. Un menú, que se abre cun botón que baixa e a esconde, vai enriba dela. Desde a 8.5, a descrición emerxente da ligazón debúxase despois da vista, no mesmo bloque, coa fonte da barra, enriba do terminal, coma di o comentario ([`LinkTip::draw`](#a-descrición-emerxente-dunha-ligazón-linktip)): tamén no lenzo enteiro, porque o seu sitio se mide desde a esquina da xanela. O panel do explorador, a descrición da barra e o menú van enriba dela; pero, ao abrirse un menú ou o panel, a vista perde o punteiro, e a descrición da ligazón escóndese. Desde a 9.2, antes de nada apunta en `covered` se algo tapa agora unha parte do terminal, para o seguinte fotograma. `Frames` chama a `draw` unha vez por cada zona, e todas apuntan o mesmo.
+**`draw`**: a barra, arriba, coa paleta do terminal que se mostra, para a súa tab activa ([`palette`](#terminalview), [Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)), e debaixo dela a vista, nun anaco do lenzo coa súa propia orixe ([`Canvas::region`](meiga-render.md#cratesmeiga-rendersrccanvasrs)): a vista debuxa no punto (0, 0) a súa esquina de arriba á esquerda, coma se fose a área cliente enteira, e o anaco desprázao e recórtao ([`draw`](#debuxar-draw-e-draw_row)). O recorte do anaco é a parte do recorte do lenzo que cae nel: se está baleiro, a zona que se debuxa é só da barra, e a vista non debuxa nada. A barra tampouco debuxa nada se a zona non a toca. Desde a 2.4, despois, o menú dunha tab ou, desde a 2.5, o dos perfís ou, desde a 6.3, o dun grupo, co seu submenú, enriba das dúas, coa fonte da barra ([`draw`](#debuxar-o-menú-draw-e-draw_chord), [`font_mut`](#para-o-menú-tab-e-font_mut)): pechado, ou se a zona non o toca, non debuxa nada. Desde a 3.3, se se edita un nome, a barra recibe tamén a posición da súa tab e o que mostra o seu campo ([`view`](#poñer-ao-día-e-mostrar-update-e-view)), que debuxa no sitio do título ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)); se a tab do editor xa non está, o `?` da *closure* dá `None`, e non se debuxa ningún campo. Desde a 6.3, a barra recibe onde vai o campo ([`Edited`](#target-press-look-e-style)): na tab da súa posición (`Edited::Tab`) ou, se o nome é dun grupo, na etiqueta do grupo da súa posición, que atopa `group_index` (`Edited::Label`); se o grupo xa non está, tampouco hai campo. Desde a 5.2, o panel do explorador debúxase despois da barra e da vista, e antes do menú ([`draw`](#debuxar-draw-draw_header-draw_message-e-draw_text)), coa fonte da barra; e, se o recorte cae enteiro dentro del (`covers`), a barra e a vista non se debuxan, coma debaixo do menú, coma di agora o comentario: o panel pinta todos os seus píxeles. Desde a 8.3, a barra recibe a paleta para a tab activa, e non a do terminal ([`tab_palette`](#terminalview)): co degradado, o fondo é a cor de arriba del, para que a tab activa siga unida ao terminal ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). E a descrición emerxente da barra debúxase despois do explorador e antes do menú, coma di o comentario, enriba do terminal, que xa está debaixo dela ([`draw_tip`](#debuxar-draw-draw_tab-draw_new-e-button_color)): no lenzo enteiro, porque o seu sitio se mide desde a esquina da xanela, coma o da barra; as súas esquinas mestúranse co que hai debaixo, e por iso vai despois. Un menú, que se abre cun botón que baixa e a esconde, vai enriba dela. Desde a 8.5, a descrición emerxente da ligazón debúxase despois da vista, no mesmo bloque, coa fonte da barra, enriba do terminal, coma di o comentario ([`LinkTip::draw`](#a-descrición-emerxente-dunha-ligazón-linktip)): tamén no lenzo enteiro, porque o seu sitio se mide desde a esquina da xanela. O panel do explorador, a descrición da barra e o menú van enriba dela; pero, ao abrirse un menú ou o panel, a vista perde o punteiro, e a descrición da ligazón escóndese. Desde a 9.2, antes de nada apunta en `covered` se algo tapa agora unha parte do terminal, para o seguinte fotograma. `Frames` chama a `draw` unha vez por cada zona, e todas apuntan o mesmo. Desde a 10.1, a vista non se debuxa mentres a páxina de configuración está aberta; a páxina vai no seu sitio, antes da descrición da barra e do menú, salvo que o menú tape o recorte enteiro; e, se o tapa a páxina (`covers`), a barra tampouco.
 
 - **Debaixo do menú só está o menú**, como di o comentario: o seu bordo e o seu fondo cobren todos os seus píxeles. Se o recorte do lenzo cae enteiro dentro del (`covers`), como cando só cambia o seu resalte, a barra e a vista non se debuxan, porque despois o menú pinta enriba todos eses píxeles. Desde a 8.3, todos menos os cadrados das súas esquinas redondeadas, que `covers` deixa fóra: un recorte que toca algún debuxa debaixo a barra e a vista.
 - **`let Self { editor, tabs, bar, .. } = self;`**, desde a 3.3, desfai `self` nos tres campos que usa a barra: `view` necesita o editor coma `&mut`, porque enche as celas do campo, mentres a barra le as tabs; e `self.view`, outro campo, dá a paleta. Despois, `self.bar` e `self.view` úsanse outra vez, porque eses préstamos xa remataron. Desde a 8.3, a paleta para a tab activa é un `Cow`, prestada ou unha copia, e `&` dálle á barra a paleta que garda, coma un `&Palette`.
 - **`Rect { top: …, ..Rect::from_size(canvas.size()) }`**: o lenzo enteiro, desde o bordo de abaixo da barra. A sintaxe `..` toma os outros campos do rectángulo do lenzo.
-- **`earliest`**: o máis próximo de dous momentos que poden non estar. `Option` ordena `None` antes de calquera `Some`, así que `first.min(second)` daría `None` en canto faltase un dos dous, e a xanela esquecería o outro. `into_iter().chain(second)` fai un iterador só cos momentos que hai, e `min` dá o máis próximo, ou `None` se non hai ningún. Con tres, `earliest(earliest(…), …)`: en `update_hidden` e, desde a 2.8, en `update`, que desde a 3.3 xunta catro, con tres chamadas, e desde a 5.2, cinco, con catro, co do explorador. Desde a 5.5, a orde que agarda por un *prompt* novo engade un en cada unha: `update` xunta seis, con cinco chamadas, e `update_hidden`, catro, con tres. Desde a 6.3, a pausa do punteiro engade outro en `update`: sete, con seis chamadas. Desde a 7.1, o gardado da sesión engade un en cada unha: `update` xunta oito, con sete chamadas, e `update_hidden`, cinco, con catro. Desde a 8.5, a descrición emerxente das ligazóns engade outro en `update`: nove, con oito chamadas. A vista fai o mesmo cos seus catro momentos, cinco desde a 8.4 ([`update`](#poñer-ao-día-update)). Ata `44103c4`, o seu comentario, «The earlier of two moments, if there is one.», estaba enriba de `saved_tabs`, que se engadiu na 7.1 entre os dous, e `earliest` non tiña ningún ([O gardado da sesión](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)).
+- **`earliest`**: o máis próximo de dous momentos que poden non estar. `Option` ordena `None` antes de calquera `Some`, así que `first.min(second)` daría `None` en canto faltase un dos dous, e a xanela esquecería o outro. `into_iter().chain(second)` fai un iterador só cos momentos que hai, e `min` dá o máis próximo, ou `None` se non hai ningún. Con tres, `earliest(earliest(…), …)`: en `update_hidden` e, desde a 2.8, en `update`, que desde a 3.3 xunta catro, con tres chamadas, e desde a 5.2, cinco, con catro, co do explorador. Desde a 5.5, a orde que agarda por un *prompt* novo engade un en cada unha: `update` xunta seis, con cinco chamadas, e `update_hidden`, catro, con tres. Desde a 6.3, a pausa do punteiro engade outro en `update`: sete, con seis chamadas. Desde a 7.1, o gardado da sesión engade un en cada unha: `update` xunta oito, con sete chamadas, e `update_hidden`, cinco, con catro. Desde a 8.5, a descrición emerxente das ligazóns engade outro en `update`: nove, con oito chamadas. Desde a 10.1, a páxina de configuración, outro: dez, con nove chamadas. A vista fai o mesmo cos seus catro momentos, cinco desde a 8.4 ([`update`](#poñer-ao-día-update)). Ata `44103c4`, o seu comentario, «The earlier of two moments, if there is one.», estaba enriba de `saved_tabs`, que se engadiu na 7.1 entre os dous, e `earliest` non tiña ningún ([O gardado da sesión](#o-gardado-da-sesión-may_have_changed-save_if_due-save_last-take_folders-session_ended-session-e-saved_tabs)).
 
-**Vinte e cinco probas unitarias**, desde a 8.4; vinte e dúas na 8.3, vinte e unha na 8.1, e vinte e dúas ata a 7.3. A primeira, desde a 2.8: `the_end_goes_before_the_bell_and_the_bell_before_what_the_program_wrote`, a orde dos indicadores ([`indicator`](#tab)). Cun programa que corre, sen nada, ningún; coa actividade, a actividade; e coa campá e a actividade, a campá. Sen programa, o fin: sen nada máis, como di o comentario, porque o fin vese tamén mentres a tab se mostra, que quita o resto; e coa campá e a actividade. Dúas copias do código cun erro feito a propósito fállana: a que pon o fin despois da campá, e a que pon a campá despois da actividade. Ata a 2.7, o módulo non tiña probas: o resto necesita a xanela, sesións e programas. O que se pode probar sen eles próbano as de `meiga-core`: o modelo das tabs ([`model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs)), desde a 2.4 tamén pechando varias dunha vez, o *layout* da barra ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), desde a 2.4 o do menú e o seu resalte ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)), o nome do programa ([`shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)) e a copia enteira da pantalla dun terminal novo (`a_forgotten_screen_takes_all_of_another_terminal`, en [`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)); as de `meiga-win`: a prioridade do fío lector (`the_priority_of_the_reader_changes_while_the_session_runs`, en [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)) e o número do aviso ([`event.rs`](meiga-win.md#cratesmeiga-winsrceventrs)); e, neste paquete, a barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), desde a 2.4 o menú ([`menu.rs`](#cratesmeigasrcmenurs)), e o título que se colle unha vez ([`session.rs`](#cratesmeigasrcsessionrs)). Desde a 2.5, os perfís tamén se proban sen xanela: a configuración, os perfís co que cambia nos detectados e o por defecto, e o contorno dos programas, as de `meiga-core` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)); a detección das shells, as de `meiga-win` ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), e o cartafol e o contorno do programa (`a_program_starts_in_its_folder_with_its_environment`, en [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)); e, neste paquete, o texto da caixa dos erros ([`shells.rs`](#cratesmeigasrcshellsrs)) e o perfil por defecto en negra no menú ([`menu.rs`](#cratesmeigasrcmenurs)). Desde a 2.6, os atallos próbanse sen xanela nas de `meiga-core`: as combinacións, as accións e a táboa de meiga co arquivo enriba ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), e a táboa `[shortcuts]` do arquivo ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)). Desde a 2.7, o fin do programa próbase sen xanela neste paquete: a liña do fin e o aviso, nunha fila súa tamén coa vista no historial, debaixo do que o programa deixou nunha actualización sincronizada, e lexíbeis deixe o que deixe o programa, o fin limpo, o erro dun programa que non se lanza e o reinicio de `Shared` ([`session.rs`](#cratesmeigasrcsessionrs)), e as teclas sen programa ([`view.rs`](#cratesmeigasrcviewrs)); e nas de `meiga-core`, o reinicio do terminal e o principio dunha fila baleira (`a_restart_moves_the_screen_to_the_history_and_leaves_a_new_terminal` e `the_cursor_is_at_the_start_of_an_empty_row_also_with_the_view_up`, en [`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)). Desde a 2.8, as tabs que non caben, a franxa, o seu desprazamento e as tabs conxeladas próbanse sen xanela nas de `meiga-core` ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)) e nas da barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), coma os indicadores debuxados; e a campá, que esperta a xanela unha vez, en [`session.rs`](#cratesmeigasrcsessionrs). Desde a 2.9, a barra de título próbase sen o programa nas de `meiga-core`: os botóns da xanela, a banda e o sitio para arrastrar a xanela no *layout* da barra ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e o que é cada parte da barra para Windows ([`ui/titlebar.rs`](meiga-core.md#cratesmeiga-coresrcuititlebarrs)); nas de `meiga-win`, as mensaxes do rato do marco ([`event.rs`](meiga-win.md#cratesmeiga-winsrceventrs)) e, cunha xanela, o que lle responde a Windows ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e nas da barra, os botóns da xanela, os seus clics, as súas cores e os seus glifos ([`tabbar.rs`](#cratesmeigasrctabbarrs)). Desde a 3.3, o nome das tabs próbase sen xanela nas do editor do nome ([`rename/tests.rs`](#as-probas-renametestsrs)); nas da barra, o dobre clic nunha tab, o sitio e o debuxo do campo ([`tabbar.rs`](#cratesmeigasrctabbarrs)); nas da vista, o pestanexo, a forma e o grosor do cursor do terminal ([`view.rs`](#cratesmeigasrcviewrs)); na do grosor dos cursores ([`blink.rs`](#cratesmeigasrcblinkrs)); e, en `meiga-core`, no atallo Ctrl+Maiús+R ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)) e no campo de texto da 3.2 ([`ui/field`](meiga-core.md#cratesmeiga-coresrcuifieldmodrs)). Desde a 4.5, o estado de cada tab próbase sen xanela nas de `meiga-core`: o cartafol deste equipo e o nome dun cartafol ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), o título que deixa a consola ([`shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)) e o que corre unha copia no cartafol da súa shell ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); nas de `meiga-win`, o cartafol preferido ([`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)) e a xanela que só se pecha se o *handler* o di ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, o cartafol que colle a xanela e as ordes en marcha ([`session.rs`](#cratesmeigasrcsessionrs)), a copia dun `wsl.exe` da liña de comandos ([`shells.rs`](#cratesmeigasrcshellsrs)) e as seis de máis abaixo. Desde a 5.6, as rutas de WSL próbanse sen xanela nas de `meiga-core`: as traducións entre as rutas de Linux e as de Windows ([`wsl.rs`](meiga-core.md#cratesmeiga-coresrcwslrs)), a distribución da marca B ([`term/scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)) e o estado da tab ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), as comiñas dun bash de WSL ([`prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)) e o que corren a copia e a tab nova dun `wsl.exe` coa distribución do seu bash ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); nas de `meiga-win`, un bash de WSL de verdade ([`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)); e, neste paquete, o cartafol coa distribución que colle a xanela e a shell dun B de bash ([`session.rs`](#cratesmeigasrcsessionrs)), e o cartafol da tab coma unha ruta de Windows, na sétima de máis abaixo. Desde a 6.3, a xestión dos grupos próbase sen xanela nas de `meiga-core`: os submenús, os cadrados e os veciños dos menús ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)), a etiqueta que vai á vista ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)) e o atallo Ctrl+Maiús+G ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)); e, neste paquete, as teclas, o punteiro, a pausa e o debuxo dos menús ([`menu.rs`](#cratesmeigasrcmenurs)), o nome dun grupo ([`rename/tests.rs`](#as-probas-renametestsrs)), o menú e o nome dun grupo na barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), e as oito de máis abaixo. Desde a 7.1, o gardado da sesión próbase sen xanela nas de `meiga-core`: o texto, a súa lectura e o prazo ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, onde está a xanela e as mensaxes do fin da sesión ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, o `Saver`, co seu fío e con cartafoles de verdade ([`saver.rs`](#cratesmeigasrcsaverrs)), e as catro de máis abaixo. Desde a 7.2, a restauración da sesión próbase sen xanela nas de `meiga-core`: a xanela do modelo feita dunha vez ([`model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs)), a opción `session` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)) e o límite de 1 MiB do arquivo ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, a xanela restaurada, oculta e no seu sitio, a que cae fóra dos monitores e a orde do programa que lanza meiga ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)), e o mutex ([`lock.rs`](meiga-win.md#cratesmeiga-winsrclockrs)); e, neste paquete, o arquivo dun só meiga e a súa lectura ([`saver.rs`](#cratesmeigasrcsaverrs)), o programa de cada tab gardada ([`shells.rs`](#cratesmeigasrcshellsrs)), e as dúas de máis abaixo. Desde a 7.3, a recuperación ante erros próbase sen xanela nas de `meiga-core`: as versións do arquivo, as súas claves novas e o persoal de Linux dunha tab ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, a xanela restaurada noutros puntos por polgada ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)), e a hora ([`time.rs`](meiga-win.md#cratesmeiga-winsrctimers)); e, neste paquete, a copia dos arquivos estragados, os que quedan coma están, os temporais que quedan e os textos da caixa ([`saver.rs`](#cratesmeigasrcsaverrs)), e o persoal de Linux en tres das de máis abaixo. Desde a 8.1, o corte do título dun grupo sen nome próbase nas de `meiga-core`, coa función que o fai ([`text::elide`](meiga-core.md#cortar-un-texto-fit-fit_end-e-elide)). Desde a 8.3, os temas e a aparencia próbanse sen xanela nas de `meiga-core`: os catro temas e as cores das súas xanelas ([`theme.rs`](meiga-core.md#cratesmeiga-coresrcthemers)), a táboa `[appearance]` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)), os acordes que mostran os menús ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), as esquinas e a columna dos atallos dos menús ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)) e o sitio das descricións emerxentes ([`ui/tooltip.rs`](meiga-core.md#cratesmeiga-coresrcuitooltiprs)); nas de `meiga-render`, as esquinas redondeadas, o degradado e o texto sobre el ([`canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs) e [`text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)); nas de `meiga-win`, a pausa das descricións emerxentes ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, as descricións emerxentes ([`tooltip.rs`](#cratesmeigasrctooltiprs)), a barra, o menú e o explorador noutro tema ([`tabbar.rs`](#cratesmeigasrctabbarrs), [`menu.rs`](#cratesmeigasrcmenurs) e [`explorer/tests.rs`](#cratesmeigasrcexplorertestsrs)), as marxes e o degradado da vista ([`view.rs`](#cratesmeigasrcviewrs)), e a de máis abaixo. Desde a 8.4, a configuración en vivo próbase sen xanela nas de `meiga-core`: o exemplo, os temas propios, as cores, os fotogramas, os fins e a campá do arquivo ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)), o degradado dun fondo e o que toma un tema propio dos de meiga ([`theme.rs`](meiga-core.md#cratesmeiga-coresrcthemers)), o intervalo dos fotogramas ([`pacing.rs`](meiga-core.md#cratesmeiga-coresrcpacingrs)) e o atallo `open_config` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)); nas de `meiga-render`, o veo do lampo e os caracteres de caixa coa fonte ([`canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs) e [`text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)); nas de `meiga-win`, abrir un arquivo e o tipo que ten programa ([`open.rs`](meiga-win.md#cratesmeiga-winsrcopenrs)); e, neste paquete, a relectura do arquivo, o problema de despois e o exemplo ([`shells.rs`](#cratesmeigasrcshellsrs)), a fonte nova co zoom ([`view.rs`](#cratesmeigasrcviewrs)), os fins e as campás ([`session.rs`](#cratesmeigasrcsessionrs)), os fotogramas ([`frames.rs`](#cratesmeigasrcframesrs)), os cartafoles que salta a busca ([`explorer/tests.rs`](#cratesmeigasrcexplorertestsrs)), o arquivo da sesión que se colle ao acender `session` ([`saver.rs`](#cratesmeigasrcsaverrs)), e as tres de máis abaixo. Desde a 8.5, as ligazóns próbanse sen xanela nas de `meiga-core`: o que abre cada URI e o seu servidor ([`link.rs`](meiga-core.md#cratesmeiga-coresrclinkrs)), a ligazón das celas, o seu subliñado e os límites do VTE ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), o texto cortado polo seu comezo ([`text.rs`](meiga-core.md#cratesmeiga-coresrctextrs)) e o sitio da descrición emerxente dunha cela ([`ui/tooltip.rs`](meiga-core.md#cratesmeiga-coresrcuitooltiprs)); nas de `meiga-win`, a ruta dun arquivo coma a le Windows, os tipos que executan un programa e o servidor en ASCII ([`link.rs`](meiga-win.md#cratesmeiga-winsrclinkrs)), abrir só o arquivo que nomea a súa ruta ([`open.rs`](meiga-win.md#cratesmeiga-winsrcopenrs)) e o dono da xanela da consola ([`conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs) e [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)); e, neste paquete, a descrición dunha ligazón e a pregunta ([`links.rs`](#cratesmeigasrclinksrs)), as liñas das descricións emerxentes ([`tooltip.rs`](#cratesmeigasrctooltiprs)) e a liña do fin fóra da ligazón que deixou aberta o programa ([`session.rs`](#cratesmeigasrcsessionrs)). O resto compróbano `check-tabs.ps1`, desde a 2.3, `check-tabbar.ps1`, desde a 2.4, `check-menu.ps1`, desde a 2.5, `check-profiles.ps1`, desde a 2.6, `check-shortcuts.ps1`, desde a 2.7, `check-exit.ps1`, desde a 2.8, `check-manytabs.ps1`, desde a 2.9, `check-titlebar.ps1`, desde a 3.3, `check-rename.ps1`, desde a 4.5, [`check-state.ps1`](ferramentas.md#toolscheck-stateps1), desde a 5.2, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), desde a 6.2, [`check-groups.ps1`](ferramentas.md#toolscheck-groupsps1), desde a 6.3, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1), desde a 6.4, [`check-tabdrag.ps1`](ferramentas.md#toolscheck-tabdragps1), desde a 6.5, [`check-groupdrag.ps1`](ferramentas.md#toolscheck-groupdragps1), desde a 7.1, [`check-session.ps1`](ferramentas.md#toolscheck-sessionps1), desde a 7.2, [`check-restore.ps1`](ferramentas.md#toolscheck-restoreps1), desde a 7.3, [`check-recovery.ps1`](ferramentas.md#toolscheck-recoveryps1), desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1) e, desde a 8.5, [`check-links.ps1`](ferramentas.md#toolscheck-linksps1) (ver [Comprobacións feitas](#comprobacións-feitas)).
+**Vinte e seis probas unitarias**, desde a 10.1; vinte e cinco desde a 8.4, vinte e dúas na 8.3, vinte e unha na 8.1, e vinte e dúas ata a 7.3. A primeira, desde a 2.8: `the_end_goes_before_the_bell_and_the_bell_before_what_the_program_wrote`, a orde dos indicadores ([`indicator`](#tab)). Cun programa que corre, sen nada, ningún; coa actividade, a actividade; e coa campá e a actividade, a campá. Sen programa, o fin: sen nada máis, como di o comentario, porque o fin vese tamén mentres a tab se mostra, que quita o resto; e coa campá e a actividade. Dúas copias do código cun erro feito a propósito fállana: a que pon o fin despois da campá, e a que pon a campá despois da actividade. Ata a 2.7, o módulo non tiña probas: o resto necesita a xanela, sesións e programas. O que se pode probar sen eles próbano as de `meiga-core`: o modelo das tabs ([`model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs)), desde a 2.4 tamén pechando varias dunha vez, o *layout* da barra ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), desde a 2.4 o do menú e o seu resalte ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)), o nome do programa ([`shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)) e a copia enteira da pantalla dun terminal novo (`a_forgotten_screen_takes_all_of_another_terminal`, en [`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)); as de `meiga-win`: a prioridade do fío lector (`the_priority_of_the_reader_changes_while_the_session_runs`, en [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)) e o número do aviso ([`event.rs`](meiga-win.md#cratesmeiga-winsrceventrs)); e, neste paquete, a barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), desde a 2.4 o menú ([`menu.rs`](#cratesmeigasrcmenurs)), e o título que se colle unha vez ([`session.rs`](#cratesmeigasrcsessionrs)). Desde a 2.5, os perfís tamén se proban sen xanela: a configuración, os perfís co que cambia nos detectados e o por defecto, e o contorno dos programas, as de `meiga-core` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)); a detección das shells, as de `meiga-win` ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), e o cartafol e o contorno do programa (`a_program_starts_in_its_folder_with_its_environment`, en [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)); e, neste paquete, o texto da caixa dos erros ([`shells.rs`](#cratesmeigasrcshellsrs)) e o perfil por defecto en negra no menú ([`menu.rs`](#cratesmeigasrcmenurs)). Desde a 2.6, os atallos próbanse sen xanela nas de `meiga-core`: as combinacións, as accións e a táboa de meiga co arquivo enriba ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), e a táboa `[shortcuts]` do arquivo ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)). Desde a 2.7, o fin do programa próbase sen xanela neste paquete: a liña do fin e o aviso, nunha fila súa tamén coa vista no historial, debaixo do que o programa deixou nunha actualización sincronizada, e lexíbeis deixe o que deixe o programa, o fin limpo, o erro dun programa que non se lanza e o reinicio de `Shared` ([`session.rs`](#cratesmeigasrcsessionrs)), e as teclas sen programa ([`view.rs`](#cratesmeigasrcviewrs)); e nas de `meiga-core`, o reinicio do terminal e o principio dunha fila baleira (`a_restart_moves_the_screen_to_the_history_and_leaves_a_new_terminal` e `the_cursor_is_at_the_start_of_an_empty_row_also_with_the_view_up`, en [`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)). Desde a 2.8, as tabs que non caben, a franxa, o seu desprazamento e as tabs conxeladas próbanse sen xanela nas de `meiga-core` ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)) e nas da barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), coma os indicadores debuxados; e a campá, que esperta a xanela unha vez, en [`session.rs`](#cratesmeigasrcsessionrs). Desde a 2.9, a barra de título próbase sen o programa nas de `meiga-core`: os botóns da xanela, a banda e o sitio para arrastrar a xanela no *layout* da barra ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e o que é cada parte da barra para Windows ([`ui/titlebar.rs`](meiga-core.md#cratesmeiga-coresrcuititlebarrs)); nas de `meiga-win`, as mensaxes do rato do marco ([`event.rs`](meiga-win.md#cratesmeiga-winsrceventrs)) e, cunha xanela, o que lle responde a Windows ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e nas da barra, os botóns da xanela, os seus clics, as súas cores e os seus glifos ([`tabbar.rs`](#cratesmeigasrctabbarrs)). Desde a 3.3, o nome das tabs próbase sen xanela nas do editor do nome ([`rename/tests.rs`](#as-probas-renametestsrs)); nas da barra, o dobre clic nunha tab, o sitio e o debuxo do campo ([`tabbar.rs`](#cratesmeigasrctabbarrs)); nas da vista, o pestanexo, a forma e o grosor do cursor do terminal ([`view.rs`](#cratesmeigasrcviewrs)); na do grosor dos cursores ([`blink.rs`](#cratesmeigasrcblinkrs)); e, en `meiga-core`, no atallo Ctrl+Maiús+R ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)) e no campo de texto da 3.2 ([`ui/field`](meiga-core.md#cratesmeiga-coresrcuifieldmodrs)). Desde a 4.5, o estado de cada tab próbase sen xanela nas de `meiga-core`: o cartafol deste equipo e o nome dun cartafol ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), o título que deixa a consola ([`shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)) e o que corre unha copia no cartafol da súa shell ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); nas de `meiga-win`, o cartafol preferido ([`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)) e a xanela que só se pecha se o *handler* o di ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, o cartafol que colle a xanela e as ordes en marcha ([`session.rs`](#cratesmeigasrcsessionrs)), a copia dun `wsl.exe` da liña de comandos ([`shells.rs`](#cratesmeigasrcshellsrs)) e as seis de máis abaixo. Desde a 5.6, as rutas de WSL próbanse sen xanela nas de `meiga-core`: as traducións entre as rutas de Linux e as de Windows ([`wsl.rs`](meiga-core.md#cratesmeiga-coresrcwslrs)), a distribución da marca B ([`term/scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)) e o estado da tab ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), as comiñas dun bash de WSL ([`prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)) e o que corren a copia e a tab nova dun `wsl.exe` coa distribución do seu bash ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); nas de `meiga-win`, un bash de WSL de verdade ([`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)); e, neste paquete, o cartafol coa distribución que colle a xanela e a shell dun B de bash ([`session.rs`](#cratesmeigasrcsessionrs)), e o cartafol da tab coma unha ruta de Windows, na sétima de máis abaixo. Desde a 6.3, a xestión dos grupos próbase sen xanela nas de `meiga-core`: os submenús, os cadrados e os veciños dos menús ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)), a etiqueta que vai á vista ([`ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)) e o atallo Ctrl+Maiús+G ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)); e, neste paquete, as teclas, o punteiro, a pausa e o debuxo dos menús ([`menu.rs`](#cratesmeigasrcmenurs)), o nome dun grupo ([`rename/tests.rs`](#as-probas-renametestsrs)), o menú e o nome dun grupo na barra ([`tabbar.rs`](#cratesmeigasrctabbarrs)), e as oito de máis abaixo. Desde a 7.1, o gardado da sesión próbase sen xanela nas de `meiga-core`: o texto, a súa lectura e o prazo ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, onde está a xanela e as mensaxes do fin da sesión ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, o `Saver`, co seu fío e con cartafoles de verdade ([`saver.rs`](#cratesmeigasrcsaverrs)), e as catro de máis abaixo. Desde a 7.2, a restauración da sesión próbase sen xanela nas de `meiga-core`: a xanela do modelo feita dunha vez ([`model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs)), a opción `session` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)) e o límite de 1 MiB do arquivo ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, a xanela restaurada, oculta e no seu sitio, a que cae fóra dos monitores e a orde do programa que lanza meiga ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)), e o mutex ([`lock.rs`](meiga-win.md#cratesmeiga-winsrclockrs)); e, neste paquete, o arquivo dun só meiga e a súa lectura ([`saver.rs`](#cratesmeigasrcsaverrs)), o programa de cada tab gardada ([`shells.rs`](#cratesmeigasrcshellsrs)), e as dúas de máis abaixo. Desde a 7.3, a recuperación ante erros próbase sen xanela nas de `meiga-core`: as versións do arquivo, as súas claves novas e o persoal de Linux dunha tab ([`saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)); nas de `meiga-win`, cunha xanela pero sen o programa, a xanela restaurada noutros puntos por polgada ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)), e a hora ([`time.rs`](meiga-win.md#cratesmeiga-winsrctimers)); e, neste paquete, a copia dos arquivos estragados, os que quedan coma están, os temporais que quedan e os textos da caixa ([`saver.rs`](#cratesmeigasrcsaverrs)), e o persoal de Linux en tres das de máis abaixo. Desde a 8.1, o corte do título dun grupo sen nome próbase nas de `meiga-core`, coa función que o fai ([`text::elide`](meiga-core.md#cortar-un-texto-fit-fit_end-e-elide)). Desde a 8.3, os temas e a aparencia próbanse sen xanela nas de `meiga-core`: os catro temas e as cores das súas xanelas ([`theme.rs`](meiga-core.md#cratesmeiga-coresrcthemers)), a táboa `[appearance]` ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)), os acordes que mostran os menús ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), as esquinas e a columna dos atallos dos menús ([`ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)) e o sitio das descricións emerxentes ([`ui/tooltip.rs`](meiga-core.md#cratesmeiga-coresrcuitooltiprs)); nas de `meiga-render`, as esquinas redondeadas, o degradado e o texto sobre el ([`canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs) e [`text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)); nas de `meiga-win`, a pausa das descricións emerxentes ([`window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)); e, neste paquete, as descricións emerxentes ([`tooltip.rs`](#cratesmeigasrctooltiprs)), a barra, o menú e o explorador noutro tema ([`tabbar.rs`](#cratesmeigasrctabbarrs), [`menu.rs`](#cratesmeigasrcmenurs) e [`explorer/tests.rs`](#cratesmeigasrcexplorertestsrs)), as marxes e o degradado da vista ([`view.rs`](#cratesmeigasrcviewrs)), e a de máis abaixo. Desde a 8.4, a configuración en vivo próbase sen xanela nas de `meiga-core`: o exemplo, os temas propios, as cores, os fotogramas, os fins e a campá do arquivo ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)), o degradado dun fondo e o que toma un tema propio dos de meiga ([`theme.rs`](meiga-core.md#cratesmeiga-coresrcthemers)), o intervalo dos fotogramas ([`pacing.rs`](meiga-core.md#cratesmeiga-coresrcpacingrs)) e o atallo `open_config` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)); nas de `meiga-render`, o veo do lampo e os caracteres de caixa coa fonte ([`canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs) e [`text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)); nas de `meiga-win`, abrir un arquivo e o tipo que ten programa ([`open.rs`](meiga-win.md#cratesmeiga-winsrcopenrs)); e, neste paquete, a relectura do arquivo, o problema de despois e o exemplo ([`shells.rs`](#cratesmeigasrcshellsrs)), a fonte nova co zoom ([`view.rs`](#cratesmeigasrcviewrs)), os fins e as campás ([`session.rs`](#cratesmeigasrcsessionrs)), os fotogramas ([`frames.rs`](#cratesmeigasrcframesrs)), os cartafoles que salta a busca ([`explorer/tests.rs`](#cratesmeigasrcexplorertestsrs)), o arquivo da sesión que se colle ao acender `session` ([`saver.rs`](#cratesmeigasrcsaverrs)), e as tres de máis abaixo. Desde a 8.5, as ligazóns próbanse sen xanela nas de `meiga-core`: o que abre cada URI e o seu servidor ([`link.rs`](meiga-core.md#cratesmeiga-coresrclinkrs)), a ligazón das celas, o seu subliñado e os límites do VTE ([`term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)), o texto cortado polo seu comezo ([`text.rs`](meiga-core.md#cratesmeiga-coresrctextrs)) e o sitio da descrición emerxente dunha cela ([`ui/tooltip.rs`](meiga-core.md#cratesmeiga-coresrcuitooltiprs)); nas de `meiga-win`, a ruta dun arquivo coma a le Windows, os tipos que executan un programa e o servidor en ASCII ([`link.rs`](meiga-win.md#cratesmeiga-winsrclinkrs)), abrir só o arquivo que nomea a súa ruta ([`open.rs`](meiga-win.md#cratesmeiga-winsrcopenrs)) e o dono da xanela da consola ([`conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs) e [`tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)); e, neste paquete, a descrición dunha ligazón e a pregunta ([`links.rs`](#cratesmeigasrclinksrs)), as liñas das descricións emerxentes ([`tooltip.rs`](#cratesmeigasrctooltiprs)) e a liña do fin fóra da ligazón que deixou aberta o programa ([`session.rs`](#cratesmeigasrcsessionrs)). O resto compróbano `check-tabs.ps1`, desde a 2.3, `check-tabbar.ps1`, desde a 2.4, `check-menu.ps1`, desde a 2.5, `check-profiles.ps1`, desde a 2.6, `check-shortcuts.ps1`, desde a 2.7, `check-exit.ps1`, desde a 2.8, `check-manytabs.ps1`, desde a 2.9, `check-titlebar.ps1`, desde a 3.3, `check-rename.ps1`, desde a 4.5, [`check-state.ps1`](ferramentas.md#toolscheck-stateps1), desde a 5.2, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), desde a 6.2, [`check-groups.ps1`](ferramentas.md#toolscheck-groupsps1), desde a 6.3, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1), desde a 6.4, [`check-tabdrag.ps1`](ferramentas.md#toolscheck-tabdragps1), desde a 6.5, [`check-groupdrag.ps1`](ferramentas.md#toolscheck-groupdragps1), desde a 7.1, [`check-session.ps1`](ferramentas.md#toolscheck-sessionps1), desde a 7.2, [`check-restore.ps1`](ferramentas.md#toolscheck-restoreps1), desde a 7.3, [`check-recovery.ps1`](ferramentas.md#toolscheck-recoveryps1), desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1), desde a 8.5, [`check-links.ps1`](ferramentas.md#toolscheck-linksps1) e, desde a 10.1, [`check-settings.ps1`](ferramentas.md#toolscheck-settingsps1) (ver [Comprobacións feitas](#comprobacións-feitas)).
 
 Desde a 4.5, seis máis, sen xanela nin sesión, con tabs feitas a man, que usan estas axudas; e, desde a 5.6, outra, coas mesmas:
 
@@ -6989,12 +7408,18 @@ Desde a 8.4, tres máis ([ADR 0055](../adr/0055-a-configuracion-completa.md), de
 | `a_tab_takes_the_colours_the_ends_and_the_history_of_a_new_configuration` | A de [`configure`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell); desde a 8.6, e ata entón `a_tab_takes_the_colours_and_the_ends_of_a_new_configuration`, sen o historial. Unha tab que agarda non ten terminal, e `configure` non lle fai nada, coma di o comentario: colle o tema e os fins ao arrancar, e desde a 8.6 tamén o historial. Nunha que ten terminal, cuxo programa cambiou o fondo con OSC 11 (`rgb:01/02/03`), o terminal colle a paleta de noite, o seu texto, pero conserva o fondo do programa, coma di o outro comentario; e `close_on_exit` pasa a `Always`. Desde a 8.6, o programa escribe tamén nove liñas, que deixan sete filas no historial, e `configure` cunha liña de historial déixao nunha. |
 | `a_hidden_tab_learns_a_bell_for_the_window_to_warn_at_most_once_a_second` | A de [`take_bell`](#a-configuración-nova-e-a-campá-dunha-tab-configure-e-take_bell); desde `17a6b2d`, e ata entón `a_hidden_tab_learns_each_bell_for_the_window_to_warn`, co nome do que mira desde `9ee7344`. Unha tab cuxo programa toca a campá (BEL) apréndea en `learn`: mostra o seu indicador (`bell`), e `take_bell` dá `true`, unha vez. Desde `9ee7344`, a seguinte campá, dentro dun segundo, non avisa, coma di o comentario: o seu fío lector pérdea ([`ring`](#shared-e-lock)). Un segundo despois (`let_a_second_pass`, no `Shared` da tab), a seguinte, co indicador xa posto, avisa tamén, coma di o outro; a saída sen campá, `ola`, non; e, outro segundo despois, unha campá que a xanela aínda non colleu queda ao ocultar outra vez a tab (`hide`), coma di o último. Ata `9ee7344`, a segunda campá avisaba tamén, sen agardar. |
 
+Desde a 10.1, unha máis ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 2):
+
+| Proba | Que comproba |
+|---|---|
+| `what_goes_to_a_tab_closes_the_settings_page_and_what_shows_on_the_bar_does_not` | A de [`leaves_settings`](#tabaction). Pechan a páxina abrir unha tab, a seguinte, un clic nunha, editar o seu nome e o explorador; e non a pechan mover unha tab, pechala, o seu menú, a propia páxina, abrir `config.toml` nin maximizar a xanela. O resto das accións asegúrao o `match`, que as nomea todas. |
+
 ## `crates/meiga/src/tabbar.rs`
 
-Desde a subfase 2.3. A **barra de tabs**, arriba da xanela, coma no Windows Terminal ([ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs), [Tecnoloxías › As barras de tabs](../tecnoloxias.md#55-as-barras-de-tabs-chrome-e-o-windows-terminal)): unha tab por cada sesión, co título do seu programa, ou, desde a 2.5, o nome do seu perfil, e ata a 2.4 o do programa, e o seu botón de pechar (×); e, despois da última, o botón que abre unha tab (+), desde a 2.5 co perfil por defecto, xunto ao que abre o menú dos perfís (▾), coma o botón partido do Windows Terminal ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Está sempre, tamén cunha soa tab (decisión 1). Desde a 2.8, as tabs miden polo menos 100 píxeles a escala 100 % e, cando nin así caben, van nunha franxa entre dous botóns de desprazamento; e antes do título dunha tab pode ir un indicador ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)). Desde a 2.9, mentres a xanela ten a barra de título de meiga, a barra de tabs é a súa barra de título ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título)): á súa dereita van os botóns da xanela, minimizar, maximizar ou restaurar, e pechar, coma en Windows 11. Desde a 3.3, un dobre clic nunha tab, contado coma os de Windows, edita o seu nome, nun campo que a barra debuxa no sitio do seu título, como di o comentario do módulo ([ADR 0031](../adr/0031-o-nome-das-tabs.md), [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs)). Desde a 5.2, á esquerda das tabs vai o botón que abre o panel do explorador, cun cartafol, aceso mentres o panel está aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5; [O botón do explorador](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). Desde a 6.2, os grupos de tabs, coma en Chrome, como di agora o comentario do módulo, nun parágrafo novo ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): antes das tabs de cada grupo vai a súa etiqueta, unha pastilla da súa cor, da paleta escura de Chrome, co seu nome en texto escuro, ou un cadrado da súa cor, sen nome; debaixo das súas tabs, unha liña da súa cor; e arredor da súa tab activa, un trazo da súa cor, que a une ao terminal. Un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas antes do nome, e, se a tab activa é unha das súas, esa tab e un contador das outras, que desprega o grupo, coma en Firefox ([Os grupos](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o botón dereito na etiqueta dun grupo ou no seu contador abre o menú do grupo, onde sobe; e o nome dun grupo edítase na súa etiqueta, nun campo sobre a cor do grupo, mentres a etiqueta ten o sitio máis ancho, que garda despois dun botón que baixa na barra e remata a edición, ata que o punteiro sae da barra, coma as tabs que gardan o seu ancho. Dío desde `a08e1bb` o comentario do módulo ([Para o menú e o nome dun grupo](#para-o-menú-e-o-nome-dun-grupo-label_column-label_text_area-scroll_to_label-set_editing-keep_label-e-group_label_changed)). Desde a 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)), como di agora o comentario do módulo, nun parágrafo novo: o botón esquerdo arrastra a tab onde baixa en canto o punteiro pasa do limiar de Windows, coma en Firefox, sen animación e sempre dentro da franxa; o seu oco vai ao sitio máis preto, sen partir os grupos; e, cando o botón sobe, as tabs móvena alí ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Esc e a perda do rato vóltana ao seu sitio; e, tanto se se move coma se volta ao seu sitio, a tab que se mostra ten que ir á vista. Desde a 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), [Tecnoloxías › O arrastre cos grupos en Chrome e en Firefox](../tecnoloxias.md#84-o-arrastre-cos-grupos-en-chrome-e-en-firefox)): unha tab arrastrada entra nos grupos e sae deles coma en Chrome, e a liña e o trazo do seu grupo novo vense no momento; a única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta; e a tab activa dun grupo pregado pode saír del ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). E o botón esquerdo na etiqueta dun grupo arrastra o grupo enteiro, pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Dío tamén agora o comentario do módulo, que ata a 6.4 dicía que unha tab fóra dos grupos ía antes ou despois de cada grupo, e unha dun grupo, entre as súas tabs. E di agora que, mentres hai un botón premido na barra, a roda non fai nada, e, mentres o esquerdo arrastra algo, o punteiro non resalta nada; ata entón, falaba só dunha tab. Desde a 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): a barra debuxa coas cores da xanela do tema, e a tab activa, coas do terminal, coma ata entón, salvo o botón de pechar a xanela, que garda as de Windows 11 en todos os temas; as tabs teñen as esquinas de arriba redondeadas, coma no Windows Terminal e en Chrome, e os resaltes dos botóns da barra á esquerda dos da xanela, salvo o × das tabs, coma os controis de WinUI 3; os cadrados dos glifos de maximizar e de restaurar, coma os de Windows 11; o texto mestúrase coma no Windows Terminal, salvo que a configuración diga outra cousa ([A mestura do texto](#a-mestura-do-texto-blending)); e cada botón da barra e da xanela di o que fai, co seu atallo se o ten, nunha descrición emerxente, cando o punteiro queda enriba del o tempo de Windows ([O tema e as descricións emerxentes](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). O comentario do módulo non cambiou; dío o das cores.
+Desde a subfase 2.3. A **barra de tabs**, arriba da xanela, coma no Windows Terminal ([ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs), [Tecnoloxías › As barras de tabs](../tecnoloxias.md#55-as-barras-de-tabs-chrome-e-o-windows-terminal)): unha tab por cada sesión, co título do seu programa, ou, desde a 2.5, o nome do seu perfil, e ata a 2.4 o do programa, e o seu botón de pechar (×); e, despois da última, o botón que abre unha tab (+), desde a 2.5 co perfil por defecto, xunto ao que abre o menú dos perfís (▾), coma o botón partido do Windows Terminal ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Está sempre, tamén cunha soa tab (decisión 1). Desde a 2.8, as tabs miden polo menos 100 píxeles a escala 100 % e, cando nin así caben, van nunha franxa entre dous botóns de desprazamento; e antes do título dunha tab pode ir un indicador ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)). Desde a 2.9, mentres a xanela ten a barra de título de meiga, a barra de tabs é a súa barra de título ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título)): á súa dereita van os botóns da xanela, minimizar, maximizar ou restaurar, e pechar, coma en Windows 11. Desde a 3.3, un dobre clic nunha tab, contado coma os de Windows, edita o seu nome, nun campo que a barra debuxa no sitio do seu título, como di o comentario do módulo ([ADR 0031](../adr/0031-o-nome-das-tabs.md), [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs)). Desde a 5.2, á esquerda das tabs vai o botón que abre o panel do explorador, cun cartafol, aceso mentres o panel está aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5; [O botón do explorador](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). Desde a 6.2, os grupos de tabs, coma en Chrome, como di agora o comentario do módulo, nun parágrafo novo ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): antes das tabs de cada grupo vai a súa etiqueta, unha pastilla da súa cor, da paleta escura de Chrome, co seu nome en texto escuro, ou un cadrado da súa cor, sen nome; debaixo das súas tabs, unha liña da súa cor; e arredor da súa tab activa, un trazo da súa cor, que a une ao terminal. Un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas antes do nome, e, se a tab activa é unha das súas, esa tab e un contador das outras, que desprega o grupo, coma en Firefox ([Os grupos](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o botón dereito na etiqueta dun grupo ou no seu contador abre o menú do grupo, onde sobe; e o nome dun grupo edítase na súa etiqueta, nun campo sobre a cor do grupo, mentres a etiqueta ten o sitio máis ancho, que garda despois dun botón que baixa na barra e remata a edición, ata que o punteiro sae da barra, coma as tabs que gardan o seu ancho. Dío desde `a08e1bb` o comentario do módulo ([Para o menú e o nome dun grupo](#para-o-menú-e-o-nome-dun-grupo-label_column-label_text_area-scroll_to_label-set_editing-keep_label-e-group_label_changed)). Desde a 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)), como di agora o comentario do módulo, nun parágrafo novo: o botón esquerdo arrastra a tab onde baixa en canto o punteiro pasa do limiar de Windows, coma en Firefox, sen animación e sempre dentro da franxa; o seu oco vai ao sitio máis preto, sen partir os grupos; e, cando o botón sobe, as tabs móvena alí ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Esc e a perda do rato vóltana ao seu sitio; e, tanto se se move coma se volta ao seu sitio, a tab que se mostra ten que ir á vista. Desde a 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), [Tecnoloxías › O arrastre cos grupos en Chrome e en Firefox](../tecnoloxias.md#84-o-arrastre-cos-grupos-en-chrome-e-en-firefox)): unha tab arrastrada entra nos grupos e sae deles coma en Chrome, e a liña e o trazo do seu grupo novo vense no momento; a única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta; e a tab activa dun grupo pregado pode saír del ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). E o botón esquerdo na etiqueta dun grupo arrastra o grupo enteiro, pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Dío tamén agora o comentario do módulo, que ata a 6.4 dicía que unha tab fóra dos grupos ía antes ou despois de cada grupo, e unha dun grupo, entre as súas tabs. E di agora que, mentres hai un botón premido na barra, a roda non fai nada, e, mentres o esquerdo arrastra algo, o punteiro non resalta nada; ata entón, falaba só dunha tab. Desde a 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): a barra debuxa coas cores da xanela do tema, e a tab activa, coas do terminal, coma ata entón, salvo o botón de pechar a xanela, que garda as de Windows 11 en todos os temas; as tabs teñen as esquinas de arriba redondeadas, coma no Windows Terminal e en Chrome, e os resaltes dos botóns da barra á esquerda dos da xanela, salvo o × das tabs, coma os controis de WinUI 3; os cadrados dos glifos de maximizar e de restaurar, coma os de Windows 11; o texto mestúrase coma no Windows Terminal, salvo que a configuración diga outra cousa ([A mestura do texto](#a-mestura-do-texto-blending)); e cada botón da barra e da xanela di o que fai, co seu atallo se o ten, nunha descrición emerxente, cando o punteiro queda enriba del o tempo de Windows ([O tema e as descricións emerxentes](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). O comentario do módulo non cambiou; dío o das cores. Desde a subfase 10.1, á dereita, xusto antes dos botóns da xanela, vai unha roda dentada, o botón que abre a páxina de configuración, aceso mentres está aberta, coma di agora o comentario do módulo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1; [O botón da configuración](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)).
 
 - **O punteiro**, a frecha, resalta a tab e o botón que ten debaixo; desde a 2.8, tamén os botóns de desprazamento, salvo o que non pode desprazar a franxa cara ao seu lado; e, desde a 2.9, os botóns da xanela, o de pechar en vermello (ADR 0027, decisión 3). Desde a 6.2, tamén a etiqueta dun grupo, que se aclara, e o contador dun grupo pregado ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4 e 6). Desde a 6.4, mentres o botón esquerdo arrastra unha tab, non resalta nada, e, cando a solta, resalta outra vez o que ten debaixo ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Desde a 6.5, tampouco mentres arrastra un grupo ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Desde a 8.3, se queda enriba dun botón da barra ou da xanela o tempo de Windows, móstrase debaixo da barra a descrición emerxente do botón, que se esconde cando sae del ou baixa un botón do rato, e non volta ata que sae del ([`tooltip.rs`](#cratesmeigasrctooltiprs)).
-- **O botón esquerdo** mostra unha tab en canto baixa nela, coma en Chrome. Desde a 3.3, o segundo clic seguido na mesma tab, un dobre clic coma os de Windows, edita o seu nome, e o clic seguinte é outra vez o primeiro ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 6.4, queda premido nela ata que sobe, e arrástraa en canto o punteiro pasa do limiar de Windows desde onde baixou, en calquera dos dous eixes: 5 píxeles co limiar por defecto, de 4. O dobre clic non a arrastra, e o clic despois dun arrastre é outra vez o primeiro, coma en Windows ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 4 e 10). Se a xanela se move ou cambia de escala antes de que o punteiro pase do limiar, o botón xa non arrastra nada ata que sobe (decisión 11). Desde a 6.5, na etiqueta dun grupo queda premido igual, e arrastra o grupo en canto o punteiro pasa do limiar; se sobe antes, na etiqueta, prega ou desprega o grupo, coma ata entón, tamén se a xanela se moveu ou cambiou de escala mentres tanto, que xa non deixan arrastralo; e, despois de Esc, non fai nada ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5 e 8). O contador segue sendo só un botón. O ×, o + e, desde a 2.5, o ▾ e, desde a 2.9, os botóns da xanela e, desde a 5.2, o botón do explorador actúan cando o esquerdo sobe enriba do mesmo botón onde baixou: apartar o punteiro antes desfai o clic. **O do medio** pecha a tab onde baixa e sobe. Os outros clics nas tabs non fan nada (decisión 6), como di desde `a08e1bb` o comentario do módulo; ata entón, dicía que os outros clics aínda non facían nada. Desde a 2.9, os das partes libres da barra nin lle chegan: arrastrala move a xanela, e o dobre clic maximízaa ou restáurao, coma fai Windows coa súa barra; o dereito abre o menú da xanela, ao soltalo, que o abre a xanela ([`system_menu`](meiga-win.md#o-menú-da-xanela-system_menu)); e os da banda cambian o alto da xanela, tamén Windows (ADR 0027, decisións 2, 5 e 6); desde a 3.3, antes de que Windows faga o seu, as tabs saben que baixou alí un botón, que remata a edición dun nome ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)). Cun menú de meiga aberto, as partes libres, e desde a 6.3 tamén os botóns da xanela, son área cliente, e un clic neles só pecha o menú (decisión 10); co panel do explorador aberto, desde a 5.2, non: seguen arrastrando a xanela, e o panel queda aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8). Desde a subfase 2.4, **o dereito** abre o menú da tab onde baixa e sobe, no punto onde sobe, sen mostrala: a decisión 5 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md) concreta así a decisión 6. Desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab en canto baixa, e outra vez mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4). Desde a 6.2, o esquerdo na etiqueta dun grupo prégao ou desprégao, e no contador dun grupo pregado desprégao, cando sobe onde baixou, coma nos botóns, e cada clic dun dobre clic conta; o do medio e o dereito non fan nada neles ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 7). Desde a 6.3, o dereito na etiqueta ou no contador dun grupo abre o menú do grupo, no punto onde sobe, se sobe no mesmo grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 2).
+- **O botón esquerdo** mostra unha tab en canto baixa nela, coma en Chrome. Desde a 3.3, o segundo clic seguido na mesma tab, un dobre clic coma os de Windows, edita o seu nome, e o clic seguinte é outra vez o primeiro ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 6.4, queda premido nela ata que sobe, e arrástraa en canto o punteiro pasa do limiar de Windows desde onde baixou, en calquera dos dous eixes: 5 píxeles co limiar por defecto, de 4. O dobre clic non a arrastra, e o clic despois dun arrastre é outra vez o primeiro, coma en Windows ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 4 e 10). Se a xanela se move ou cambia de escala antes de que o punteiro pase do limiar, o botón xa non arrastra nada ata que sobe (decisión 11). Desde a 6.5, na etiqueta dun grupo queda premido igual, e arrastra o grupo en canto o punteiro pasa do limiar; se sobe antes, na etiqueta, prega ou desprega o grupo, coma ata entón, tamén se a xanela se moveu ou cambiou de escala mentres tanto, que xa non deixan arrastralo; e, despois de Esc, non fai nada ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5 e 8). O contador segue sendo só un botón. O ×, o + e, desde a 2.5, o ▾ e, desde a 2.9, os botóns da xanela e, desde a 5.2, o botón do explorador e, desde a 10.1, o da configuración actúan cando o esquerdo sobe enriba do mesmo botón onde baixou: apartar o punteiro antes desfai o clic. **O do medio** pecha a tab onde baixa e sobe. Os outros clics nas tabs non fan nada (decisión 6), como di desde `a08e1bb` o comentario do módulo; ata entón, dicía que os outros clics aínda non facían nada. Desde a 2.9, os das partes libres da barra nin lle chegan: arrastrala move a xanela, e o dobre clic maximízaa ou restáurao, coma fai Windows coa súa barra; o dereito abre o menú da xanela, ao soltalo, que o abre a xanela ([`system_menu`](meiga-win.md#o-menú-da-xanela-system_menu)); e os da banda cambian o alto da xanela, tamén Windows (ADR 0027, decisións 2, 5 e 6); desde a 3.3, antes de que Windows faga o seu, as tabs saben que baixou alí un botón, que remata a edición dun nome ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)). Cun menú de meiga aberto, as partes libres, e desde a 6.3 tamén os botóns da xanela, son área cliente, e un clic neles só pecha o menú (decisión 10); co panel do explorador aberto, desde a 5.2, non: seguen arrastrando a xanela, e o panel queda aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8). Desde a subfase 2.4, **o dereito** abre o menú da tab onde baixa e sobe, no punto onde sobe, sen mostrala: a decisión 5 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md) concreta así a decisión 6. Desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab en canto baixa, e outra vez mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4). Desde a 6.2, o esquerdo na etiqueta dun grupo prégao ou desprégao, e no contador dun grupo pregado desprégao, cando sobe onde baixou, coma nos botóns, e cada clic dun dobre clic conta; o do medio e o dereito non fan nada neles ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 7). Desde a 6.3, o dereito na etiqueta ou no contador dun grupo abre o menú do grupo, no punto onde sobe, se sobe no mesmo grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 2).
 - **A roda**, desde a 2.8, despraza as tabs mentres non caben, unha por paso: a vertical, cara á primeira adiante e cara á última atrás, e a horizontal, cara ao seu lado; e, mentres hai un botón premido na barra, non fai nada (decisión 3 do ADR 0025). Ata a 2.7, non facía nada. Desde a 6.2, a fila ten tamén as etiquetas dos grupos e os contadores, e un paso move un elemento, coma os botóns de desprazamento, como di agora o comentario do módulo: unha etiqueta é un paso, coma unha tab ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Desde a 6.4, o esquerdo nunha tab queda tamén premido, e mentres tanto a roda non fai nada ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10).
 - **Ao pechar unha tab co rato**, desde a 2.8, co × ou co botón do medio, as outras quedan co seu ancho e no seu sitio ata que o punteiro sae da barra, para que o × da seguinte quede debaixo del, coma no Windows Terminal e en Chrome (decisión 6 do ADR 0025). **A tab que se mostra** vai sempre á vista, no fotograma seguinte, salvo mentres as tabs están conxeladas (decisión 5 do ADR 0025). Desde a 6.4, as tabs conxeladas seguen co seu ancho tamén mentres se arrastra unha, e mentres a franxa se despraza soa; e a tab que se mostra non vai á vista mentres se arrastra unha tab, e, se é a que se solta, ou a que volta ao seu sitio con Esc, coa perda do rato ou soltada no mesmo sitio, a franxa desprázase o xusto para que se vexa enteira, se a corta ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 11 e 12). Desde a 6.5, mentres se arrastra un grupo pola súa etiqueta, todas as tabs gardan o seu ancho, conxeladas ou non, ata soltalo ou cancelar, e as conxeladas seguen así despois; e a tab que se mostra vai á vista despois, se é do grupo, tanto se o grupo cae noutro sitio coma se volta ao seu ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 6 e 8).
 - **O arrastre**, desde a 6.4 ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 1, 2, 5, 6, 7, 8 e 10): se a franxa corta a tab cando empeza o arrastre, primeiro desprázase o xusto para mostrala enteira, tamén coas tabs conxeladas, e o punteiro queda no punto da tab que a franxa trouxo onde baixou o botón, ou no máis preto dentro dela. A tab arrastrada segue o punteiro, só en horizontal, aínda que o punteiro saia da barra, e sempre dentro da franxa, nunca enriba dos botóns nin do sitio para arrastrar a xanela; vai por riba das outras tabs e das etiquetas, coas cores da tab activa, ou coma baixo o punteiro se non é a activa. As veciñas saltan ao seu sitio novo, e deixan o oco onde caerá a tab, sen separadores: o sitio cuxo lado esquerdo está máis preto do da tab debuxada. Así, unha veciña salta cando a tab a tapa á metade, e un grupo enteiro cando a tab chega á metade del. Na 6.4, unha tab fóra dos grupos saltaba os grupos enteiros, e unha tab dun grupo só se movía entre as súas tabs. Cando o punteiro empurra a tab contra un lado da franxa, e a franxa esconde por ese lado sitios onde pode ir, a franxa desprázase un elemento de seguido, e outro cada 100 ms, ao ritmo dos botóns dos seus lados cando xa repiten; tocar o lado non abonda. Un Esc novo e a perda do rato voltan a tab ao seu sitio, e despois nada se move ata que o botón sobe; un Esc que xa estaba abaixo antes do arrastre non lle fai nada mentres se repite. Desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 1 a 4 e 7), a tab entra nos grupos e sae deles: o seu oco vai a calquera sitio menos dentro dun grupo pregado, agás o seu, se é a súa tab activa; entre dous elementos dun grupo, a súa etiqueta e as súas tabs, é del, e antes da etiqueta, non; xusto despois da última tab dun grupo despregado, unha tab de fóra entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e unha del segue nel mentres o seu lado esquerdo non pasa o final do grupo; e, ao final da fila, sae del cando o punteiro a quere máis alá. Mentres tanto, a liña do grupo chega ata ela, e, se é a que se mostra, leva o trazo da cor do grupo novo, ou ningún; se non o é, a liña do grupo vai por riba dela. A única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta, sen pregalo, e nunca dentro doutro grupo. A tab activa dun grupo pregado sae del arrastrada soa: o grupo segue pregado, co contador ata soltala, e despois só coa súa etiqueta. Ningún grupo se crea nin se enche pasando por riba del.
@@ -7070,10 +7495,10 @@ const COUNTER_HOVERED: u8 = 85;
 |---|---|---|---|
 | `ui.bar` | A barra, e as tabs que nin están activas nin teñen o punteiro enriba (`BAR`) | `#091C1B` | `#0E1014` |
 | `ui.hovered_tab` | A tab que ten o punteiro enriba (`HOVERED_TAB`) | `#0D2726` | `#1C1F25` |
-| `ui.tab_text` | O título e a cruz das tabs que nin están activas nin teñen o punteiro, o + e, desde a 2.5, a frecha do ▾; desde a 2.8, a frecha dun botón de desprazamento que pode desprazar a franxa; desde a 2.9, os glifos dos botóns da xanela sen o punteiro enriba, mentres a xanela ten o foco; e, desde a 5.2, o cartafol do botón do explorador (`TEXT`) | `#97A2A1` | `#9AA0AA` |
+| `ui.tab_text` | O título e a cruz das tabs que nin están activas nin teñen o punteiro, o + e, desde a 2.5, a frecha do ▾; desde a 2.8, a frecha dun botón de desprazamento que pode desprazar a franxa; desde a 2.9, os glifos dos botóns da xanela sen o punteiro enriba, mentres a xanela ten o foco; desde a 5.2, o cartafol do botón do explorador; e, desde a 10.1, a roda dentada do da configuración (`TEXT`) | `#97A2A1` | `#9AA0AA` |
 | `ui.hovered_text` | O título e a cruz da tab co punteiro enriba, e o + ou a frecha do ▾ co punteiro enriba; desde a 2.8, tamén a dun botón de desprazamento; e, desde a 2.9, o glifo de minimizar e o de maximizar ou restaurar co punteiro enriba, e o de pechar co punteiro enriba mentres está premido outro botón da barra (`HOVERED_TEXT`) | `#CCD5D3` | `#C9CDD4` |
 | `ui.separator` | A liña entre dúas tabs que nin están activas nin teñen o punteiro (`SEPARATOR`) | `#253635` | `#2B2F37` |
-| `ui.button_hovered` | O resalte dun ×, do +, do ▾ ou, desde a 2.8, dun botón de desprazamento co punteiro enriba; desde a 2.9, o de minimizar e o de maximizar ou restaurar; e, desde a 5.2, o do botón do explorador, tamén mentres o panel está aberto (`BUTTON_HOVERED`) | `#203231` | `#2B2F37` |
+| `ui.button_hovered` | O resalte dun ×, do +, do ▾ ou, desde a 2.8, dun botón de desprazamento co punteiro enriba; desde a 2.9, o de minimizar e o de maximizar ou restaurar; desde a 5.2, o do botón do explorador, tamén mentres o panel está aberto; e, desde a 10.1, o do botón da configuración, tamén mentres a súa páxina está aberta (`BUTTON_HOVERED`) | `#203231` | `#2B2F37` |
 | `ui.button_pressed` | O mesmo, premido (`BUTTON_PRESSED`); e, desde a 2.8, a frecha dun botón de desprazamento mentres a franxa non se pode desprazar cara ao seu lado (`DISABLED_TEXT`) | `#2E3F3E` | `#3A3F49` |
 | `ui.ended` | Desde a 2.8, a × do indicador do fin: o vermello da paleta do terminal, a súa cor 1; en lousa, o vermello brillante de Campbell, a 9 (`ENDED`) | `#FF8A7A` | `#E74856` |
 | `ui.bell` | Desde a 2.8, a campá do indicador: o amarelo da paleta, a súa cor 3; en lousa, o ámbar de antes (`BELL`) | `#F5E6A0` | `#E5C07B` |
@@ -7210,6 +7635,7 @@ enum Target {
     New,
     Profiles,
     Explorer,
+    Settings,
     Scroll(Side),
     /// A button of the window.
     Caption(CaptionButton),
@@ -7225,6 +7651,7 @@ impl Target {
             | Target::New
             | Target::Profiles
             | Target::Explorer
+            | Target::Settings
             | Target::Scroll(_)
             | Target::Caption(_) => None,
         }
@@ -7235,6 +7662,7 @@ impl Target {
             Target::New => Some("New tab"),
             Target::Profiles => Some("Profiles"),
             Target::Explorer => Some("Explorer"),
+            Target::Settings => Some("Settings"),
             Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
             Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
             Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
@@ -7253,6 +7681,7 @@ struct Chords {
     new_tab: Option<Chord>,
     profiles: Option<Chord>,
     explorer: Option<Chord>,
+    settings: Option<Chord>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -7274,6 +7703,8 @@ enum Press {
     Profiles,
     /// The left button, on the button that opens the explorer.
     Explorer,
+    /// The left button, on the button that opens the settings page.
+    Settings,
     /// The left button, on a button that scrolls the tabs: they scrolled,
     /// and scroll again while it stays down.
     Scroll(Side),
@@ -7333,10 +7764,10 @@ struct Style<'a> {
 }
 ```
 
-- **`Target`**: o que resalta o punteiro. Unha tab, fóra do seu ×; o × dunha tab; o +; desde a 2.5, o ▾ (`Profiles`); desde a 2.8, un botón de desprazamento, co seu lado (`Scroll`, co [`Side`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Left` ou `Right`); ou, desde a 2.9, un botón da xanela (`Caption`, co [`CaptionButton`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Minimize`, `Maximize` ou `Close`), só coa barra de título de meiga; ou, desde a 5.2, o botón do explorador (`Explorer`), á esquerda das tabs. A barra baleira, á dereita do ▾, que desde a 2.9 é o sitio para arrastrar a xanela, os espazos entre as tabs e a barra e, desde a 2.9, a banda non resaltan nada. `tab` dá a tab onde está: a dunha tab ou a do seu ×, e ningunha no +, no ▾, nun botón de desprazamento, desde a 2.9, nun botón da xanela, nin, desde a 5.2, no botón do explorador. Un botón de desprazamento que non pode desprazar a franxa cara ao seu lado non é ningún `Target`: o punteiro enriba del non resalta nada, e un clic nel non fai nada ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.2, tamén a etiqueta dun grupo (`Label`), coas súas marxes, e o contador das tabs que oculta un grupo pregado (`Counter`), co identificador do grupo, como din os seus comentarios; `tab` non dá ningunha tab neles.
+- **`Target`**: o que resalta o punteiro. Unha tab, fóra do seu ×; o × dunha tab; o +; desde a 2.5, o ▾ (`Profiles`); desde a 2.8, un botón de desprazamento, co seu lado (`Scroll`, co [`Side`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Left` ou `Right`); ou, desde a 2.9, un botón da xanela (`Caption`, co [`CaptionButton`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Minimize`, `Maximize` ou `Close`), só coa barra de título de meiga; ou, desde a 5.2, o botón do explorador (`Explorer`), á esquerda das tabs; ou, desde a 10.1, o da configuración (`Settings`), á esquerda dos da xanela. A barra baleira, á dereita do ▾, que desde a 2.9 é o sitio para arrastrar a xanela, os espazos entre as tabs e a barra e, desde a 2.9, a banda non resaltan nada. `tab` dá a tab onde está: a dunha tab ou a do seu ×, e ningunha no +, no ▾, nun botón de desprazamento, desde a 2.9, nun botón da xanela, nin, desde a 5.2, no botón do explorador, nin, desde a 10.1, no da configuración. Un botón de desprazamento que non pode desprazar a franxa cara ao seu lado non é ningún `Target`: o punteiro enriba del non resalta nada, e un clic nel non fai nada ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.2, tamén a etiqueta dun grupo (`Label`), coas súas marxes, e o contador das tabs que oculta un grupo pregado (`Counter`), co identificador do grupo, como din os seus comentarios; `tab` non dá ningunha tab neles.
 - **`tip`**, desde a subfase 8.3: o que di a descrición emerxente dun `Target`, se ten unha, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8): o que fai o botón, en inglés coma os menús, coma os botóns do Windows Terminal e os da xanela en Windows 11. O + di «New tab»; o ▾, «Profiles»; o do explorador, «Explorer»; e os da xanela, «Minimize», «Maximize» ou, coa xanela maximizada (`maximized`), «Restore down», coma en Windows 11, e «Close». Nin as tabs, nin o seu ×, nin as etiquetas e os contadores dos grupos, nin os botóns de desprazamento teñen ningunha (`None`), coma di o comentario. É `const fn`, e o texto, un `&'static str`: o acorde do atallo engádeo [`tip_content`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending), que fai o texto enteiro. Só ten texto un botón que se pode premer: `tip(false)` dá `Some` nos mesmos que `tip(true)`, e `set_hover` e `relayout` úsano así para saber se o punteiro está nun botón con descrición.
-- **`Chords`**, desde a 8.3: os acordes dos atallos que fan o mesmo ca os botóns da barra, coma di o comentario, que mostran as súas descricións emerxentes: o primeiro de cada acción, cos de `config.toml` ([`set_shortcuts`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). `new_tab` é o de *New tab*, Ctrl+Maiús+T; `profiles`, o do menú dos perfís, Ctrl+Maiús+Espazo; e `explorer`, o do explorador, Ctrl+Maiús+E; `None` se ningún atallo fai a acción. Os botóns da xanela non teñen ningún: os seus atallos son de Windows. Deriva `Default`, sen ningún, cos que empeza a barra, e `Copy`, porque un `Chord` é pequeno.
-- **`Press`**: un botón do rato que baixou na barra, e actúa se sobe no mesmo sitio. O esquerdo no × dunha tab, o esquerdo no +, desde a 2.5 o esquerdo no ▾, e o do medio nunha tab, tamén no seu ×; desde a 2.4, o dereito nunha tab, tamén no seu ×; desde a 2.8, o esquerdo nun botón de desprazamento (`Scroll`), que, como di o comentario, xa desprazou a franxa ao baixar, e segue desprazándoa mentres segue premido ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); desde a 2.9, o esquerdo nun botón da xanela (`Caption`); e, desde a 5.2, o esquerdo no botón do explorador (`Explorer`), coma di o comentario. O esquerdo nunha tab actúa ao baixar ([`down`](#os-botóns-down-up-e-capture_lost)), e ata a 6.3 non quedaba premido; desde a 6.4, queda premido despois (`Tab`, co identificador da tab e un `Drag`), como di o seu comentario: arrastra a tab en canto o punteiro pasa do limiar de Windows ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén o esquerdo na etiqueta dun grupo (`Label`) e no contador dun grupo pregado (`Counter`), como din os seus comentarios: coma os botóns, agardan a que suba. Desde a 6.3, tamén o dereito na etiqueta ou no contador dun grupo (`RightGroup`), co identificador do grupo, como di o seu comentario: o menú do grupo ábrese cando sobe alí ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, o esquerdo na etiqueta leva tamén un `Drag` (`Label`, co identificador do grupo e un `Drag`), como di agora o seu comentario: arrastra o grupo en canto o punteiro pasa do limiar de Windows, ou prégao ou desprégao se sobe antes ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)).
+- **`Chords`**, desde a 8.3: os acordes dos atallos que fan o mesmo ca os botóns da barra, coma di o comentario, que mostran as súas descricións emerxentes: o primeiro de cada acción, cos de `config.toml` ([`set_shortcuts`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). `new_tab` é o de *New tab*, Ctrl+Maiús+T; `profiles`, o do menú dos perfís, Ctrl+Maiús+Espazo; `explorer`, o do explorador, Ctrl+Maiús+E; e, desde a 10.1, `settings`, o da configuración, Ctrl+Coma; `None` se ningún atallo fai a acción. Os botóns da xanela non teñen ningún: os seus atallos son de Windows. Deriva `Default`, sen ningún, cos que empeza a barra, e `Copy`, porque un `Chord` é pequeno.
+- **`Press`**: un botón do rato que baixou na barra, e actúa se sobe no mesmo sitio. O esquerdo no × dunha tab, o esquerdo no +, desde a 2.5 o esquerdo no ▾, e o do medio nunha tab, tamén no seu ×; desde a 2.4, o dereito nunha tab, tamén no seu ×; desde a 2.8, o esquerdo nun botón de desprazamento (`Scroll`), que, como di o comentario, xa desprazou a franxa ao baixar, e segue desprazándoa mentres segue premido ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); desde a 2.9, o esquerdo nun botón da xanela (`Caption`); desde a 5.2, o esquerdo no botón do explorador (`Explorer`), coma di o comentario; e, desde a 10.1, o esquerdo no botón da configuración (`Settings`), coma di o seu. O esquerdo nunha tab actúa ao baixar ([`down`](#os-botóns-down-up-e-capture_lost)), e ata a 6.3 non quedaba premido; desde a 6.4, queda premido despois (`Tab`, co identificador da tab e un `Drag`), como di o seu comentario: arrastra a tab en canto o punteiro pasa do limiar de Windows ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén o esquerdo na etiqueta dun grupo (`Label`) e no contador dun grupo pregado (`Counter`), como din os seus comentarios: coma os botóns, agardan a que suba. Desde a 6.3, tamén o dereito na etiqueta ou no contador dun grupo (`RightGroup`), co identificador do grupo, como di o seu comentario: o menú do grupo ábrese cando sobe alí ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, o esquerdo na etiqueta leva tamén un `Drag` (`Label`, co identificador do grupo e un `Drag`), como di agora o seu comentario: arrastra o grupo en canto o punteiro pasa do limiar de Windows, ou prégao ou desprégao se sobe antes ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)).
 - **`Drag`**, desde a 6.4: o que fai o esquerdo coa tab onde baixou, como di o comentario. `Waiting`, co punto onde baixou, mentres o punteiro non pasa do limiar de Windows desde el: a tab queda. `Moving`, mentres arrastra a tab: o punteiro está en `x`, e `grab` píxeles á dereita de onde quere o lado esquerdo da tab, como di o comentario; `grab` é o punto da tab onde baixou o botón, que queda debaixo do punteiro, ou o máis preto, se a tab se moveu antes do arrastre ([`drag_to`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)); se a escala cambia mentres tanto, `set_dpi` pásao á nova ([`rescale`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)). E `Ended`, despois de Esc, cando a barra xa non mostra a tab, ou, como di agora o comentario, cando a xanela se moveu ou cambiou de escala antes de que empezase o arrastre: nada se move ata que o botón sobe. Só garda o `x` do punteiro, porque a tab só se move ao longo da barra ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 6); onde se debuxa a tab e o seu oco gárdaos o *layout* ([`Layout::drag`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 6.5, tamén o que fai o esquerdo coa etiqueta dun grupo, como di agora o comentario do tipo, co grupo en vez da tab: en `Moving`, `grab` vai desde o lado esquerdo da pastilla da etiqueta ata o punto onde baixou o botón, que pode estar nunha das súas marxes, á esquerda, onde `grab` é negativo, ou á dereita, máis alá da pastilla ([`drag_group_to`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). E unha variante nova, `Stopped`: a xanela moveuse ou cambiou de escala antes de que empezase o arrastre, e nada se move ata que o botón sobe, pero na etiqueta, se sobe nela, prega ou desprega o grupo coma un clic, como di o seu comentario ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Ata a 6.4, iso era `Ended`, que agora só di Esc e a tab ou a etiqueta que a barra xa non mostra: nada se move ata que o botón sobe, e, ao subir, non fai nada. Nunha tab, `Stopped` e `Ended` fan o mesmo.
 - **`Edited`**, desde a 6.3: onde se edita un nome, como di o comentario: na tab da posición que leva `Tab`, no sitio do seu título, ou na etiqueta do grupo da posición que leva `Label`, entre os grupos da xanela, no sitio do seu nome. É público: `Tabs` dállo á barra, co campo, para debuxalo ([`draw`](#debuxar-draw-draw_tab-draw_new-e-button_color)), e úsao para saber que se debuxa outra vez cando o campo cambia ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)). Ata a 6.2, `draw` recibía só a posición da tab. Leva posicións, e non identificadores, coma `draw`, que só debuxa: `Tabs` tradúceos co modelo cada vez.
 - **`Look`**: como se ve unha tab. A activa (`Active`), coas cores do terminal; a que ten o punteiro enriba (`Hovered`); e as outras (`Plain`), coa cor da barra.
@@ -7385,6 +7816,8 @@ pub struct TabBar {
     focused: bool,
     /// Whether the panel of the explorer is open: its button stays lit.
     explorer: bool,
+    /// Whether the settings page is open: its button stays lit.
+    settings: bool,
     /// When Windows takes two clicks as a double click.
     click_settings: ClickSettings,
     /// How far the pointer goes from where the left button went down on a
@@ -7453,6 +7886,7 @@ pub fn new(
         frame,
         focused: false,
         explorer: false,
+        settings: false,
         click_settings: ClickSettings::default(),
         drag_threshold: DragThreshold::default(),
         clicks: Clicks::new(),
@@ -7491,6 +7925,7 @@ pub fn new(
 | `frame` | Desde a 2.9, como enmarca a xanela a barra ([`Frame`](#frame)): se ten os botóns da xanela, a banda e se a xanela está maximizada. |
 | `focused` | Desde a 2.9, se a xanela ten o foco: sen el, os glifos dos botóns da xanela atenúanse, como di o comentario ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). |
 | `explorer` | Desde a 5.2, se o panel do explorador está aberto: o seu botón queda aceso mentres tanto, como di o comentario ([O botón do explorador](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). |
+| `settings` | Desde a 10.1, se a páxina de configuración está aberta: o seu botón queda aceso mentres tanto, como di o comentario ([O botón da configuración](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)). |
 | `click_settings` | Desde a 3.3, cando toma Windows dous clics por un dobre clic, como di o comentario: o tempo do dobre clic, e o rectángulo arredor do primeiro clic onde ten que caer o segundo ([`ClickSettings`](meiga-core.md#cratesmeiga-coresrcmousers), [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). Dállos `Tabs` ao crear a barra e cando a xanela recupera o foco ([`set_click_settings`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). |
 | `drag_threshold` | Desde a 6.4. Canto vai o punteiro desde onde baixou o esquerdo nunha tab antes de arrastrala, como di o comentario: o limiar de Windows, `SM_CXDRAG` e `SM_CYDRAG`, en píxeles a cada lado, nos dous eixes ([`DragThreshold`](meiga-core.md#cratesmeiga-coresrcmousers)). Dállo `Tabs` ao crear a barra, ao cambiar de escala e cando a xanela recupera o foco ([`set_drag_threshold`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 6.5, vale tamén para o esquerdo na etiqueta dun grupo, antes de arrastrar o grupo, como di agora o comentario. |
 | `clicks` e `clicked` | Desde a 3.3, os clics do botón esquerdo nas tabs, contados coma os do terminal ([`Clicks`](meiga-core.md#cratesmeiga-coresrcmousers)), e a tab do último: o segundo seguido na mesma tab, un dobre clic, edita o seu nome, como di o comentario, que comparten ([`click_tab`](#os-botóns-down-up-e-capture_lost)). Calquera outro botón que baixa na barra esquece os clics ([`down`](#os-botóns-down-up-e-capture_lost)), e tamén os que baixan onde a barra non os recibe: no terminal, no campo dun nome, co menú aberto ou no marco da xanela ([`forget_clicks`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)); e un dobre clic, coma en Windows. |
@@ -7505,7 +7940,7 @@ pub fn new(
 | `dragged_group` | Desde a 6.5. O grupo que arrastra o esquerdo pola súa etiqueta, se arrastra un, como di o comentario: a fila móstrao pregado mentres tanto, só coa súa etiqueta, coma Chrome e Firefox ([A fila](#a-fila-take_row-e-groups_changed); [ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 6), e as tabs gardan o seu ancho ([`keeps_widths`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Pono `drag_group_to` ao empezar o arrastre, e quítano `end_group_drag` e `drop_group` ao rematalo. Non o pon a única tab dun grupo, que arrastra o grupo sen pregalo: iso só o sabe o *layout* ([`Layout::dragged_group`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). |
 | `tip` e `chords` | Desde a 8.3. A descrición emerxente do botón onde está o punteiro ([`Tooltip`](#cratesmeigasrctooltiprs)), que coñece os botóns polo seu `Target`, e os acordes que mostra ([`Chords`](#target-press-look-e-style)), coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8). |
 
-**`new`**: a barra de `tabs` tabs nunha xanela de `width` píxeles de ancho, ao DPI `dpi`, cunha fonte das fontes do sistema `fonts`. Chámaa [`Tabs::new`](#tabs-e-new), cunha tab. Se DirectWrite non pode facer a fonte, devolve o erro de `meiga-render`, e meiga non arranca, coma coa fonte do terminal. Empeza sen zonas que cambiaron: o primeiro fotograma compón a xanela enteira ([`Frames::new`](#crear-framesnew)). Desde a 2.8, empeza tamén sen botón que repita, sen resto da roda, sen tab que se peche, sen tabs conxeladas e sen tab que levar á vista: a única tab é a primeira, onde empeza a franxa. Desde a 2.9, recibe tamén como a enmarca a xanela, `frame`, e o *layout* vai coa súa banda ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs), que ten un cuarto parámetro); e empeza sen o foco, como di o comentario do método: a xanela aínda non se mostrou, e o foco chega despois coma un evento ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 3.3, empeza tamén sen ningún clic nas tabs, e cos axustes do dobre clic de Windows por defecto, 500 ms e 4 × 4 píxeles, ata que `Tabs` lle dá os de Windows ([`Tabs::new`](#tabs-e-new)). Desde a 5.2, co botón do explorador apagado: o panel empeza pechado. Desde a 6.2, sen fila, sen indicadores das tabs ocultas e sen texto de contador, que non reservan memoria ata que se usan; o *layout* empeza cunha fila de `tabs` tabs fóra dos grupos ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e `tabs_changed` dálle a de verdade cando hai grupos ([`open_groups`](#os-grupos-da-liña-de-comandos-open_groups)). A sinatura vai en varias liñas, coma a deixa rustfmt. Desde a 6.3, sen ningún nome que se edite, nin etiqueta que garde o seu sitio. Desde a 6.4, co limiar do arrastre de Windows por defecto, 4 × 4 píxeles ([`DragThreshold::default`](meiga-core.md#cratesmeiga-coresrcmousers)), ata que `Tabs` lle dá o de Windows ([`Tabs::new`](#tabs-e-new)), e sen a orde das tabs, que non reserva memoria ata o primeiro fotograma. Desde a 6.5, sen ningún grupo arrastrado. Desde a 8.3, coas cores do tema por defecto, coma di agora o comentario do método, ata que `Tabs` lle dá as do seu ([`set_ui`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)); e cunha descrición emerxente que non se mostra, coa pausa de Windows por defecto, 400 ms, e sen acordes (`Chords::default`), ata que `Tabs` lle dá os de agora.
+**`new`**: a barra de `tabs` tabs nunha xanela de `width` píxeles de ancho, ao DPI `dpi`, cunha fonte das fontes do sistema `fonts`. Chámaa [`Tabs::new`](#tabs-e-new), cunha tab. Se DirectWrite non pode facer a fonte, devolve o erro de `meiga-render`, e meiga non arranca, coma coa fonte do terminal. Empeza sen zonas que cambiaron: o primeiro fotograma compón a xanela enteira ([`Frames::new`](#crear-framesnew)). Desde a 2.8, empeza tamén sen botón que repita, sen resto da roda, sen tab que se peche, sen tabs conxeladas e sen tab que levar á vista: a única tab é a primeira, onde empeza a franxa. Desde a 2.9, recibe tamén como a enmarca a xanela, `frame`, e o *layout* vai coa súa banda ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs), que ten un cuarto parámetro); e empeza sen o foco, como di o comentario do método: a xanela aínda non se mostrou, e o foco chega despois coma un evento ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 3.3, empeza tamén sen ningún clic nas tabs, e cos axustes do dobre clic de Windows por defecto, 500 ms e 4 × 4 píxeles, ata que `Tabs` lle dá os de Windows ([`Tabs::new`](#tabs-e-new)). Desde a 5.2, co botón do explorador apagado: o panel empeza pechado. Desde a 10.1, tamén o da configuración: a páxina empeza pechada. Desde a 6.2, sen fila, sen indicadores das tabs ocultas e sen texto de contador, que non reservan memoria ata que se usan; o *layout* empeza cunha fila de `tabs` tabs fóra dos grupos ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e `tabs_changed` dálle a de verdade cando hai grupos ([`open_groups`](#os-grupos-da-liña-de-comandos-open_groups)). A sinatura vai en varias liñas, coma a deixa rustfmt. Desde a 6.3, sen ningún nome que se edite, nin etiqueta que garde o seu sitio. Desde a 6.4, co limiar do arrastre de Windows por defecto, 4 × 4 píxeles ([`DragThreshold::default`](meiga-core.md#cratesmeiga-coresrcmousers)), ata que `Tabs` lle dá o de Windows ([`Tabs::new`](#tabs-e-new)), e sen a orde das tabs, que non reserva memoria ata o primeiro fotograma. Desde a 6.5, sen ningún grupo arrastrado. Desde a 8.3, coas cores do tema por defecto, coma di agora o comentario do método, ata que `Tabs` lle dá as do seu ([`set_ui`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)); e cunha descrición emerxente que non se mostra, coa pausa de Windows por defecto, 400 ms, e sen acordes (`Chords::default`), ata que `Tabs` lle dá os de agora.
 
 ### O que di: `height`, `is_pressed` e `contains`
 
@@ -7572,6 +8007,7 @@ pub fn set_shortcuts(&mut self, shortcuts: &Shortcuts) {
         new_tab: shortcuts.chord_of(Action::NewTab),
         profiles: shortcuts.chord_of(Action::ProfileMenu),
         explorer: shortcuts.chord_of(Action::Explorer),
+        settings: shortcuts.chord_of(Action::Settings),
     };
     self.refresh_tip();
 }
@@ -7615,6 +8051,7 @@ fn tip_content(
         Target::New => (layout.new_tab(), chords.new_tab),
         Target::Profiles => (layout.profiles(), chords.profiles),
         Target::Explorer => (layout.explorer(), chords.explorer),
+        Target::Settings => (layout.settings(), chords.settings),
         Target::Caption(button) => (layout.caption(button), None),
         Target::Tab(_)
         | Target::Close(_)
@@ -7631,7 +8068,7 @@ fn tip_content(
 Desde a subfase 8.3. O que lle dá `Tabs` á barra para o tema e para as descricións emerxentes ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 1, 8 e 11), ao arrancar ([`Tabs::new`](#tabs-e-new)), e a pausa, tamén cada vez que a xanela volta ter o foco ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); e como fai a barra o texto e o sitio da descrición dun botón. Desde a 8.4, as cores, os atallos e a mestura chegan tamén cando meiga rele un `config.toml` que cambiou ([Reler a configuración](#reler-a-configuración-reload-take_appearance-e-take_session)): a barra non sabe de onde veñen.
 
 - **`set_ui`**: as cores da xanela son `ui` desde agora, coma di o comentario: se son outras, a barra enteira debúxase outra vez (`damage`), e a súa descrición emerxente recibe as mesmas ([`Tooltip::set_ui`](#a-descrición-emerxente-tooltip-new-e-os-axustes)), que a debuxa outra vez se se mostra. `mem::replace` garda as novas e dá as vellas, para comparalas: as mesmas non debuxan nada. Ata a 8.4, só cambiaban ao arrancar, antes do primeiro fotograma; desde a 8.4, tamén cando meiga rele un `config.toml` que cambiou, ao recuperar a xanela o foco ([`take_appearance`](#reler-a-configuración-reload-take_appearance-e-take_session)).
-- **`set_shortcuts`**: as descricións emerxentes mostran os acordes dos atallos que fan o mesmo ca os botóns, coma di o comentario: os de *New tab* (`NewTab`), o menú dos perfís (`ProfileMenu`) e o explorador (`Explorer`), o primeiro de cada un na táboa da vista, cos de `config.toml` ([`Shortcuts::chord_of`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). A barra garda os tres acordes, e non a táboa, que é da vista; e a descrición que se mostre colle o seu texto novo no momento (`refresh_tip`).
+- **`set_shortcuts`**: as descricións emerxentes mostran os acordes dos atallos que fan o mesmo ca os botóns, coma di o comentario: os de *New tab* (`NewTab`), o menú dos perfís (`ProfileMenu`), o explorador (`Explorer`) e, desde a 10.1, a configuración (`Settings`), o primeiro de cada un na táboa da vista, cos de `config.toml` ([`Shortcuts::chord_of`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). A barra garda os catro acordes, ata o M10 tres, e non a táboa, que é da vista; e a descrición que se mostre colle o seu texto novo no momento (`refresh_tip`).
 - **`set_tip_delay`**: canto queda o punteiro nun botón antes da súa descrición, coma di o comentario: o tempo de Windows, `SPI_GETMOUSEHOVERTIME`, que le `meiga-win` ([`hover_time`](meiga-win.md#cratesmeiga-winsrcwindowrs)), 400 ms por defecto. Pódese cambiar no Panel de control, e `Tabs` le outra vez o de Windows cada vez que a xanela volta ter o foco. `const fn`, coma a de `Tooltip`.
 - **`set_blending`**: o texto da barra, e o dos menús, mestúrase co seu fondo coma di `blending` desde agora, coma di o comentario, tamén coa fonte doutra escala: a gamma e o contraste de `config.toml` ([`Font::set_blending`](meiga-render.md#cratesmeiga-rendersrctextrs), [`blending`](#a-mestura-do-texto-blending)). Unha mestura nova baleira as táboas dos tons da fonte, e a barra enteira debúxase outra vez; a mesma non fai nada. A fonte doutra escala garda a mestura: `set_dpi` dálle a da vella ([O *layout*](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)).
 - **`refresh_tip`**: a descrición que se mostra colle o texto e o sitio que ten agora o seu botón, coma di o comentario ([`Tooltip::refresh`](#mostrar-a-descrición-tick-e-refresh)): chámana `set_shortcuts`; `set_frame`, cando a xanela se maximiza ou se restaura, e o botón de maximizar di outra cousa ([O marco, o foco e os clics](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)); e `relayout`, cando as partes da barra se moven, co tamaño, coa escala, coa banda ou coas tabs. `let Self { … } = self` desfai a barra nos campos que le a *closure* mentres a descrición, outro campo, cambia; `..` deixa o resto.
@@ -8116,6 +8553,7 @@ fn target_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
         Part::New => Some(Target::New),
         Part::Profiles => Some(Target::Profiles),
         Part::Explorer => Some(Target::Explorer),
+        Part::Settings => Some(Target::Settings),
         // A button that cannot scroll the tabs is not highlighted, and a
         // press on it does nothing.
         Part::Scroll(side) => self.layout.can_scroll(side).then_some(Target::Scroll(side)),
@@ -8130,7 +8568,7 @@ fn target_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
 - **`moved`**: o punteiro moveuse a `at`, na barra ou, mentres un botón está premido nela, en calquera sitio, tamén fóra da xanela, porque a xanela ten o rato capturado ([`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)). Garda onde está, se está na barra, e resalta o que ten debaixo (`set_hover`). Fóra da barra non resalta nada: así, cun botón premido, apartar o punteiro quita o resalte, e o clic xa non actuará. Devolve se o punteiro acaba de entrar na barra: entón `Tabs` pídelle a Windows o aviso de cando saia da xanela ([`track_mouse_leave`](meiga-win.md#windowtrack_mouse_leave)). Desde a 2.8, `moved` non solta as tabs conxeladas, aínda que o punteiro, co botón premido, saia da barra: sóltaas `left`, cando o botón sobe fóra dela ([`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)). Desde a 6.4, co esquerdo premido nunha tab, antes do resalte, o punteiro arrastra a tab, en canto pasa do limiar de Windows, como di agora o comentario ([`drag_to`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)): tamén fóra da barra, onde só conta o seu `x`. E o resalte dío `hover_at`, que non resalta nada mentres se arrastra. Desde a 6.5, co esquerdo na etiqueta dun grupo, arrastra o grupo, como di agora o comentario ([`drag_group_to`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)): o `match` reparte entre `drag_to`, coa tab, e `drag_group_to`, coa etiqueta; e `T` ten que ser `Label`, porque empezar o arrastre dun grupo colle outra vez a fila. Desde `f9d7b66`, se o punteiro se moveu de verdade e segue enriba da mesma parte, a súa descrición emerxente, se aínda agarda, volta empezar a pausa, coma no Windows Terminal, que mostra as súas cando o punteiro queda quieto nun botón ([`Tooltip::moved`](#o-punteiro-e-os-botóns-hover-moved-e-dismiss)); `went` deixa fóra os movementos ao punto onde xa está o punteiro, que Windows tamén envía, coma di o comentario.
 - **`hover_at`**, desde a 6.4: o que resalta o punteiro en `at`, como di o comentario: nada mentres o esquerdo arrastra unha tab ([`is_dragging`](#o-que-di-height-is_pressed-e-contains)), e, se non, o que di `target_at`. Así, a tab arrastrada non se resalta debaixo do punteiro, nin as outras tabs nin os botóns que pasan por debaixo del, e nada se debuxa por iso mentres se arrastra ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Úsana `moved`, `relayout`, `put_back` e `tab_moved`; `up`, cando o botón xa non está premido, usa directamente `target_at`, que dá o mesmo. Desde a 6.5, tampouco resalta nada mentres o esquerdo arrastra un grupo, como di agora o comentario: nin a etiqueta que segue o punteiro, nin o que pasa por debaixo del ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8).
 - **`left`**: o punteiro saíu da barra, cara ao terminal, ou da xanela. Xa non resalta nada. Desde a 2.8, tamén, como di o comentario, as tabs conxeladas recolócanse ([`thaw`](#as-tabs-conxeladas-tab_closed-e-thaw)), e esquécese a tab que pechaba o rato (`closing`): un peche que chega co punteiro fóra da barra xa non conxela as tabs ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6). Chámana tamén os menús ao abrirse, porque collen o rato ([`leave_bar`](#o-menú-dos-perfís-open_profile_menu-e-show_menu)). Desde `51db667`, a etiqueta que gardaba o sitio do campo do nome dun grupo (`kept`) recupera tamén o ancho do seu nome, como di agora o comentario: entón a barra colle outra vez a fila ([`groups_changed`](#a-fila-take_row-e-groups_changed)), que recoloca tamén as tabs conxeladas, e debúxase enteira; e, se non, `thaw`, coma ata entón. `take` deixa `kept` baleiro, así que só a primeira saída o fai. Por iso `left` pide agora `T: Label`, coma `groups_changed`. Desde a 6.5, mentres o esquerdo arrastra unha tab ou un grupo (`is_dragging`), `left` volta despois de esquecer o punteiro e quitar o resalte, como di agora o comentario: nin as tabs conxeladas se recolocan (`thaw`), nin a etiqueta que garda o sitio do seu nome o deixa (`groups_changed`, que tamén as recolocaría). Windows di que o punteiro saíu da xanela tamén mentres meiga ten o rato, cando o punteiro sae dela arrastrando, e ata entón as tabs, e a etiqueta, collían o seu ancho no medio do arrastre, contra a decisión 11 do [ADR 0047](../adr/0047-o-arrastre-das-tabs.md) cunha tab, desde a 6.4, e contra a decisión 6 do [ADR 0048](../adr/0048-o-arrastre-cos-grupos.md) cun grupo. As dúas cousas agardan á seguinte saída do punteiro da barra despois de soltar, ou, se o botón sobe fóra da barra, a [`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed), xusto despois de soltar (`the_tabs_that_keep_their_width_keep_it_while_a_tab_is_dragged`, `the_tabs_that_keep_their_width_keep_it_while_a_group_is_dragged_and_once_it_is_dropped`, `a_label_that_keeps_the_room_of_its_name_keeps_it_while_a_tab_is_dragged`).
-- **`target_at`**: o que resalta o punteiro en `at`. O *layout* di que parte da barra está nese punto ([`Layout::part_at`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): unha tab, o × dunha tab, o +, desde a 2.5 o ▾, desde a 2.8 un botón de desprazamento, desde a 2.9 un botón da xanela, desde a 5.2 o botón do explorador (`Part::Explorer`, `Target::Explorer`), a barra baleira, ou `None` fóra da barra; as tabs e os botóns ocupan todo o alto da barra, tamén os 4 píxeles por riba de onde se debuxan, e o × é parte da súa tab. Desde a 2.9, as tabs e os botóns da barra ocupan o alto da barra debaixo da banda, que é da barra baleira; e os botóns da xanela, todo o alto da barra, tamén a banda. O + e o ▾ están xuntos, sen espazo entre eles: cada punto da súa franxa é dun ou do outro. Desde a 2.8, só a parte dunha tab que cae na franxa está debaixo do punteiro: o que sae dela xa non é da tab, senón dun botón de desprazamento, que se mira antes, ou da barra baleira. E un botón de desprazamento só é un `Target` se a franxa, tal como se debuxa, pode desprazarse cara ao seu lado ([`Layout::can_scroll`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): se non, como di o comentario, o punteiro non o resalta, e un clic nel non fai nada, porque [`down`](#os-botóns-down-up-e-capture_lost) non atopa nada resaltado ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 2 e 4). `bool::then_some` dá o `Target` só se pode. Cando a franxa se despraza, `relayout` busca outra vez o resalte: o punteiro que xa estaba enriba dun botón resáltao, sen moverse, se o botón pasa a poder desprazala, e deixa de resaltalo se xa non pode. O *layout* dá as posicións, e o modelo, os identificadores (`id`). `get` non pode fallar, porque o *layout* ten as posicións das tabs do modelo, desde a 6.2 só as das que mostra a barra; se fallase, non resaltaría nada, en vez de parar meiga. Desde a 6.2, o *layout* dá tamén a etiqueta dun grupo (`Part::Label`), en toda a súa columna, coas marxes, e o contador dun grupo pregado (`Part::Counter`), coa posición do grupo entre os do modelo, que `group` traduce no seu identificador, coma `id` coas tabs (`Target::Label` e `Target::Counter`; [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 4). Unha tab que oculta un grupo pregado non está en ningún punto: a fila non a ten. Desde a 6.4, o *layout* pon a tab que se arrastra no seu oco, sen o seu ×, e non onde se debuxa ([`Layout::part_at`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)); pero, mentres se arrastra, `hover_at` non lle pregunta.
+- **`target_at`**: o que resalta o punteiro en `at`. O *layout* di que parte da barra está nese punto ([`Layout::part_at`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): unha tab, o × dunha tab, o +, desde a 2.5 o ▾, desde a 2.8 un botón de desprazamento, desde a 2.9 un botón da xanela, desde a 5.2 o botón do explorador (`Part::Explorer`, `Target::Explorer`), desde a 10.1 o da configuración (`Part::Settings`, `Target::Settings`), a barra baleira, ou `None` fóra da barra; as tabs e os botóns ocupan todo o alto da barra, tamén os 4 píxeles por riba de onde se debuxan, e o × é parte da súa tab. Desde a 2.9, as tabs e os botóns da barra ocupan o alto da barra debaixo da banda, que é da barra baleira; e os botóns da xanela, todo o alto da barra, tamén a banda. O + e o ▾ están xuntos, sen espazo entre eles: cada punto da súa franxa é dun ou do outro. Desde a 2.8, só a parte dunha tab que cae na franxa está debaixo do punteiro: o que sae dela xa non é da tab, senón dun botón de desprazamento, que se mira antes, ou da barra baleira. E un botón de desprazamento só é un `Target` se a franxa, tal como se debuxa, pode desprazarse cara ao seu lado ([`Layout::can_scroll`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): se non, como di o comentario, o punteiro non o resalta, e un clic nel non fai nada, porque [`down`](#os-botóns-down-up-e-capture_lost) non atopa nada resaltado ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 2 e 4). `bool::then_some` dá o `Target` só se pode. Cando a franxa se despraza, `relayout` busca outra vez o resalte: o punteiro que xa estaba enriba dun botón resáltao, sen moverse, se o botón pasa a poder desprazala, e deixa de resaltalo se xa non pode. O *layout* dá as posicións, e o modelo, os identificadores (`id`). `get` non pode fallar, porque o *layout* ten as posicións das tabs do modelo, desde a 6.2 só as das que mostra a barra; se fallase, non resaltaría nada, en vez de parar meiga. Desde a 6.2, o *layout* dá tamén a etiqueta dun grupo (`Part::Label`), en toda a súa columna, coas marxes, e o contador dun grupo pregado (`Part::Counter`), coa posición do grupo entre os do modelo, que `group` traduce no seu identificador, coma `id` coas tabs (`Target::Label` e `Target::Counter`; [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 4). Unha tab que oculta un grupo pregado non está en ningún punto: a fila non a ten. Desde a 6.4, o *layout* pon a tab que se arrastra no seu oco, sen o seu ×, e non onde se debuxa ([`Layout::part_at`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)); pero, mentres se arrastra, `hover_at` non lle pregunta.
   - **Os botóns da xanela**, desde a 2.9 ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 3 e 4): o *layout* dá un botón da xanela (`Part::Caption`) en todo o alto da barra, tamén sobre a banda, e antes ca ningunha outra parte ([`Layout::part_at`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). É un `Target` só coa barra de título de meiga (`frame.buttons`): sen ela, como di o comentario, a xanela ten os seus botóns na barra de título de Windows, e a barra deixa o seu sitio baleiro, que o punteiro non resalta e onde un clic non fai nada. A banda e o sitio para arrastrar a xanela son a barra baleira (`Part::Empty`): non resaltan nada. Coa barra de título de meiga, os seus clics nin chegan á barra, porque son de Windows, pero os seus movementos si ([`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)). Unha copia do código que deixa resaltar os botóns tamén sen a barra de título de meiga falla a proba `without_the_title_bar_of_meiga_the_room_of_the_buttons_stays_empty`; e unha meiga que non resalta nunca os botóns da xanela falla `check-titlebar.ps1` no paso 3 ([Comprobacións feitas](#comprobacións-feitas)).
 - **`then_some`**: `Some(at)` se `inside`, e `None` se non.
 
@@ -8173,6 +8611,7 @@ pub fn down<T>(
         (Button::Left, Target::New) => Press::New,
         (Button::Left, Target::Profiles) => Press::Profiles,
         (Button::Left, Target::Explorer) => Press::Explorer,
+        (Button::Left, Target::Settings) => Press::Settings,
         (Button::Left, Target::Caption(caption)) => Press::Caption(caption),
         (Button::Left, Target::Scroll(side)) => {
             if !self.scroll(tabs, side, |layout| layout.step(side)) {
@@ -8260,6 +8699,9 @@ pub fn up<T: Label>(&mut self, tabs: &model::Window<T>, button: Button) -> Optio
         (Press::Explorer, Button::Left) => {
             (self.hover == Some(Target::Explorer)).then_some(TabAction::Explorer)
         }
+        (Press::Settings, Button::Left) => {
+            (self.hover == Some(Target::Settings)).then_some(TabAction::Settings)
+        }
         (Press::Caption(caption), Button::Left) => {
             (self.hover == Some(Target::Caption(caption))).then_some(match caption {
                 CaptionButton::Minimize => TabAction::Minimize,
@@ -8326,8 +8768,8 @@ Os botóns do rato na barra ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisi�
   4. **Calquera outro botón que baixa** esquece os clics das tabs, desde a 3.3 (`clicks.reset`), como di o comentario: un clic no ×, no +, nun botón da xanela, ou o dereito ou o do medio nunha tab, entre dous clics nunha tab, fai que non sexan un dobre clic, coma en Windows ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Tamén onde a barra non ten nada, como di o comentario: por iso o esquecemento vai antes de mirar se hai algo resaltado (paso 5).
   5. **Sen nada resaltado** debaixo do punteiro, a barra baleira ou, desde a 2.8, un botón de desprazamento que non pode desprazar a franxa, nada máis: `target?` devolve `None`.
   6. **O esquerdo nun botón de desprazamento**, desde a 2.8, despraza a franxa xa, unha tab cara ao lado do botón ([`scroll`](#desprazar-as-tabs-wheel-tick-e-scroll), con [`Layout::step`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): ata que a primeira tab que a franxa oculta por ese lado, aínda que sexa en parte, queda enteira nela, coma en Firefox ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4); desde a 6.2, o primeiro elemento, tab, etiqueta ou contador ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Só chega eiquí un botón que pode desprazar a franxa tal como se debuxa: nun que non pode, o punteiro non resalta nada, e `down` xa volta no paso 5 ([`target_at`](#o-punteiro-moved-left-e-target_at)). Se a franxa non se desprazou, nada: o botón non queda premido. Iso só pasa se as tabs estaban conxeladas e, ao recolocalas, caben: o clic recolócaas, e non despraza nada ([`scroll`](#desprazar-as-tabs-wheel-tick-e-scroll)). Se se desprazou, queda premido, para repetir mentres siga así, e `repeat` queda baleiro: o primeiro fotograma despois do clic di cando se despraza outra vez, como di o comentario ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)).
-  7. **O esquerdo no ×, no + ou, desde a 2.5, no ▾, ou, desde a 2.9, nun botón da xanela, ou, desde a 5.2, no botón do explorador, ou, desde a 6.2, na etiqueta ou no contador dun grupo, e o do medio ou, desde a 2.4, o dereito nunha tab, ou, desde a 6.3, o dereito na etiqueta ou no contador dun grupo**, quedan premidos (`pressed`), e o botón onde baixou o esquerdo debúxase outra vez, coa cor de premido (`damage_press`); o do medio e o dereito non cambian ningunha cor. `Tabs` captura o rato ([`capture_mouse`](meiga-win.md#a-captura-do-rato-e-o-repintado)), e a barra recibe todos os seus eventos ata que o botón suba. Desde a 6.5, o esquerdo na etiqueta dun grupo queda premido co punto onde baixou (`Drag::Waiting`), para arrastrar o grupo se o punteiro pasa do limiar ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)); e, sen o punto, que non falta mentres o punteiro resalta a etiqueta, xa parado (`Drag::Stopped`), coma despois dun movemento da xanela: o botón que sobe na etiqueta prega ou desprega igual o grupo, pero non o arrastra.
-  8. **O do medio e o dereito no + ou no ▾**, desde a 2.8, nos botóns de desprazamento, desde a 2.9, nos botóns da xanela, desde a 5.2, no botón do explorador, e, desde a 6.2, na etiqueta e no contador dun grupo, nada; desde a 6.3, alí só o do medio. Ata a 2.3, o dereito non facía nada en ningún sitio.
+  7. **O esquerdo no ×, no + ou, desde a 2.5, no ▾, ou, desde a 2.9, nun botón da xanela, ou, desde a 5.2, no botón do explorador, ou, desde a 10.1, no da configuración, ou, desde a 6.2, na etiqueta ou no contador dun grupo, e o do medio ou, desde a 2.4, o dereito nunha tab, ou, desde a 6.3, o dereito na etiqueta ou no contador dun grupo**, quedan premidos (`pressed`), e o botón onde baixou o esquerdo debúxase outra vez, coa cor de premido (`damage_press`); o do medio e o dereito non cambian ningunha cor. `Tabs` captura o rato ([`capture_mouse`](meiga-win.md#a-captura-do-rato-e-o-repintado)), e a barra recibe todos os seus eventos ata que o botón suba. Desde a 6.5, o esquerdo na etiqueta dun grupo queda premido co punto onde baixou (`Drag::Waiting`), para arrastrar o grupo se o punteiro pasa do limiar ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)); e, sen o punto, que non falta mentres o punteiro resalta a etiqueta, xa parado (`Drag::Stopped`), coma despois dun movemento da xanela: o botón que sobe na etiqueta prega ou desprega igual o grupo, pero non o arrastra.
+  8. **O do medio e o dereito no + ou no ▾**, desde a 2.8, nos botóns de desprazamento, desde a 2.9, nos botóns da xanela, desde a 5.2, no botón do explorador, desde a 10.1, no da configuración, e, desde a 6.2, na etiqueta e no contador dun grupo, nada; desde a 6.3, alí só o do medio. Ata a 2.3, o dereito non facía nada en ningún sitio.
 - **`click_tab`**, desde a 3.3: o botón esquerdo baixou na tab `id`, no momento `now`: móstraa, ou, se é o segundo clic seguido nela, edita o seu nome, como di o comentario ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Os clics cóntanse coma os do terminal ([`Clicks::press`](meiga-core.md#cratesmeiga-coresrcmousers)), no punto do punteiro, `pointer`: o segundo é un dobre clic se o botón é o mesmo, se chega dentro do tempo do dobre clic de Windows e se cae dentro do seu rectángulo arredor do anterior, coas medidas que lle deu `Tabs` (`click_settings`). Paso a paso:
   1. **Sen o punto do punteiro**, que non falta mentres hai unha tab resaltada, `Activate`, sen contar o clic.
   2. **O clic cóntase**, e `clicked` garda a súa tab: `replace` garda a nova e devolve a de antes, e `again` di se é a mesma ca a do clic anterior.
@@ -8336,7 +8778,7 @@ Os botóns do rato na barra ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisi�
   5. **Na mesma tab**, o dobre clic pide editar o seu nome (`Rename`); noutra, só a mostra (`Activate`). Así, un clic xusto ao lado doutro, pero na tab do lado, non edita ningún nome; pero para Windows é un dobre clic igual, e o clic seguinte é un primeiro.
 - **Os clics que non chegan a `down`** esquécenos tamén as tabs ([`forget_clicks`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)): os do terminal ([`mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)), os do campo dun nome ([`edit_mouse`](#o-rato-mentres-se-edita-un-nome-edit_mouse)), os que van ao menú aberto, tamén os que o pechan ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)), e os que atende Windows no marco da xanela e na barra de título ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)); e, desde a 5.2, os que van ao panel do explorador aberto, tamén os que o pechan ([`explorer_mouse`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). Os que chegan a `down` onde a barra non ten nada, coma nun botón de desprazamento que non pode desprazar a franxa, ou, sen a barra de título de meiga, na barra baleira, esquéceos `down` mesmo (paso 4).
 - **Por que conta a barra os seus clics**: a clase da xanela non ten `CS_DBLCLKS`, e Windows non lle envía `WM_LBUTTONDBLCLK`; meiga conta os clics coas mesmas medidas, coma no terminal ([Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). O primeiro clic mostra xa a tab, e o segundo pide editar o seu nome, que `Tabs` abre ([`rename`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)): coma no Windows Terminal, o dobre clic non espera a saber se haberá un segundo clic.
-- **`up`**: só fai algo se hai un botón premido (`self.pressed?`). Se o que sobe é outro botón, nada, e o premido segue. Se é o premido, deixa de estalo, o seu botón debúxase outra vez, e actúa se o punteiro está no mesmo sitio onde baixou: o mesmo × (`Target::Close` co mesmo identificador), o +, desde a 2.5 o ▾, desde a 2.9 o mesmo botón da xanela (`Target::Caption` co mesmo botón), desde a 5.2 o botón do explorador, que pide `Explorer`, desde a 6.2 a etiqueta do mesmo grupo (`Target::Label` co mesmo identificador), que pide `ToggleGroup`, desde a 6.5 nun brazo propio (máis abaixo), ou o seu contador, que pide `ExpandGroup`, ou, co do medio e, desde a 2.4, co dereito, calquera parte da mesma tab, tamén o seu × (`on_tab`), ou, desde a 6.3, co dereito que baixou na etiqueta ou no contador dun grupo, a etiqueta ou o contador do mesmo grupo (`on_group`), que pide o menú do grupo. O comentario di desde `a08e1bb` que pode pregar ou despregar un grupo, ou abrir o seu menú; e, desde a 6.5, que move a tab ou o grupo que arrastra o esquerdo, se é outro sitio, ou outro grupo para unha tab. Se non, o clic desfaise, coma nos botóns de Windows: apartar o punteiro antes de soltalo é a forma de arrepentirse. `bool::then_some` dá a acción só se a condición se cumpre. Desde a 2.8:
+- **`up`**: só fai algo se hai un botón premido (`self.pressed?`). Se o que sobe é outro botón, nada, e o premido segue. Se é o premido, deixa de estalo, o seu botón debúxase outra vez, e actúa se o punteiro está no mesmo sitio onde baixou: o mesmo × (`Target::Close` co mesmo identificador), o +, desde a 2.5 o ▾, desde a 2.9 o mesmo botón da xanela (`Target::Caption` co mesmo botón), desde a 5.2 o botón do explorador, que pide `Explorer`, desde a 10.1 o da configuración, que pide `Settings` ([A páxina de configuración nas tabs](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)), desde a 6.2 a etiqueta do mesmo grupo (`Target::Label` co mesmo identificador), que pide `ToggleGroup`, desde a 6.5 nun brazo propio (máis abaixo), ou o seu contador, que pide `ExpandGroup`, ou, co do medio e, desde a 2.4, co dereito, calquera parte da mesma tab, tamén o seu × (`on_tab`), ou, desde a 6.3, co dereito que baixou na etiqueta ou no contador dun grupo, a etiqueta ou o contador do mesmo grupo (`on_group`), que pide o menú do grupo. O comentario di desde `a08e1bb` que pode pregar ou despregar un grupo, ou abrir o seu menú; e, desde a 6.5, que move a tab ou o grupo que arrastra o esquerdo, se é outro sitio, ou outro grupo para unha tab. Se non, o clic desfaise, coma nos botóns de Windows: apartar o punteiro antes de soltalo é a forma de arrepentirse. `bool::then_some` dá a acción só se a condición se cumpre. Desde a 2.8:
   - **O esquerdo dun botón de desprazamento** non pide nada, suba onde suba, como di o comentario: a franxa xa se desprazou ao baixar, e deixa de desprazarse. Se o botón xa non pode desprazala, porque a franxa chegou ao final mentres seguía premido, non se debuxa outra vez: o último desprazamento xa o debuxou así, coa barra enteira ([`damage_scroll`](#as-zonas-que-cambian-set_hover-damage-e-take_damage)). `repeat` queda baleiro con calquera botón que suba: o seguinte clic empeza outra repetición.
   - **Un peche**, do × ou do botón do medio, garda a posición da tab en `closing`, antes de que `Tabs` a peche: así, [`tab_closed`](#as-tabs-conxeladas-tab_closed-e-thaw) sabe que a pechou o rato, e conxela as outras. `index_of` dá a posición do identificador agora, que é a que ten a tab cando se pecha.
 - **O esquerdo que baixou nunha tab**, desde a 6.4, vai antes ca os outros, e actúa suba onde suba, como di agora o comentario ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 3 e 6). Se arrastraba a tab (`Drag::Moving`), `drop_tab` déixaa no seu oco e pide que as tabs a movan alí (`Move`), se é outro sitio, ou vóltaa ao seu sitio, se non; e, nos dous casos, se é a tab que se mostra, ten que ir á vista ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)); antes do limiar (`Waiting`), ou despois de Esc ou dunha fila sen a tab (`Ended`), non pide nada. Despois, deixa de estar premido, e a franxa deixa de desprazarse soa (`repeat`); non hai nada que debuxar do botón. Se non pide nada, o punteiro resalta xa o que ten debaixo, con `target_at`, porque xa non arrastra; se pide `Move`, resáltao cando as tabs moven a tab, como di o comentario de dentro ([`tab_moved`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)): ata entón, o *layout* ten xa as posicións novas das tabs, e o modelo aínda as de antes, e o resalte collería o identificador doutra tab. Outro botón que sobe mentres tanto non fai nada, e o esquerdo segue premido. Desde a 6.5, `Move` leva tamén o grupo do oco, e pídese tamén se só cambia o grupo; a única tab dun grupo pide mover o grupo (`MoveGroup`), e entón a barra non a deixa no seu oco, senón que colle a fila das tabs cando o moven; e `Stopped`, dun movemento ou dunha escala nova da xanela antes do limiar, non pide nada, coma `Ended`.
@@ -8890,6 +9332,7 @@ fn set_hover<T>(&mut self, tabs: &model::Window<T>, hover: Option<Target>) {
             Target::New => self.damage(self.layout.new_tab()),
             Target::Profiles => self.damage(self.layout.profiles()),
             Target::Explorer => self.damage(self.layout.explorer()),
+            Target::Settings => self.damage(self.layout.settings()),
             Target::Scroll(side) => self.damage_scroll(side),
             Target::Caption(button) => self.damage(self.layout.caption(button)),
             Target::Tab(_) => {}
@@ -8905,6 +9348,7 @@ fn damage_press<T>(&mut self, tabs: &model::Window<T>, press: Press) {
         Press::New => self.damage(self.layout.new_tab()),
         Press::Profiles => self.damage(self.layout.profiles()),
         Press::Explorer => self.damage(self.layout.explorer()),
+        Press::Settings => self.damage(self.layout.settings()),
         Press::Scroll(side) => self.damage_scroll(side),
         Press::Caption(button) => self.damage(self.layout.caption(button)),
         Press::Tab(..) | Press::Middle(_) | Press::Right(_) | Press::RightGroup(_) => {}
@@ -8978,8 +9422,8 @@ A barra só debuxa o que cambia ([ADR 0020](../adr/0020-a-barra-de-tabs.md), dec
 | Desde a 8.3, a descrición emerxente dun botón aparece ou desaparece, ou cambia o que di ou o seu sitio | O seu recadro, debaixo da barra, sobre o terminal: o vello e o novo ([`tooltip.rs`](#cratesmeigasrctooltiprs)) |
 | Cambia a tab que se mostra | A xanela enteira, que debuxa a vista ([`show`](#mostrar-outra-tab-show)) |
 
-- **`set_hover`**: o punteiro resalta agora `hover`. `mem::replace` garda o novo e devolve o vello; se é o mesmo, nada. Se cambia a tab resaltada, as dúas tabs cambian de cor: a vella e a nova, coas súas columnas enteiras. A columna inclúe o separador do bordo esquerdo da seguinte tab, que só se debuxa entre dúas tabs simples e aparece ou desaparece co resalte. Despois, os botóns: o ×, o + ou, desde a 2.5, o ▾, ou, desde a 2.8, un botón de desprazamento, ou, desde a 2.9, un botón da xanela, ou, desde a 5.2, o botón do explorador, ou, desde a 6.2, a etiqueta ou o contador dun grupo (`damage_group`), que deixa de estar resaltado e o que pasa a estalo. Dunha tab ao seu ×, a tab segue resaltada, e só cambia o ×. Desde a subfase 8.3, antes, a descrición emerxente sabe se o punteiro está nun botón que ten unha, coma di agora o comentario do método ([`hover`](#o-punteiro-e-os-botóns-hover-moved-e-dismiss)): a do botón que deixa escóndese, e a do novo agarda a que o punteiro quede nel a pausa. `filter` dálle só os `Target` con descrición (`tip`), e `None` cos outros, coma unha tab ou a barra baleira.
-- **`damage_press`**: un botón baixou ou subiu, e o seu ×, o seu + ou, desde a 2.5, o seu ▾, ou, desde a 2.8, o seu botón de desprazamento, ou, desde a 2.9, o seu botón da xanela, ou, desde a 5.2, o botón do explorador, cambia de cor. O do medio e, desde a 2.4, o dereito non cambian ningunha cor: nada; tampouco, desde a 6.3, o dereito na etiqueta ou no contador dun grupo (`RightGroup`), nin, desde a 6.4, o esquerdo nunha tab (`Tab`): o que debuxa ao arrastrala dío o *layout* ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén a etiqueta ou o contador dun grupo, aínda que a etiqueta premida se ve coma co punteiro enriba: un quinto do camiño cara ao branco nos dous casos. Desde a 6.5, a etiqueta, faga o que faga o botón co punteiro (`Press::Label(id, _)`): ao baixar, ao subir e ao perder o rato, tamén despois dun arrastre, cando a barra enteira a cobre.
+- **`set_hover`**: o punteiro resalta agora `hover`. `mem::replace` garda o novo e devolve o vello; se é o mesmo, nada. Se cambia a tab resaltada, as dúas tabs cambian de cor: a vella e a nova, coas súas columnas enteiras. A columna inclúe o separador do bordo esquerdo da seguinte tab, que só se debuxa entre dúas tabs simples e aparece ou desaparece co resalte. Despois, os botóns: o ×, o + ou, desde a 2.5, o ▾, ou, desde a 2.8, un botón de desprazamento, ou, desde a 2.9, un botón da xanela, ou, desde a 5.2, o botón do explorador, ou, desde a 10.1, o da configuración, ou, desde a 6.2, a etiqueta ou o contador dun grupo (`damage_group`), que deixa de estar resaltado e o que pasa a estalo. Dunha tab ao seu ×, a tab segue resaltada, e só cambia o ×. Desde a subfase 8.3, antes, a descrición emerxente sabe se o punteiro está nun botón que ten unha, coma di agora o comentario do método ([`hover`](#o-punteiro-e-os-botóns-hover-moved-e-dismiss)): a do botón que deixa escóndese, e a do novo agarda a que o punteiro quede nel a pausa. `filter` dálle só os `Target` con descrición (`tip`), e `None` cos outros, coma unha tab ou a barra baleira.
+- **`damage_press`**: un botón baixou ou subiu, e o seu ×, o seu + ou, desde a 2.5, o seu ▾, ou, desde a 2.8, o seu botón de desprazamento, ou, desde a 2.9, o seu botón da xanela, ou, desde a 5.2, o botón do explorador, ou, desde a 10.1, o da configuración, cambia de cor. O do medio e, desde a 2.4, o dereito non cambian ningunha cor: nada; tampouco, desde a 6.3, o dereito na etiqueta ou no contador dun grupo (`RightGroup`), nin, desde a 6.4, o esquerdo nunha tab (`Tab`): o que debuxa ao arrastrala dío o *layout* ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén a etiqueta ou o contador dun grupo, aínda que a etiqueta premida se ve coma co punteiro enriba: un quinto do camiño cara ao branco nos dous casos. Desde a 6.5, a etiqueta, faga o que faga o botón co punteiro (`Press::Label(id, _)`): ao baixar, ao subir e ao perder o rato, tamén despois dun arrastre, cando a barra enteira a cobre.
 - **`damage_group`**, desde a 6.2: a etiqueta ou o contador do grupo `id` cambia, e `area` di cal, desde a posición do grupo, como di o comentario: `Layout::label_area` ou `Layout::counter_area`, a súa columna da fila, coas súas marxes, debaixo da banda, a parte que cae na franxa ([`ui::tabbar`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). `area` é un punteiro a unha función (`fn(&Layout, usize) -> Option<Rect>`): os dous métodos do *layout* pásanse polo seu nome. Se o modelo xa non ten o grupo, ou a fila non ten esa parte, nada.
 - **Os botóns da xanela**, desde a 2.9: só o botón que cambia, todo o seu rectángulo, do alto da barra ([`Layout::caption`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Fallan a proba `the_pointer_and_the_press_draw_again_only_the_button_of_the_window` dúas copias do código cun erro feito a propósito: a que debuxa os tres botóns cando o punteiro entra nun, e a que non debuxa o botón ao premelo. `check-titlebar.ps1` detecta a primeira no paso 3 ([Comprobacións feitas](#comprobacións-feitas)).
 - **`damage_close`**: o × da tab `id`. Unha tab demasiado estreita non ten ×, e entón `Layout::close` dá `None` (decisión 3); desde a 2.8, ningunha o é, porque todas teñen polo menos 100 píxeles. Desde a 2.8, só a parte que cae na franxa: o × dunha tab que a franxa corta só se debuxa ata o seu bordo, e non enriba dos botóns de desprazamento.
@@ -9139,6 +9583,9 @@ pub fn draw<T: Label>(
     }
     if clip.intersects(self.layout.explorer()) {
         self.draw_explorer(canvas);
+    }
+    if clip.intersects(self.layout.settings()) {
+        self.draw_settings(canvas);
     }
     if self.frame.buttons {
         for button in CaptionButton::ALL {
@@ -9398,7 +9845,7 @@ pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {
 6. **A tab arrastrada**, desde a 6.4 ([`Layout::dragged`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), despois dos grupos, no mesmo lenzo da franxa, se toca a zona: vai por riba das outras tabs e das etiquetas, onde a levou o punteiro ([`Layout::tab`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coas cores da tab activa, se o é, ou coma baixo o punteiro, se non, sen separador, co seu campo, se se edita o seu nome, e co trazo do seu grupo, se é a tab activa e está nun grupo ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 1). O seu × vai con ela. `if let … && let … &&` encadea os dous patróns e a condición. Normalmente é a activa, porque o botón que a arrastra mostrouna ao baixar; deixa de selo se un atallo mostra outra mentres tanto. Desde a 6.5, o trazo da tab activa é o do grupo do seu oco (`active_color`, paso 4). Se non é a activa, e o punteiro a arrastra soa (`dragged_group` baleiro), leva por riba a liña do grupo do seu oco, se ten un, coma as outras tabs do grupo, como di o comentario: a parte da liña do grupo ([`Layout::line`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)) que cae na súa columna ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 2). Coa única tab dun grupo, a liña do grupo debúxaa despois `draw_group`, por riba dela (paso 7).
 7. **O grupo arrastrado**, desde a 6.5 ([`Layout::dragged_group`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), despois da tab arrastrada, no mesmo lenzo da franxa: a súa liña, a súa etiqueta e o seu contador, se os ten, por riba de todo, onde os levou o punteiro, co campo do seu nome, se se edita ([`draw_group`](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Pola súa etiqueta, a fila móstrao pregado, só coa etiqueta, máis clara; coa súa única tab, a etiqueta, máis clara, e a liña van con ela ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 3 e 6). `draw_group` só debuxa o que toca a zona.
 8. **Os botóns de desprazamento**, desde a 2.8, se os hai e tocan a zona, no lenzo enteiro, co recorte da zona ([`draw_scroll`](#debuxar-draw-draw_tab-draw_new-e-button_color)).
-9. **O +**, se toca a zona, e, desde a 2.5, **o ▾**, se a toca: son dúas zonas, e un fotograma que só cambia o resalte dun debuxa só ese. E, desde a 5.2, **o botón do explorador**, se a toca ([`draw_explorer`](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)).
+9. **O +**, se toca a zona, e, desde a 2.5, **o ▾**, se a toca: son dúas zonas, e un fotograma que só cambia o resalte dun debuxa só ese. E, desde a 5.2, **o botón do explorador**, se a toca ([`draw_explorer`](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). E, desde a 10.1, **o botón da configuración**, se a toca ([`draw_settings`](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)).
 10. **Os botóns da xanela**, desde a 2.9, só coa barra de título de meiga (`frame.buttons`), cada un se toca a zona, de esquerda a dereita: minimizar, maximizar e pechar (`CaptionButton::ALL`, [`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)). Sen ela, o seu sitio queda coa cor da barra ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 1 e 3).
 
 **`draw_tab`** debuxa a tab da posición `index`, co aspecto `look`, co separador do seu bordo esquerdo se `separator`, e, desde a 2.8, co seu indicador antes do título, se ten un, como di o comentario. Desde a 3.3, o aspecto e o separador dío `style` ([`Style`](#target-press-look-e-style)), e, se se edita o nome da tab, no sitio do título vai o seu campo, como di agora o comentario. Desde a 6.2, se é a tab activa dun grupo, leva un trazo da cor do grupo. Desde a 6.4, non cambia: a tab que se arrastra debúxase igual, onde a levou o punteiro, porque o *layout* dá alí o seu rectángulo, o seu título e o seu × ([`Layout::tab`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 6.5, tampouco: a cor do trazo dun grupo que lle dá `draw` é a do grupo onde a mostra a barra, tamén mentres se arrastra (`draw`, paso 4). Desde a 8.3, coas cores do tema, e coas esquinas de arriba redondeadas, coma as do Windows Terminal e de Chrome ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 5). Paso a paso:
@@ -9441,7 +9888,7 @@ pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {
 
 **`draw_profiles`**, desde a 2.5, debuxa o ▾, igual: o resalte, de 20 píxeles de ancho e 24 de alto a escala 100 %, dentro do botón, de 24 de ancho e o alto do +, se o punteiro está enriba ou está premido; e a frecha cara abaixo, de 8 píxeles de ancho e 4 de alto, no medio do botón, máis clara co punteiro enriba (`draw_diagonals`). O resalte ten o alto do do +, e é máis estreito, coma o botón ([`Layout::profiles_highlight` e `chevron`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Os dous resaltes non se tocan: entre eles quedan os 2 píxeles da beira de cada botón. Desde a 8.3, tamén coas esquinas redondeadas.
 
-**`fill_button`**, desde a subfase 8.3: enche `rect`, o resalte dun botón á esquerda dos botóns da xanela, con `fill`, coas esquinas redondeadas sobre a barra, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 5): a 4 píxeles a escala 100 % ([`button_radius`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coma os botóns de WinUI 3. [`fill_rounded`](meiga-render.md#cratesmeiga-rendersrccanvasrs) suaviza as esquinas sobre a cor da barra, a que hai debaixo. Úsano os botóns de desprazamento, o +, o ▾ e o botón do explorador. Os botóns da xanela, non: enchen todo o seu rectángulo, ata os bordos da xanela, coma en Windows 11 ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)); nin o × dunha tab, cuxo resalte segue sendo un cadrado.
+**`fill_button`**, desde a subfase 8.3: enche `rect`, o resalte dun botón á esquerda dos botóns da xanela, con `fill`, coas esquinas redondeadas sobre a barra, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 5): a 4 píxeles a escala 100 % ([`button_radius`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coma os botóns de WinUI 3. [`fill_rounded`](meiga-render.md#cratesmeiga-rendersrccanvasrs) suaviza as esquinas sobre a cor da barra, a que hai debaixo. Úsano os botóns de desprazamento, o +, o ▾, o botón do explorador e, desde a 10.1, o da configuración. Os botóns da xanela, non: enchen todo o seu rectángulo, ata os bordos da xanela, coma en Windows 11 ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)); nin o × dunha tab, cuxo resalte segue sendo un cadrado.
 
 **`button_color`**: a cor do resalte do botón `target`, que preme `press`, se ten: co punteiro enriba, `ui.button_hovered`; premido e co punteiro enriba, `ui.button_pressed`, ata a 8.2 `BUTTON_HOVERED` e `BUTTON_PRESSED`; e ningunha mentres outro botón está premido. Así, cun botón premido, apartar o punteiro quita o seu resalte, e mostra que o clic xa non actuará; e o punteiro non resalta ningún outro botón mentres tanto. Desde a 2.9, se está resaltado e se está premido dío [`highlight`](#os-botóns-da-xanela-draw_caption-e-highlight), que usa tamén o botón de pechar a xanela, coas súas cores; ata a 2.8, `button_color` facía esa conta. `Option::map` dá a cor só se hai resalte.
 
@@ -9703,6 +10150,91 @@ Desde a subfase 5.2: o **botón que abre o panel do explorador**, á esquerda da
   - **O cartafol**, na cor do texto co punteiro (`ui.hovered_text`) mentres o panel está aberto ou o punteiro está enriba do botón, e na do texto (`ui.tab_text`) se non, con liñas do grosor dos glifos da barra (`stroke`). Ata a 8.2, `HOVERED_TEXT` e `TEXT`.
 - **`draw_folder`** debuxa un cartafol no rectángulo `rect`, con liñas de `stroke` píxeles, coma di o comentario: o contorno do seu corpo, desde un quinto do seu alto cara abaixo ([`draw_outline`](#os-glifos-dos-botóns-da-xanela-draw_minimize-draw_outline-draw_square-e-draw_restore)), e, por riba, á esquerda, o contorno da súa pestana, de cinco doceavos do ancho: a liña de arriba e as dos seus lados, ata o corpo. Ao 100 %, o cartafol vai de (12, 13) a (24, 23): a pestana remata no 17, e o corpo empeza na fila 15, coma comproba a proba do botón (`the_button_of_the_explorer_opens_it_and_stays_lit_while_it_is_open`). As contas van en `i32`, coma di o comentario: un glifo son uns poucos píxeles.
 
+### O botón da configuración: `set_settings`, `draw_settings`, `draw_gear` e `draw_shape`
+
+```rust
+pub fn set_settings(&mut self, open: bool) {
+    if mem::replace(&mut self.settings, open) != open {
+        self.damage(self.layout.settings());
+    }
+}
+
+fn draw_settings(&self, canvas: &mut Canvas<'_>) {
+    let fill = self
+        .button_color(Target::Settings, Press::Settings)
+        .or(self.settings.then_some(self.ui.button_hovered));
+    if let Some(fill) = fill {
+        self.fill_button(canvas, self.layout.settings_highlight(), fill);
+    }
+    let color = if self.settings || self.hover == Some(Target::Settings) {
+        self.ui.hovered_text
+    } else {
+        self.ui.tab_text
+    };
+    draw_gear(
+        canvas,
+        self.layout.gear(),
+        color,
+        fill.unwrap_or(self.ui.bar),
+    );
+}
+
+fn draw_gear(canvas: &mut Canvas<'_>, rect: Rect, color: Rgb, background: Rgb) {
+    draw_shape(canvas, rect, color, background, |x, y, radius| {
+        let from_centre = x * x + y * y;
+        let within = |percent: i32| from_centre <= (radius * percent / 100).pow(2);
+        // A tooth goes from the centre to the side of the square, and is 18
+        // % of that to each side of its middle. The ones between the
+        // straight ones are the same after a turn of 45 degrees, which
+        // makes the axes longer by the square root of 2.
+        let tooth = |x: i32, y: i32, scale: i32| {
+            let (x, y) = (100 * x.abs(), 100 * y.abs());
+            x.max(y) <= scale * radius && x.min(y) <= scale * (radius * 18 / 100)
+        };
+        !within(46) && (within(74) || tooth(x, y, 100) || tooth(x + y, x - y, 141))
+    });
+}
+
+fn draw_shape(
+    canvas: &mut Canvas<'_>,
+    rect: Rect,
+    color: Rgb,
+    background: Rgb,
+    covers: impl Fn(i32, i32, i32) -> bool,
+) {
+    // A glyph is a few pixels.
+    let side = rect.width() as i32;
+    let radius = 4 * side;
+    // The points of the pixel at `at` go from a quarter of a pixel to the
+    // next one, in the middle of each quarter.
+    let point = |at: i32, quarter: i32| 8 * at + 2 * quarter + 1 - radius;
+    for y in 0..side {
+        for x in 0..side {
+            let points = (0..16)
+                .filter(|quarter| covers(point(x, quarter % 4), point(y, quarter / 4), radius))
+                .count();
+            if points > 0 {
+                let (left, top) = (rect.left + x, rect.top + y);
+                canvas.fill(
+                    Rect::new(left, top, left + 1, top + 1),
+                    background.mix(color, (points * 255 / 16) as u8),
+                );
+            }
+        }
+    }
+}
+```
+
+Desde a subfase 10.1: o **botón que abre a páxina de configuración**, á dereita, entre o sitio para arrastrar a xanela e os botóns dela ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1). Onde vai, o seu resalte e a súa roda dentada dío o *layout* de `meiga-core` ([`Layout::settings`, `settings_highlight` e `gear`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): 28 píxeles de lado a escala 100 %, coma o +, cun oco de 4 a cada lado, e unha roda de 14 no medio. Resáltase co punteiro, queda premido co esquerdo e actúa cando sobe enriba del, coma os demais: pide `Settings` ([Os botóns](#os-botóns-down-up-e-capture_lost)), e `Tabs` abre a páxina, ou péchaa se está aberta ([A páxina de configuración nas tabs](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)). Mentres está aberta, queda aceso.
+
+- **`set_settings`**: a páxina abriuse ou pechouse, coma di o comentario. Chámana `Tabs` nos dous casos. Se cambia, debúxase o botón; se non, nada, coma `set_explorer`.
+- **`draw_settings`** debuxa o botón coma `draw_explorer`: o resalte, coas esquinas redondeadas, na cor do botón co punteiro ou premido, e na do punteiro mentres a páxina está aberta; e a roda, na cor do texto co punteiro (`ui.hovered_text`) se está aceso ou resaltado, e na do texto (`ui.tab_text`) se non. A roda recibe tamén a cor do que ten detrás, o resalte ou a barra (`ui.bar`): os seus bordos son suaves, e mestúranse con ela.
+- **`draw_gear`** debuxa a roda no cadrado `rect`, coma di o comentario: un anel con oito dentes, os catro rectos ata os lados do cadrado. Non é un debuxo gardado, senón unha forma: di se un punto é dela, e `draw_shape` píntaa a calquera tamaño, igual de limpa ao 100 % ca ao 175 %.
+  - **O anel** vai do 46 % ao 74 % do raio: `within` di se un punto está a menos dun tanto por cento del, co cadrado da distancia ao centro, sen raíces.
+  - **Un dente recto** vai do centro ao lado do cadrado, cun 18 % do raio a cada lado do seu medio: `tooth` mira só os valores absolutos, e así vale para os catro. Os outros catro son os mesmos despois de xirar 45 graos: o punto xirado é (*x* + *y*, *x* − *y*), que alonga os eixes pola raíz de dous, e por iso a escala é 141 en vez de 100.
+  - Do buraco non se pinta nada, aínda que os dentes pasen por el: a primeira condición é estar fóra do 46 %.
+- **`draw_shape`** pinta no cadrado `rect` a forma que di `covers`, con bordos suaves: cada píxel leva tanta cor coma puntos seus ten a forma, dos 16 que se miran, catro por catro. Os puntos van desde o centro do cadrado en oitavos de píxel, para que o medio de cada cuarto de píxel sexa un número enteiro, sen decimais. Unha roda de 14 píxeles son 196 píxeles e uns tres mil puntos, e só se debuxa cando cambia o seu botón ou a barra enteira.
+
 ### Os botóns da xanela: `draw_caption` e `highlight`
 
 ```rust
@@ -9811,7 +10343,7 @@ Desde a subfase 3.3. Funcións libres, sen a barra nin a súa fonte: as probas c
 ### A cruz, a frecha e o signo máis: `draw_diagonals` e `draw_plus`
 
 ```rust
-fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A cross or a chevron is a few pixels.
     let (height, stroke) = (rect.height() as i32, stroke as i32);
     for step in 0..=height - stroke {
@@ -9863,7 +10395,7 @@ pub(crate) fn draw_side_chevron(
     }
 }
 
-fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A plus is a few pixels.
     let (side, stroke) = (rect.width() as i32, stroke as i32);
     let middle = (side - stroke) / 2;
@@ -9875,7 +10407,7 @@ fn draw_plus(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
 
 A cruz, a frecha e o signo máis non son glifos da fonte: son rectángulos cheos, do grosor das liñas (`stroke`, un píxel a escala 100 %, escalado co DPI). Desde a 2.8, tamén as frechas dos botóns de desprazamento, co mesmo grosor, e a × do indicador do fin, cun grosor seu.
 
-- **`draw_diagonals`**, ata a 2.4 `draw_cross`: as dúas liñas que baixan a 45 graos desde as esquinas de arriba do rectángulo `rect` ata o seu bordo de abaixo, como escaleiras de cadradiños de `stroke` píxeles, un por fila, que baixan un píxel e avanzan outro: a 45 graos, unha escaleira de píxeles é tan nítida coma unha liña recta, e non fai falta suavizala. Unha baixa desde a esquina de arriba á esquerda, cara á dereita, e a outra, desde a de arriba á dereita, cara á esquerda. Cantos pasos, dío o alto do rectángulo: nun cadrado, as liñas chegan ás esquinas de abaixo e crúzanse no medio, e fan a cruz do ×; desde a 2.5, nun rectángulo dúas veces máis ancho ca alto, xúntanse no medio do bordo de abaixo, e fan a frecha do ▾, cara abaixo. Por iso o *layout* fai a frecha sempre dúas veces máis ancha ca alta, de 8 por 4 píxeles a escala 100 %, e de 12 por 6 ao 150 %: así as dúas liñas xúntanse a calquera escala ([`Layout::chevron`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Ata a 2.4, a función contaba os pasos co ancho, que no cadrado da cruz é o mesmo. Desde a 2.8, debuxa tamén a × do indicador do fin, cun grosor maior ([`draw_indicator`](#debuxar-draw-draw_tab-draw_new-e-button_color)); e, desde a 2.9, o glifo do botón de pechar a xanela, unha cruz de 10 píxeles a escala 100 %, co grosor da do × ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)).
+- **`draw_diagonals`**, ata a 2.4 `draw_cross`: as dúas liñas que baixan a 45 graos desde as esquinas de arriba do rectángulo `rect` ata o seu bordo de abaixo, como escaleiras de cadradiños de `stroke` píxeles, un por fila, que baixan un píxel e avanzan outro: a 45 graos, unha escaleira de píxeles é tan nítida coma unha liña recta, e non fai falta suavizala. Unha baixa desde a esquina de arriba á esquerda, cara á dereita, e a outra, desde a de arriba á dereita, cara á esquerda. Cantos pasos, dío o alto do rectángulo: nun cadrado, as liñas chegan ás esquinas de abaixo e crúzanse no medio, e fan a cruz do ×; desde a 2.5, nun rectángulo dúas veces máis ancho ca alto, xúntanse no medio do bordo de abaixo, e fan a frecha do ▾, cara abaixo. Por iso o *layout* fai a frecha sempre dúas veces máis ancha ca alta, de 8 por 4 píxeles a escala 100 %, e de 12 por 6 ao 150 %: así as dúas liñas xúntanse a calquera escala ([`Layout::chevron`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Ata a 2.4, a función contaba os pasos co ancho, que no cadrado da cruz é o mesmo. Desde a 2.8, debuxa tamén a × do indicador do fin, cun grosor maior ([`draw_indicator`](#debuxar-draw-draw_tab-draw_new-e-button_color)); e, desde a 2.9, o glifo do botón de pechar a xanela, unha cruz de 10 píxeles a escala 100 %, co grosor da do × ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)). Desde a 10.1 é `pub(crate)`, coma `draw_plus` e `draw_minimize`: a páxina de configuración debuxa con elas a frecha das súas listas, a × dun atallo, e o + e o − dos seus números ([`settings.rs`](#cratesmeigasrcsettingsrs)).
 - **`draw_side_chevron`**, desde a 2.8: a frecha dun botón de desprazamento, que apunta cara a `side`, nun rectángulo dúas veces máis alto ca ancho, como di o comentario: as liñas que van desde as dúas esquinas do outro lado ata o medio deste, coma as de `draw_diagonals` xiradas. Os pasos cóntanse co ancho: en cada un, a columna avanza un píxel cara a `side`, e as dúas liñas achéganse un píxel ao medio, unha desde arriba e a outra desde abaixo. A escala 100 %, nun rectángulo de 4 por 8 píxeles, as liñas xúntanse no medio do lado cara ao que apunta, nos dous píxeles do medio do seu alto. Por iso o *layout* fai estas frechas sempre dúas veces máis altas ca anchas ([`Layout::scroll_chevron`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coma a do ▾, dúas veces máis ancha ca alta. Desde a 6.3, é `pub(crate)`, como di agora o comentario: os menús debuxan con ela os chevróns dos seus submenús, ▸, cara á dereita, de 4 × 8 píxeles a escala 100 %, coa cor do texto do elemento ([`draw_level`](#debuxar-o-menú-draw-e-draw_chord)). Coa sinatura máis longa, `rustfmt` pon un parámetro en cada liña.
 - **`draw_plus`**: unha barra horizontal e unha vertical polo medio do cadrado `rect`. Os brazos teñen o mesmo largo se o lado do cadrado e o grosor teñen a mesma paridade: o *layout* fai o signo de 11 píxeles, e non de 10, cun grosor dun píxel ([`Layout::plus`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e quedan catro brazos de 5 píxeles arredor do píxel do medio.
 - **`as`**: como din os comentarios, a cruz, as frechas e o signo miden uns poucos píxeles.
@@ -9883,7 +10415,7 @@ A cruz, a frecha e o signo máis non son glifos da fonte: son rectángulos cheos
 ### Os glifos dos botóns da xanela: `draw_minimize`, `draw_outline`, `draw_square` e `draw_restore`
 
 ```rust
-fn draw_minimize(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+pub(crate) fn draw_minimize(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     // A glyph is a few pixels.
     let stroke = stroke as i32;
     let middle = rect.top + (rect.height() as i32 - stroke) / 2;
@@ -9958,12 +10490,12 @@ Desde a subfase 2.9. Os glifos de minimizar, maximizar e restaurar, coma os de W
 - **`as`**: como din os comentarios, un glifo mide uns poucos píxeles, e `offset` e `stroke` caben nun `i32`.
 - **Como se comproba.** A proba `the_buttons_of_the_window_have_the_glyphs_of_windows` mira os píxeles dos tres glifos, e do de maximizar coa xanela restaurada, e que arredor e dentro deles está a cor da barra; desde a 8.3, nos lados lonxe das esquinas, e nas esquinas, unha cor que non é nin a do glifo nin a da barra: a das súas curvas suavizadas.
 
-**Probas.** Noventa e sete desde a 8.3, coas tabs dunha xanela de 1015 píxeles ao 100 % (`bar`), e ata a 5.1 de 983, que teñen un `String` en vez dunha sesión (`impl Label for String`); as anteriores á 2.8, case todas con tres tabs (`three`: `pwsh`, `cmd` e `wsl`), de 240 píxeles: a segunda vai do píxel 276 ao 516, co seu × do 488 ao 512 (do 6 ao 30 en vertical) e o seu título do 284 ao 488, o + vai do 760 ao 788 e, desde a 2.5, o ▾ do 788 ao 812. Desde a 2.9, a xanela está maximizada e ten a barra de título de meiga (`MAXIMIZED`), e non ten o foco, como di o comentario de `bar`: os botóns da xanela, de 46 píxeles, van á dereita, minimizar do 877 ao 923, maximizar ou restaurar ata o 969 e pechar ata o 1015, e entre o ▾ e eles queda o sitio para arrastrar a xanela; ás tabs quédanlles 736 píxeles, coma na xanela de 800 da 2.8, que non tiña nin os botóns da xanela nin ese sitio, e as tabs, o + e o ▾ seguían nos mesmos píxeles. Desde a 5.2, á esquerda vai o botón do explorador, ata o 32, como di agora o comentario, e a xanela é 32 píxeles máis ancha ca na 2.9, para que as tabs sigan co mesmo ancho: todo o demais vai 32 píxeles máis á dereita. Necesitan DirectWrite, para a fonte, pero non ningunha xanela; as que debuxan fano nun lenzo do tamaño da barra (`draw`). A 2.5 cambiou cinco, para o ▾. A 2.8 engadiu oito, para a franxa e os seus botóns, a roda, as tabs conxeladas, a tab que se mostra e os indicadores ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)); a 2.9, sete, para os botóns da xanela, a banda e o foco ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)); a 3.3, seis, para o dobre clic nunha tab, o campo do nome e o sitio do título ([ADR 0031](../adr/0031-o-nome-das-tabs.md)); e a 5.2, unha, para o botón do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)); e a 6.2, nove, para os grupos e a roda que os despraza ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 11), e unha para a cruz do fin, do código de antes; e a 6.3, tres, para o menú e o nome dun grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 12); e a 6.4, vinte e cinco, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 14); e a 6.5, vinte e tres, vinte e dúas para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 11) e unha para a etiqueta que garda o sitio do seu nome mentres se arrastra unha tab, e quitou unha, que foron noventa e unha ata a 8.2. A 6.3 cambiou tamén catro: as dúas do campo do nome dunha tab, que din onde vai (`Edited::Tab`), e as do clic na etiqueta e no contador dun grupo, onde o dereito abre agora o menú do grupo. A 6.4 cambiou tamén dúas, a do esquerdo nunha tab e a do dobre clic, porque o esquerdo nunha tab queda agora premido ata que sobe. A 6.5 cambiou tamén oito: as cinco que soltan unha tab, cuxo `Move` leva agora o grupo, ningún (`None`), e onde o modelo a move con `move_tab_into`; a do clic na etiqueta dun grupo, onde o punteiro que se vai dela pasado o limiar arrastra agora o grupo, e un botón que sobe fóra dela sen pasar do limiar non fai nada; a de `drop_index`, cos sitios novos despois da etiqueta dun grupo; e a das tabs conxeladas mentres se arrastra unha tab, que seguen así cando o punteiro sae da xanela. A 5.2 cambiou tamén os números de todas as outras, 32 píxeles máis á dereita. A 8.3 engadiu cinco ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), dúas para o tema e a mestura do texto e tres para as descricións emerxentes, que son agora noventa e seis; e cambiou catorce: nove, que debuxaban coa paleta de meiga (`Palette::MEIGA`), que xa non existe, coa do tema por defecto (`Palette::default()`); e sete, que miran os resaltes dos botóns da barra, os glifos de maximizar e restaurar ou o trazo do grupo arredor dunha tab, con puntos lonxe das súas esquinas, agora redondeadas, e as esquinas, que deixan a barra ou teñen unha cor mesturada; a da franxa e a da tab activa dun grupo, polas dúas cousas. As cores coas que debuxan e comparan, as do tema por defecto, van ao principio do módulo das probas en constantes cos nomes que tiñan antes dos temas, coma di o seu comentario: `BAR`, `HOVERED_TAB`, `TEXT`, `HOVERED_TEXT`, `SEPARATOR`, `BUTTON_HOVERED`, `BUTTON_PRESSED`, `DISABLED_TEXT`, que é `BUTTON_PRESSED`, `ENDED` e `BELL`, de `theme::DEFAULT.ui`; e `CLOSE_PRESSED`, `CLOSE_PRESSED_GLYPH` e `INACTIVE_GLYPH`, coas cantidades do módulo (`super::`) sobre esas cores. Usan estas axudas:
+**Probas.** Noventa e nove desde a 10.1, e noventa e sete desde a 8.3, coas tabs dunha xanela de 1047 píxeles ao 100 % (`bar`), ata o M10 de 1015, e ata a 5.1 de 983, que teñen un `String` en vez dunha sesión (`impl Label for String`); as anteriores á 2.8, case todas con tres tabs (`three`: `pwsh`, `cmd` e `wsl`), de 240 píxeles: a segunda vai do píxel 276 ao 516, co seu × do 488 ao 512 (do 6 ao 30 en vertical) e o seu título do 284 ao 488, o + vai do 760 ao 788 e, desde a 2.5, o ▾ do 788 ao 812. Desde a 2.9, a xanela está maximizada e ten a barra de título de meiga (`MAXIMIZED`), e non ten o foco, como di o comentario de `bar`: os botóns da xanela, de 46 píxeles, van á dereita, minimizar do 909 ao 955, maximizar ou restaurar ata o 1001 e pechar ata o 1047; desde a 10.1, antes deles, o botón da configuración, do 877 ao 905; e entre o ▾ e el queda o sitio para arrastrar a xanela; ás tabs quédanlles 736 píxeles, coma na xanela de 800 da 2.8, que non tiña nin os botóns da xanela nin ese sitio, e as tabs, o + e o ▾ seguían nos mesmos píxeles. Desde a 5.2, á esquerda vai o botón do explorador, ata o 32, como di agora o comentario, e a xanela é 32 píxeles máis ancha ca na 2.9, para que as tabs sigan co mesmo ancho: todo o demais vai 32 píxeles máis á dereita. Necesitan DirectWrite, para a fonte, pero non ningunha xanela; as que debuxan fano nun lenzo do tamaño da barra (`draw`). A 2.5 cambiou cinco, para o ▾. A 2.8 engadiu oito, para a franxa e os seus botóns, a roda, as tabs conxeladas, a tab que se mostra e os indicadores ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)); a 2.9, sete, para os botóns da xanela, a banda e o foco ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)); a 3.3, seis, para o dobre clic nunha tab, o campo do nome e o sitio do título ([ADR 0031](../adr/0031-o-nome-das-tabs.md)); e a 5.2, unha, para o botón do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)); e a 6.2, nove, para os grupos e a roda que os despraza ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 11), e unha para a cruz do fin, do código de antes; e a 6.3, tres, para o menú e o nome dun grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 12); e a 6.4, vinte e cinco, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 14); e a 6.5, vinte e tres, vinte e dúas para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 11) e unha para a etiqueta que garda o sitio do seu nome mentres se arrastra unha tab, e quitou unha, que foron noventa e unha ata a 8.2. A 6.3 cambiou tamén catro: as dúas do campo do nome dunha tab, que din onde vai (`Edited::Tab`), e as do clic na etiqueta e no contador dun grupo, onde o dereito abre agora o menú do grupo. A 6.4 cambiou tamén dúas, a do esquerdo nunha tab e a do dobre clic, porque o esquerdo nunha tab queda agora premido ata que sobe. A 6.5 cambiou tamén oito: as cinco que soltan unha tab, cuxo `Move` leva agora o grupo, ningún (`None`), e onde o modelo a move con `move_tab_into`; a do clic na etiqueta dun grupo, onde o punteiro que se vai dela pasado o limiar arrastra agora o grupo, e un botón que sobe fóra dela sen pasar do limiar non fai nada; a de `drop_index`, cos sitios novos despois da etiqueta dun grupo; e a das tabs conxeladas mentres se arrastra unha tab, que seguen así cando o punteiro sae da xanela. A 5.2 cambiou tamén os números de todas as outras, 32 píxeles máis á dereita; e a 10.1 engadiu dúas, para o botón da configuración e a súa roda, e cambiou os números das que miran os botóns da xanela, que van tamén 32 píxeles máis á dereita ca ata o M10: a xanela é 32 máis ancha, e todo o que vai á esquerda do botón segue nos mesmos píxeles. A 8.3 engadiu cinco ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), dúas para o tema e a mestura do texto e tres para as descricións emerxentes, que son agora noventa e seis; e cambiou catorce: nove, que debuxaban coa paleta de meiga (`Palette::MEIGA`), que xa non existe, coa do tema por defecto (`Palette::default()`); e sete, que miran os resaltes dos botóns da barra, os glifos de maximizar e restaurar ou o trazo do grupo arredor dunha tab, con puntos lonxe das súas esquinas, agora redondeadas, e as esquinas, que deixan a barra ou teñen unha cor mesturada; a da franxa e a da tab activa dun grupo, polas dúas cousas. As cores coas que debuxan e comparan, as do tema por defecto, van ao principio do módulo das probas en constantes cos nomes que tiñan antes dos temas, coma di o seu comentario: `BAR`, `HOVERED_TAB`, `TEXT`, `HOVERED_TEXT`, `SEPARATOR`, `BUTTON_HOVERED`, `BUTTON_PRESSED`, `DISABLED_TEXT`, que é `BUTTON_PRESSED`, `ENDED` e `BELL`, de `theme::DEFAULT.ui`; e `CLOSE_PRESSED`, `CLOSE_PRESSED_GLYPH` e `INACTIVE_GLYPH`, coas cantidades do módulo (`super::`) sobre esas cores. Usan estas axudas:
 
 - **`MAXIMIZED`**, desde a 2.9: o marco dunha xanela maximizada coa barra de título de meiga, como di o comentario: a barra ten os botóns da xanela, e non ten banda ([`Frame`](#frame)). As probas da banda e da xanela restaurada cambian só os campos que fan falta (`..MAXIMIZED`).
 - **`many`**: `count` tabs, de nomes `1`, `2`…, a primeira activa, na mesma xanela. Desde 8, nin a 100 píxeles caben, como di o comentario: a franxa vai do 60 ao 748, entre os botóns de desprazamento, do 36 ao 60 e do 748 ao 772; e o + e o ▾, á dereita, do 776 ao 828.
 - **`close_with_mouse`**: o esquerdo baixa e sobe no × que ten debaixo o punteiro, que é o da tab `index`, e pide `CloseTab`; o modelo pecha a tab, e a barra sábeo (`tab_closed`), coma con [`Tabs::close`](#os-atallos-e-os-clics-act-select-open-e-close).
-- **`WHOLE`**: a barra enteira, de (0, 0) a (1015, 32), ata a 5.1 a (983, 32), e ata a 2.8 a (800, 32), a zona que se debuxa cando cambia o *layout* ou se despraza a franxa.
+- **`WHOLE`**: a barra enteira, de (0, 0) a (1047, 32), ata o M10 a (1015, 32), ata a 5.1 a (983, 32), e ata a 2.8 a (800, 32), a zona que se debuxa cando cambia o *layout* ou se despraza a franxa.
 - **`Marked`**: un contido cun título e un indicador, que implementa `Label` cos dous. Por el, `id` e `draw` son xenéricos desde a 2.8; ata a 2.7, recibían tabs de `String`.
 - **`down`**, desde a 3.3: o botón `button` baixa onde está o punteiro, nunha pulsación súa, como di o comentario: antes, a barra esquece os clics (`clicks.reset`), así que nunca é o segundo clic dun dobre clic, aínda que a proba prema outra vez no mesmo sitio ao momento. Todas as probas premen os botóns con ela, salvo a do dobre clic e, desde a 6.4, a da tab que cae onde estaba, que dan o momento de cada clic. `draw`, desde a 3.3, debuxa a barra sen ningún nome que se edite (`None`).
 - **`groups`**, desde a 6.2: cinco tabs, a primeira activa, coma di o comentario: a segunda e a terceira nun grupo azul, `build`, e a quinta nun vermello sen nome; devolve tamén o identificador de `build`. A barra sabe dos grupos (`tabs_changed`). Co nome de cinco celas, a etiqueta de `build` vai despois da primeira tab, e a do grupo vermello é un cadrado de 20 píxeles, cos seus 8 de marxe a cada lado.
@@ -10001,15 +10533,17 @@ As probas:
 - `the_field_of_a_name_shows_its_selection_and_its_caret`, desde a 3.3: catro tabs de 184 píxeles, e a barra debuxada co campo da primeira, a activa, que mostra `abc`, coas dúas primeiras celas seleccionadas e o cursor despois da terceira, de dous píxeles. As dúas seleccionadas teñen texto (`text_in`) na cor do texto do terminal sobre a cor da selección; a terceira, sobre o fondo do terminal, que hai tamén na fila de enriba e na de debaixo das celas. O cursor vai no lado esquerdo da cuarta cela, dous píxeles de ancho e tan alto coma a cela, na cor do texto, e debaixo del está o fondo. E despois del, ata o × e en todo o alto da tab, só o fondo: nada do título, `pwsh`. Desde a 6.3, o campo vai na tab da posición 0 (`Edited::Tab(0)`), e `rustfmt` pon a chamada a `draw` cun argumento en cada liña.
 - `the_field_of_a_tab_that_the_strip_cuts_starts_where_the_strip_does`, desde a 3.3: con dez tabs, que non caben, tres décimas dun paso da roda desprazan a franxa 30 píxeles, como di o comentario: o título da primeira vai do 38 ao 102, e a franxa móstrao desde o 60, onde os clics do campo atopan a súa primeira cela (`text_area`, do 60 ao 102). A barra, debuxada co campo da primeira, que mostra `abc` todo seleccionado, ten texto (`text_in`) na cor do texto do terminal sobre a da selección nas tres celas desde o 60, no medio do alto da tab: o campo empeza onde empeza a franxa, e non no 38, onde empezaría o título. Desde a 6.3, tamén con `Edited::Tab(0)`.
 - `the_button_of_the_explorer_opens_it_and_stays_lit_while_it_is_open`, desde a 5.2: o botón do explorador vai de (4, 4) a (32, 32), o seu resalte de (6, 6) a (30, 30), e o seu cartafol de (12, 13) a (24, 23), coma di o comentario: o contorno do seu corpo desde a fila 15 cara abaixo, e o da súa pestana, á esquerda do 17, por riba del. Co punteiro nel, en (20, 20), `moved` di que entrou na barra, e debúxase só o botón: o resalte (`BUTTON_HOVERED`), e as liñas do cartafol na cor do texto co punteiro (`HOVERED_TEXT`), en oito puntos, e o resalte entre elas e fóra delas, en catro. O esquerdo baixa nel sen pedir nada, e debuxa o botón, premido (`BUTTON_PRESSED`); ao subir nel, pide `Explorer`; e, coma di o comentario, non cando sobe noutro sitio, en (100, 20). Aceso mentres o panel está aberto, tamén sen o punteiro (`set_explorer`): debúxase o botón unha vez, e o mesmo outra vez non debuxa nada; o resalte e o cartafol van coma co punteiro. Co panel pechado, debúxase outra vez, coa cor da barra e o cartafol na do texto (`TEXT`). Desde `65703bb`, mira tamén dous puntos máis do cartafol, (14, 13) e (12, 14), que atoparon os mutantes. Desde a 8.3, o resalte ten as esquinas redondeadas, coma di agora o comentario: mírase en (10, 6), e (6, 6), a súa esquina, ten a cor da barra.
+- `the_button_of_the_settings_opens_them_and_stays_lit_while_they_are_open`, desde a 10.1: o botón vai de (877, 4) a (905, 32), o seu resalte de (879, 6) a (903, 30), e a súa roda de (884, 11) a (898, 25), coma di o comentario. Co punteiro nel, en (892, 20), debúxase só o botón: o resalte, coas esquinas redondeadas, e a roda na cor do texto co punteiro, en oito puntos, os dentes rectos ata os seus lados, un dos outros e o anel; no buraco, entre dous dentes e nas esquinas, en cinco, o resalte. O esquerdo baixa nel sen pedir nada, e ao subir pide `Settings`; non cando sobe noutro sitio, nin o dereito. Aceso mentres a páxina está aberta, tamén sen o punteiro: o mesmo outra vez non debuxa nada; e, con ela pechada, a barra e a roda na cor do texto.
+- `the_gear_has_eight_teeth_and_is_the_same_from_each_side_at_any_scale`, desde a 10.1: a roda en cadrados de 14, 18, 21, 25 e 28 píxeles, os das escalas do 100 % ao 200 %, é a mesma vista nun espello, de lado e de arriba abaixo, e cos eixes trocados; e, dando unha volta arredor do seu centro ao 86 % do raio, entre o anel e os lados, atópanse oito dentes, coma di o comentario; e non toca os píxeles que non cobre.
 - `buttons_are_highlighted_under_the_pointer_and_while_pressed`: o × da segunda tab resáltase co punteiro enriba, e con outra cor mentres está premido; mentres tanto, co punteiro no +, nin o × nin o + se resaltan; ao soltar o botón no +, non pide nada, e o + xa se resalta. Desde a 2.5, co punteiro no ▾, resáltase el, do 790 ao 810, e xa non o +, nin o píxel 789, entre os dous; a frecha ten a cor do texto co punteiro, desde o seu primeiro píxel, (796, 16); e, premido, o resalte cambia de cor ata o seu último píxel, (809, 29), e a frecha non. Desde a 8.3, os resaltes teñen as esquinas redondeadas a 4 píxeles, que deixan a barra: o do + mírase en (766, 6), e (762, 6), na súa esquina, ten a cor da barra; o do ▾, en (794, 6) e, premido, en (805, 29).
-- `the_buttons_of_the_window_act_when_the_left_button_goes_up_on_them`, desde a 2.9: o esquerdo baixa e sobe en minimizar, en (892, 20), en maximizar, en (932, 0), e en pechar, en (1014, 0): tan altos coma a barra, tamén na fila de arriba da pantalla, e pechar na súa esquina, coa xanela maximizada, como di o comentario. Cada un queda premido, e ao subir pide `Minimize`, `ToggleMaximize` e `CloseWindow`. Baixar en pechar e subir en maximizar non pide nada: apartar o punteiro desfai o clic, tamén cara a outro botón. Baixar en pechar, saír da barra, a (992, 100), e voltar, a (1002, 30), pide `CloseWindow`. O do medio e o dereito non quedan premidos neles. Fállaa a copia do código que troca minimizar e maximizar.
-- `the_pointer_and_the_press_draw_again_only_the_button_of_the_window`, desde a 2.9: o punteiro en minimizar di que entrou na barra, e debuxa só minimizar, de (877, 0) a (923, 32); movéndose nel, nada; en maximizar, os dous; o esquerdo, ao baixar, só maximizar, e ao subir, que pide `ToggleMaximize`, outra vez; ao saír da barra, tamén; e cando a xanela se restaura, coa mesma banda (`set_frame`), só maximizar, que cambia de glifo: na práctica, a banda cambia con el, como di o comentario. Fállana tres copias do código: a que debuxa os tres botóns cando o punteiro entra nun, a que non debuxa o botón ao premelo, e a que non o debuxa ao maximizar ou restaurar a xanela coa mesma banda.
-- `a_band_above_the_tabs_moves_them_down_but_not_the_buttons_of_the_window`, desde a 2.9: coa xanela restaurada e unha banda de 8 píxeles, a barra mide 40 e debúxase enteira, de (0, 0) a (1015, 40); o mesmo marco outra vez non debuxa nada. Na banda, en (332, 5), o punteiro non resalta nada, e o esquerdo non fai nada: a banda é de Windows. Debaixo dela, en (332, 10), resalta a segunda tab, que agora vai do 8 ao 40 en vertical. Pechar, en (992, 2), dentro da banda, queda premido, e debúxase todo o seu alto, de (969, 0) a (1015, 40); ao subir, pide `CloseWindow`. Maximizada outra vez, sen a banda, a barra mide 32 e debúxase enteira, e as tabs teñen o mesmo ancho. Fállaa a copia do código que non fai outra vez o *layout* cando cambia a banda.
-- `without_the_title_bar_of_meiga_the_room_of_the_buttons_stays_empty`, desde a 2.9: sen a barra de título de meiga (`buttons: false`), a barra debúxase enteira. O foco non debuxa nada, nin o punteiro en pechar, en (992, 10), que non o resalta, e o esquerdo alí non fai nada. O sitio dos botóns ten a cor da barra, tamén onde irían os seus glifos. Coa barra de título de meiga outra vez, a barra debúxase enteira, e o punteiro, que non se moveu, está en pechar: o esquerdo queda premido, e ao subir pide `CloseWindow`. Fállaa a copia do código que resalta os botóns da xanela tamén sen a barra de título de meiga.
-- `the_buttons_of_the_window_have_the_glyphs_of_windows`, desde a 2.9, co foco: minimizar é unha liña no medio do seu cadrado, de (895, 11) a (905, 21), na fila 15, do 895 ao 904, coa cor da barra arredor. Coa xanela maximizada, restaurar: o cadrado de diante, de (941, 13) a (949, 21), e o que se ve do de atrás, de (943, 11) a (951, 19), coa cor da barra dentro deles e arredor. Pechar é unha cruz en escaleira, de (987, 11) a (997, 21), sen nada no medio da súa fila de arriba. Coa xanela restaurada e a banda, maximizar: os lados do seu cadrado, de (941, 15) a (951, 25), debaixo da banda, coa cor da barra dentro e fóra. Fállaa a copia do código que debuxa sempre maximizar. Desde a 8.3, os cadrados de restaurar e de maximizar teñen as esquinas redondeadas, coma en Windows 11, e os puntos que mira nos seus lados van lonxe delas: as esquinas, (941, 13) e (950, 11) en restaurar, e as catro de maximizar, teñen unha cor mesturada, nin a do glifo nin a da barra.
-- `the_close_button_of_the_window_is_red_and_the_others_grey`, desde a 2.9: co punteiro en pechar, o seu resalte vermello (`CLOSE_HOVERED`) vai do 969 ao 1015, todo o alto, ata (1014, 31), e o 968 ten a cor da barra; o glifo é branco (`CLOSE_GLYPH`). Premido, `CLOSE_PRESSED` e `CLOSE_PRESSED_GLYPH`. En minimizar, o resalte é gris (`BUTTON_HOVERED`), e o glifo, `HOVERED_TEXT`; pechar queda sen resalte, co glifo en `TEXT`; e premido, `BUTTON_PRESSED` ata o seu último píxel, (922, 31). Mentres está premido, o punteiro en pechar non resalta nada, como di o comentario, e o glifo de pechar vai en `HOVERED_TEXT`, e o de minimizar, sen resalte, en `TEXT`. Fállaa a copia do código que resalta pechar en gris.
-- `without_the_focus_the_glyphs_of_the_buttons_of_the_window_are_dimmer`, desde a 2.9: a barra empeza sen o foco, e os tres glifos van en `INACTIVE_GLYPH`. O punteiro resalta igual minimizar, co glifo en `HOVERED_TEXT`. Co foco, debúxanse os tres botóns, de (877, 0) a (1015, 32), unha vez: o mesmo foco outra vez non debuxa nada; e o glifo vai en `TEXT`. Sen o foco outra vez, os tres, e `INACTIVE_GLYPH`. Fállana tres copias do código: a que non debuxa nada co foco, a que só debuxa pechar, e a que nunca atenúa os glifos. Desde a 8.3, o glifo de restaurar mírase en (947, 11), na súa liña de arriba, e non na esquina redondeada.
-- `the_buttons_say_what_they_do_once_the_pointer_stays_on_them`, desde a 8.3, coa pausa de 300 ms e os atallos de meiga: co punteiro no +, do 760 ao 788, a barra pide un fotograma (`wants_frame`) sen nada que debuxar; o primeiro `tick` di que volte ao final da pausa, e xa non pide outro; e, ao final, mostra «New tab (Ctrl+Shift+T)» debaixo da barra, no medio do botón, no recadro que dá `tooltip::Layout` co rectángulo do botón e a barra enteira, que é a zona que se debuxa. Cada botón da barra e da xanela, coa xanela maximizada, di o seu, co seu atallo se o ten: «Profiles (Ctrl+Shift+Space)», «Explorer (Ctrl+Shift+E)», «Minimize», «Restore down» e «Close». Nunha tab, no seu × e fóra dos botóns, ningunha, e nada agarda: nin pide un fotograma nin `tick` di cando voltar; nin nos botóns de desprazamento, con nove tabs.
+- `the_buttons_of_the_window_act_when_the_left_button_goes_up_on_them`, desde a 2.9: o esquerdo baixa e sobe en minimizar, en (924, 20), en maximizar, en (964, 0), e en pechar, en (1046, 0), desde a 10.1 32 píxeles máis á dereita ca ata o M10, coma todos os puntos dos botóns da xanela nas probas que seguen: tan altos coma a barra, tamén na fila de arriba da pantalla, e pechar na súa esquina, coa xanela maximizada, como di o comentario. Cada un queda premido, e ao subir pide `Minimize`, `ToggleMaximize` e `CloseWindow`. Baixar en pechar e subir en maximizar non pide nada: apartar o punteiro desfai o clic, tamén cara a outro botón. Baixar en pechar, saír da barra, a (1024, 100), e voltar, a (1034, 30), pide `CloseWindow`. O do medio e o dereito non quedan premidos neles. Fállaa a copia do código que troca minimizar e maximizar.
+- `the_pointer_and_the_press_draw_again_only_the_button_of_the_window`, desde a 2.9: o punteiro en minimizar di que entrou na barra, e debuxa só minimizar, de (909, 0) a (955, 32); movéndose nel, nada; en maximizar, os dous; o esquerdo, ao baixar, só maximizar, e ao subir, que pide `ToggleMaximize`, outra vez; ao saír da barra, tamén; e cando a xanela se restaura, coa mesma banda (`set_frame`), só maximizar, que cambia de glifo: na práctica, a banda cambia con el, como di o comentario. Fállana tres copias do código: a que debuxa os tres botóns cando o punteiro entra nun, a que non debuxa o botón ao premelo, e a que non o debuxa ao maximizar ou restaurar a xanela coa mesma banda.
+- `a_band_above_the_tabs_moves_them_down_but_not_the_buttons_of_the_window`, desde a 2.9: coa xanela restaurada e unha banda de 8 píxeles, a barra mide 40 e debúxase enteira, de (0, 0) a (1047, 40); o mesmo marco outra vez non debuxa nada. Na banda, en (332, 5), o punteiro non resalta nada, e o esquerdo non fai nada: a banda é de Windows. Debaixo dela, en (332, 10), resalta a segunda tab, que agora vai do 8 ao 40 en vertical. Pechar, en (1024, 2), dentro da banda, queda premido, e debúxase todo o seu alto, de (1001, 0) a (1047, 40); ao subir, pide `CloseWindow`. Maximizada outra vez, sen a banda, a barra mide 32 e debúxase enteira, e as tabs teñen o mesmo ancho. Fállaa a copia do código que non fai outra vez o *layout* cando cambia a banda.
+- `without_the_title_bar_of_meiga_the_room_of_the_buttons_stays_empty`, desde a 2.9: sen a barra de título de meiga (`buttons: false`), a barra debúxase enteira. O foco non debuxa nada, nin o punteiro en pechar, en (1024, 10), que non o resalta, e o esquerdo alí non fai nada. O sitio dos botóns ten a cor da barra, tamén onde irían os seus glifos. Coa barra de título de meiga outra vez, a barra debúxase enteira, e o punteiro, que non se moveu, está en pechar: o esquerdo queda premido, e ao subir pide `CloseWindow`. Fállaa a copia do código que resalta os botóns da xanela tamén sen a barra de título de meiga.
+- `the_buttons_of_the_window_have_the_glyphs_of_windows`, desde a 2.9, co foco: minimizar é unha liña no medio do seu cadrado, de (927, 11) a (937, 21), na fila 15, do 927 ao 936, coa cor da barra arredor. Coa xanela maximizada, restaurar: o cadrado de diante, de (973, 13) a (981, 21), e o que se ve do de atrás, de (975, 11) a (983, 19), coa cor da barra dentro deles e arredor. Pechar é unha cruz en escaleira, de (1019, 11) a (1029, 21), sen nada no medio da súa fila de arriba. Coa xanela restaurada e a banda, maximizar: os lados do seu cadrado, de (973, 15) a (983, 25), debaixo da banda, coa cor da barra dentro e fóra. Fállaa a copia do código que debuxa sempre maximizar. Desde a 8.3, os cadrados de restaurar e de maximizar teñen as esquinas redondeadas, coma en Windows 11, e os puntos que mira nos seus lados van lonxe delas: as esquinas, (973, 13) e (982, 11) en restaurar, e as catro de maximizar, teñen unha cor mesturada, nin a do glifo nin a da barra.
+- `the_close_button_of_the_window_is_red_and_the_others_grey`, desde a 2.9: co punteiro en pechar, o seu resalte vermello (`CLOSE_HOVERED`) vai do 1001 ao 1047, todo o alto, ata (1046, 31), e o 1000 ten a cor da barra; o glifo é branco (`CLOSE_GLYPH`). Premido, `CLOSE_PRESSED` e `CLOSE_PRESSED_GLYPH`. En minimizar, o resalte é gris (`BUTTON_HOVERED`), e o glifo, `HOVERED_TEXT`; pechar queda sen resalte, co glifo en `TEXT`; e premido, `BUTTON_PRESSED` ata o seu último píxel, (954, 31). Mentres está premido, o punteiro en pechar non resalta nada, como di o comentario, e o glifo de pechar vai en `HOVERED_TEXT`, e o de minimizar, sen resalte, en `TEXT`. Fállaa a copia do código que resalta pechar en gris.
+- `without_the_focus_the_glyphs_of_the_buttons_of_the_window_are_dimmer`, desde a 2.9: a barra empeza sen o foco, e os tres glifos van en `INACTIVE_GLYPH`. O punteiro resalta igual minimizar, co glifo en `HOVERED_TEXT`. Co foco, debúxanse os tres botóns, de (909, 0) a (1047, 32), unha vez: o mesmo foco outra vez non debuxa nada; e o glifo vai en `TEXT`. Sen o foco outra vez, os tres, e `INACTIVE_GLYPH`. Fállana tres copias do código: a que non debuxa nada co foco, a que só debuxa pechar, e a que nunca atenúa os glifos. Desde a 8.3, o glifo de restaurar mírase en (979, 11), na súa liña de arriba, e non na esquina redondeada.
+- `the_buttons_say_what_they_do_once_the_pointer_stays_on_them`, desde a 8.3, coa pausa de 300 ms e os atallos de meiga: co punteiro no +, do 760 ao 788, a barra pide un fotograma (`wants_frame`) sen nada que debuxar; o primeiro `tick` di que volte ao final da pausa, e xa non pide outro; e, ao final, mostra «New tab (Ctrl+Shift+T)» debaixo da barra, no medio do botón, no recadro que dá `tooltip::Layout` co rectángulo do botón e a barra enteira, que é a zona que se debuxa. Cada botón da barra e da xanela, coa xanela maximizada, di o seu, co seu atallo se o ten: «Profiles (Ctrl+Shift+Space)», «Explorer (Ctrl+Shift+E)», desde a 10.1 «Settings (Ctrl+Comma)», «Minimize», «Restore down» e «Close». Nunha tab, no seu × e fóra dos botóns, ningunha, e nada agarda: nin pide un fotograma nin `tick` di cando voltar; nin nos botóns de desprazamento, con nove tabs.
 - `a_tooltip_waits_for_the_pointer_to_stay_still_on_its_button`, desde `f9d7b66`: no +, cun momento, un movemento a outro punto del pide un fotograma, e a pausa empeza outra vez, coma no Windows Terminal; un movemento ao mesmo punto non é un, e a descrición móstrase ao final da pausa nova; xa mostrada, un movemento no botón déixaa. Desde a 9.2, mira se se mostra con `shows_tip`: non, antes do final da pausa nova, e si, cando remata.
 - `a_tooltip_hides_when_a_button_goes_down_until_the_pointer_leaves`, desde a 8.3, sen os atallos: o + só di «New tab». O esquerdo, ao baixar, escóndea, e debúxase o seu recadro; ao subir, pide `New`. Co punteiro aínda no botón, noutro sitio del, nada agarda. Noutro botón, o de minimizar, agarda e móstrase outra vez; e, cando o punteiro sae da barra (`left`), escóndese. De novo no +, móstrase.
 - `a_tooltip_follows_what_its_button_does_and_where_it_is`, desde a 8.3: a de maximizar, coa xanela maximizada, di «Restore down»; e, coa xanela restaurada, no momento, «Maximize», nun recadro dentro do vello, que se debuxa outra vez, á mesma altura. Co punteiro no +, outros atallos, cun Ctrl+Alt+N para *New tab* e Ctrl+Maiús+T liberado, cambian o texto: «New tab (Ctrl+Alt+N)». Unha banda de 8 píxeles enriba das tabs baixa a barra, e a descrición con ela, 8 píxeles, no momento, porque o punteiro segue no botón. E `draw_tip` debúxaa enriba do que hai debaixo, coas cores do tema: o bordo no medio do seu lado de arriba, e a súa esquina, sen tocar.
@@ -10594,7 +11128,8 @@ Desde a subfase 2.4. Un **menú da xanela**, tal como o ve e o usa o usuario ([A
 - **Mentres está aberto, recibe todo o rato e as teclas que baixan.** Un botón que baixa fóra del, e desde a 6.3 fóra do seu submenú, péchao, e non fai nada máis; Esc tamén o pecha (decisións 7 e 8).
 - **Un elemento escóllese** cando o botón esquerdo ou o dereito sobe enriba del, se baixou no menú, ou con Intro ou Espazo mentres está resaltado; entón o menú péchase.
 - **Os submenús**, desde a 6.3, coma en Windows e en Chrome, como di agora o comentario do módulo, nun parágrafo novo (ADR 0046, decisión 3): un elemento pode abrir ao seu lado un submenú, e leva despois do seu texto un chevrón, ▸. Ábreno no momento un clic nel, →, Intro e Espazo, estes tres co seu primeiro elemento resaltado; e o punteiro enriba del, despois da pausa dos menús de Windows. Noutro elemento, o punteiro péchao despois da mesma pausa, salvo que volte antes; ← e Esc péchano no momento, e o elemento que o abriu segue resaltado. As teclas van ao submenú en canto ten un elemento resaltado. Os elementos poden levar un cadrado de cor antes do seu texto, coma os grupos e as súas cores. E nun menú con veciños, coma os dos grupos, ← e → piden o menú anterior ou o seguinte cando nin abren nin pechan un submenú, coma nunha barra de menús de Windows; → tamén desde o submenú (decisión 7).
-- **Só debuxa o que cambia**: enteiro ao abrirse e ao pecharse, desde a 6.3 o submenú ao abrirse e ao pecharse, e os elementos cuxo resalte cambia (decisión 12; ADR 0046, decisión 11); e, desde a 8.3, enteiro, co seu submenú, se cambian as cores.
+- **Un menú con máis elementos dos que lle caben á xanela desprázase**, desde a 10.1, coma di agora o comentario do módulo, noutro parágrafo novo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 9): coa roda, as liñas que di Windows, un elemento por liña, ou por páxinas; e co teclado, ata o elemento que resalta. Ata o M10 cortábase por abaixo, e os elementos do final non se podían escoller. A lista dunha opción da páxina de configuración, coma a das fontes, ábrese co valor que ten á vista, e o teclado empeza nel.
+- **Só debuxa o que cambia**: enteiro ao abrirse e ao pecharse, desde a 6.3 o submenú ao abrirse e ao pecharse, e os elementos cuxo resalte cambia (decisión 12; ADR 0046, decisión 11); desde a 8.3, enteiro, co seu submenú, se cambian as cores; e, desde a 10.1, enteiro cando se despraza.
 
 Onde vai cada parte, e que elementos se poden resaltar, decídeo `meiga-core`, sen Windows, e próbase só ([`ui::menu`](meiga-core.md#cratesmeiga-coresrcuimenurs)): os elementos (`Entry`), coas liñas que os separan, e o resalte (`Menu`), que salta as liñas e os desactivados; e o sitio de cada parte (`Layout`), coas medidas dos menús de WinUI escaladas co DPI da xanela, e onde se abre (`Anchor`): no outro lado se non cabe, e sempre dentro da xanela (decisións 3 e 4). Desde a 6.3, tamén os elementos que abren un submenú (`Entry::Submenu`), as cores dos cadrados (`Entry::swatch`), os veciños dun menú (`Neighbour` e `Menu::with_neighbours`), o sitio dun submenú, ao lado do seu elemento (`Anchor::Beside`), e as columnas dos cadrados e dos chevróns. Este módulo garda o menú aberto e, desde a 6.3, o seu submenú; recibe o rato e as teclas; desde a 6.3, agarda a pausa do punteiro; di que zonas cambian; e debúxaos. Serve para calquera menú: cada elemento leva unha acción dun tipo `A`, que escolle quen o usa, e o menú devólvea ao escollelo, sen saber que fai; a do menú dunha tab e, desde a 2.5, a do dos perfís e, desde a 6.3, a do dun grupo e as dos seus veciños son unha [`TabAction`](#tabaction). Non captura o rato nin decide cando se abre: faino `Tabs`, que tamén lle leva os eventos do rato ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)) e as teclas ([`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)), e o debuxa enriba de todo ([`draw`](#scene-e-earliest)); e, desde a 6.3, dálle a pausa dos menús de Windows, que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), e o momento de cada fotograma, no que se abre ou se pecha o submenú á súa hora ([`tick`](#o-submenú-tick-is_waiting-open_sub-e-close_sub)), e pide un fotograma mentres a pausa agarda ([`is_waiting`](#o-submenú-tick-is_waiting-open_sub-e-close_sub)). O chevrón debúxao a función da barra que debuxa as frechas dos seus botóns de desprazamento ([`draw_side_chevron`](#a-cruz-a-frecha-e-o-signo-máis-draw_diagonals-e-draw_plus)). Ten probas unitarias, sen xanela.
 
@@ -10695,23 +11230,36 @@ pub struct MenuView<A> {
     /// How long the pointer waits on an item before it opens or closes a
     /// submenu: until the window says what Windows waits, its default value.
     delay: Duration,
+    /// The lines that a notch of the wheel scrolls, or `None` if it scrolls
+    /// by pages: until the window says what Windows does, its default value;
+    /// and the turns that did not make a line, or a notch, yet.
+    wheel_lines: Option<u32>,
+    wheel_rows: WheelRows,
+    wheel_pages: WheelTurns,
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
 }
 
 impl<A: Copy> MenuView<A> {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
             delay: DEFAULT_MENU_DELAY,
+            wheel_lines: Some(3),
+            wheel_rows: WheelRows::new(),
+            wheel_pages: WheelTurns::new(),
             ui: theme::DEFAULT.ui,
         }
     }
 
     pub const fn set_delay(&mut self, delay: Duration) {
         self.delay = delay;
+    }
+
+    pub const fn set_wheel(&mut self, lines: Option<u32>) {
+        self.wheel_lines = lines;
     }
 
     pub fn set_ui(&mut self, ui: Ui) {
@@ -10769,12 +11317,15 @@ Desde a 6.3, un menú aberto pode ter o seu submenú, e cada un é un nivel (`Le
 | `damage` | As zonas que cambiaron desde o último fotograma ([As zonas que cambian](#as-zonas-que-cambian-no-menú-highlight_changed-damage-has_damage-e-take_damage)). |
 | `cells` | As celas dun texto, que se gardan para non reservar memoria por cada un, coma na barra. |
 | `delay` | Desde a 6.3, canto agarda o punteiro nun elemento antes de abrir ou pechar un submenú, como di o comentario: o que agarda Windows nos seus menús, que lle dá `set_delay`, ou, ata que a xanela o di, o seu valor por defecto, 400 ms, a constante `DEFAULT_MENU_DELAY` de `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), a mesma que usa ela cando Windows non o di. Vai fóra de `Shown`: vale para todos os menús que se abran. |
+| `wheel_lines` | Desde a 10.1, as liñas que despraza unha muesca da roda, ou `None` se despraza por páxinas, como di o comentario: o que di Windows, que lle dá `set_wheel`, ou, ata entón, o seu valor por defecto, tres. Coma `delay`, fóra de `Shown`. |
+| `wheel_rows` e `wheel_pages` | Desde a 10.1, o que xirou a roda e aínda non fai unha liña, ou unha muesca, coma na vista ([`WheelRows` e `WheelTurns`](meiga-core.md#cratesmeiga-coresrcmousers)): unha roda de alta resolución manda partes dunha muesca. |
 | `ui` | Desde a 8.3, as cores da xanela, as do seu tema, como di o comentario ([As cores e as teclas](#as-cores-e-as-teclas)): coma `delay`, fóra de `Shown`, para todos os menús. |
 
 - **Aberto ou pechado.** `MenuView` vive tanto coma quen o usa, e o menú aberto vai en `shown`: abrilo e pechalo non crea nin destrúe o `MenuView`, e as dúas listas gardan a súa memoria dun menú ao seguinte. As zonas que cambian van fóra de `Shown`: ao pecharse, o menú xa non está, pero o que tapaba ten que debuxarse no seguinte fotograma. Desde a 6.3, o submenú vai tamén en `shown`, e péchase co menú.
 - **`A: Copy`.** O menú devolve unha copia da acción do elemento que se escolle, que queda nel ([`Menu::action`](meiga-core.md#cratesmeiga-coresrcuimenurs)), e, desde a 6.3, da do veciño que piden ← e → ([`Menu::neighbour`](meiga-core.md#cratesmeiga-coresrcuimenurs)). [`TabAction`](#tabaction) é `Copy`. `Shown` só necesita `A` para os seus campos, e o seu `impl` non pide `Copy`.
-- **`new`** é unha `const fn`: un menú pechado, sen zonas, e `Vec::new` non reserva memoria; desde a 6.3, coa pausa por defecto dos menús de Windows, a de `meiga-win` (`DEFAULT_MENU_DELAY`): `Tabs` dálle despois a que di Windows (`set_delay`), así que esta só a usan as probas, que non len Windows. Chámaa [`Tabs::new`](#tabs-e-new). Desde a 8.3, coas cores do tema por defecto, como di agora o comentario, que `Tabs` cambia despois polas do seu (`set_ui`).
+- **`new`**: un menú pechado, sen zonas, e `Vec::new` non reserva memoria. Ata o M10, unha `const fn`; desde a 10.1 non o é, porque a conta da roda se fai cos seus valores por defecto (`Default`), que non se poden pedir nunha constante; desde a 6.3, coa pausa por defecto dos menús de Windows, a de `meiga-win` (`DEFAULT_MENU_DELAY`): `Tabs` dálle despois a que di Windows (`set_delay`), así que esta só a usan as probas, que non len Windows. Chámaa [`Tabs::new`](#tabs-e-new). Desde a 8.3, coas cores do tema por defecto, como di agora o comentario, que `Tabs` cambia despois polas do seu (`set_ui`).
 - **`set_delay`**, desde a 6.3: o punteiro agarda `delay` nun elemento antes de abrir ou pechar un submenú, o que agarda Windows nos seus menús, como di o comentario. Chámana [`Tabs::new`](#tabs-e-new), despois de crear o menú, e [`Tabs::focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), cada vez que a xanela recupera o foco, coa pausa que le `meiga-win` ([`menu_delay`](meiga-win.md#a-pausa-dos-submenús-default_menu_delay-e-menu_delay)), que pode cambiar mentres meiga corre (ADR 0046, decisión 3). Vale desde o seguinte movemento que empeza unha pausa: o que xa agarda segue coa súa hora. É `const fn`: só garda un campo.
+- **`set_wheel`**, desde a 10.1: unha muesca da roda despraza `lines` liñas, ou unha páxina se non hai, o que di Windows, como di o comentario. Chámana [`Tabs::focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), cada vez que a xanela recupera o foco, e a páxina de configuración, para as súas listas ([`settings.rs`](#cratesmeigasrcsettingsrs)).
 - **`set_ui`**, desde a 8.3: as cores da xanela, desde agora, como di o comentario. Se cambian e o menú está aberto, debúxanse outra vez el e o seu submenú, se o ten; coas mesmas, ou co menú pechado, nada, que o seguinte menú xa se abre con elas. `mem::replace` garda as novas e devolve as vellas, para comparalas; e os rectángulos cóllense antes de `damage`, que pide `self` enteiro. Chámaa [`Tabs::new`](#tabs-e-new), coas do tema da configuración.
 - **`is_open`**: se o menú está aberto. Mentres tanto, `Tabs` dálle todo o rato e as teclas que baixan.
 - **`is_pressed`**: se un botón baixou no menú, ou desde a 6.3 no seu submenú, e aínda non subiu. `Tabs` míraa para capturar o rato e soltalo ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse)), e para soltalo se o menú se pecha doutro xeito ([`close_menu`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). `as_ref` mira o menú aberto sen collelo, e `is_some_and` dá `false` co menú pechado.
@@ -10792,9 +11343,14 @@ pub fn open(
     keyboard: bool,
 ) {
     self.close();
-    let layout = Layout::new(menu.entries(), dpi, cell, anchor, bounds);
-    if keyboard {
+    self.wheel_rows = WheelRows::new();
+    self.wheel_pages.reset();
+    let mut layout = Layout::new(menu.entries(), dpi, cell, anchor, bounds);
+    if keyboard && !menu.hover(menu.current()) {
         menu.step(Step::First);
+    }
+    if let Some(index) = menu.highlighted().or(menu.current()) {
+        layout.reveal(index);
     }
     self.damage(layout.menu());
     self.shown = Some(Shown {
@@ -10834,8 +11390,8 @@ pub fn covers(&self, area: Rect) -> bool {
 **`open`** abre `menu`, no lugar do que puidese estar aberto, como di o comentario. Ata a 6.2, recibía os elementos (`entries`) e facía con eles o `Menu`; desde a 6.3, recibe o `Menu` xa feito, para que quen o abre lle poida dar veciños ([`Menu::with_neighbours`](meiga-core.md#cratesmeiga-coresrcuimenurs)). Chámaa [`Tabs::show_menu`](#o-menú-dos-perfís-open_profile_menu-e-show_menu), desde a 2.5, para o menú dunha tab e para o dos perfís, e desde a 6.3 para o dun grupo; ata a 2.4, `Tabs::open_menu`. Paso a paso:
 
 1. **O que estivese aberto péchase** (`close`), desde a 6.3 co seu submenú, e o que tapaban debúxase no mesmo fotograma ca o novo.
-2. **O *layout*** ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuimenurs)): o sitio de cada parte, ao DPI `dpi`, co texto en celas de `cell` píxeles, onde di `anchor`, dentro de `bounds`, a área cliente da xanela. O ancho é o do elemento máis longo, en celas, coas marxes de WinUI, e non máis ca a xanela; o alto, o de todos os elementos e as liñas (decisións 1 e 3). Desde a 6.3, o menú é 16 píxeles máis ancho a escala 100 %, a columna dos chevróns, se algún elemento abre un submenú; e 20 máis, a dos cadrados, se algún leva unha cor (ADR 0046, decisión 3). Desde a 8.3, se algún elemento ten atallo, tamén a columna dos atallos, á dereita dos textos: o acorde máis longo, en celas, despois dun oco de 24 píxeles a escala 100 %; nunha xanela estreita, os atallos ceden o seu sitio primeiro, e o texto conserva o seu ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12). `Tabs` dálle a cela da fonte da barra, e a ancla: o punto onde subiu o botón dereito (`Anchor::At`), ou a tab, para abrilo debaixo dela (`Anchor::Below`), ou, desde a 2.5, o + e o ▾, para o menú dos perfís (`Anchor::Below`); e, desde a 6.3, a etiqueta dun grupo, para abrir o seu menú co teclado (`Anchor::Below`).
-3. **O resalte.** Co rato, nada resaltado ata que o punteiro pasa por un elemento; co teclado (`keyboard`), o primeiro elemento que se pode escoller (`Step::First`), para que Intro o escolla e as frechas se movan desde el (decisión 6); no menú dos perfís, desde a 2.5, o primeiro perfil, sexa ou non o por defecto. `step` devolve se cambiou o resalte, que eiquí non importa: o menú enteiro debúxase igual. Desde a 6.3, o resalte móvese no propio `menu`, que por iso é `mut`.
+2. **O *layout*** ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuimenurs)): o sitio de cada parte, ao DPI `dpi`, co texto en celas de `cell` píxeles, onde di `anchor`, dentro de `bounds`, a área cliente da xanela. O ancho é o do elemento máis longo, en celas, coas marxes de WinUI, e non máis ca a xanela; o alto, o de todos os elementos e as liñas (decisións 1 e 3). Desde a 6.3, o menú é 16 píxeles máis ancho a escala 100 %, a columna dos chevróns, se algún elemento abre un submenú; e 20 máis, a dos cadrados, se algún leva unha cor (ADR 0046, decisión 3). Desde a 8.3, se algún elemento ten atallo, tamén a columna dos atallos, á dereita dos textos: o acorde máis longo, en celas, despois dun oco de 24 píxeles a escala 100 %; nunha xanela estreita, os atallos ceden o seu sitio primeiro, e o texto conserva o seu ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12). Desde a 10.1, o alto é, coma moito, o da xanela, e o que non cabe desprázase. `Tabs` dálle a cela da fonte da barra, e a ancla: o punto onde subiu o botón dereito (`Anchor::At`), ou a tab, para abrilo debaixo dela (`Anchor::Below`), ou, desde a 2.5, o + e o ▾, para o menú dos perfís (`Anchor::Below`); e, desde a 6.3, a etiqueta dun grupo, para abrir o seu menú co teclado (`Anchor::Below`).
+3. **O resalte.** Co rato, nada resaltado ata que o punteiro pasa por un elemento; co teclado (`keyboard`), o primeiro elemento que se pode escoller (`Step::First`), para que Intro o escolla e as frechas se movan desde el (decisión 6); no menú dos perfís, desde a 2.5, o primeiro perfil, sexa ou non o por defecto. `step` devolve se cambiou o resalte, que eiquí non importa: o menú enteiro debúxase igual. Desde a 6.3, o resalte móvese no propio `menu`, que por iso é `mut`. Desde a 10.1, se o menú é a lista dunha opción, o teclado resalta o valor que ten ([`Menu::current`](meiga-core.md#cratesmeiga-coresrcuimenurs)), se se pode escoller, e o primeiro elemento se non; e, aberto co teclado ou co rato, o elemento resaltado ou, sen ningún, o valor queda á vista ([`Layout::reveal`](meiga-core.md#cratesmeiga-coresrcuimenurs)). A conta da roda empeza outra vez.
 4. **O menú enteiro debúxase** no seguinte fotograma (`damage`): só el, sen nada do que hai debaixo.
 5. **Queda aberto**, sen ningún botón premido, e co punteiro aínda sen mover; e, desde a 6.3, sen submenú, sen nada que agarde, e coa escala, as celas e a área da xanela para os seus submenús.
 
@@ -10896,6 +11452,41 @@ pub fn moved(&mut self, at: Point, now: Instant) -> bool {
     entered
 }
 
+pub fn wheel(&mut self, at: Point, delta: i16, horizontal: bool, now: Instant) -> bool {
+    let Some(shown) = &mut self.shown else {
+        return false;
+    };
+    let in_sub = shown
+        .sub
+        .as_ref()
+        .is_some_and(|sub| sub.level.layout.menu().contains_point(at));
+    let which = if in_sub { Which::Sub } else { Which::First };
+    let Some(level) = shown.level_mut(which) else {
+        return false;
+    };
+    let layout = &mut level.layout;
+    if horizontal || !layout.menu().contains_point(at) {
+        return false;
+    }
+    let (turns, step) = match self.wheel_lines {
+        Some(lines) => (self.wheel_rows.add(delta, lines), layout.item()),
+        None => (self.wheel_pages.add(delta, false), layout.view().height()),
+    };
+    // Forward goes up.
+    let by = i32::try_from(step)
+        .unwrap_or(i32::MAX)
+        .saturating_mul(turns.saturating_neg());
+    if !layout.scroll(by) {
+        return false;
+    }
+    let area = layout.menu();
+    self.damage(area);
+    if !in_sub {
+        self.close_sub();
+    }
+    self.moved(at, now)
+}
+
 pub fn left(&mut self) {
     let Some(shown) = &mut self.shown else {
         return;
@@ -10926,6 +11517,7 @@ pub fn left(&mut self) {
 Coma en Windows, o submenú non se abre nin se pecha mentres o punteiro só pasa: cando o punteiro vai do elemento ao seu submenú cruzando outro elemento, o submenú segue aberto, porque o punteiro chega ao submenú antes da pausa, e alí xa non agarda nada; e, desde `7298cde`, o elemento que o abriu resáltase outra vez, e non queda resaltado o que cruzou. E, desde `f106b5a`, coma en Windows, fóra dos elementos xa non agarda nada, e o submenú aberto queda, como di agora o comentario: ata entón, co submenú aberto, o punteiro que ía a outro elemento e despois saía dos elementos, por unha liña, polo bordo ou fóra do menú, deixaba agardando o cambio dese elemento, e o submenú pechábase, ou abríase outro, despois da pausa, co resalte xa outra vez no elemento do submenú. `wanted` era entón un `Option<Option<Change>>`, onde `None` deixaba o que agardaba, e `Some(None)` non agardaba nada. `tick` abre ou pecha o submenú á hora da pausa, nun fotograma que `Tabs` pide mentres a pausa agarda ([O submenú](#o-submenú-tick-is_waiting-open_sub-e-close_sub)). Ata a 6.2, `moved` só resaltaba o elemento que tiña debaixo.
 
 - **`left`**: o punteiro saíu da xanela. Xa non resalta nada (decisión 8), e o seguinte movemento volta pedir o aviso. Desde a 6.3, como di agora o comentario, xa non agarda nada, e o elemento que abriu o submenú aberto, se o hai, segue resaltado; o submenú queda aberto, sen o seu resalte. Ata a 6.2, `if let`; desde a 6.3, `let … else`, porque sen menú tampouco hai resalte que quitar.
+- **`wheel`**, desde a 10.1: a roda xirou `delta` partes de 120 dunha muesca, cara a adiante se é positivo, co punteiro en `at`, no momento `now`, como di o comentario ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 9). Desprázase o menú que ten debaixo o punteiro, o submenú ou o primeiro, se non cabe enteiro; fóra dos dous, ou coa roda de lado (`horizontal`), nada. A conta é a da vista: `lines` liñas por muesca, de tantos píxeles coma mide un elemento ([`Layout::item`](meiga-core.md#cratesmeiga-coresrcuimenurs)), ou o alto do que se ve ([`Layout::view`](meiga-core.md#cratesmeiga-coresrcuimenurs)) se Windows di que se despraza por páxinas; cara a adiante sobe, e por iso o cambio de signo. [`Layout::scroll`](meiga-core.md#cratesmeiga-coresrcuimenurs) párase nos dous extremos, e di se se moveu algo: se non, non hai nada que debuxar. Se si, debúxase o menú enteiro; o submenú do que se despraza péchase, porque o elemento que o abriu xa non está ao seu lado; e o punteiro, sen moverse, ten debaixo outro elemento, que `moved` resalta coma se se movese.
 - **`mem::replace`** garda `true` e devolve o valor de antes: o punteiro acaba de entrar se non se movera.
 - **Os préstamos.** `shown` é unha referencia `&mut` ao menú aberto, que se usa por última vez antes de `self.hover`, que colle `&mut self` enteiro; `delay` cópiase antes, e `index`, `parent`, `item`, `choosable`, `opens` e `wanted` son copias. `entries`, un préstamo dos elementos do menú, só o usan as *closures*.
 
@@ -11216,7 +11808,12 @@ fn step(&mut self, which: Which, step: Step) {
         return;
     };
     let old = level.menu.highlighted();
-    if level.menu.step(step) {
+    let changed = level.menu.step(step);
+    if let Some(index) = level.menu.highlighted()
+        && level.layout.reveal(index)
+    {
+        add_damage(damage, level.layout.menu());
+    } else if changed {
         highlight_changed(damage, level, old);
     }
 }
@@ -11224,7 +11821,7 @@ fn step(&mut self, which: Which, step: Step) {
 
 - **`choose`**: se se escolleu un elemento, o menú péchase (decisión 9), e devolve a súa acción; sen ningún, segue aberto. Úsana os botóns e as teclas e, desde a 6.3, os veciños, que pechan o menú coma un elemento.
 - **`hover`**: o punteiro está no elemento da posición `index` do menú `which`, desde a 6.3 o primeiro ou o submenú, ou en ningún. [`Menu::hover`](meiga-core.md#cratesmeiga-coresrcuimenurs) resáltao se se pode escoller, e se non, non resalta nada, e devolve se cambiou o resalte: entón debúxanse outra vez o elemento que o perde e o que o gaña (`highlight_changed`). Sen ese menú, nada.
-- **`step`**, desde a 6.3: move o resalte do menú `which` coma pide o teclado, como di o comentario ([`Menu::step`](meiga-core.md#cratesmeiga-coresrcuimenurs)), e, se cambiou, debuxa os dous elementos. Ata a 6.2, isto facíao `key`.
+- **`step`**, desde a 6.3: move o resalte do menú `which` coma pide o teclado, como di o comentario ([`Menu::step`](meiga-core.md#cratesmeiga-coresrcuimenurs)), e, se cambiou, debuxa os dous elementos. Ata a 6.2, isto facíao `key`. Desde a 10.1, trae á vista o elemento resaltado (`reveal`): se o menú se desprazou, debúxase enteiro; e se non, os dous elementos, coma antes. Tráeo tamén se o resalte non cambiou: o elemento que resaltara o punteiro podía verse cortado, e Inicio, por exemplo, amósao enteiro.
 - **`let Self { shown, damage, .. } = self;`**, desde a 6.3, desfai `self` en dous campos: o menú aberto, do que o nivel (`level`) é un préstamo `&mut`, e as zonas, que `highlight_changed`, unha función libre, enche mentres le o nivel. Son campos distintos, e Rust déixaos prestar á vez; un método que collese `&mut self` non podería recibir o nivel.
 
 ### As zonas que cambian no menú: `highlight_changed`, `damage`, `has_damage` e `take_damage`
@@ -11245,8 +11842,9 @@ fn damage(&mut self, area: Rect) {
 }
 
 fn highlight_changed<A: Copy>(damage: &mut Vec<Rect>, level: &Level<A>, old: Option<usize>) {
+    let layout = &level.layout;
     for index in [old, level.menu.highlighted()].into_iter().flatten() {
-        add_damage(damage, level.layout.highlight(index));
+        add_damage(damage, layout.highlight(index).intersection(layout.view()));
     }
 }
 
@@ -11265,11 +11863,12 @@ O menú só debuxa o que cambia (decisión 12; desde a 6.3, [ADR 0046](../adr/00
 | Desde a 6.3, ábrese o submenú | O submenú enteiro, e o resalte do elemento que o abre, se non o tiña |
 | O resalte pasa dun elemento a outro, co punteiro ou coas frechas, no menú ou, desde a 6.3, no submenú | Os resaltes dos dous elementos |
 | O resalte aparece nun elemento ou desaparece del | O resalte dese elemento |
+| Desde a 10.1, desprázase o menú ou o submenú | O que se despraza, enteiro |
 | Desde a 6.3, péchase o submenú | O rectángulo enteiro do submenú |
 | Péchase o menú | O rectángulo enteiro do menú, e desde a 6.3 o do seu submenú, que debuxan agora a barra e o terminal |
 
-- **`highlight_changed`**: o resalte de `level` pasou do elemento `old` ao que ten agora, que poden ser `None`, como di o comentario. Debúxanse outra vez os seus resaltes ([`Layout::highlight`](meiga-core.md#cratesmeiga-coresrcuimenurs)): o do elemento vello, agora co fondo do menú, e o do novo, resaltado, cos seus textos. Sen animacións nin temporizadores: aberto e sen cambios, o menú non debuxa nada. Ata a 6.2, era un método, que recibía tamén o elemento novo e buscaba o *layout* no menú aberto; desde a 6.3, unha función libre, que recibe as zonas e o nivel ([Escoller e resaltar](#escoller-e-resaltar-choose-e-hover)). `[old, …]` fai un *array* cos dous elementos, que poden faltar, e `flatten` deixa só os que hai.
-- **`damage`** e, desde a 6.3, **`add_damage`**: unha zona cambiou. Non se garda se está baleira ou se outra xa a contén, coma o resalte dun elemento xusto despois de abrirse o menú, que xa garda o menú enteiro: desde `8d5ff22`, compróbao a primeira proba, como atoparon os mutantes. Ao contrario ca na barra, non se recorta: o menú non sae da xanela, salvo un máis alto ca ela, que se corta por abaixo, e `Frames` recorta as zonas ao *framebuffer* ([`update`](#a-escena-e-o-temporizador-update-e-wait_for_scene)). Desde a 6.3, a conta faina `add_damage`, unha función libre, que usa tamén `highlight_changed`, e o método `damage` pásalle as súas zonas.
+- **`highlight_changed`**: o resalte de `level` pasou do elemento `old` ao que ten agora, que poden ser `None`, como di o comentario. Debúxanse outra vez os seus resaltes ([`Layout::highlight`](meiga-core.md#cratesmeiga-coresrcuimenurs)): o do elemento vello, agora co fondo do menú, e o do novo, resaltado, cos seus textos. Sen animacións nin temporizadores: aberto e sen cambios, o menú non debuxa nada. Ata a 6.2, era un método, que recibía tamén o elemento novo e buscaba o *layout* no menú aberto; desde a 6.3, unha función libre, que recibe as zonas e o nivel ([Escoller e resaltar](#escoller-e-resaltar-choose-e-hover)). `[old, …]` fai un *array* cos dous elementos, que poden faltar, e `flatten` deixa só os que hai. Desde a 10.1, de cada resalte, só o que se ve: nun menú que se despraza, a parte que cae na súa vista (`intersection`).
+- **`damage`** e, desde a 6.3, **`add_damage`**: unha zona cambiou. Non se garda se está baleira ou se outra xa a contén, coma o resalte dun elemento xusto despois de abrirse o menú, que xa garda o menú enteiro: desde `8d5ff22`, compróbao a primeira proba, como atoparon os mutantes. Ao contrario ca na barra, non se recorta: o menú non sae da xanela, desde a 10.1 tampouco un con máis elementos dos que lle caben, que ata o M10 se cortaba por abaixo, e `Frames` recorta as zonas ao *framebuffer* ([`update`](#a-escena-e-o-temporizador-update-e-wait_for_scene)). Desde a 6.3, a conta faina `add_damage`, unha función libre, que usa tamén `highlight_changed`, e o método `damage` pásalle as súas zonas.
 - **`has_damage`**: se hai algo que debuxar. `Tabs` míraa despois de cada evento do rato e de cada tecla co menú aberto, para pedir un fotograma ([`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse) e [`key`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). O submenú que abre ou pecha a pausa non necesita pedilo: `tick` corre na posta ao día dun fotograma, que xa debuxa as súas zonas. Desde `7298cde`, despois dun evento do rato, `Tabs` pide tamén un fotograma mentres a pausa agarda, aínda que non haxa nada que debuxar ([`is_waiting`](#o-submenú-tick-is_waiting-open_sub-e-close_sub)).
 - **`take_damage`**: dálle ao fotograma as zonas, e baleira a lista sen liberar a súa memoria (`drain(..)`), coma a barra.
 
@@ -11318,8 +11917,13 @@ fn draw_level<A: Copy>(
         ui.surface,
         ui.border,
     );
+    canvas.fill(layout.mark(), ui.thumb);
+    let canvas = &mut canvas.clipped(layout.view());
     let cell = font.cell();
     for (index, entry) in menu.entries().iter().enumerate() {
+        if !canvas.clip().intersects(layout.entry(index)) {
+            continue;
+        }
         let (label, enabled, bold) = match entry {
             Entry::Item {
                 label,
@@ -11427,7 +12031,8 @@ fn draw_chord(
 
 1. **Se a zona non toca o menú**, nada.
 2. **O bordo**, de `border` píxeles, un a escala 100 %, dentro do rectángulo do menú, e **o fondo**, dentro do bordo. Ata a 8.2, un contorno ([`outline`](meiga-render.md#canvas)) e un rectángulo: o menú pintaba así todos os seus píxeles, e o que había debaixo non se vía. Desde a 8.3, coas esquinas redondeadas dos menús de WinUI, a 8 píxeles a escala 100 % ([`Layout::radius`](meiga-core.md#cratesmeiga-coresrcuimenurs)), como di o comentario: o rectángulo enteiro, da cor do bordo (`ui.border`), coas esquinas suavizadas sobre o que hai debaixo do menú, que se debuxou antes ([`fill_rounded_over`](meiga-render.md#cratesmeiga-rendersrccanvasrs)); e, dentro, o fondo (`ui.surface`), coas esquinas redondeadas ao radio menos o bordo, suavizadas sobre o bordo ([`fill_rounded`](meiga-render.md#cratesmeiga-rendersrccanvasrs)), para que o bordo teña o mesmo grosor tamén nas curvas. Fóra das curvas vese o que hai debaixo, e por iso o menú xa non cobre as súas esquinas ([`covers`](#abrir-e-pechar-open-close-e-covers)).
-3. **Cada entrada**, de arriba abaixo, só no recorte do lenzo ([`Canvas`](meiga-render.md#canvas)), cos rectángulos do *layout* ([`Layout`](meiga-core.md#cratesmeiga-coresrcuimenurs)):
+   Desde a 10.1, tamén **a marca** dun menú que se despraza, á dereita, na cor da barra de desprazamento (`ui.thumb`): di que parte se ve, e está baleira se cabe enteiro ([`Layout::mark`](meiga-core.md#cratesmeiga-coresrcuimenurs)).
+3. **Cada entrada**, de arriba abaixo, só no recorte do lenzo ([`Canvas`](meiga-render.md#canvas)), cos rectángulos do *layout* ([`Layout`](meiga-core.md#cratesmeiga-coresrcuimenurs)); desde a 10.1, nun lenzo recortado á vista do menú, para que unha entrada cortada non pise o bordo, e sen as que non se ven, que nunha lista das fontes poden ser ducias:
    - **unha liña** (`Entry::Separator`): unha franxa dun píxel de alto a escala 100 %, de bordo a bordo, cun píxel de fondo por riba e por debaixo, coa cor das liñas (`ui.line`, ata a 8.2 `LINE`);
    - **o resalte** do elemento resaltado: 28 píxeles de alto a escala 100 %, dentro do espazo do elemento, de 32, que vai de bordo a bordo: a 4 dos seus lados, e a 2 de arriba e de abaixo, na cor `ui.highlight`, ata a 8.2 `HIGHLIGHT`; desde a 8.3, coas esquinas redondeadas a 4 píxeles a escala 100 %, suavizadas sobre o fondo ([`Layout::highlight_radius`](meiga-core.md#cratesmeiga-coresrcuimenurs)). É tamén o fondo do seu texto e do seu atallo;
    - **o cadrado**, desde a 6.3, se o elemento leva unha cor ([`Entry::color`](meiga-core.md#cratesmeiga-coresrcuimenurs)): un cadrado de 12 × 12 píxeles a escala 100 %, da súa cor, antes do texto, na columna dos cadrados, de 20 co espazo ata o texto ([`Layout::swatch`](meiga-core.md#cratesmeiga-coresrcuimenurs)), sobre o resalte ou sobre o fondo (ADR 0046, decisión 3);
@@ -11452,7 +12057,7 @@ fn draw_chord(
 - **`as`**: unha cela e o sitio dun elemento son unhas poucas ducias de píxeles, como di o comentario.
 - **`cells`**: o mesmo búfer ca o texto do elemento, que `draw_level` enche despois.
 
-**Probas.** Dezanove desde a 8.3, ningunha cunha xanela. Sete, as seis da 2.4 e unha de `8d5ff22`, cos elementos do menú dunha tab, con *Close other tabs* desactivado, coma cunha soa tab, e unha acción `u8` en cada elemento, do 1 ao 4 (`entries`); desde a 2.7, os elementos son os da 2.6, sen *Restart tab*, e desde a 6.3 tampouco teñen os dos grupos: os números de máis abaixo seguen sendo os dese menú. A maioría, cun menú de celas de 7 × 16 píxeles, ao 100 %, aberto no punto (100, 50) dunha xanela de 800 × 600 (`open`), coma nas de [`ui::menu`](meiga-core.md#cratesmeiga-coresrcuimenurs): o menú vai do píxel 100 ao 293 en horizontal e do 50 ao 187 en vertical (`MENU`); os seus elementos, do 53 ao 85, do 88 ao 120, do 120 ao 152 e do 152 ao 184, e os seus resaltes, 2 píxeles máis curtos por riba e por debaixo, do 105 ao 288 en horizontal (`FIRST` e `SECOND`, os dous primeiros). Desde a 6.3, `open` abre o seu `Menu` con `open_menu`, que abre calquera `Menu` no mesmo sitio; e sete, as dos submenús, dos veciños e dos chevróns, usan o menú dun grupo (`group`): *Rename group* (1), *Colour*, que abre as cores, unha liña, *Ungroup* (2) e *Close group* (3), desactivado. No mesmo sitio, mide 132 píxeles de ancho, coa columna do chevrón (`GROUP_MENU`); os seus elementos van do 53 ao 85, do 85 ao 117, do 120 ao 152 e do 152 ao 184, e os resaltes de *Rename group*, *Colour* e *Ungroup*, do 105 ao 227 (`RENAME`, `COLOUR` e `UNGROUP`). As cores, *Blue* (10), en negra, e *Purple* (11), cos seus cadrados, en `BLUE` e `PURPLE`, ábrense á súa dereita, desde o 232, con 94 píxeles de ancho coa columna dos cadrados, e do 82 ao 152 en vertical, co seu primeiro elemento, do 85 ao 117, á altura de *Colour* (`COLOURS`, `BLUE_ITEM` e `PURPLE_ITEM`). Outra, desde `8d5ff22`, usa un menú con dous submenús, e a da 2.5, `the_text_of_a_bold_item_is_bold`, un con dous elementos. `key` fai unha tecla que baixa, sen modificadoras, e `damage` colle as zonas. As catro que debuxan, sete desde a 8.3, necesitan DirectWrite, para a fonte, e debuxan nun lenzo; desde a 6.3, tres comparten `text_in`, unha función das probas, que ata a 6.2 era unha *closure* da única que a usaba: algún píxel ten tinta, e todos teñen cores entre a do texto e a do fondo, coma nas da barra. Desde a 8.3, cinco a usan. A 8.3 engadiu tres, para as cores dun tema e os atallos ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), e cambiou sete, polas esquinas redondeadas: as que miran se o menú, ou as cores, cobren unha zona, porque xa non cobren as súas esquinas, e a que mira os píxeles do bordo. As cores coas que debuxan e comparan, as do tema por defecto, van ao principio do módulo das probas en constantes cos nomes que tiñan antes dos temas, coma di o seu comentario: `BACKGROUND`, `BORDER`, `HIGHLIGHT`, `LINE`, `TEXT`, `DISABLED` e, nova, `SHORTCUT`, de `theme::DEFAULT.ui`. E as que miran se as cores están abertas comproban agora se cobren `BLUE_INSIDE`, o elemento *Blue* sen os cadrados das esquinas redondeadas das cores, 8 píxeles por cada lado, que non cobren, coma di o seu comentario, de (240, 90) a (318, 115), en vez de `BLUE_ITEM`. Desde a 8.3, os atallos usan `with_shortcuts`: o menú dunha tab cos acordes dos seus atallos, coma di o comentario, *Duplicate tab* con Ctrl+Maiús+D, *Close tab* con Ctrl+Maiús+W e o desactivado, *Close other tabs*, con Ctrl+Maiús+O.
+**Probas.** Vinte e catro desde a 10.1, e dezanove desde a 8.3, ningunha cunha xanela. Sete, as seis da 2.4 e unha de `8d5ff22`, cos elementos do menú dunha tab, con *Close other tabs* desactivado, coma cunha soa tab, e unha acción `u8` en cada elemento, do 1 ao 4 (`entries`); desde a 2.7, os elementos son os da 2.6, sen *Restart tab*, e desde a 6.3 tampouco teñen os dos grupos: os números de máis abaixo seguen sendo os dese menú. A maioría, cun menú de celas de 7 × 16 píxeles, ao 100 %, aberto no punto (100, 50) dunha xanela de 800 × 600 (`open`), coma nas de [`ui::menu`](meiga-core.md#cratesmeiga-coresrcuimenurs): o menú vai do píxel 100 ao 293 en horizontal e do 50 ao 187 en vertical (`MENU`); os seus elementos, do 53 ao 85, do 88 ao 120, do 120 ao 152 e do 152 ao 184, e os seus resaltes, 2 píxeles máis curtos por riba e por debaixo, do 105 ao 288 en horizontal (`FIRST` e `SECOND`, os dous primeiros). Desde a 6.3, `open` abre o seu `Menu` con `open_menu`, que abre calquera `Menu` no mesmo sitio; e sete, as dos submenús, dos veciños e dos chevróns, usan o menú dun grupo (`group`): *Rename group* (1), *Colour*, que abre as cores, unha liña, *Ungroup* (2) e *Close group* (3), desactivado. No mesmo sitio, mide 132 píxeles de ancho, coa columna do chevrón (`GROUP_MENU`); os seus elementos van do 53 ao 85, do 85 ao 117, do 120 ao 152 e do 152 ao 184, e os resaltes de *Rename group*, *Colour* e *Ungroup*, do 105 ao 227 (`RENAME`, `COLOUR` e `UNGROUP`). As cores, *Blue* (10), en negra, e *Purple* (11), cos seus cadrados, en `BLUE` e `PURPLE`, ábrense á súa dereita, desde o 232, con 94 píxeles de ancho coa columna dos cadrados, e do 82 ao 152 en vertical, co seu primeiro elemento, do 85 ao 117, á altura de *Colour* (`COLOURS`, `BLUE_ITEM` e `PURPLE_ITEM`). Outra, desde `8d5ff22`, usa un menú con dous submenús, e a da 2.5, `the_text_of_a_bold_item_is_bold`, un con dous elementos. `key` fai unha tecla que baixa, sen modificadoras, e `damage` colle as zonas. As catro que debuxan, sete desde a 8.3, necesitan DirectWrite, para a fonte, e debuxan nun lenzo; desde a 6.3, tres comparten `text_in`, unha función das probas, que ata a 6.2 era unha *closure* da única que a usaba: algún píxel ten tinta, e todos teñen cores entre a do texto e a do fondo, coma nas da barra. Desde a 8.3, cinco a usan. A 8.3 engadiu tres, para as cores dun tema e os atallos ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), e cambiou sete, polas esquinas redondeadas: as que miran se o menú, ou as cores, cobren unha zona, porque xa non cobren as súas esquinas, e a que mira os píxeles do bordo. As cores coas que debuxan e comparan, as do tema por defecto, van ao principio do módulo das probas en constantes cos nomes que tiñan antes dos temas, coma di o seu comentario: `BACKGROUND`, `BORDER`, `HIGHLIGHT`, `LINE`, `TEXT`, `DISABLED` e, nova, `SHORTCUT`, de `theme::DEFAULT.ui`. E as que miran se as cores están abertas comproban agora se cobren `BLUE_INSIDE`, o elemento *Blue* sen os cadrados das esquinas redondeadas das cores, 8 píxeles por cada lado, que non cobren, coma di o seu comentario, de (240, 90) a (318, 115), en vez de `BLUE_ITEM`. Desde a 8.3, os atallos usan `with_shortcuts`: o menú dunha tab cos acordes dos seus atallos, coma di o comentario, *Duplicate tab* con Ctrl+Maiús+D, *Close tab* con Ctrl+Maiús+W e o desactivado, *Close other tabs*, con Ctrl+Maiús+O.
 
 - `it_draws_all_of_it_when_it_opens_and_closes_and_only_the_highlights_between`: ao abrirse, debúxase o menú enteiro; o primeiro movemento, no primeiro elemento, di que é o primeiro, e debuxa o seu resalte; movéndose nel, nada, e xa non o di; en *Close tab*, os dous resaltes; no desactivado, só o de *Close tab*, que o perde; fóra do menú, nada; ao saír o punteiro da xanela (`left`), o resalte que había; e o seguinte movemento volta dicir que é o primeiro. Desde a 6.3, `moved` recibe un momento, sempre o mesmo, e, sen submenús, non agarda nada: `tick` dá `None`. Ao pecharse, debúxase o menú enteiro, e pechalo outra vez xa non fai nada. E, desde `8d5ff22`, polo que atoparon os mutantes, unha zona dentro doutra que o seguinte fotograma xa debuxa non se garda: aberto co teclado, ↓ move o resalte, e o fotograma só debuxa o menú enteiro.
 - `a_button_that_goes_down_and_up_in_the_menu_chooses_the_item_under_it`: o esquerdo baixa en *Close tab* e sobe en *Close tabs to the right*, e escolle este (4), e o menú péchase. O dereito tamén escolle, pero non no desactivado, onde o menú segue aberto, nin cando sobe outro botón, que non solta o premido; un botón que baixou antes de abrirse o menú non escolle nada; o do medio non queda premido; e despois de perder o rato (`capture_lost`), o botón que sobe non escolle nada. Por último, o dereito baixa e sobe en *Duplicate tab*, e escólleo (1).
@@ -11466,8 +12071,13 @@ fn draw_chord(
 - `a_click_opens_a_submenu_at_once_and_chooses_in_it`, desde a 6.3: un clic en *Colour* abre as cores no momento, sen pausa, e debuxa as cores e o resalte de *Colour*, que o punteiro non resaltara; outro clic non as pecha. O dereito, que baixa nas cores, en *Blue*, preme o menú, e sobe en *Purple*, que escolle (11): o menú péchase, e debúxanse o menú e as cores. E un clic fóra dos dous, coas cores abertas co teclado, péchaos.
 - `a_menu_with_neighbours_asks_for_them_with_the_side_arrows`, desde a 6.3: o menú dun grupo cos veciños 20 e 21, aberto co teclado. ← pide 20, e → pide 21, e o menú péchase. En *Colour*, → abre as cores, e ← péchaas, e o menú segue aberto; outro ← pide 20. Desde as cores, abertas co teclado, → pide 21, e o menú péchase. E, aberto co rato, cun clic en *Colour*, que abre as cores sen nada resaltado nelas, → resalta o seu primeiro elemento, no canto de pedir o veciño, e Intro escolle *Blue* (10).
 - `it_covers_the_areas_inside_its_submenu_too`, desde a 6.3: coas cores abertas, o menú cobre as cores e o menú enteiro, pero non unha zona que vai dun ao outro. Desde a 8.3, cóbreos sen os cadrados das súas esquinas, de (240, 82) a (318, 152) e de (108, 50) a (224, 187), e enteiros xa non.
+- `the_list_of_a_setting_opens_with_its_value_in_view`, desde a 10.1, coma as tres de máis abaixo cun menú de vinte elementos de 32 píxeles, *Font 0* a *Font 19*, nunha xanela de 200 de alto, onde caben seis e parte do sétimo, e o valor no elemento 10 (`long`): ao abrirse, o valor é o último que se ve, e un clic alí escólleo (10). Aberto co rato, nada está resaltado: Intro non fai nada, e ↓ empeza no primeiro. Aberto co teclado, o valor está resaltado: Espazo escólleo, e ↑ vai ao 9. Se o valor non se pode escoller, o teclado resalta o primeiro elemento, á vista.
+- `the_keyboard_scrolls_a_long_menu_as_far_as_its_highlight`, desde a 10.1: ↑, dentro da vista, só debuxa os dous elementos; ↓, máis alá do último que se ve, despraza o menú, que se debuxa enteiro, e Intro escolle o 11. Inicio leva ao primeiro, e ↑ dá a volta ata o último. E un elemento cortado, do que a roda deixou dous píxeles fóra, amósase enteiro con Inicio, tamén se xa estaba resaltado.
+- `the_wheel_scrolls_a_long_menu`, desde a 10.1: unha muesca cara a adiante sobe tres elementos, e resalta outro baixo o punteiro, quieto. Menos dunha liña, de lado ou fóra do menú, nada; coas 30 partes de antes, 10 máis fan a liña (40 de 120, coas tres por muesca); e non pasa do último. Por páxinas (`set_wheel(None)`), 119 partes non fan nada, e unha máis, a páxina enteira, 194 píxeles. Un menú novo empeza a conta outra vez; un que cabe non se despraza; e pechado, nada.
+- `the_wheel_closes_the_submenu_of_an_item_that_moves`, desde a 10.1, cunha xanela de 80 píxeles de alto e as cores abertas: enriba do submenú, que cabe, a roda non fai nada; enriba do menú, desprázao, e o submenú péchase: debúxanse os dous. E un submenú que non cabe desprázase, e segue aberto: un clic abaixo escolle o último dos seus nove grupos.
 - `it_takes_the_colours_of_another_theme`, desde a 8.3: pechado, outras cores, as de lousa, non debuxan nada. Aberto co teclado no punto (10, 10) dunha xanela de 400 × 300, coa fonte da barra e as cores do tema por defecto, as de lousa debuxan o menú enteiro, que ten entón as súas cores: o bordo en (18, 10), o fondo en (20, 12), o resalte en (20, 20) e a liña en (11, 46); e o texto de *Duplicate tab*, sobre o resalte, e o de *Close other tabs*, desactivado, sobre o fondo, cada un na súa (`text_in`).
 - `it_draws_its_border_its_highlight_and_its_text`: cunha fonte coma a da barra, Cascadia Mono ou, se non está, Consolas, a 9 puntos e ao 100 % (`FONT_FAMILIES`), un menú aberto co teclado no punto (10, 10) dunha xanela de 400 × 300 mide 137 píxeles de alto. Debuxado, ten o bordo na esquina de arriba á esquerda e na de abaixo á dereita, o fondo por riba do primeiro elemento, e o resalte do primeiro ao lado do seu texto; desde `8d5ff22`, polo que atoparon os mutantes, tamén o bordo no medio de cada lado, e o fondo dentro del, no medio do lado esquerdo e do dereito; a liña do separador vai de bordo a bordo, co fondo por riba dela; fóra do menú non hai nada; e os textos teñen tinta, nas súas cores (`text_in`): o de *Duplicate tab*, sobre o resalte; o de *Close tab*, coa cor do texto, e non coa dos desactivados; e o de *Close other tabs*, desactivado, máis apagado. Debuxa nun lenzo de 400 × 300. Desde a 8.3, o bordo mírase en (18, 10) e en (`menu.right − 9`, `menu.bottom − 1`), o fondo en (20, 12) e o resalte en (20, 20), lonxe das esquinas redondeadas; e as esquinas, coma di o comentario: as do menú, de 8 píxeles, deixan o que hai debaixo, eiquí nada, e o bordo da súa curva, en (14, 10), mestura o bordo con iso; e as do resalte, de 4, deixan o fondo en (15, 15), e mestúrano co resalte en (16, 15).
+- `a_long_menu_draws_what_shows_and_the_mark_that_says_which_part_it_is`, desde a 10.1: o menú de vinte elementos, debuxado coa fonte da barra: o valor, resaltado, remata dous píxeles antes do final da vista; o elemento cortado de arriba non chega ao espazo nin ao bordo; e a marca, de 58 dos 194 píxeles da vista, vai 48 por debaixo do seu principio, e, despois de Inicio, no principio. Un que cabe non ten marca.
 - `it_writes_the_text_of_its_items_in_their_middle_cut_to_their_room`, desde `8d5ff22`, polo que atoparon os mutantes: o menú dunha tab, coa mesma fonte, aberto co teclado no punto (0, 10) dunha xanela de 150 × 300, máis estreita ca el, que o corta a 150 píxeles, e con el o texto do seu elemento máis longo, *Close tabs to the right*. O texto de *Duplicate tab*, sobre o seu resalte, e o de *Close tabs to the right*, sobre o fondo, teñen que ser, píxel a píxel, o que escribe a fonte desde a esquerda do seu sitio, no medio do seu alto, nas celas que caben nel (`text::fit`): o último, cortado con «…», porque no seu sitio caben menos das súas 23 celas.
 - `it_writes_the_shortcuts_dimmer_on_the_right_of_their_items`, desde a 8.3: o menú de `with_shortcuts`, coa mesma fonte, aberto co teclado no punto (10, 10) dunha xanela de 500 × 300. O sitio do atallo do primeiro elemento ten polo menos as 12 celas de `Ctrl+Shift+D`, e ten que ter, píxel a píxel, o que escribe a fonte á súa dereita, no medio do seu alto, en `SHORTCUT` sobre o resalte. O de *Close tab* vai na mesma cor sobre o fondo, máis apagado ca o seu texto, que vai en `TEXT` e non en `SHORTCUT`; o do desactivado, en `DISABLED`, coma o seu texto; e no sitio do atallo de *Close tabs to the right*, que non ten, nada.
 - `a_shortcut_that_does_not_fit_whole_is_not_written`, desde a 8.3: o mesmo menú, aberto co rato no punto (0, 0) dunha xanela un píxel máis estreita ca el, onde o sitio de cada atallo ten un píxel menos das 12 celas que necesita, coma di o comentario: o sitio do de *Close tab* queda co fondo, sen nada escrito, e o seu texto escríbese.
@@ -11808,7 +12418,7 @@ const FINISH: Duration = Duration::from_secs(1);
 const DIM: u8 = 112;
 
 /// The colour of the dimmer text, with the colours `ui`.
-const fn dim_text(ui: &Ui) -> Rgb {
+pub(crate) const fn dim_text(ui: &Ui) -> Rgb {
     ui.text.mix(ui.surface, DIM)
 }
 
@@ -11867,7 +12477,7 @@ const VK_F5: u16 = 0x74;
   | `ui.matched` | Desde a 5.3, as letras que casan co filtro, en negra: o acento do tema; en lousa, o azul de Visual Studio Code. | `#F0907E` | `#2AAAFF` (`MATCH`) |
   | `dim_match(ui)` | Desde a 5.3, as letras que casan nas entradas ocultas, coma di o comentario: máis apagadas, coma o texto delas. | `#926A5F` | `#246D9F` (`DIM_MATCH`) |
 
-- **`DIM`**, desde a 8.3: canto se apagan esas cores, coma di o comentario: 112 de 255 do camiño cara ao fondo, un 44 %. Ata a 8.2, `DIM` e `DIM_MATCH` eran as cores xa apagadas. **`dim_text`** e **`dim_match`** dan as cores apagadas dun tema: o texto e o acento, eses 112 cara á superficie. Son `const fn`, coma `Rgb::mix`: as probas fan con elas as súas constantes, que se calculan ao compilar.
+- **`DIM`**, desde a 8.3: canto se apagan esas cores, coma di o comentario: 112 de 255 do camiño cara ao fondo, un 44 %. Ata a 8.2, `DIM` e `DIM_MATCH` eran as cores xa apagadas. **`dim_text`** e **`dim_match`** dan as cores apagadas dun tema: o texto e o acento, eses 112 cara á superficie. Son `const fn`, coma `Rgb::mix`: as probas fan con elas as súas constantes, que se calculan ao compilar. Desde a 10.1, `dim_text` é `pub(crate)`: as notas da páxina de configuración van na mesma cor ([`settings.rs`](#cratesmeigasrcsettingsrs)).
 
 - **Os textos** que o panel di no sitio das entradas, en inglés, coma o resto da interface (decisión 10): «Reading…» e «This folder is empty.»; e, desde a 5.3, «No matching entries.», cando ningunha entrada casa co filtro (ADR 0039, decisión 6). E, desde a 5.4, «Searching…», no seu lugar mentres a busca debaixo do cartafol segue (ADR 0040, decisión 11).
 - **`FOLDER_GAP`**, desde a 5.4: as celas entre o nome dunha entrada atopada debaixo do cartafol e o seu cartafol, coma di o comentario: dúas (ADR 0040, decisión 8).
@@ -14188,7 +14798,7 @@ fn damage(&mut self, area: Rect) {
     push_damage(&mut self.damage, area);
 }
 
-fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
+pub(crate) fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
     if area.is_empty() || damage.iter().any(|other| other.contains(area)) {
         return;
     }
@@ -14198,7 +14808,7 @@ fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
 ```
 
 - **`damage`**: `area` cambiou, e o seguinte fotograma debúxaa, salvo se xa debuxa unha zona que a contén, coma di o comentario.
-- **`push_damage`** engade `area` a `damage`, salvo se unha zona da lista xa a contén, e sen as que ela contén, coma di o comentario: abrir o panel, que debuxa todo, deixa só o panel na lista, aínda que antes houbese filas. Unha zona baleira non se engade. É unha función libre, e non un método, para usala mentres outros campos de `self` están prestados, coma en `moved`, `update`, `press_strip` e `update_thumb`.
+- **`push_damage`** engade `area` a `damage`, salvo se unha zona da lista xa a contén, e sen as que ela contén, coma di o comentario: abrir o panel, que debuxa todo, deixa só o panel na lista, aínda que antes houbese filas. Unha zona baleira non se engade. É unha función libre, e non un método, para usala mentres outros campos de `self` están prestados, coma en `moved`, `update`, `press_strip` e `update_thumb`. Desde a 10.1, `pub(crate)`: a páxina de configuración leva igual as súas zonas ([`settings.rs`](#cratesmeigasrcsettingsrs)).
 
 ## `crates/meiga/src/explorer/tests.rs`
 
@@ -14849,6 +15459,1884 @@ Desde a 5.5, `check-explorer.ps1` comproba tamén as accións, nun paso novo, o 
 
 Desde a 5.6, `check-explorer.ps1` comproba tamén que This PC ten, despois das unidades, as distribucións de WSL; e, con WSL e bash 5.1 ou máis novo na primeira distribución, nun paso novo, o catorce, e o de despois leva un número máis ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)): nun bash de WSL dentro dunha copia da tab coa PowerShell, o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; e, desde a raíz da distribución, o cartafol onde WSL monta a unidade do sistema leva á unidade, onde Maiús+Intro no cartafol de Windows leva alí o bash, coma `/mnt/c/Windows` ([Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)). As traducións das rutas, e as rutas que lle escribe meiga a un bash de WSL de verdade, próbanas as probas de `meiga-core` e de `meiga-win`.
 
+## `crates/meiga/src/settings.rs`
+
+Desde a subfase 10.1. **A páxina de configuración, coma a ve e a usa o usuario** ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md)): debuxa as seccións e as filas da que se mostra, leva o rato, o teclado e o desprazamento, e abre a lista dun axuste, que é un [menú](#cratesmeigasrcmenurs). Que filas hai, e que escribe cada unha no arquivo, dío [`settings.rs`](meiga-core.md#cratesmeiga-coresrcsettingsrs) de `meiga-core`; onde vai cada parte, [`ui/settings.rs`](meiga-core.md#cratesmeiga-coresrcuisettingsrs).
+
+O máis importante, coma di o comentario do módulo: **a páxina non escribe nada**. Pídelle á xanela o que cambia un clic ou unha tecla (`Asked`), e a xanela escríbeo en `config.toml`, colle o que di entón o arquivo, coma con calquera outro cambio del, e dálle á páxina o que hai agora, ou o que foi mal. Así, a páxina mostra o que meiga fai, e non o que quería o clic.
+
+```text
+  clic ou tecla ──► SettingsView ── Asked::Change(edits) ──► Tabs::answer_settings
+                         ▲                                        │
+                         │                                        ▼
+                         │                          config.toml: escribilo e relelo
+                         │                                        │
+                         └──── refresh(Now)  ou  say("…") ◄───────┘
+```
+
+O teclado, mentres está aberta:
+
+| Tecla | Que fai |
+|---|---|
+| Tab, Maiús+Tab | Á parte seguinte, ou á de antes: a sección, cada control das filas, `Open config.toml`, e outra vez a sección. |
+| ↑, ↓ | Á fila de enriba ou á de debaixo; na columna, á outra sección, que se mostra no momento. |
+| ←, → | Cambian un número ou o tema; van dun atallo ao seguinte; e pasan da columna ás filas e ao revés. |
+| Intro, Espazo | O que fai un clic. |
+| Supr, Retroceso | Quitan o atallo no que está o teclado. |
+| RePáx, AvPáx, Inicio, Fin | Desprazan as filas. |
+| Esc | Pecha a páxina; coa lista aberta, só a lista; e cun atallo agardando, déixao coma estaba. |
+
+### As teclas e o tinte dun interruptor
+
+```rust
+const VK_BACK: u16 = 0x08;
+const VK_TAB: u16 = 0x09;
+const VK_RETURN: u16 = 0x0d;
+const VK_ESCAPE: u16 = 0x1b;
+const VK_SPACE: u16 = 0x20;
+const VK_PRIOR: u16 = 0x21;
+const VK_NEXT: u16 = 0x22;
+const VK_END: u16 = 0x23;
+const VK_HOME: u16 = 0x24;
+const VK_LEFT: u16 = 0x25;
+const VK_UP: u16 = 0x26;
+const VK_RIGHT: u16 = 0x27;
+const VK_DOWN: u16 = 0x28;
+const VK_DELETE: u16 = 0x2e;
+```
+
+```rust
+const TINT: u8 = 40;
+```
+
+As teclas que a páxina entende, cos códigos de Windows. `TINT` é canto cambia de cor un interruptor acendido debaixo do punteiro, de 255: os outros fondos xa teñen a súa cor en `Ui`.
+
+### O que recibe e o que pide: `Now` e `Asked`
+
+```rust
+#[derive(Clone)]
+pub struct Now {
+    pub config: Config,
+    pub profiles: Profiles,
+    /// The family of the font of the terminal.
+    pub font: String,
+}
+
+impl Now {
+    fn settings(&self) -> Settings<'_> {
+        Settings {
+            config: &self.config,
+            profiles: &self.profiles,
+            font: &self.font,
+        }
+    }
+}
+```
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// To write these changes in `config.toml`, all of them or none.
+    Change(Vec<Edit>),
+    /// To open that file.
+    OpenFile,
+}
+```
+
+- **`Now`**: os axustes dun momento, coma os dá a xanela: a configuración, os perfís xuntos (os do ordenador e os do arquivo) e a familia da fonte que se está usando. A páxina ten a súa copia: mostra esta ata que lle dean outra.
+- **`Asked`**: o que a páxina pide. `Change`, eses cambios no arquivo, todos ou ningún; `OpenFile`, abrir o arquivo co programa que ten Windows para el.
+
+### As filas na barra de desprazamento: `Rows`
+
+```rust
+struct Rows<'a>(&'a mut Layout);
+
+impl Rows<'_> {
+    fn height(&self) -> i32 {
+        i32::try_from(self.0.view().height()).unwrap_or(i32::MAX)
+    }
+
+    fn step(&self) -> i32 {
+        (self.height() - self.0.wheel_line()).max(1)
+    }
+}
+
+impl Scrolled for Rows<'_> {
+    fn history(&self) -> History {
+        let last = self.0.last_offset();
+        let pixels = |pixels: i32| usize::try_from(pixels).unwrap_or(0);
+        History {
+            rows: pixels(last),
+            offset: pixels(last - self.0.offset()),
+        }
+    }
+
+    fn rows(&self) -> u16 {
+        u16::try_from(self.height()).unwrap_or(u16::MAX)
+    }
+
+    fn page(&mut self, up: bool) -> bool {
+        let page = self.step();
+        self.0.scroll_by(if up { -page } else { page })
+    }
+
+    fn scroll_to(&mut self, offset: usize) {
+        let offset = i32::try_from(offset).unwrap_or(i32::MAX);
+        self.0.scroll_to(self.0.last_offset() - offset);
+    }
+}
+```
+
+A barra de desprazamento é a mesma da terminal e do explorador ([`ScrollBar`](#cratesmeigasrcscrollbarrs)), que conta filas dun historial, e desde abaixo. Para ela, **cada píxel da páxina é unha fila**: `history` e `scroll_to` dan a volta á conta. `step` é unha páxina menos unha liña da roda: o que estaba abaixo de todo segue á vista enriba.
+
+### O aspecto dunha parte: `Look`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Look {
+    Rest,
+    Hovered,
+    Pressed,
+}
+
+impl Look {
+    const fn background(self, rest: Rgb, ui: &Ui) -> Rgb {
+        match self {
+            Self::Rest => rest,
+            Self::Hovered => ui.highlight,
+            Self::Pressed => ui.pressed,
+        }
+    }
+}
+```
+
+Sen o punteiro, debaixo del, ou premida. O fondo das dúas últimas é o de todos os botóns da xanela (`Ui::highlight` e `Ui::pressed`).
+
+### A páxina aberta: `Open`
+
+```rust
+struct Open {
+    now: Now,
+    /// The rows of the section that shows, and where everything goes.
+    rows: Vec<Row>,
+    layout: Layout,
+    /// What the page says at its bottom, if it is not empty.
+    status: String,
+    /// The shortcut that waits for its keys, one or a new one, in the row at
+    /// that index.
+    waiting: Option<(usize, Item)>,
+    /// The key that ended that wait: while it stays down, it does nothing
+    /// else.
+    captured: Option<u16>,
+    /// The part where the keyboard is: the section that shows, the item that
+    /// opens the file, or what changes a row, by its [`stops`]. And whether it
+    /// shows: since a key was used, until the mouse is.
+    focus: Part,
+    keyboard: bool,
+    bar: ScrollBar,
+    /// The part under the pointer, if it does something; and the one where
+    /// the left button went down, until it goes up: the window captures the
+    /// mouse meanwhile.
+    hovered: Option<Part>,
+    pressed: Option<Part>,
+    /// Where the pointer is, if it is in the window and moved in it since
+    /// the page opened.
+    pointer: Option<Point>,
+    /// The values of the list that is open, in its order.
+    choices: Vec<Choice>,
+    /// The turns of the wheel that did not make a pixel, or a page, yet.
+    wheel_rows: WheelRows,
+    wheel_pages: WheelTurns,
+}
+```
+
+Todo o que só existe mentres está aberta: pechala é soltar isto. As filas e o *layout* fanse unha vez, e non en cada fotograma. O que hai que explicar:
+
+- **`focus` e `keyboard`**: o teclado está sempre nunha parte, pero o seu contorno só se ve desde que se usa unha tecla ata que se usa o rato: coma nas páxinas web e en Windows. Así, quen só usa o rato non o ve nunca, e quen preme unha tecla segue desde onde fixo o clic.
+- **`waiting` e `captured`**: o atallo que está agardando polas súas teclas; e a tecla que rematou a espera, que mentres siga abaixo non fai nada máis. Sen isto, pórlle a unha acción Maiús+↓ baixaría tamén polas filas.
+- **`pointer`**: onde está o punteiro, para resaltar o que queda debaixo del cando se moven as filas e non el.
+
+### As zonas dunha parte: `look`, `is_marked`, `highlight`, `outline` e `nearest`
+
+```rust
+impl Open {
+    fn look(&self, part: Part) -> Look {
+        if self.hovered != Some(part) {
+            Look::Rest
+        } else if self.pressed == Some(part) {
+            Look::Pressed
+        } else {
+            Look::Hovered
+        }
+    }
+
+    fn is_marked(&self, part: Part) -> bool {
+        self.keyboard && self.focus == part
+    }
+
+    fn highlight(&self, part: Part) -> Rect {
+        let layout = &self.layout;
+        match part {
+            Part::Section(section) => layout.highlight(layout.section(section)),
+            Part::File => layout.highlight(layout.file()),
+            Part::Item(row, item) => layout
+                .item(row, item)
+                .map_or(Rect::EMPTY, |room| room.intersection(layout.view())),
+            Part::Strip | Part::Page | Part::Outside => Rect::EMPTY,
+        }
+    }
+
+    fn outline(&self, part: Part) -> Rect {
+        let layout = &self.layout;
+        match part {
+            Part::Item(row, item) => {
+                let (outline, _) = layout.focus(focused(layout, row, item));
+                outline.intersection(layout.view())
+            }
+            _ => self.highlight(part),
+        }
+    }
+
+    fn nearest(&self, part: Part, section: Section) -> Part {
+        match part {
+            Part::File => part,
+            Part::Item(row, item) => {
+                let row = row.min(self.rows.len().saturating_sub(1));
+                let stops = self.rows.get(row).map(stops).unwrap_or_default();
+                Part::Item(row, like(item, &stops))
+            }
+            _ => Part::Section(section),
+        }
+    }
+}
+```
+
+- **`highlight`** e **`outline`**: o que hai que debuxar outra vez cando cambia o resalte dunha parte, ou cando o teclado chega a ela ou marcha. Só o que se ve: unha parte desprazada fóra da vista non se debuxa.
+- **`nearest`**: cando as filas cambian, onde queda o teclado: na mesma parte, se aínda está, ou no que máis se lle pareza ([`like`](#as-paradas-do-teclado-nunha-fila-stops-like-e-focused)). Quitar un atallo deixa o teclado no **+** da súa fila, e non ao principio da páxina.
+
+### A páxina da xanela: `SettingsView`, `new`, `set_ui` e `set_wheel`
+
+```rust
+pub struct SettingsView {
+    open: Option<Open>,
+    /// The section that shows, or the one that shows when the page opens
+    /// again.
+    section: Section,
+    /// The list of a setting, over the page: its items ask for the value at
+    /// their index.
+    list: MenuView<usize>,
+    /// The areas that changed since the last frame.
+    damage: Vec<Rect>,
+    /// The cells of a text, kept to avoid an allocation for each one.
+    cells: Vec<CellChar>,
+    /// The lines that a notch of the wheel scrolls, or `None` if it scrolls
+    /// by pages: until the window says what Windows does, its default value.
+    wheel_lines: Option<u32>,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
+}
+```
+
+```rust
+pub fn new() -> Self {
+    Self {
+        open: None,
+        section: Section::Appearance,
+        list: MenuView::new(),
+        damage: Vec::new(),
+        cells: Vec::new(),
+        wheel_lines: Some(3),
+        ui: theme::DEFAULT.ui,
+    }
+}
+
+pub fn set_ui(&mut self, ui: Ui) {
+    self.list.set_ui(ui);
+    if mem::replace(&mut self.ui, ui) != ui {
+        self.damage_page();
+    }
+}
+
+pub const fn set_wheel(&mut self, lines: Option<u32>) {
+    self.wheel_lines = lines;
+    self.list.set_wheel(lines);
+}
+```
+
+O que queda cando a páxina se pecha: a sección, para abrila outra vez onde estaba; o menú das listas; as zonas que cambiaron; as liñas da roda e as cores. Cada xanela ten a súa.
+
+### O que di de si: `is_open`, `is_pressed`, `is_waiting` e `covers`
+
+```rust
+pub const fn is_open(&self) -> bool {
+    self.open.is_some()
+}
+
+pub fn is_pressed(&self) -> bool {
+    self.list.is_pressed()
+        || self
+            .open
+            .as_ref()
+            .is_some_and(|open| open.pressed.is_some())
+}
+
+pub fn is_waiting(&self) -> bool {
+    self.open
+        .as_ref()
+        .is_some_and(|open| open.waiting.is_some())
+}
+
+pub fn covers(&self, area: Rect) -> bool {
+    self.open
+        .as_ref()
+        .is_some_and(|open| open.layout.page().contains(area))
+}
+```
+
+O que a xanela precisa saber: se as teclas e o rato son da páxina, se hai un botón do rato abaixo nela, se un atallo agarda polas súas teclas (e entón os atallos de meiga non fan nada), e se tapa unha zona: debaixo dela, a terminal non se debuxa.
+
+### Abrir, pechar e poñer ao día: `open`, `close`, `place`, `refresh`, `say` e `blur`
+
+```rust
+pub fn open(&mut self, now: Now, area: Rect, dpi: u32, cell: Size) {
+    self.close();
+    let rows = now.settings().rows(self.section);
+    let content = Content {
+        section: self.section,
+        rows: &rows,
+        waiting: None,
+        status: "",
+    };
+    let layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi), &content);
+    self.open = Some(Open {
+        bar: ScrollBar::new(dpi, layout.strip()),
+        now,
+        rows,
+        layout,
+        status: String::new(),
+        waiting: None,
+        captured: None,
+        focus: Part::Section(self.section),
+        keyboard: false,
+        hovered: None,
+        pressed: None,
+        pointer: None,
+        choices: Vec::new(),
+        wheel_rows: WheelRows::new(),
+        wheel_pages: WheelTurns::new(),
+    });
+    self.damage_page();
+    self.update_thumb();
+}
+
+pub fn close(&mut self) -> bool {
+    self.list.close();
+    let Some(open) = self.open.take() else {
+        return false;
+    };
+    push_damage(&mut self.damage, open.layout.page());
+    true
+}
+
+pub fn place(&mut self, area: Rect, dpi: u32, cell: Size) {
+    self.list.close();
+    self.lay_out(area, dpi, cell);
+}
+
+pub fn refresh(&mut self, now: Now) {
+    self.list.close();
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    open.now = now;
+    open.rows = open.now.settings().rows(self.section);
+    open.waiting = None;
+    open.focus = open.nearest(open.focus, self.section);
+    self.lay_out_again();
+}
+
+pub fn say(&mut self, text: String) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    if open.status != text {
+        open.status = text;
+        self.lay_out_again();
+    }
+}
+
+pub fn blur(&mut self) {
+    if self.list.close() {
+        self.rehover();
+    }
+    self.wait(None);
+}
+```
+
+| Función | Cando | Que fai |
+|---|---|---|
+| `open` | A roda dentada, ou Ctrl+Coma | A páxina, na sección da última vez, co teclado nela e sen que se vexa. |
+| `close` | Esc, a roda, un clic nunha tab… | Solta todo, e o seguinte fotograma debuxa a terminal que estaba debaixo. |
+| `place` | A xanela cambia de tamaño ou de monitor | O mesmo, no sitio e na escala de agora. |
+| `refresh` | O arquivo cambiou, pola páxina ou por un editor | As filas co que hai agora, sen mover nin o desprazamento nin o teclado. A lista péchase, e ningún atallo agarda: os seus valores poden ser outros. |
+| `say` | Algo foi mal, ou un atallo era doutra acción | A nota de abaixo. |
+| `blur` | A xanela perde o teclado, ou prémese o seu marco | Pecha a lista, e o atallo que agardaba queda coma estaba. |
+
+### O teclado: `key`
+
+```rust
+pub fn key(&mut self, event: &KeyEvent, repeats: bool) -> Option<Asked> {
+    if !event.down {
+        return None;
+    }
+    let is_new = !repeats;
+    if self.list.is_open() {
+        let does = matches!(event.key, VK_RETURN | VK_SPACE | VK_ESCAPE);
+        let chosen = (is_new || !does).then(|| self.list.key(event)).flatten();
+        return self.choose(chosen);
+    }
+    let open = self.open.as_mut()?;
+    if is_new {
+        open.captured = None;
+    } else if open.captured == Some(event.key) {
+        return None;
+    }
+    if let Some((row, item)) = open.waiting {
+        return if is_new {
+            self.capture(row, item, event)
+        } else {
+            None
+        };
+    }
+    if event.controls.ctrl() || event.controls.alt() {
+        return None;
+    }
+    open.focus = open.nearest(open.focus, self.section);
+    match event.key {
+        VK_ESCAPE if is_new => {
+            self.close();
+        }
+        VK_TAB => self.step(event.controls.shift()),
+        VK_UP => self.go_up_or_down(false),
+        VK_DOWN => self.go_up_or_down(true),
+        VK_LEFT => return self.go_aside(false),
+        VK_RIGHT => return self.go_aside(true),
+        VK_RETURN | VK_SPACE if is_new => return self.enter(),
+        VK_DELETE | VK_BACK if is_new => {
+            let Part::Item(row, Item::Chord(index)) = open.focus else {
+                return None;
+            };
+            return self.activate(row, Item::Remove(index));
+        }
+        VK_PRIOR | VK_NEXT => {
+            if Rows(&mut open.layout).page(event.key == VK_PRIOR) {
+                self.scrolled();
+            }
+        }
+        VK_HOME | VK_END => {
+            let last = open.layout.last_offset();
+            let offset = if event.key == VK_HOME { 0 } else { last };
+            if open.layout.scroll_to(offset) {
+                self.scrolled();
+            }
+        }
+        _ => {}
+    }
+    None
+}
+```
+
+A orde é a que importa:
+
+1. **Coa lista aberta**, as teclas son dela. Intro, Espazo e Esc só contan a primeira vez que baixan: o mesmo Intro que a abriu, se segue abaixo, non pode escoller.
+2. **A tecla que rematou unha espera**, mentres siga abaixo, nada.
+3. **Cun atallo agardando**, a tecla é para el ([`capture`](#os-atallos-change_keys-wait-e-capture)).
+4. **Con Ctrl ou Alt**, nada: esas combinacións son dos atallos de meiga, e deles, coa páxina aberta, só vale o da propia páxina, que a xanela mira antes.
+5. **As demais**, coma di a táboa de arriba. Unha tecla que se repite move, despraza e cambia un número; pero nin abre, nin pecha, nin acende nada: deixar o dedo en Espazo non acende e apaga un interruptor trinta veces por segundo.
+
+### O rato: `moved`, `left`, `down`, `up`, `wheel` e `capture_lost`
+
+```rust
+pub fn moved(&mut self, at: Point, now: Instant) -> bool {
+    let Some(open) = &mut self.open else {
+        return false;
+    };
+    let entered = open.pointer.replace(at).is_none();
+    if self.list.is_open() {
+        self.list.moved(at, now);
+        return entered;
+    }
+    let offset = open.layout.offset();
+    if open.pressed == Some(Part::Strip) {
+        open.bar.drag(at, &mut Rows(&mut open.layout), now);
+    }
+    if open.layout.offset() == offset {
+        self.rehover();
+        self.update_thumb();
+    } else {
+        self.scrolled();
+    }
+    entered
+}
+
+pub fn left(&mut self) {
+    self.list.left();
+    if let Some(open) = &mut self.open {
+        open.pointer = None;
+    }
+    self.rehover();
+    self.update_thumb();
+}
+
+pub fn down(&mut self, button: Button, at: Point, now: Instant) {
+    if self.list.is_open() {
+        self.list.down(button, at);
+        self.rehover();
+        return;
+    }
+    let section = self.section;
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    if button != Button::Left {
+        self.wait(None);
+        return;
+    }
+    if open.pressed.is_some() {
+        return;
+    }
+    let part = open.layout.part_at(at);
+    open.pressed = Some(part);
+    let focus = match part {
+        Part::Section(_) => Part::Section(section),
+        Part::Item(row, Item::More) => Part::Item(row, Item::Less),
+        Part::Item(row, Item::Remove(index)) => Part::Item(row, Item::Chord(index)),
+        Part::File | Part::Item(..) => part,
+        Part::Strip | Part::Page | Part::Outside => open.focus,
+    };
+    let offset = open.layout.offset();
+    if part == Part::Strip {
+        open.bar.press(at, &mut Rows(&mut open.layout), now);
+    }
+    let highlight = open.highlight(part);
+    push_damage(&mut self.damage, highlight);
+    let is_scrolled = open.layout.offset() != offset;
+    self.focus_on(focus, false);
+    if is_scrolled {
+        self.scrolled();
+    } else {
+        self.update_thumb();
+    }
+}
+
+pub fn up(&mut self, button: Button, at: Point) -> Option<Asked> {
+    if self.list.is_open() {
+        let chosen = self.list.up(button, at);
+        return self.choose(chosen);
+    }
+    let open = self.open.as_mut()?;
+    if button != Button::Left {
+        return None;
+    }
+    let pressed = open.pressed.take()?;
+    open.bar.release();
+    let highlight = open.highlight(pressed);
+    push_damage(&mut self.damage, highlight);
+    let is_click = open.layout.part_at(at) == pressed;
+    let waited = open.waiting;
+    if pressed != Part::Strip {
+        self.wait(None);
+    }
+    self.rehover();
+    self.update_thumb();
+    match pressed {
+        _ if !is_click => None,
+        Part::Section(section) => {
+            self.show(section);
+            None
+        }
+        Part::File => Some(Asked::OpenFile),
+        Part::Item(row, item) if waited != Some((row, item)) => self.activate(row, item),
+        _ => None,
+    }
+}
+
+pub fn wheel(&mut self, at: Point, delta: i16, horizontal: bool, now: Instant) {
+    if self.list.is_open() {
+        self.list.wheel(at, delta, horizontal, now);
+        return;
+    }
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    if horizontal || !open.layout.page().contains_point(at) {
+        return;
+    }
+    // The pixels that a notch scrolls, so that the turns of less than a
+    // notch of a touchpad move the rows smoothly.
+    let by = match self.wheel_lines {
+        Some(lines) => {
+            let line = u32::try_from(open.layout.wheel_line()).unwrap_or(0);
+            open.wheel_rows.add(delta, lines.saturating_mul(line))
+        }
+        None => {
+            let page = Rows(&mut open.layout).step();
+            open.wheel_pages.add(delta, false).saturating_mul(page)
+        }
+    };
+    // Forward goes up.
+    if open.layout.scroll_by(by.saturating_neg()) {
+        self.scrolled();
+    }
+}
+
+pub fn capture_lost(&mut self) {
+    self.list.capture_lost();
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    open.bar.release();
+    if let Some(pressed) = open.pressed.take() {
+        let highlight = open.highlight(pressed);
+        push_damage(&mut self.damage, highlight);
+    }
+    self.rehover();
+    self.update_thumb();
+}
+```
+
+- **Un clic** é baixar e subir o botón esquerdo na mesma parte, coma en calquera botón de Windows: se sobe fóra dela, non fai nada. O teclado vai á parte que se preme.
+- **Un clic fóra da lista** aberta só a pecha.
+- **Un clic no atallo que agarda** déixao coma estaba, e nada máis; noutra parte, tamén, e fai o que fai esa parte. Na barra de desprazamento non: así pódese buscar outra fila mentres agarda.
+- **A roda** despraza as filas estea onde estea o punteiro na páxina, tamén na columna. Suma os xiros de menos dun paso, os dun *touchpad*, en píxeles: por iso o desprazamento é suave.
+- **`moved`** di se é o primeiro movemento na xanela, que ten entón que pedirlle a Windows que avise de cando marcha.
+
+### Os fotogramas: `update`, `has_damage`, `take_damage` e `draw`
+
+```rust
+pub fn update(&mut self, now: Instant) -> Option<Instant> {
+    let open = self.open.as_mut()?;
+    let offset = open.layout.offset();
+    let next = open.bar.tick(&mut Rows(&mut open.layout), now);
+    if open.layout.offset() != offset {
+        self.scrolled();
+    }
+    next
+}
+
+pub fn has_damage(&self) -> bool {
+    !self.damage.is_empty() || self.list.has_damage()
+}
+
+pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
+    for area in self.damage.drain(..) {
+        damage(area);
+    }
+    self.list.take_damage(damage);
+}
+
+pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
+    let Self {
+        open,
+        section,
+        list,
+        cells,
+        ui,
+        ..
+    } = self;
+    let Some(open) = open else {
+        return;
+    };
+    let clip = canvas.clip();
+    if clip.intersects(open.layout.page()) && !list.covers(clip) {
+        let mut pen = Pen { font, cells, ui };
+        draw_page(canvas, &mut pen, open, *section);
+    }
+    list.draw(canvas, font);
+}
+```
+
+`update` só ten algo que facer mentres o botón está abaixo na franxa da barra, fóra do polgar: as filas seguen, unha páxina cada vez, e di cando voltar. Coa páxina aberta e sen tocar nada, non hai nin un temporizador nin un fotograma.
+
+`draw` debuxa só o que hai dentro do recorte do lenzo; e, se a lista o tapa enteiro, nin iso.
+
+### Cambiar de sección: `show`
+
+```rust
+fn show(&mut self, section: Section) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    if section == self.section {
+        return;
+    }
+    self.section = section;
+    open.rows = open.now.settings().rows(section);
+    open.waiting = None;
+    open.status.clear();
+    open.focus = Part::Section(section);
+    open.layout.scroll_to(0);
+    self.lay_out_again();
+}
+```
+
+Desde a primeira fila, co teclado na sección, e sen a nota nin o atallo que agardaba.
+
+### O sitio do teclado: `focus_on`, `bring_into_view`, `step`, `go_up_or_down`, `go_aside`, `enter` e `enter_rows`
+
+```rust
+fn focus_on(&mut self, part: Part, keyboard: bool) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let old = (open.focus, open.keyboard);
+    if old != (part, keyboard) {
+        (open.focus, open.keyboard) = (part, keyboard);
+        for (part, shows) in [old, (part, keyboard)] {
+            if shows {
+                push_damage(&mut self.damage, open.outline(part));
+            }
+        }
+    }
+    if keyboard {
+        self.bring_into_view();
+    }
+}
+
+fn bring_into_view(&mut self) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let part = match (open.waiting, open.focus) {
+        (Some(waiting), _) => Some(waiting),
+        (None, Part::Item(row, item)) if open.keyboard => Some((row, item)),
+        _ => None,
+    };
+    if let Some((row, item)) = part
+        && open.layout.reveal(row, item)
+    {
+        self.scrolled();
+    }
+}
+
+fn step(&mut self, back: bool) {
+    let Some(open) = &self.open else {
+        return;
+    };
+    let mut parts = vec![Part::Section(self.section)];
+    for (row, content) in open.rows.iter().enumerate() {
+        parts.extend(stops(content).into_iter().map(|item| Part::Item(row, item)));
+    }
+    parts.push(Part::File);
+    let now = parts.iter().position(|part| *part == open.focus);
+    let step = if back { parts.len() - 1 } else { 1 };
+    let next = (now.unwrap_or(0) + step) % parts.len();
+    self.focus_on(parts[next], true);
+}
+
+fn go_up_or_down(&mut self, down: bool) {
+    let Some(open) = &self.open else {
+        return;
+    };
+    let next = |index: usize| {
+        if down {
+            index.checked_add(1)
+        } else {
+            index.checked_sub(1)
+        }
+    };
+    let sections = Section::ALL.len();
+    let part = match open.focus {
+        Part::Item(row, item) => next(row).and_then(|row| {
+            let stops = stops(open.rows.get(row)?);
+            Some(Part::Item(row, like(item, &stops)))
+        }),
+        part => {
+            let index = Section::ALL
+                .iter()
+                .position(|section| part == Part::Section(*section))
+                .unwrap_or(sections);
+            next(index).and_then(|index| {
+                let section = Section::ALL.get(index).copied();
+                let file = (index == sections).then_some(Part::File);
+                section.map(Part::Section).or(file)
+            })
+        }
+    };
+    let part = part.unwrap_or(open.focus);
+    if let Part::Section(section) = part {
+        self.show(section);
+    }
+    self.focus_on(part, true);
+}
+
+fn go_aside(&mut self, right: bool) -> Option<Asked> {
+    let open = self.open.as_ref()?;
+    let Part::Item(row, item) = open.focus else {
+        let part = open.focus;
+        if right {
+            self.enter_rows();
+        } else {
+            self.focus_on(part, true);
+        }
+        return None;
+    };
+    let next = |index: usize| {
+        if right {
+            index.checked_add(1)
+        } else {
+            index.checked_sub(1)
+        }
+    };
+    let (part, change) = match item {
+        Item::Less => (
+            open.focus,
+            Some(if right { Item::More } else { Item::Less }),
+        ),
+        Item::Card(index) => (open.focus, next(index).map(Item::Card)),
+        _ => {
+            let stops = open.rows.get(row).map(stops).unwrap_or_default();
+            let now = stops.iter().position(|stop| *stop == item).unwrap_or(0);
+            let part = match next(now) {
+                None => Part::Section(self.section),
+                Some(next) => Part::Item(row, stops.get(next).copied().unwrap_or(item)),
+            };
+            (part, None)
+        }
+    };
+    self.focus_on(part, true);
+    self.activate(row, change?)
+}
+
+fn enter(&mut self) -> Option<Asked> {
+    let focus = self.open.as_ref()?.focus;
+    self.focus_on(focus, true);
+    match focus {
+        Part::File => Some(Asked::OpenFile),
+        Part::Item(_, Item::Less | Item::Card(_)) => None,
+        Part::Item(row, item) => self.activate(row, item),
+        _ => {
+            self.enter_rows();
+            None
+        }
+    }
+}
+
+fn enter_rows(&mut self) {
+    let first = self.open.as_ref().and_then(|open| open.rows.first());
+    if let Some(&item) = first.map(stops).unwrap_or_default().first() {
+        self.focus_on(Part::Item(0, item), true);
+    }
+}
+```
+
+- **`focus_on`**: leva o teclado a unha parte. Debuxa outra vez só os dous contornos, o que se quita e o que se pon; e, se é por unha tecla, despraza as filas para que se vexa.
+- **`step`**: Tab. Fai a lista de todas as paradas da páxina, e vai á seguinte, dando a volta.
+- **`go_up_or_down`**: á fila do lado, na parte que máis se pareza: do segundo atallo dunha acción ao segundo da seguinte, ou ao último que teña.
+- **`go_aside`**: nun número ou nos temas, cambia o valor; noutra fila, vai á parada do lado; e, desde a primeira, á columna.
+- **`enter`**: nun número e nos temas non fai nada, porque o que hai está xa escollido: cámbiano as frechas.
+
+### Facer o que fai unha parte: `activate`
+
+```rust
+fn activate(&mut self, row: usize, item: Item) -> Option<Asked> {
+    let open = self.open.as_ref()?;
+    let entries = &open.now.config.shortcuts;
+    let edit = match (&open.rows.get(row)?.control, item) {
+        (Control::Switch { change, .. }, Item::Switch) => change.clone(),
+        (Control::Number { less, .. }, Item::Less) => less.clone()?,
+        (Control::Number { more, .. }, Item::More) => more.clone()?,
+        (Control::Themes(cards), Item::Card(index)) => {
+            let card = cards.get(index).filter(|card| !card.chosen)?;
+            card.change.clone()
+        }
+        (Control::List { list, .. }, Item::List) => {
+            let list = *list;
+            self.open_list(row, list);
+            return None;
+        }
+        (Control::Keys { .. }, Item::Chord(_) | Item::Add) => {
+            self.wait(Some((row, item)));
+            return None;
+        }
+        (Control::Keys { chords, .. }, Item::Remove(index)) => {
+            let change = settings::free(entries, *chords.get(index)?);
+            return self.change_keys(change);
+        }
+        (Control::Keys { action, .. }, Item::Reset) => {
+            let change = settings::reset(entries, *action);
+            return self.change_keys(change);
+        }
+        _ => return None,
+    };
+    self.say(String::new());
+    Some(Asked::Change(vec![edit]))
+}
+```
+
+O mesmo para o rato e para o teclado. O cambio xa vén feito na fila ([`Control`](meiga-core.md#as-filas-row-control-card-list-choice-row-set-e-switch)): eiquí só se escolle cal. O que está nun extremo do seu rango, ou o tema que xa está posto, non pide nada. Unha lista ábrese, e un atallo ponse a agardar.
+
+### Os atallos: `change_keys`, `wait` e `capture`
+
+```rust
+fn change_keys(&mut self, change: Change) -> Option<Asked> {
+    let taken: Vec<String> = change
+        .taken
+        .iter()
+        .map(|(chord, action)| format!("{chord} was for \u{201c}{}\u{201d}.", action.title()))
+        .collect();
+    self.say(taken.join(" "));
+    (!change.edits.is_empty()).then_some(Asked::Change(change.edits))
+}
+
+fn wait(&mut self, waiting: Option<(usize, Item)>) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    if open.waiting != waiting {
+        open.waiting = waiting;
+        open.status.clear();
+        self.lay_out_again();
+    }
+}
+
+fn capture(&mut self, row: usize, item: Item, event: &KeyEvent) -> Option<Asked> {
+    let controls = event.controls;
+    let is_escape = event.key == VK_ESCAPE && !controls.ctrl() && !controls.alt();
+    let chord = if is_escape {
+        None
+    } else {
+        match Chord::pressed(event)? {
+            Ok(chord) => Some(chord),
+            Err(refusal) => {
+                self.say(refusal.to_string());
+                return None;
+            }
+        }
+    };
+    self.wait(None);
+    let open = self.open.as_mut()?;
+    open.captured = Some(event.key);
+    let Control::Keys { action, chords, .. } = &open.rows.get(row)?.control else {
+        return None;
+    };
+    let old = match item {
+        Item::Chord(index) => chords.get(index).copied(),
+        _ => None,
+    };
+    let change = settings::bind(&open.now.config.shortcuts, *action, chord?, old);
+    self.change_keys(change)
+}
+```
+
+- **`wait`**: un atallo agarda polas súas teclas, ou ningún. A nota de antes marcha.
+- **`capture`**: a tecla que baixa mentres agarda. `Chord::pressed` di se pode ser un atallo ([`Refusal`](meiga-core.md#a-combinación-que-se-preme-chordpressed-e-refusal)): Ctrl, Maiús ou Alt sós non son nada aínda; unha que non pode ser, a páxina di por que e segue agardando; e Esc só, sen Ctrl nin Alt, déixao coma estaba. Con Esc e outras teclas si se pode: Ctrl+Maiús+Esc.
+- **`change_keys`**: pide o cambio, e di de que accións eran as combinacións que lles quita: `Ctrl+Shift+W was for “Close tab”.` Non pregunta antes: o cambio vese, e o **Reset** desa outra acción desfaino.
+
+### A lista dun axuste: `open_list` e `choose`
+
+```rust
+fn open_list(&mut self, row: usize, list: List) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let Some(room) = open.layout.item(row, Item::List) else {
+        return;
+    };
+    let settings = open.now.settings();
+    open.choices = match list {
+        List::Font => {
+            let (installed, default) = installed_fonts();
+            settings.fonts(&installed, default)
+        }
+        _ => settings.choices(list),
+    };
+    let entries = open.choices.iter().enumerate().map(|(index, choice)| {
+        let entry = Entry::item(choice.label.clone(), index, true);
+        if choice.chosen { entry.bold() } else { entry }
+    });
+    let current = open.choices.iter().position(|choice| choice.chosen);
+    let layout = &open.layout;
+    self.list.open(
+        Menu::new(entries.collect()).with_current(current),
+        layout.dpi(),
+        layout.cell(),
+        Anchor::List(room),
+        layout.page(),
+        open.keyboard,
+    );
+    self.rehover();
+}
+
+fn choose(&mut self, chosen: Option<usize>) -> Option<Asked> {
+    // The list may be closed now.
+    self.rehover();
+    let choice = self.open.as_ref()?.choices.get(chosen?)?;
+    if choice.chosen {
+        return None;
+    }
+    let edit = choice.change.clone();
+    self.say(String::new());
+    Some(Asked::Change(vec![edit]))
+}
+```
+
+A lista é un [`MenuView`](#cratesmeigasrcmenurs), co ancho da súa caixa polo menos, debaixo dela ou enriba se non cabe, e desprázase se é longa. Ábrese co valor de agora á vista e en grosa. Os nomes das fontes só se buscan cando se abre a súa lista.
+
+### Refacer a páxina: `lay_out`, `lay_out_again`, `scrolled`, `rehover`, `update_thumb` e `damage_page`
+
+```rust
+fn lay_out(&mut self, page: Rect, dpi: u32, cell: Size) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let content = Content {
+        section: self.section,
+        rows: &open.rows,
+        waiting: open.waiting,
+        status: &open.status,
+    };
+    let mut layout = Layout::new(page, dpi, cell, ScrollBar::width_at(dpi), &content);
+    let old = &open.layout;
+    let scrolled = i64::from(old.offset()) * i64::from(dpi) / i64::from(old.dpi().max(1));
+    layout.scroll_to(i32::try_from(scrolled).unwrap_or(i32::MAX));
+    let follows = open.waiting.is_some()
+        || matches!(open.focus, Part::Item(row, _) if old.row(row).intersects(old.view()));
+    push_damage(&mut self.damage, old.page());
+    open.layout = layout;
+    open.bar.set_dpi(dpi);
+    open.bar.set_area(open.layout.strip());
+    self.damage_page();
+    if follows {
+        self.bring_into_view();
+    }
+    self.rehover();
+    self.update_thumb();
+}
+
+fn lay_out_again(&mut self) {
+    if let Some(open) = &self.open {
+        let layout = &open.layout;
+        self.lay_out(layout.page(), layout.dpi(), layout.cell());
+    }
+}
+
+fn scrolled(&mut self) {
+    if let Some(open) = &self.open {
+        push_damage(&mut self.damage, open.layout.view());
+    }
+    self.rehover();
+    self.update_thumb();
+}
+
+fn rehover(&mut self) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let part = open
+        .pointer
+        .filter(|_| !self.list.is_open())
+        .map(|at| open.layout.part_at(at));
+    open.bar.hover(part == Some(Part::Strip));
+    let hovered = part.filter(|part| {
+        matches!(part, Part::Section(_) | Part::File | Part::Item(..))
+            && open.pressed.is_none_or(|pressed| pressed == *part)
+    });
+    let old = mem::replace(&mut open.hovered, hovered);
+    if old != hovered {
+        for part in [old, hovered].into_iter().flatten() {
+            push_damage(&mut self.damage, open.highlight(part));
+        }
+    }
+}
+
+fn update_thumb(&mut self) {
+    let Some(open) = &mut self.open else {
+        return;
+    };
+    let rows = Rows(&mut open.layout);
+    if let Some(area) = open.bar.update(rows.history(), rows.rows()) {
+        push_damage(&mut self.damage, area);
+    }
+}
+
+fn damage_page(&mut self) {
+    if let Some(open) = &self.open {
+        push_damage(&mut self.damage, open.layout.page());
+    }
+}
+```
+
+- **`lay_out`**: o *layout* de novo, co desprazamento onde estaba, á escala de agora. A fila na que está o teclado segue á vista, agás se o usuario a desprazou fóra dela: un cambio non lle leva as filas de debaixo do punteiro.
+- **`scrolled`**: as filas movéronse. Debúxanse todas as da vista, sen a columna.
+- **`rehover`**: que ten debaixo agora o punteiro, tamén cando se move a páxina e non el. Mentres unha parte está premida, ningunha outra se resalta.
+
+### As paradas do teclado nunha fila: `stops`, `like` e `focused`
+
+```rust
+fn stops(row: &Row) -> Vec<Item> {
+    match &row.control {
+        Control::Switch { .. } => vec![Item::Switch],
+        Control::Number { .. } => vec![Item::Less],
+        Control::List { .. } => vec![Item::List],
+        Control::Themes(cards) => {
+            let chosen = cards.iter().position(|card| card.chosen);
+            vec![Item::Card(chosen.unwrap_or(0))]
+        }
+        Control::Keys {
+            chords, changed, ..
+        } => (0..chords.len())
+            .map(Item::Chord)
+            .chain([Item::Add])
+            .chain(changed.then_some(Item::Reset))
+            .collect(),
+    }
+}
+
+fn like(item: Item, stops: &[Item]) -> Item {
+    let mut same = stops.iter().filter(|stop| match item {
+        _ if stops.contains(&item) => **stop == item,
+        Item::Chord(_) => matches!(stop, Item::Chord(_)),
+        Item::Reset => **stop == Item::Add,
+        _ => false,
+    });
+    same.next_back().or(stops.first()).copied().unwrap_or(item)
+}
+
+fn focused(layout: &Layout, row: usize, item: Item) -> Rect {
+    match item {
+        Item::Less => layout.number(row),
+        _ => layout.item(row, item).unwrap_or(Rect::EMPTY),
+    }
+}
+```
+
+Un número é unha soa parada, e os temas tamén, no que está posto: dentro deles móvense as frechas. Un atallo, o seu **+** e o **Reset** son unha cada un; o ×, ningunha: para iso está Supr.
+
+`like` di a parada dunha fila que máis se parece a unha parte: a mesma, se a ten; para un atallo, o último da fila; para **Reset**, o **+**; e, se non, a primeira.
+
+### As fontes do ordenador: `installed_fonts`
+
+```rust
+fn installed_fonts() -> (Vec<String>, &'static str) {
+    let fonts = FontSystem::with_new_fonts()
+        .map(|fonts| fonts.monospaced_families())
+        .unwrap_or_default();
+    let default = FONT_FAMILIES
+        .into_iter()
+        .find(|name| fonts.iter().any(|font| font.eq_ignore_ascii_case(name)))
+        .unwrap_or_default();
+    (fonts, default)
+}
+```
+
+As de ancho fixo que hai instaladas agora, tamén as que se instalaron con meiga aberto ([`FontSystem`](meiga-render.md#fontsystem)), e cal delas colle meiga se o arquivo non di ningunha. Tarda 20 ms, e 100 a primeira vez: por iso só se chama cando se abre a lista.
+
+### Escribir na páxina: `Ink` e `Pen`
+
+```rust
+#[derive(Clone, Copy)]
+struct Ink {
+    color: Rgb,
+    behind: Rgb,
+    bold: bool,
+}
+
+impl Ink {
+    const fn new(color: Rgb, behind: Rgb) -> Self {
+        Self {
+            color,
+            behind,
+            bold: false,
+        }
+    }
+
+    const fn bold(self, bold: bool) -> Self {
+        Self { bold, ..self }
+    }
+}
+```
+
+```rust
+struct Pen<'a> {
+    font: &'a mut Font,
+    cells: &'a mut Vec<CellChar>,
+    ui: &'a Ui,
+}
+
+impl Pen<'_> {
+    fn write(&mut self, canvas: &mut Canvas<'_>, room: Rect, text: &str, ink: Ink) {
+        if !canvas.clip().intersects(room) {
+            return;
+        }
+        let cell = self.font.cell();
+        let columns = room.width() / cell.width.max(1);
+        text::fit(text, columns as usize, self.cells);
+        // A cell, and the room of a text, are a few dozen pixels high.
+        let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+        self.font.draw(
+            &mut canvas.clipped(room),
+            Point::new(room.left, top),
+            self.cells,
+            FontStyle {
+                bold: ink.bold,
+                italic: false,
+            },
+            ink.color,
+            ink.behind,
+        );
+    }
+
+    fn write_centred(&mut self, canvas: &mut Canvas<'_>, room: Rect, text: &str, ink: Ink) {
+        // The texts of the page are a few hundred pixels wide.
+        let width = text::width(text) as i32 * self.font.cell().width as i32;
+        let spare = (room.width() as i32 - width).max(0);
+        let left = room.left + spare / 2;
+        self.write(canvas, Rect { left, ..room }, text, ink);
+    }
+
+    fn write_lines(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        mut room: Rect,
+        lines: &[String],
+        ink: Ink,
+    ) -> Rect {
+        for text in lines {
+            let bottom = room.top + self.font.cell().height as i32;
+            self.write(canvas, Rect { bottom, ..room }, text, ink);
+            room.top = bottom;
+        }
+        room
+    }
+}
+```
+
+Un texto precisa saber a súa cor e a do fondo que ten detrás, para mesturar os bordos das letras; `Pen` ten a fonte, as celas e as cores, para non levar tres parámetros a cada función. Un texto que está fóra do recorte non se debuxa.
+
+### As caixas: `Border`, `draw_box`, `without_border` e `edge`
+
+```rust
+#[derive(Clone, Copy)]
+struct Border {
+    thick: u32,
+    color: Rgb,
+    radius: u32,
+}
+
+fn draw_box(canvas: &mut Canvas<'_>, room: Rect, border: Border, inside: Rgb, behind: Rgb) {
+    let Border {
+        thick,
+        color,
+        radius,
+    } = border;
+    canvas.fill_rounded(room, radius, color, behind);
+    let room = without_border(room, thick);
+    canvas.fill_rounded(room, radius.saturating_sub(thick), inside, color);
+}
+
+const fn without_border(room: Rect, thick: u32) -> Rect {
+    // A border is a few pixels.
+    let thick = thick as i32;
+    Rect::new(
+        room.left + thick,
+        room.top + thick,
+        room.right - thick,
+        room.bottom - thick,
+    )
+}
+
+fn edge(layout: &Layout, ui: &Ui) -> Border {
+    Border {
+        thick: layout.stroke(),
+        color: ui.border,
+        radius: layout.radius(),
+    }
+}
+```
+
+Unha caixa con bordo son dous rectángulos redondos ([`fill_rounded`](meiga-render.md#fill_rounded)), un dentro do outro: o de dentro, coas esquinas menos redondas no groso do bordo.
+
+### Debuxar a páxina: `draw_page`, `draw_column` e `draw_row`
+
+```rust
+fn draw_page(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section: Section) {
+    let (layout, ui) = (&open.layout, pen.ui);
+    let ink = Ink::new(ui.text, ui.surface);
+    canvas.fill(layout.page(), ui.surface);
+    draw_column(canvas, pen, open, section);
+    canvas.fill(layout.divider(), ui.line);
+
+    let view = &mut canvas.clipped(layout.view());
+    let (intro, room) = layout.intro();
+    pen.write_lines(view, room, intro, Ink::new(dim_text(ui), ui.surface));
+    for index in layout.rows() {
+        draw_row(view, pen, open, index);
+    }
+    open.bar.draw(view, Ground::Flat(ui.surface), ui);
+
+    canvas.fill(layout.status_line(), ui.line);
+    let (status, room) = layout.status();
+    pen.write_lines(canvas, room, status, ink);
+}
+
+fn draw_column(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section: Section) {
+    let (layout, ui) = (&open.layout, pen.ui);
+    if !canvas.clip().intersects(layout.column()) {
+        return;
+    }
+    let title = Ink::new(ui.text, ui.surface).bold(true);
+    pen.write(canvas, layout.title(), TITLE, title);
+    let sections = Section::ALL
+        .map(|section| {
+            let room = layout.section(section);
+            (Part::Section(section), room, section.title())
+        })
+        .into_iter()
+        .chain([(Part::File, layout.file(), FILE)]);
+    for (part, room, text) in sections {
+        let shows = part == Part::Section(section);
+        let behind = match open.look(part) {
+            Look::Rest | Look::Hovered if shows => ui.selected,
+            look => look.background(ui.surface, ui),
+        };
+        let highlight = layout.highlight(room);
+        if open.is_marked(part) {
+            // There is no room for the outline around it.
+            let (_, thick) = layout.focus(highlight);
+            let border = Border {
+                thick,
+                color: ui.matched,
+                radius: layout.radius(),
+            };
+            draw_box(canvas, highlight, border, behind, ui.surface);
+        } else if behind != ui.surface {
+            canvas.fill_rounded(highlight, layout.radius(), behind, ui.surface);
+        }
+        if shows {
+            canvas.fill(layout.mark(room), ui.matched);
+        }
+        let ink = Ink::new(ui.text, behind);
+        pen.write(canvas, layout.item_text(room), text, ink);
+    }
+}
+
+fn draw_row(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, index: usize) {
+    let (layout, ui) = (&open.layout, pen.ui);
+    let Some(row) = open.rows.get(index) else {
+        return;
+    };
+    canvas.fill(layout.line(index), ui.line);
+    let (label, note, room) = layout.text(index);
+    let below = pen.write_lines(canvas, room, label, Ink::new(ui.text, ui.surface));
+    let ink = Ink::new(dim_text(ui), ui.surface);
+    pen.write_lines(canvas, below, note, ink);
+
+    // The shortcut that waits for its keys has its own outline.
+    if let Part::Item(focus, item) = open.focus
+        && focus == index
+        && open.keyboard
+        && open.waiting != Some((index, item))
+    {
+        let room = focused(layout, index, item);
+        let (outline, thick) = layout.focus(room);
+        // A few pixels around it; and a switch is round.
+        let around = (room.left - outline.left) as u32;
+        let radius = match item {
+            Item::Switch => outline.height(),
+            _ => layout.radius() + around,
+        };
+        let border = Border {
+            thick,
+            color: ui.matched,
+            radius,
+        };
+        draw_box(canvas, outline, border, ui.surface, ui.surface);
+    }
+
+    let look = |item| open.look(Part::Item(index, item));
+    match &row.control {
+        Control::Switch { on, .. } => {
+            if let Some(room) = layout.item(index, Item::Switch) {
+                draw_switch(canvas, layout, room, *on, look(Item::Switch), ui);
+            }
+        }
+        Control::Number { text, less, more } => {
+            let enabled = (less.is_some(), more.is_some());
+            draw_number(canvas, pen, open, index, text, enabled);
+        }
+        Control::List { chosen, .. } => {
+            if let Some(room) = layout.item(index, Item::List) {
+                let behind = look(Item::List).background(ui.surface, ui);
+                draw_box(canvas, room, edge(layout, ui), behind, ui.surface);
+                let ink = Ink::new(ui.text, behind);
+                pen.write(canvas, layout.list_text(room), chosen, ink);
+                let chevron = layout.chevron(room);
+                draw_diagonals(canvas, chevron, layout.stroke(), ui.shortcut);
+            }
+        }
+        Control::Themes(cards) => {
+            for (item, room) in layout.items(index) {
+                if let Item::Card(card) = item
+                    && let Some(card) = cards.get(card)
+                {
+                    draw_card(canvas, pen, layout, room, card, look(item));
+                }
+            }
+        }
+        Control::Keys { chords, .. } => draw_keys(canvas, pen, open, index, chords),
+    }
+}
+```
+
+- **`draw_page`**: o fondo, a columna, as filas que se ven, a barra e a nota. As filas van cun lenzo recortado á súa vista: unha que se ve a medias non pinta enriba da nota.
+- **`draw_column`**: a sección que se mostra leva o seu fondo e a marca de cor á esquerda, tamén co punteiro enriba. O contorno do teclado vai por dentro, porque ao redor non hai sitio.
+- **`draw_row`**: a liña de enriba, o nome, a nota, máis apagada ([`dim_text`](#debuxar-draw-draw_header-draw_message-e-draw_text)), e o control. O contorno do teclado vai antes ca o control, arredor del. O atallo que agarda xa ten o seu.
+
+### Debuxar os controis: `draw_switch`, `draw_number`, `draw_card` e `draw_keys`
+
+```rust
+fn draw_switch(
+    canvas: &mut Canvas<'_>,
+    layout: &Layout,
+    room: Rect,
+    on: bool,
+    look: Look,
+    ui: &Ui,
+) {
+    let radius = room.height();
+    let (inside, knob) = if on {
+        let inside = match look {
+            Look::Rest => ui.matched,
+            Look::Hovered => ui.matched.mix(ui.text, TINT),
+            Look::Pressed => ui.matched.mix(ui.surface, TINT),
+        };
+        canvas.fill_rounded(room, radius, inside, ui.surface);
+        (inside, ui.surface)
+    } else {
+        let inside = look.background(ui.surface, ui);
+        let border = Border {
+            color: ui.shortcut,
+            radius,
+            ..edge(layout, ui)
+        };
+        draw_box(canvas, room, border, inside, ui.surface);
+        (inside, ui.shortcut)
+    };
+    canvas.fill_rounded(layout.knob(room, on), radius, knob, inside);
+}
+
+fn draw_number(
+    canvas: &mut Canvas<'_>,
+    pen: &mut Pen<'_>,
+    open: &Open,
+    index: usize,
+    text: &str,
+    enabled: (bool, bool),
+) {
+    let (layout, ui) = (&open.layout, pen.ui);
+    let room = layout.number(index);
+    let border = edge(layout, ui);
+    draw_box(canvas, room, border, ui.surface, ui.surface);
+    let mut between = room;
+    for (item, enabled) in [(Item::Less, enabled.0), (Item::More, enabled.1)] {
+        let Some(button) = layout.item(index, item) else {
+            continue;
+        };
+        let look = open.look(Part::Item(index, item));
+        let behind = if enabled {
+            look.background(ui.surface, ui)
+        } else {
+            ui.surface
+        };
+        if behind != ui.surface {
+            // Inside the border, and as far again from it.
+            let room = without_border(button, 2 * border.thick);
+            canvas.fill_rounded(room, border.radius - border.thick, behind, ui.surface);
+        }
+        let color = if enabled { ui.text } else { ui.disabled };
+        let glyph = layout.glyph(button);
+        if item == Item::Less {
+            between.left = button.right;
+            draw_minimize(canvas, glyph, layout.stroke(), color);
+        } else {
+            between.right = button.left;
+            draw_plus(canvas, glyph, layout.stroke(), color);
+        }
+    }
+    pen.write_centred(canvas, between, text, Ink::new(ui.text, ui.surface));
+}
+
+fn draw_card(
+    canvas: &mut Canvas<'_>,
+    pen: &mut Pen<'_>,
+    layout: &Layout,
+    room: Rect,
+    card: &Card,
+    look: Look,
+) {
+    if !canvas.clip().intersects(room) {
+        return;
+    }
+    let ui = pen.ui;
+    let (palette, edge) = (&card.theme.palette, edge(layout, ui));
+    let border = match look {
+        _ if card.chosen => Border {
+            thick: 2 * edge.thick,
+            color: ui.matched,
+            ..edge
+        },
+        Look::Rest => edge,
+        Look::Hovered | Look::Pressed => Border {
+            color: ui.shortcut,
+            ..edge
+        },
+    };
+    let behind = palette.background;
+    draw_box(canvas, room, border, behind, ui.surface);
+    let ink = Ink::new(palette.foreground, behind).bold(card.chosen);
+    pen.write(canvas, layout.card_name(room), &card.name, ink);
+    let colors = [card.theme.accent].into_iter();
+    let colors = colors.chain(palette.colors.into_iter().skip(1));
+    for (swatch, color) in layout.swatches(room).into_iter().zip(colors) {
+        canvas.fill_rounded(swatch, swatch.height(), color, behind);
+    }
+}
+
+fn draw_keys(
+    canvas: &mut Canvas<'_>,
+    pen: &mut Pen<'_>,
+    open: &Open,
+    index: usize,
+    chords: &[Chord],
+) {
+    let (layout, ui) = (&open.layout, pen.ui);
+    let (radius, stroke) = (layout.radius(), layout.stroke());
+    let look = |item| open.look(Part::Item(index, item));
+    // The background of a shortcut, and of the button that adds one.
+    let chip = |item| match look(item) {
+        Look::Rest => ui.highlight,
+        Look::Hovered => ui.selected,
+        Look::Pressed => ui.pressed,
+    };
+    // A glyph is brighter under the pointer.
+    let color = |item| match look(item) {
+        Look::Rest => ui.shortcut,
+        Look::Hovered | Look::Pressed => ui.text,
+    };
+    for (item, room) in layout.items(index) {
+        if !canvas.clip().intersects(room) {
+            continue;
+        }
+        if open.waiting == Some((index, item)) {
+            let border = Border {
+                color: ui.matched,
+                ..edge(layout, ui)
+            };
+            draw_box(canvas, room, border, ui.surface, ui.surface);
+            let ink = Ink::new(ui.text, ui.surface);
+            pen.write_centred(canvas, room, PRESS, ink);
+            continue;
+        }
+        match item {
+            Item::Chord(chord) => {
+                let behind = chip(item);
+                canvas.fill_rounded(room, radius, behind, ui.surface);
+                let text = chords.get(chord).map(Chord::to_string).unwrap_or_default();
+                let cross = layout.item(index, Item::Remove(chord));
+                let ink = Ink::new(ui.text, behind);
+                pen.write(canvas, layout.chip_text(room, cross), &text, ink);
+            }
+            Item::Remove(chord) => {
+                let behind = chip(Item::Chord(chord));
+                if look(item) != Look::Rest {
+                    canvas.fill_rounded(room, radius, chip(item), behind);
+                }
+                draw_diagonals(canvas, layout.glyph(room), stroke, color(item));
+            }
+            Item::Add => {
+                canvas.fill_rounded(room, radius, chip(item), ui.surface);
+                draw_plus(canvas, layout.glyph(room), stroke, color(item));
+            }
+            Item::Reset => {
+                let behind = look(item).background(ui.surface, ui);
+                canvas.fill_rounded(room, radius, behind, ui.surface);
+                let ink = Ink::new(color(item), behind);
+                pen.write_centred(canvas, room, RESET, ink);
+            }
+            _ => {}
+        }
+    }
+}
+```
+
+- **`draw_switch`**: acendido, cheo da cor do tema e co círculo do fondo; apagado, só o contorno. A diferenza vese tamén sen distinguir as cores: o círculo está no outro lado.
+- **`draw_number`**: o número entre o − e o +. O que xa non pode ir a máis ou a menos vese apagado, e non se resalta.
+- **`draw_card`**: un tema coas **súas** cores, e non coas da páxina: o nome, na cor do seu texto sobre o seu fondo, e seis círculos, a súa cor de acento e cinco da súa paleta. O que está posto leva o bordo do dobre de groso, na cor do tema da xanela, e o nome en grosa.
+- **`draw_keys`**: os atallos cos seus ×, o **+** e o **Reset**; e o que agarda polas súas teclas, coma unha caixa co texto que o di. Un signo é máis claro debaixo do punteiro.
+
+Os signos son os da barra das tabs: [`draw_diagonals` e `draw_plus`](#a-cruz-a-frecha-e-o-signo-máis-draw_diagonals-e-draw_plus), e [`draw_minimize`](#os-glifos-dos-botóns-da-xanela-draw_minimize-draw_outline-draw_square-e-draw_restore) para o −.
+
+## `crates/meiga/src/settings/tests.rs`
+
+Desde a subfase 10.1. As probas da [vista da páxina](#cratesmeigasrcsettingsrs), sen xanela: `Page` ten a vista e o texto dun arquivo, e fai o que faría a xanela co que pide a páxina: cambia o arquivo co [editor de verdade](meiga-core.md#cratesmeiga-coresrcconfigeditrs), relélleo e dállo á páxina. Por iso case todas comparan **o texto do arquivo**, e non só o que pide un clic. As que miran cores debuxan nun lenzo en memoria coa fonte da xanela (`drawn`), e as das formas exactas compáranse, píxel a píxel, cun lenzo no que a proba debuxa o que ten que haber (`assert_same`).
+
+```rust
+const UI: Ui = theme::DEFAULT.ui;
+const CELL: Size = Size::new(7, 16);
+const AREA: Rect = Rect::new(0, 32, 1200, 832);
+const LOW: Rect = Rect::new(0, 32, 1200, 432);
+const VK_SHIFT: u16 = 0x10;
+const VK_CONTROL: u16 = 0x11;
+const CTRL: ControlKeys = ControlKeys::LEFT_CTRL;
+const SHIFT: ControlKeys = ControlKeys::SHIFT;
+```
+
+```rust
+fn settings(text: &str) -> Now {
+    let (config, problems) = config::parse(text.as_bytes()).unwrap();
+    assert_eq!(problems, [], "{text}");
+    let found = ["PowerShell", "Command Prompt", "Ubuntu"].map(|name| Profile {
+        name: name.to_owned(),
+        command: "cmd.exe".to_owned(),
+        folder: Folder::Home,
+    });
+    let (profiles, problems) = Profiles::merge(found.to_vec(), &config, &Environment::default());
+    assert_eq!(problems, []);
+    Now {
+        config,
+        profiles,
+        font: "Cascadia Mono".to_owned(),
+    }
+}
+
+fn key_with(key: u16, controls: ControlKeys) -> KeyEvent {
+    KeyEvent {
+        key,
+        scan: 0,
+        character: 0,
+        unshifted: 0,
+        down: true,
+        controls,
+        repeat: 1,
+    }
+}
+
+fn key(key: u16) -> KeyEvent {
+    key_with(key, ControlKeys::empty())
+}
+
+fn middle(room: Rect) -> Point {
+    Point::new(
+        i32::midpoint(room.left, room.right),
+        i32::midpoint(room.top, room.bottom),
+    )
+}
+
+struct Page {
+    view: SettingsView,
+    file: String,
+    now: Instant,
+}
+
+impl Page {
+    fn new(section: Section, file: &str) -> Self {
+        Self::over(AREA, section, file)
+    }
+
+    fn over(area: Rect, section: Section, file: &str) -> Self {
+        let mut page = Self {
+            view: SettingsView::new(),
+            file: file.to_owned(),
+            now: Instant::now(),
+        };
+        page.view.section = section;
+        page.view.open(settings(file), area, 96, CELL);
+        page.damage();
+        page
+    }
+
+    fn open(&self) -> &Open {
+        self.view.open.as_ref().unwrap()
+    }
+
+    fn layout(&self) -> &Layout {
+        &self.open().layout
+    }
+
+    fn damage(&mut self) -> Vec<Rect> {
+        let mut areas = Vec::new();
+        self.view.take_damage(&mut |area| areas.push(area));
+        areas
+    }
+
+    fn row(&self, label: &str) -> usize {
+        let mut rows = self.open().rows.iter();
+        rows.position(|row| row.label == label).unwrap()
+    }
+
+    fn room(&self, label: &str, item: Item) -> Rect {
+        self.layout().item(self.row(label), item).unwrap()
+    }
+
+    fn at(&self, label: &str, item: Item) -> Point {
+        middle(self.room(label, item))
+    }
+
+    fn answer(&mut self, asked: Option<Asked>) -> bool {
+        let Some(asked) = asked else {
+            return false;
+        };
+        let Asked::Change(edits) = asked else {
+            panic!("{asked:?}");
+        };
+        let file = apply(self.file.as_bytes(), &edits).unwrap();
+        self.file = String::from_utf8(file).unwrap();
+        self.view.refresh(settings(&self.file));
+        true
+    }
+
+    fn click(&mut self, at: Point) -> bool {
+        self.view.moved(at, self.now);
+        self.view.down(Button::Left, at, self.now);
+        let asked = self.view.up(Button::Left, at);
+        assert!(!self.view.is_pressed());
+        self.answer(asked)
+    }
+
+    fn key(&mut self, event: &KeyEvent) -> bool {
+        let asked = self.view.key(event, false);
+        self.answer(asked)
+    }
+
+    fn press(&mut self, vk: u16) -> bool {
+        self.key(&key(vk))
+    }
+
+    fn hold(&mut self, vk: u16) -> bool {
+        let asked = self.view.key(&key(vk), true);
+        self.answer(asked)
+    }
+
+    fn focus(&self) -> (Part, bool) {
+        (self.open().focus, self.open().keyboard)
+    }
+
+    fn go_to(&mut self, label: &str, item: Item) {
+        let part = Part::Item(self.row(label), item);
+        for _ in 0..500 {
+            if self.focus().0 == part {
+                return;
+            }
+            self.press(VK_TAB);
+        }
+        panic!("the keyboard does not stop at {part:?}");
+    }
+
+    fn chords(&self, label: &str) -> Vec<String> {
+        match &self.open().rows[self.row(label)].control {
+            Control::Keys { chords, .. } => chords.iter().map(Chord::to_string).collect(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn value(&self, label: &str, index: i32) -> Point {
+        let room = self.room(label, Item::List);
+        Point::new(middle(room).x, room.bottom + 5 + 14 + 32 * index)
+    }
+
+    fn draw(&mut self) -> Vec<u32> {
+        self.draw_in(Rect::new(0, 0, AREA.right, AREA.bottom))
+    }
+
+    fn draw_in(&mut self, clip: Rect) -> Vec<u32> {
+        drawn(|canvas, font| self.view.draw(&mut canvas.clipped(clip), font))
+    }
+}
+```
+
+```rust
+fn drawn(draw: impl FnOnce(&mut Canvas<'_>, &mut Font)) -> Vec<u32> {
+    let fonts = FontSystem::new().unwrap();
+    let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+    let size = Size::new(AREA.right as u32, AREA.bottom as u32);
+    let mut pixels = vec![0; (size.width * size.height) as usize];
+    draw(
+        &mut Canvas::new(&mut pixels, size, size.width as usize).unwrap(),
+        &mut font,
+    );
+    pixels
+}
+
+fn color_at(pixels: &[u32], at: Point) -> u32 {
+    pixels[(at.y * AREA.right + at.x) as usize]
+}
+
+fn has(pixels: &[u32], area: Rect, color: Rgb) -> bool {
+    (area.top..area.bottom).any(|y| {
+        (area.left..area.right).any(|x| color_at(pixels, Point::new(x, y)) == pixel(color))
+    })
+}
+
+fn assert_same(pixels: &[u32], expected: &[u32], area: Rect, hole: Rect) {
+    for y in area.top..area.bottom {
+        for x in area.left..area.right {
+            let at = Point::new(x, y);
+            if !hole.contains_point(at) {
+                assert_eq!(color_at(pixels, at), color_at(expected, at), "{at:?}");
+            }
+        }
+    }
+}
+```
+
+| Proba | Que comproba |
+|---|---|
+| `it_opens_over_the_terminal_and_escape_closes_it` | Tapa a terminal e nada máis, debúxase enteira ao abrir e ao pechar, e Esc péchaa. |
+| `a_closed_page_takes_nothing` | Pechada, nin as teclas, nin o rato, nin os avisos da xanela fan nada. |
+| `a_click_on_a_section_shows_it_from_its_first_row` | Un clic nunha sección móstraa desde arriba; a páxina ábrese nela a vez seguinte; e na que xa se mostra só cambia o seu fondo. |
+| `what_is_under_the_pointer_lights_up_and_only_it_is_drawn_again` | Só se debuxan os dous resaltes, o que se quita e o que se pon; na páxina baleira, ningún; e cunha parte premida, ningunha outra. |
+| `a_click_goes_down_and_up_on_the_same_part` | Se o botón sobe noutra parte, nada; os outros botóns, nada; e perder o rato á metade desfai o clic. `Open config.toml` pide abrir o arquivo. |
+| `the_buttons_and_the_arrows_change_a_number_up_to_its_ends` | − e + e as frechas, tamén mentres están abaixo, ata 72; Intro e Supr non fan nada nun número. |
+| `the_list_of_a_setting_has_its_values_and_a_click_outside_only_closes_it` | Os perfís; un clic fóra pecha a lista e nada máis; e o valor que xa ten non cambia o arquivo. |
+| `the_keyboard_opens_a_list_moves_in_it_and_escape_closes_only_it` | O Intro que a abre, se segue abaixo, non escolle; Esc pecha a lista e non a páxina; e ábrese no valor de agora. |
+| `the_list_of_the_fonts_has_the_ones_of_the_computer` | As fontes de verdade do ordenador, a de meiga marcada con `(default)`, e outra escríbese co seu nome. |
+| `a_click_on_a_theme_or_the_arrows_take_it` | Un clic ou as frechas poñen o tema, e nos extremos paran. |
+| `a_shortcut_waits_for_its_keys_and_takes_them` | Un clic e as teclas: a combinación vella queda en `none` e a nova coa acción; o **+** engade outra; e as que xa ten non cambian nada. |
+| `a_shortcut_taken_from_another_action_says_so_until_something_else_changes` | A nota di de que acción era a combinación, e marcha co seguinte cambio. |
+| `the_keys_that_cannot_be_a_shortcut_say_why_and_it_waits_for_others` | Unha letra soa non pode ser: a páxina di por que e segue agardando; e Esc déixao coma estaba. |
+| `the_key_of_a_new_shortcut_does_nothing_else_while_it_stays_down` | Maiús+↓ de atallo, mentres segue abaixo, non baixa polas filas. |
+| `a_click_leaves_the_shortcut_that_waits_as_it_was` | En si mesmo, noutro, en nada, con outro botón; e que na barra de desprazamento segue agardando. |
+| `a_shortcut_goes_away_with_its_cross_or_delete_and_reset_gives_the_ones_of_meiga` | O ×, Supr e Retroceso quítano, unha soa vez por tecla, e **Reset** devolve os de meiga. |
+| `tab_goes_round_all_that_the_page_has_and_shift_tab_back` | As paradas de Tab, unha por unha, nas dúas direccións. |
+| `the_arrows_go_between_the_rows_and_the_sections` | Entre seccións, da columna ás filas e ao revés, entre os atallos dunha acción, e ao que máis se parece da fila seguinte. |
+| `a_key_with_ctrl_or_alt_and_one_that_goes_up_do_nothing_on_the_page` | Con Ctrl ou Alt, ao subir, e Espazo e Esc repetidos, nada. |
+| `the_outline_of_the_keyboard_shows_with_a_key_and_goes_with_the_mouse` | O contorno sae cunha tecla e marcha co rato, e a primeira tecla segue desde alí. |
+| `the_rows_scroll_with_the_wheel_and_the_keys` | Tres liñas por paso, ou as que diga Windows, ou por páxinas; os xiros dun *touchpad* suman; as teclas; e o teclado devolve á vista a súa fila. |
+| `the_wheel_scrolls_the_list_that_is_open_and_not_the_rows` | Cunha lista aberta que non cabe, a roda é para ela: despois de desprazala ata o primeiro valor, e ata o último, un clic no mesmo sitio escolle ese; e as filas seguen onde estaban. |
+| `the_scroll_bar_moves_the_rows` | Arrastrar o polgar, tamén fóra da páxina; e o botón abaixo na franxa, páxina a páxina, coas filas debuxadas outra vez en cada unha. |
+| `what_the_page_says_stays_until_something_else_changes` | A nota quítalles sitio ás filas, queda mentres só se move o teclado, e marcha cun cambio ou con outra sección. |
+| `new_settings_show_with_the_rows_and_the_keyboard_where_they_were` | O arquivo cambia noutro programa: nin o desprazamento nin o teclado se moven, a lista péchase, e se a fila xa non está, o teclado vai á última. |
+| `a_new_size_or_scale_of_the_window_keeps_the_first_row_in_view` | Ao 150 %, o mesmo desprazamento, da metade máis; e unha xanela na que caben todas móstraas desde a primeira. |
+| `going_to_another_window_closes_the_list` | Ir a outra xanela pecha a lista, e a páxina non. |
+| `the_column_shows_the_section_that_is_open_and_the_one_under_the_pointer` | As cores da columna: a sección que se mostra coa súa marca, a de debaixo do punteiro, a premida, e o contorno do teclado por dentro. |
+| `a_switch_is_full_of_colour_when_it_is_on` | As cores dun interruptor acendido e apagado, debaixo do punteiro e premido. |
+| `a_number_shows_which_way_it_can_go` | En 72, o + apagado e sen resalte. |
+| `a_list_shows_its_value_and_opens_over_the_page` | A caixa, o valor, a frecha, e a lista enriba da páxina. |
+| `a_theme_shows_with_its_own_colours` | O fondo, o texto, o acento e as cinco cores de cada tema, e o bordo do que está posto. |
+| `a_shortcut_lights_up_and_shows_that_it_waits` | As cores dun atallo, do seu ×, do **+** e do **Reset**; e a caixa do que agarda. |
+| `the_outline_of_the_keyboard_goes_around_what_changes_a_row` | O contorno, co fondo entre el e a caixa; e arredor do número enteiro. |
+| `the_page_draws_its_status_its_bar_and_only_what_changed` | A nota coa súa liña, a barra, que ningunha fila pinta debaixo da nota, e que fóra do recorte non se toca **ningún** píxel. |
+| `the_page_takes_the_colours_of_another_theme` | Con outro tema, a páxina debúxase enteira nas súas cores; co mesmo, nada. |
+| `the_texts_of_the_page_are_easy_to_read_in_every_theme` | En todos os temas de meiga, o contraste de cada texto co seu fondo é de 4,5 polo menos, e o do que non é texto, de 3, coma piden as pautas de accesibilidade (WCAG). |
+| `the_scroll_bar_counts_the_pixels_of_the_rows_from_the_last_one` | O que lle din as filas á barra: o alto do que se ve, e cantos píxeles lles quedan, contados desde o final, coma as liñas do historial. |
+| `a_lower_window_keeps_in_view_where_the_keyboard_is_and_what_waits_for_its_keys` | Nunha xanela que queda máis baixa, a fila na que está o teclado, se se ve o seu contorno, e o atallo que agarda polas súas teclas seguen á vista; e se o último foi o rato, as filas non se moven. |
+| `from_a_shortcut_that_a_row_does_not_have_the_keyboard_goes_to_its_last_one` | Do terceiro atallo dunha acción, o teclado vai ao segundo doutra que só ten dous. |
+| `what_the_list_covers_is_not_drawn_below_it` | Debaixo da lista aberta non se debuxa a páxina: nin se escribe un texto. |
+| `a_text_goes_where_its_room_says_and_ends_with_dots_if_it_does_not_fit` | `Pen`: o texto a media altura, cortado con … se non cabe; centrado, cun píxel de menos á esquerda se sobran impares; e por liñas, desde arriba. Cada un é igual ao mesmo texto escrito pola fonte no punto que di a proba. |
+| `the_corners_of_a_switch_are_round_and_an_outline_follows_the_ones_of_its_box` | As esquinas exactas dun interruptor apagado, e as do contorno do teclado: as da caixa, máis a distancia ata ela, e as dun interruptor, redondas. |
+| `the_borders_get_thicker_with_the_scale_and_what_they_hold_makes_room_for_them` | Ao 300 %, o bordo do tema que está posto é de seis píxeles; e o resalte do − vai por dentro do bordo do número, tan lonxe del coma o bordo ten de groso. |
+
 ## `crates/meiga/src/saver.rs`
 
 Desde a subfase 7.1. O **gardado da sesión** ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): meiga garda a súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, 2 s despois do primeiro cambio que aínda non gardou, e cando se pecha a xanela, coma di o comentario do módulo. A xanela fai o texto do arquivo, en microsegundos, e dállo a un fío seu, que o escribe mentres a xanela segue: a xanela nunca agarda polo disco, salvo ao final. O fío agarda os textos sen espertar, e dos que chegaron mentres tanto escribe só o último, nun arquivo seu ao lado, `session.toml.<proceso>.tmp`, que leva ao disco (`FlushFileBuffers`) e pon no sitio de `session.toml`: quen le o arquivo atopa sempre o vello ou o novo, enteiro, e o novo xa está no disco cando ocupa o sitio do vello, cousa que un renomeado só non fai, coma di o comentario do módulo desde `44103c4` (decisión 6). Ata entón, o comentario dicía que o arquivo era o vello ou o novo tamén despois dun corte da luz, que Windows non documenta. Se non pode, non se ve nada: o arquivo vello queda, o seu vaise, e o seguinte cambio tenta outra vez (decisión 9). Un texto igual ao último non se escribe outra vez (decisión 5). Cando se pecha a xanela, dálle ao fío o seu último texto e deixa de gardar, e meiga agarda polo fío antes de rematar (decisión 7). O mesmo antes de que remate a sesión do usuario (`WM_QUERYENDSESSION`), porque os programas das tabs poden rematar mentres tanto, e pechar as súas tabs. Se remata (`WM_ENDSESSION`), a xanela agarda polo fío, porque Windows pode rematar meiga en calquera momento despois; se se cancelou, garda outra vez (decisión 8). Desde a 7.2, só un meiga ten o arquivo de cada vez, coma di agora o comentario do módulo ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 2): o primeiro que se abre mentres ningún outro o ten, que restaura nel a sesión, antes de abrir a súa xanela, e despois gárdaa. Outro que se abre mentres tanto, co mesmo arquivo, nin a restaura nin a garda ([Un meiga de cada vez](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a)). Dío un mutex con nome da sesión do usuario, co *hash* da ruta do arquivo no seu nome: vaise despois do último gardado, e Windows sóltao se meiga remata sen el. Desde a 7.3, meiga ábrese sempre, teña o que teña o arquivo, coma di agora o comentario do módulo ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), [Tecnoloxías › Recuperar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#87-recuperar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)). O que colle o arquivo borra primeiro os temporais seus que deixou ao seu carón un meiga que rematou de golpe, porque só el os escribe ([Os temporais que quedan](#os-temporais-que-quedan-remove_leftovers)). Un arquivo estragado vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, das que quedan as tres máis novas, e meiga garda en `session.toml` a sesión da súa xanela, coma di agora o comentario do módulo: unha nova, ao arrancar, ou, desde a 8.4, a que ten, cando `session` se acende mentres corre ([A copia dun arquivo estragado](#a-copia-dun-arquivo-estragado-read_file-keep-broken-e-last_number), [As copias que quedan](#as-copias-que-quedan-copies-prune-order-e-digits)). Un arquivo dunha versión despois, dun meiga máis novo, ou un que meiga non pode abrir nin ler, queda coma está: meiga nin o restaura nin garda nada nel. Unha caixa de mensaxe dío cando a xanela xa está na pantalla ([Por que non se restaura](#por-que-non-se-restaura-trouble-saves-e-text)). Desde a 8.4, `session` de `config.toml` cambia mentres meiga corre ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2): apagada, meiga escribe o que tiña, e solta o arquivo; acendida, cólleo se ningún outro meiga o ten, e leo coma ao arrancar, pero sen restaurar nada: garda nel só se o puido ler, ou despois de que un estragado foi á súa copia, e a caixa di por que non ([`open`](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a), [`set_file`](#gardar-save-send-stop-resume-finish-e-drop)).
@@ -15395,7 +17883,7 @@ fn latest(texts: &Receiver<String>) -> impl Iterator<Item = String> + '_ {
     })
 }
 
-fn write(path: &Path, text: &str) -> io::Result<()> {
+pub(crate) fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
     let folder = path
         .parent()
         .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
@@ -15403,16 +17891,17 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
     let mut temporary = path.as_os_str().to_owned();
     temporary.push(format!(".{}.tmp", process::id()));
     let temporary = PathBuf::from(temporary);
-    let result = write_new(&temporary, text).and_then(|()| fs::rename(&temporary, path));
+    let result =
+        write_new(&temporary, contents.as_ref()).and_then(|()| fs::rename(&temporary, path));
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
     }
     result
 }
 
-fn write_new(path: &Path, text: &str) -> io::Result<()> {
+fn write_new(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut file = File::create(path)?;
-    file.write_all(text.as_bytes())?;
+    file.write_all(contents)?;
     file.sync_all()
 }
 ```
@@ -15420,12 +17909,12 @@ fn write_new(path: &Path, text: &str) -> io::Result<()> {
 - **`Writer::start`**: o fío que escribe os textos en `path`, ou `None` se Windows non pode facelo, coma di o seu comentario: o seguinte texto tenta outra vez. Chámase `meiga session`, coma se chaman `conpty reader` ou `folder reader` os de `meiga-win`: así se recoñece nun depurador. `move` leva a ruta e o lado que recibe da canle ao fío, e `ok()?` converte o erro en `None`.
 - **`write_each`**: escribe en `path` cada texto que chega, ata que a xanela non envía máis, coma di o seu comentario: os que dá `latest`. `let _ =` descarta o erro: non se ve nada, e o seguinte texto tenta outra vez (decisión 9).
 - **`latest`**, desde `0020060`: cada texto que chega, ata que a xanela non envía máis, agardando por el, coma di o seu comentario; dos que chegaron mentres tanto, só o último (decisión 6). Un iterador, `iter::from_fn`, que chama á *closure* para cada elemento: `recv` agarda bloqueado, sen espertar, ata que chega un texto, ou ata que a canle se pecha e xa non queda ningún, e entón `ok()?` dá `None`, e o iterador, e o fío, rematan. `try_recv` colle sen agardar os que chegaron mentres tanto, e só queda o último: os de antes xa non valen. `+ '_` di que o iterador leva prestado o receptor. Ata `0020060`, era un bucle dentro de `write_each`: separado, próbase sen fío nin disco, e a proba falla se se escribe cada texto (máis abaixo).
-- **`write`**: escribe `text` en `path` a través dun arquivo seu ao lado, co identificador do proceso de meiga no seu nome, que vai ao disco e despois toma o sitio de `path`, coma di o seu comentario. Se non pode, `path` queda coma estaba, e o arquivo seu vaise:
+- **`write`**: escribe `contents` en `path` a través dun arquivo seu ao lado, co identificador do proceso de meiga no seu nome, que vai ao disco e despois toma o sitio de `path`, coma di o seu comentario. Se non pode, coma cun arquivo de só lectura ou un que outro programa ten aberto, `path` queda coma estaba, e o arquivo seu vaise. Desde a 10.1, escribe tamén `config.toml`, cos cambios da páxina de configuración ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 5; [`Shells::change`](#cratesmeigasrcshellsrs)): por iso é `pub(crate)`, e colle texto ou bytes (`impl AsRef<[u8]>`), porque o editor da configuración dá bytes; ata o M10, `text`, un `&str`. Faino a xanela, e non un fío: o usuario agarda polo cambio que acaba de pedir, e o arquivo é pequeno. Paso a paso:
   1. **O cartafol**, o de `path`, faise se non está, cos de enriba (`create_dir_all`): a primeira vez, `%LOCALAPPDATA%\meiga` pode non estar. Unha ruta sen cartafol dá `InvalidInput`, pero a de `path` sempre o ten; ata a 7.1, a de `new`.
   2. **O arquivo seu**, `session.toml.<proceso>.tmp`: `as_os_str().to_owned()` dá un `OsString`, ao que `push` engade o final sen pasar a ruta a UTF-8. Na 7.1, o número do proceso facía que dúas xanelas de meiga, que gardaban no mesmo `session.toml`, non se pisasen: quedaba a última que gardaba (ADR 0049, decisión 10). Desde a 7.2, só garda o meiga que ten o arquivo ([Un meiga de cada vez](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a); [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 2), e o número segue no nome.
   3. **Escríbeo e lévao ao disco** (`write_new`) e, só se iso foi ben (`and_then`), ponno no sitio de `session.toml` (`fs::rename`): en Rust 1.100.1, `MoveFileExW` con `MOVEFILE_REPLACE_EXISTING`, ou, se Windows nega o acceso, `SetFileInformationByHandle` coa semántica POSIX (ADR 0049, contexto).
   4. **Se algo fallou**, bórrao (`let _ =`: pode que non se chegase a facer), e devolve o erro.
-- **`write_new`**: escribe `text` nun arquivo novo en `path`, e lévao ao disco, coma di o seu comentario: `sync_all` é `FlushFileBuffers`. Renomear non garante que o contido novo chegase ao disco, e, despois dun corte da luz, o arquivo podería quedar baleiro; así, o arquivo novo está enteiro antes de tomar o sitio do vello. O Windows Terminal e Firefox non o levan (ADR 0049, contexto). O arquivo péchase ao saír de `write_new`, antes de renomealo. `File::create` faino, ou baléirao se xa estaba, coma un temporal que quedase dun proceso co mesmo número.
+- **`write_new`**: escribe `contents`, ata o M10 `text`, nun arquivo novo en `path`, e lévao ao disco, coma di o seu comentario: `sync_all` é `FlushFileBuffers`. Renomear non garante que o contido novo chegase ao disco, e, despois dun corte da luz, o arquivo podería quedar baleiro; así, o arquivo novo está enteiro antes de tomar o sitio do vello. O Windows Terminal e Firefox non o levan (ADR 0049, contexto). O arquivo péchase ao saír de `write_new`, antes de renomealo. `File::create` faino, ou baléirao se xa estaba, coma un temporal que quedase dun proceso co mesmo número.
 
 ### As probas do gardado
 
@@ -16720,12 +19209,14 @@ pub fn window_grid(&self) -> GridSize {
 ### O que cambia a configuración: `set_font`, `family`, `set_blending`, `set_builtin_glyphs`, `set_shortcuts` e `flash`
 
 ```rust
-pub fn set_font(&mut self, fonts: FontSystem, choice: FontChoice) -> &str {
+pub fn set_font(&mut self, fonts: Option<FontSystem>, choice: FontChoice) -> &str {
     let zoom = i32::from(self.points) - i32::from(self.choice.size);
     // Between 6 and 72.
     self.points = (i32::from(choice.size) + zoom)
         .clamp(i32::from(MIN_POINTS), i32::from(MAX_POINTS)) as u16;
-    self.fonts = fonts;
+    if let Some(fonts) = fonts {
+        self.fonts = fonts;
+    }
     self.choice = choice;
     self.new_font();
     self.font.family()
@@ -16761,7 +19252,7 @@ pub fn flash(&mut self, now: Instant) {
 
 Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 2, 7, 8 e 12). O que a vista colle dun `config.toml` relido, que lle dá [`take_appearance`](#reler-a-configuración-reload-take_appearance-e-take_session) ou [`Tabs::reload`](#reler-a-configuración-reload-take_appearance-e-take_session), e o lampo da campá, que pide [`ring`](#a-campá-ring). Van no código despois de `set_ui`, e antes de `set_gradient`.
 
-- **`set_font`**: a fonte é desde agora a que pide `choice`, de `fonts`, que pode ter as fontes instaladas mentres tanto, coma di o comentario. O zoom queda, coma no Windows Terminal: os puntos de agora menos os da escolla de antes son o zoom (`zoom`), que se suma ao tamaño da nova, entre 6 e 72, coma o zoom (`clamp`), e 12 puntos e dous máis pasan a ser 14 e dous máis. As contas van en `i32`, porque o zoom pode ser negativo, e o resultado, xa entre os dous límites, cabe nun `u16`. As fontes do sistema e a escolla van aos seus campos, e [`new_font`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font) fai a fonte, coa mesma mestura e os mesmos caracteres de meiga ca a de antes; as celas cambian de tamaño, e con elas a grella que enche a xanela, coma co zoom. Devolve a familia coa que debuxa a vista: a da escolla, se está instalada; se non, Cascadia Mono ou Consolas. Se DirectWrite non pode facer a fonte, queda a de antes, coa escolla nova: o seguinte zoom tentará outra vez.
+- **`set_font`**: a fonte é desde agora a que pide `choice`, de `fonts`, que pode ter as fontes instaladas mentres tanto, coma di o comentario. O zoom queda, coma no Windows Terminal: os puntos de agora menos os da escolla de antes son o zoom (`zoom`), que se suma ao tamaño da nova, entre 6 e 72, coma o zoom (`clamp`), e 12 puntos e dous máis pasan a ser 14 e dous máis. As contas van en `i32`, porque o zoom pode ser negativo, e o resultado, xa entre os dous límites, cabe nun `u16`. As fontes do sistema e a escolla van aos seus campos, e [`new_font`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font) fai a fonte, coa mesma mestura e os mesmos caracteres de meiga ca a de antes; as celas cambian de tamaño, e con elas a grella que enche a xanela, coma co zoom. Devolve a familia coa que debuxa a vista: a da escolla, se está instalada; se non, Cascadia Mono ou Consolas. Se DirectWrite non pode facer a fonte, queda a de antes, coa escolla nova: o seguinte zoom tentará outra vez. Desde a 10.1, `fonts` pode faltar (`None`): a vista fai a fonte coas fontes que xa ten, coma di agora o comentario. É o caso doutro tamaño da mesma familia, que non precisa ler outra vez as fontes instaladas, 20 ms ([`take_appearance`](#reler-a-configuración-reload-take_appearance-e-take_session)).
 - **`family`**: a familia da fonte coa que debuxa a vista, coma di o comentario ([`Font::family`](meiga-render.md#cratesmeiga-rendersrctextrs)), a que mira [`font_problem`](#a-fonte-da-configuración-font_choice-e-font_problem).
 - **`set_blending`**: o texto mestúrase co seu fondo coma di `blending` desde agora, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)): se é outra, a fonte cámbiaa, e o seguinte fotograma debuxa a vista enteira; a mesma non fai nada. Ata a 8.3, só a recibía a fonte ao arrancar, en `Tabs::new`.
 - **`set_builtin_glyphs`**: meiga debuxa ela mesma os caracteres de caixa, de bloque e de Powerline desde agora, se `builtin`, ou, se non, a fonte, coma di o comentario ([`Font::set_builtin_glyphs`](meiga-render.md#cratesmeiga-rendersrctextrs); [ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): se cambia, o seguinte fotograma debuxa a vista enteira.
@@ -17132,6 +19623,7 @@ fn act(&mut self, window: &Window, action: Action) -> Option<Response> {
         Action::ZoomIn => Some(self.zoom(1)),
         Action::ZoomOut => Some(self.zoom(-1)),
         Action::ZoomReset => Some(self.set_points(self.choice.size)),
+        Action::Settings => tab(TabAction::Settings),
         Action::OpenConfig => tab(TabAction::OpenConfig),
     }
 }
@@ -17220,6 +19712,7 @@ Ata a 2.5, as repeticións das teclas que repetían chamaban tamén a `shortcut`
 | `Paste` | Desde a 1.8, quita a selección e pega o portapapeis no programa ([`paste`](#pegar-paste)), que desde a 1.9 leva a vista á pantalla. Colle a tecla sempre, aínda que o programa non se lanzase. Maiús+Insert, que non é un atallo, segue indo ao programa, para os que pegan eles mesmos. |
 | `ScrollUp`, `ScrollDown`, `ScrollPageUp`, `ScrollPageDown`, `ScrollToTop` e `ScrollToBottom` | Desde a 1.9, na pantalla principal, moven a vista do historial unha fila arriba ou abaixo, unha pantalla arriba ou abaixo, ou ao principio do historial e á pantalla (`scroll_history`). Na alternativa, `None`: a tecla vai ao programa. |
 | `ZoomIn`, `ZoomOut` e `ZoomReset` | Desde a 1.9, o zoom: a fonte, un punto máis grande ou máis pequena, de 6 a 72 ([`zoom`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font)), ou outra vez de 12 puntos (`set_points`). Desde a 8.4, `ZoomReset` volta ao tamaño de `config.toml`, o da escolla da fonte (`choice.size`), e non a 12, salvo que o arquivo non diga outro ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7). |
+| `Settings` | Desde a 10.1, pide `Settings`: abrir a páxina de configuración, ou pechala ([A páxina de configuración nas tabs](#a-páxina-de-configuración-nas-tabs-toggle_settings-close_settings-settings_now-answer_settings-e-settings_key)). A súa combinación por defecto é Ctrl+Coma, a do Windows Terminal para a súa configuración, e o seu nome no arquivo de configuración, `settings` ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1). |
 | `OpenConfig` | Desde a 8.4, pide `OpenConfig`: abrir `config.toml`, creándoo antes co exemplo, se non está ([Abrir `config.toml`](#abrir-configtoml-open_config)). A súa combinación por defecto é Ctrl+Maiús+Coma, a do Windows Terminal para o seu arquivo, e o seu nome no arquivo de configuración, `open_config` ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4). |
 
 Os nomes das accións no arquivo de configuración, coma `new_tab` ou `zoom_in`, e as combinacións de meiga para cada unha están en `meiga-core` ([Código › meiga-core › `shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)) e no [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 4.
@@ -18282,7 +20775,7 @@ Como se ve e como pestanexa o cursor ([Tecnoloxías › O cursor de Windows](../
 
 **`phase`** di se o cursor se ve no instante `now`, e cando cambia iso, mentres pestanexa. Só pestanexa se a xanela ten o foco, se, desde a 3.3, non se edita o nome dunha tab ou, desde a 6.3, dun grupo (`editing`, como di agora o comentario), se o programa non pediu un cursor fixo (`blinking`) e se non está oculto: iso é `blinks`. O resto faino, desde a 3.3, [`blink::phase`](#cratesmeigasrcblinkrs), co mesmo código ca o cursor do nome dunha tab: se Windows o permite, pestanexa desde `since` ata o tempo de espera, e despois vese sempre; se non, vese sempre, e non hai ningún cambio que esperar, `(true, None)`. Ata a 3.2, todo estaba eiquí. Así, **en repouso a xanela non esperta**, e o Escritorio remoto, que pode desactivar o pestanexo, deixa o cursor quieto ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)).
 
-**Probas.** Once, dezaseis desde a 8.3, dezasete desde a 8.4, e dezanove desde a 9.2: o cursor pestanexa ata o tempo de espera e queda visíbel (con metades de 500 ms e 5 000 ms de espera, visíbel ata os 500, oculto ata os 1 000…, e o último cambio, aos 5 000, déixao visíbel para sempre); non pestanexa se algo non o permite: un cursor fixo, un oculto, Windows, como por Escritorio remoto, ou a falta do foco, e, desde a 3.3, a edición do nome dunha tab, cuxo cursor pestanexa no seu lugar (`editing`); estas dúas proban, a través de `phase`, o código de [`blink.rs`](#cratesmeigasrcblinkrs); desde a 3.3, `the_cursor_looks_as_without_the_focus_while_a_name_is_edited`: unha barra fixa (`ESC [ 6 q`) ao principio dunha fila de catro celas de 9 × 19 píxeles, que debuxa `draw_cursor` coa fonte da vista, é co foco unha barra dun píxel no lado esquerdo da cela, e, mentres se edita un nome, o bordo da cela, baleira por dentro, igual ca sen o foco; e `the_cursor_is_as_wide_as_the_caret_at_the_scale_of_the_window`: a 192 DPI, o cursor ten dous píxeles (`set_dpi`), e `read_settings` le outra vez os axustes de Windows, e calcula con eles o grosor co DPI de agora; desde a 8.3, cinco das marxes, das cores e do degradado ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)): `the_grid_leaves_the_margins_and_the_strip_of_the_scroll_bar`, ao 100 %, unha marxe de 8 píxeles e a orixe da grella en (8, 8); con celas de 9 × 19, unha área de 1000 × 600, coa franxa de 12, dá 108 columnas e 30 filas, coma di o comentario; ao 125, ao 150, ao 175 e ao 200 %, marxes de 10, 12, 14 e 16, sen o zoom; desde `633aed7`, polo que atoparon os mutantes, ao 110 % (106 DPI), 9, o píxel máis próximo a 8,83; e, sen sitio, a grella máis pequena do terminal; `the_grid_starts_after_the_margins`: unha vista dunha grella de 4 × 2, coa fonte da vista, nunha área tan grande coma a grella, as marxes e a franxa, enchea (`window_grid`); debuxada, cun bloque (█) na primeira cela, ten o fondo nas marxes de enriba e da esquerda, ata (7, 8) e (8, 7), e o bloque desde (8, 8) ata a esquina da súa cela; debaixo dela, a cela baleira da segunda fila e a marxe de abaixo, e á dereita, a franxa, co fondo; e a zona dun fotograma (`area`) é a das celas, desde a orixe; `a_frame_draws_the_cells_of_its_area_also_from_the_middle_of_a_row`, desde `633aed7`, polo que atoparon os mutantes: tres filas de celas vermellas, verdes e azuis, sen o cursor, teñen esas cores no medio de cada fila; e un fotograma cuxa zona empeza tres píxeles dentro da segunda fila e remata dous dentro da terceira debuxa alí as súas celas, e nada fóra; `new_colours_or_a_new_scale_draw_the_whole_view_again`, desde `633aed7`, polo que atoparon os mutantes: as cores da xanela de noite piden debuxar a vista enteira, unha vez; e unha escala nova, o 150 %, tamén, cunha fonte para ela, de celas máis altas, coa mesma gamma e o mesmo contraste ca a vella, 2,2 e 1; `on_the_gradient_each_row_of_the_default_background_has_its_colour`: unha cela en branco, unha azul e unha en inverso, e unha fila baleira, co degradado de fraga: de arriba abaixo da vista, as marxes, a franxa, as celas en branco e a fila baleira teñen a cor da súa fila de píxeles, coma di o comentario, desde a de arriba, en (0, 0), ata a de abaixo, tamén na cela do cursor, a cuarta da primeira fila; as cores do programa, o fondo azul e o texto do inverso, quedan coma son; a tab na barra ten de fondo a cor de arriba do degradado, e o texto do terminal; desde `633aed7`, outro degradado, o de noite, debuxa a vista enteira, nas súas cores; e, cando o programa cambia o fondo (OSC 11), é unha cor, arriba e abaixo, tamén para a tab; outro alto debuxa a vista enteira co degradado, e sen el, non, e a tab ten entón a paleta do terminal, prestada (`Cow::Borrowed`); os puntos dun subliñado de puntos quedan no mesmo sitio cando un fotograma debuxa só parte da liña (en catro celas de 9 × 19 píxeles, coma ao 100 %, cun grosor de 1 e de 2: a fila enteira ten un punto ao principio de cada período, contado desde o bordo esquerdo, e un fotograma que só debuxa a segunda e a terceira cela, que empezan nun píxel impar, debuxa nelas os mesmos puntos, e nada fóra delas); os estilos dan as cores do texto e do fondo: as por defecto, as dunha cor da paleta en inverso e negra, e as dunha cor *truecolor* tenue e oculta sobre outra da paleta; e, desde a 8.1, tamén a dos subliñados: sen cor propia, a do texto, tamén co inverso e co tenue, e cunha cor da paleta, esa, tal cal, aínda con inverso e tenue; desde a 8.3, coa paleta do tema por defecto, e non a de meiga (`Palette::MEIGA`), que xa non existe, e tamén o fondo por defecto (`default_background`): o das celas por defecto, e non o dunha seleccionada, que ten o da selección, nin o das outras; desde a 8.1, `a_double_underline_has_two_lines_with_a_gap_as_thick_as_them`: nunha cela de 9 × 19 píxeles, coma ao 100 %, o dobre subliñado son dúas liñas co grosor do subliñado e un oco coma elas, nas filas 15 e 17 cun subliñado de grosor 1 na 15; nas 16 e 18 cun na 17, porque a segunda non cabería e as dúas soben; e, cun grosor de 2 na 16, nas 13 e 14 e nas 17 e 18 (`draw_lines`); `a_run_of_cells_ends_where_their_colours_or_their_styles_change`: catro `M`, vermella, verde, verde sobre azul e esa mesma en inverso, que `draw_row` debuxa coa fonte da vista, teñen cada unha as súas cores: a segunda, verde e sen vermello, e o fondo da terceira, azul, e o da cuarta, verde, porque cada cambio de cor ou de estilo remata un tramo; desde `633aed7`, polo que atoparon os mutantes, tres vermellas ao principio, todas co seu vermello, e as outras despois; desde a 8.3, `draw_row` recibe un `Paint`, co fondo liso; `underlines_take_their_own_colour_and_the_strikeout_the_one_of_the_text`: catro celas, unha subliñada en vermello (`SGR 58`), outra en verde, que é o único que cambia, outra en inverso coa cor do texto (`SGR 59`) e outra só riscada, co vermello dos subliñados, que `draw_row` debuxa: no medio das celas, na fila do subliñado, a primeira é vermella, a segunda verde e a terceira da cor do fondo por defecto, a do texto co inverso; e a cuarta ten o riscado da cor do texto, e nada vermello na fila do subliñado; desde a 8.3, tamén cun `Paint`; desde a terceira revisión do código da 2.4, `a_key_that_goes_up_ends_the_ones_with_its_key_or_in_its_place`, a soltura dunha tecla remata as baixadas da súa tecla e as do seu sitio ([`DownKey`](#as-teclas-e-o-foco-key-e-focus)); e, desde a 2.7, `without_a_program_enter_starts_it_again_and_ctrl_d_closes_the_tab`: sen programa, Intro, tamén con Maiús e o do teclado numérico, reinicia o programa (`RestartActive`), e Ctrl+D, con calquera dos dous Ctrl e tamén con Maiús, pecha a tab (`Close`); con Alt, con AltGr ou con Ctrl+Alt, ningunha das dúas, nin Ctrl+Intro, nin a D sen Ctrl, nin un carácter sen tecla con Ctrl ([`after_the_end`](#as-teclas-e-o-foco-key-e-focus)). Esta última proba a función, sen a táboa dos atallos: con Maiús, Ctrl+D só chega a ela se o arquivo libera Ctrl+Maiús+D. Desde a 8.3, o texto e o fondo da paleta por defecto, cos que debuxan as probas, son dúas constantes do módulo das probas (`FOREGROUND` e `BACKGROUND`), de `theme::DEFAULT.palette`, coma di o seu comentario: ata a 8.2, eran as de `color.rs`, que xa non existen; e `the_cursor_looks_as_without_the_focus_while_a_name_is_edited` usa a cor do cursor da paleta por defecto. Desde a 8.4, as vistas das probas fanse coa escolla da fonte por defecto (`FontChoice::default()`); e chegou `a_new_font_of_the_configuration_keeps_the_zoom` ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7): unha vista con Cascadia Mono ou Consolas a 12 puntos, coa gamma 2,2 e o contraste 1, e sen os caracteres de meiga (`set_builtin_glyphs(false)`), con dous puntos de zoom, 14. Unha escolla de Consolas a 10 puntos dá Consolas a 12, os 10 e os dous de zoom, coma di o comentario, debuxa a vista enteira, e conserva a mestura e os caracteres da fonte. Dentro dos tamaños do zoom: con todo o zoom, 72, unha escolla de 70 queda en 72; e con todo o zoom ao revés, 6, a escolla por defecto queda en 6. Unha familia que non está instalada, `No Font of meiga`, dá as de meiga. E `set_blending` e `set_builtin_glyphs` piden debuxar a vista enteira unha vez: co mesmo valor outra vez, xa non. E, desde a 9.2, dúas máis. `the_cursor_is_as_thick_as_the_caret_but_stays_in_its_cell`: unha barra (`ESC [ 6 q`) e un subliñado (`ESC [ 4 q`), na segunda columna da segunda de dúas filas de celas de 9 × 19, coma di o comentario. Cun grosor de 2 píxeles, a barra pinta as dúas primeiras columnas de píxeles da súa cela, e o subliñado, as dúas últimas filas; cun de 30, os dous énchena; e nunca pintan nin un píxel fóra. E `the_rows_that_moved_are_given_in_pixels_of_the_window`, a de [`note_moved`](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area), co exemplo de [Un fotograma que despraza o texto](#un-fotograma-que-despraza-o-texto-paso-a-paso): cinco filas, nunha vista que empeza na fila de píxeles 30 da xanela, coma debaixo da barra de tabs. A primeira copia cámbiao todo, e non hai ningunha fila que mover. Despois dun salto de liña e `six`, as filas empezan na 38, cada unha colle os píxeles da de debaixo, e a última, de ningunha; hai que debuxar a fila nova enteira e a franxa da barra, os 12 píxeles da dereita, ao lado das filas; e a xanela desprázase unha fila cara arriba só ata onde chega o texto máis longo, cinco columnas, e despois fáltalle a última. E, cando a vista sobe unha fila no historial, as filas baixan, coma di o comentario: a primeira é a nova, e non queda nada do de antes.
+**Probas.** Once, dezaseis desde a 8.3, dezasete desde a 8.4, e dezanove desde a 9.2: o cursor pestanexa ata o tempo de espera e queda visíbel (con metades de 500 ms e 5 000 ms de espera, visíbel ata os 500, oculto ata os 1 000…, e o último cambio, aos 5 000, déixao visíbel para sempre); non pestanexa se algo non o permite: un cursor fixo, un oculto, Windows, como por Escritorio remoto, ou a falta do foco, e, desde a 3.3, a edición do nome dunha tab, cuxo cursor pestanexa no seu lugar (`editing`); estas dúas proban, a través de `phase`, o código de [`blink.rs`](#cratesmeigasrcblinkrs); desde a 3.3, `the_cursor_looks_as_without_the_focus_while_a_name_is_edited`: unha barra fixa (`ESC [ 6 q`) ao principio dunha fila de catro celas de 9 × 19 píxeles, que debuxa `draw_cursor` coa fonte da vista, é co foco unha barra dun píxel no lado esquerdo da cela, e, mentres se edita un nome, o bordo da cela, baleira por dentro, igual ca sen o foco; e `the_cursor_is_as_wide_as_the_caret_at_the_scale_of_the_window`: a 192 DPI, o cursor ten dous píxeles (`set_dpi`), e `read_settings` le outra vez os axustes de Windows, e calcula con eles o grosor co DPI de agora; desde a 8.3, cinco das marxes, das cores e do degradado ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)): `the_grid_leaves_the_margins_and_the_strip_of_the_scroll_bar`, ao 100 %, unha marxe de 8 píxeles e a orixe da grella en (8, 8); con celas de 9 × 19, unha área de 1000 × 600, coa franxa de 12, dá 108 columnas e 30 filas, coma di o comentario; ao 125, ao 150, ao 175 e ao 200 %, marxes de 10, 12, 14 e 16, sen o zoom; desde `633aed7`, polo que atoparon os mutantes, ao 110 % (106 DPI), 9, o píxel máis próximo a 8,83; e, sen sitio, a grella máis pequena do terminal; `the_grid_starts_after_the_margins`: unha vista dunha grella de 4 × 2, coa fonte da vista, nunha área tan grande coma a grella, as marxes e a franxa, enchea (`window_grid`); debuxada, cun bloque (█) na primeira cela, ten o fondo nas marxes de enriba e da esquerda, ata (7, 8) e (8, 7), e o bloque desde (8, 8) ata a esquina da súa cela; debaixo dela, a cela baleira da segunda fila e a marxe de abaixo, e á dereita, a franxa, co fondo; e a zona dun fotograma (`area`) é a das celas, desde a orixe; `a_frame_draws_the_cells_of_its_area_also_from_the_middle_of_a_row`, desde `633aed7`, polo que atoparon os mutantes: tres filas de celas vermellas, verdes e azuis, sen o cursor, teñen esas cores no medio de cada fila; e un fotograma cuxa zona empeza tres píxeles dentro da segunda fila e remata dous dentro da terceira debuxa alí as súas celas, e nada fóra; `new_colours_or_a_new_scale_draw_the_whole_view_again`, desde `633aed7`, polo que atoparon os mutantes: as cores da xanela de noite piden debuxar a vista enteira, unha vez; e unha escala nova, o 150 %, tamén, cunha fonte para ela, de celas máis altas, coa mesma gamma e o mesmo contraste ca a vella, 2,2 e 1; `on_the_gradient_each_row_of_the_default_background_has_its_colour`: unha cela en branco, unha azul e unha en inverso, e unha fila baleira, co degradado de fraga: de arriba abaixo da vista, as marxes, a franxa, as celas en branco e a fila baleira teñen a cor da súa fila de píxeles, coma di o comentario, desde a de arriba, en (0, 0), ata a de abaixo, tamén na cela do cursor, a cuarta da primeira fila; as cores do programa, o fondo azul e o texto do inverso, quedan coma son; a tab na barra ten de fondo a cor de arriba do degradado, e o texto do terminal; desde `633aed7`, outro degradado, o de noite, debuxa a vista enteira, nas súas cores; e, cando o programa cambia o fondo (OSC 11), é unha cor, arriba e abaixo, tamén para a tab; outro alto debuxa a vista enteira co degradado, e sen el, non, e a tab ten entón a paleta do terminal, prestada (`Cow::Borrowed`); os puntos dun subliñado de puntos quedan no mesmo sitio cando un fotograma debuxa só parte da liña (en catro celas de 9 × 19 píxeles, coma ao 100 %, cun grosor de 1 e de 2: a fila enteira ten un punto ao principio de cada período, contado desde o bordo esquerdo, e un fotograma que só debuxa a segunda e a terceira cela, que empezan nun píxel impar, debuxa nelas os mesmos puntos, e nada fóra delas); os estilos dan as cores do texto e do fondo: as por defecto, as dunha cor da paleta en inverso e negra, e as dunha cor *truecolor* tenue e oculta sobre outra da paleta; e, desde a 8.1, tamén a dos subliñados: sen cor propia, a do texto, tamén co inverso e co tenue, e cunha cor da paleta, esa, tal cal, aínda con inverso e tenue; desde a 8.3, coa paleta do tema por defecto, e non a de meiga (`Palette::MEIGA`), que xa non existe, e tamén o fondo por defecto (`default_background`): o das celas por defecto, e non o dunha seleccionada, que ten o da selección, nin o das outras; desde a 8.1, `a_double_underline_has_two_lines_with_a_gap_as_thick_as_them`: nunha cela de 9 × 19 píxeles, coma ao 100 %, o dobre subliñado son dúas liñas co grosor do subliñado e un oco coma elas, nas filas 15 e 17 cun subliñado de grosor 1 na 15; nas 16 e 18 cun na 17, porque a segunda non cabería e as dúas soben; e, cun grosor de 2 na 16, nas 13 e 14 e nas 17 e 18 (`draw_lines`); `a_run_of_cells_ends_where_their_colours_or_their_styles_change`: catro `M`, vermella, verde, verde sobre azul e esa mesma en inverso, que `draw_row` debuxa coa fonte da vista, teñen cada unha as súas cores: a segunda, verde e sen vermello, e o fondo da terceira, azul, e o da cuarta, verde, porque cada cambio de cor ou de estilo remata un tramo; desde `633aed7`, polo que atoparon os mutantes, tres vermellas ao principio, todas co seu vermello, e as outras despois; desde a 8.3, `draw_row` recibe un `Paint`, co fondo liso; `underlines_take_their_own_colour_and_the_strikeout_the_one_of_the_text`: catro celas, unha subliñada en vermello (`SGR 58`), outra en verde, que é o único que cambia, outra en inverso coa cor do texto (`SGR 59`) e outra só riscada, co vermello dos subliñados, que `draw_row` debuxa: no medio das celas, na fila do subliñado, a primeira é vermella, a segunda verde e a terceira da cor do fondo por defecto, a do texto co inverso; e a cuarta ten o riscado da cor do texto, e nada vermello na fila do subliñado; desde a 8.3, tamén cun `Paint`; desde a terceira revisión do código da 2.4, `a_key_that_goes_up_ends_the_ones_with_its_key_or_in_its_place`, a soltura dunha tecla remata as baixadas da súa tecla e as do seu sitio ([`DownKey`](#as-teclas-e-o-foco-key-e-focus)); e, desde a 2.7, `without_a_program_enter_starts_it_again_and_ctrl_d_closes_the_tab`: sen programa, Intro, tamén con Maiús e o do teclado numérico, reinicia o programa (`RestartActive`), e Ctrl+D, con calquera dos dous Ctrl e tamén con Maiús, pecha a tab (`Close`); con Alt, con AltGr ou con Ctrl+Alt, ningunha das dúas, nin Ctrl+Intro, nin a D sen Ctrl, nin un carácter sen tecla con Ctrl ([`after_the_end`](#as-teclas-e-o-foco-key-e-focus)). Esta última proba a función, sen a táboa dos atallos: con Maiús, Ctrl+D só chega a ela se o arquivo libera Ctrl+Maiús+D. Desde a 8.3, o texto e o fondo da paleta por defecto, cos que debuxan as probas, son dúas constantes do módulo das probas (`FOREGROUND` e `BACKGROUND`), de `theme::DEFAULT.palette`, coma di o seu comentario: ata a 8.2, eran as de `color.rs`, que xa non existen; e `the_cursor_looks_as_without_the_focus_while_a_name_is_edited` usa a cor do cursor da paleta por defecto. Desde a 8.4, as vistas das probas fanse coa escolla da fonte por defecto (`FontChoice::default()`); e chegou `a_new_font_of_the_configuration_keeps_the_zoom` ([`set_font`](#o-que-cambia-a-configuración-set_font-family-set_blending-set_builtin_glyphs-set_shortcuts-e-flash); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7): unha vista con Cascadia Mono ou Consolas a 12 puntos, coa gamma 2,2 e o contraste 1, e sen os caracteres de meiga (`set_builtin_glyphs(false)`), con dous puntos de zoom, 14. Unha escolla de Consolas a 10 puntos dá Consolas a 12, os 10 e os dous de zoom, coma di o comentario, debuxa a vista enteira, e conserva a mestura e os caracteres da fonte. Dentro dos tamaños do zoom: con todo o zoom, 72, unha escolla de 70 queda en 72; desde a 10.1, sen fontes novas (`None`), con esa escolla de 70, que é da familia que xa ten a vista; e con todo o zoom ao revés, 6, a escolla por defecto queda en 6. Unha familia que non está instalada, `No Font of meiga`, dá as de meiga. E `set_blending` e `set_builtin_glyphs` piden debuxar a vista enteira unha vez: co mesmo valor outra vez, xa non. E, desde a 9.2, dúas máis. `the_cursor_is_as_thick_as_the_caret_but_stays_in_its_cell`: unha barra (`ESC [ 6 q`) e un subliñado (`ESC [ 4 q`), na segunda columna da segunda de dúas filas de celas de 9 × 19, coma di o comentario. Cun grosor de 2 píxeles, a barra pinta as dúas primeiras columnas de píxeles da súa cela, e o subliñado, as dúas últimas filas; cun de 30, os dous énchena; e nunca pintan nin un píxel fóra. E `the_rows_that_moved_are_given_in_pixels_of_the_window`, a de [`note_moved`](#as-filas-que-se-moveron-note_moved-take_moved-screens_passed-e-cells_area), co exemplo de [Un fotograma que despraza o texto](#un-fotograma-que-despraza-o-texto-paso-a-paso): cinco filas, nunha vista que empeza na fila de píxeles 30 da xanela, coma debaixo da barra de tabs. A primeira copia cámbiao todo, e non hai ningunha fila que mover. Despois dun salto de liña e `six`, as filas empezan na 38, cada unha colle os píxeles da de debaixo, e a última, de ningunha; hai que debuxar a fila nova enteira e a franxa da barra, os 12 píxeles da dereita, ao lado das filas; e a xanela desprázase unha fila cara arriba só ata onde chega o texto máis longo, cinco columnas, e despois fáltalle a última. E, cando a vista sobe unha fila no historial, as filas baixan, coma di o comentario: a primeira é a nova, e non queda nada do de antes.
 
 ## `crates/meiga/src/blink.rs`
 

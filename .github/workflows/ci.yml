@@ -184,6 +184,9 @@ jobs:
       - name: Check the configuration read again when the window gets the focus back
         run: ./tools/check-config.ps1
 
+      - name: Check the settings page
+        run: ./tools/check-settings.ps1
+
       - name: Check the links of the output and the dialogs of the programs of the console
         run: ./tools/check-links.ps1
 
@@ -361,6 +364,7 @@ jobs:
             'check-boxes.ps1'
             'check-theme.ps1'
             'check-config.ps1'
+            'check-settings.ps1'
             'check-links.ps1'
             'check-away.ps1'
           )

@@ -128,7 +128,7 @@ const FINISH: Duration = Duration::from_secs(1);
 const DIM: u8 = 112;
 
 /// The colour of the dimmer text, with the colours `ui`.
-const fn dim_text(ui: &Ui) -> Rgb {
+pub(crate) const fn dim_text(ui: &Ui) -> Rgb {
     ui.text.mix(ui.surface, DIM)
 }
 
@@ -1906,7 +1906,7 @@ fn highlighted(part: Part, pressed: Option<Pressed>) -> Option<Part> {
 
 /// Adds `area` to `damage`, unless an area there has it already, without
 /// the ones that it has.
-fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
+pub(crate) fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
     if area.is_empty() || damage.iter().any(|other| other.contains(area)) {
         return;
     }

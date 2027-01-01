@@ -15,9 +15,11 @@
 //! A menu opens with its top-left corner where the pointer is, as the menus
 //! of Windows, or below a part of the window, from its left side, such as
 //! the tab whose menu the keyboard opens. If it does not fit on that side, it
-//! goes on the other one, and it does not leave the window: one higher than
-//! the window is cut at the bottom, and the pointer highlights and chooses
-//! nothing in what is cut.
+//! goes on the other one, and it does not leave the window: the entries that
+//! do not fit in it scroll (subphase 10.1), with a mark on the right that
+//! says which ones show, and the pointer highlights and chooses only what
+//! shows. The list of the values of a setting opens below it too, at least as
+//! wide as it, with the value that it has in view.
 //!
 //! Only the items that can be chosen are highlighted: the keyboard skips the
 //! separators and the disabled items, and goes round from the last item to
@@ -70,6 +72,11 @@ const STROKE: u32 = 1;
 /// The least space between the text of an item and its shortcut, on the
 /// right of the item, as in the menus of WinUI 3 (ADR 0054).
 const SHORTCUT_GAP: u32 = 24;
+/// The mark that says which entries of a long menu show: as wide as the one
+/// of the lists of WinUI 3 that nobody points at, in the middle of the space
+/// on the right of the highlights, and never shorter than `MARK_LEAST`.
+const MARK: u32 = 2;
+const MARK_LEAST: u32 = 16;
 
 /// An entry of a menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -219,6 +226,9 @@ pub struct Menu<A> {
     /// What ← and → ask for, the menus on its left and on its right, if
     /// they neither open nor close a submenu.
     neighbours: Option<[A; 2]>,
+    /// The item of the value that a setting has now, if the menu is the
+    /// list of the ones that it can have.
+    current: Option<usize>,
 }
 
 impl<A: Copy> Menu<A> {
@@ -229,6 +239,7 @@ impl<A: Copy> Menu<A> {
             entries,
             highlighted: None,
             neighbours: None,
+            current: None,
         }
     }
 
@@ -240,6 +251,15 @@ impl<A: Copy> Menu<A> {
         self
     }
 
+    /// The same menu, whose item at `index` is the value that a setting has
+    /// now: the menu opens with it in view, and the keyboard starts on it
+    /// instead of on the first item.
+    #[must_use]
+    pub const fn with_current(mut self, index: Option<usize>) -> Self {
+        self.current = index;
+        self
+    }
+
     pub fn entries(&self) -> &[Entry<A>] {
         &self.entries
     }
@@ -247,6 +267,12 @@ impl<A: Copy> Menu<A> {
     /// The entry that is highlighted.
     pub const fn highlighted(&self) -> Option<usize> {
         self.highlighted
+    }
+
+    /// The item of the value that a setting has now, if the menu is its
+    /// list.
+    pub const fn current(&self) -> Option<usize> {
+        self.current
     }
 
     /// Highlights the entry at `index`, if it is an item that can be chosen,
@@ -334,6 +360,9 @@ pub enum Anchor {
     At(Point),
     /// Below this part of the window, from its left side.
     Below(Rect),
+    /// Below this part too, and at least as wide as it: the list of the
+    /// values of a setting, whose value it shows.
+    List(Rect),
     /// Beside `item`, an entry of `menu`, with its first entry level with
     /// it: on the right of `menu`, or on its left if it does not fit there.
     /// A submenu.
@@ -367,11 +396,20 @@ pub struct Layout {
     /// the chevrons.
     shortcuts: u32,
     shortcut_gap: u32,
+    mark: u32,
+    mark_least: u32,
+    /// How high the room of an item is.
+    item: u32,
     /// The whole menu.
     menu: Rect,
-    /// The client area of the window, which cuts the menu if it is higher.
-    bounds: Rect,
-    /// The room of each entry: across the menu, inside its border.
+    /// Where its entries show: across the menu, inside its border and
+    /// between its paddings.
+    view: Rect,
+    /// How high all the entries are, and how far they are scrolled, in
+    /// pixels: none if all of them fit in the view.
+    content: i32,
+    scrolled: i32,
+    /// The room of each entry before they scroll: across the view.
     entries: Vec<Rect>,
 }
 
@@ -426,8 +464,13 @@ impl Layout {
         let chrome =
             2 * u64::from(border + item_side + text_padding) + u64::from(swatches + arrows);
         let needed = text.saturating_add(chrome);
+        let least = match anchor {
+            Anchor::List(part) => part.width(),
+            Anchor::At(_) | Anchor::Below(_) | Anchor::Beside { .. } => 0,
+        };
         let width = u32::try_from(needed.saturating_add(shortcuts.into()))
             .unwrap_or(u32::MAX)
+            .max(least)
             .min(bounds.width());
         // In a window too narrow for the whole menu, the chords give up their
         // room before the text does.
@@ -437,11 +480,13 @@ impl Layout {
             Entry::Item { .. } | Entry::Submenu { .. } => item,
             Entry::Separator => separator,
         };
-        let height = entries
+        let content = entries
             .iter()
-            .fold(2 * (border + padding), |height, entry| {
-                height.saturating_add(room(entry))
-            });
+            .map(|entry| u64::from(room(entry)))
+            .sum::<u64>();
+        let height = u32::try_from(content.saturating_add((2 * (border + padding)).into()))
+            .unwrap_or(u32::MAX)
+            .min(bounds.height());
         let lead = coord((border + padding).into());
         let menu = Rect::at(
             place(anchor, Size::new(width, height), bounds, lead),
@@ -453,6 +498,7 @@ impl Layout {
             menu.right - coord(border.into()),
         );
         let mut top = menu.top + lead;
+        let view = Rect::new(left, top, right, (menu.bottom - lead).max(top));
         let entries = entries
             .iter()
             .map(|entry| {
@@ -478,8 +524,13 @@ impl Layout {
             arrows,
             shortcuts,
             shortcut_gap,
+            mark: size(MARK),
+            mark_least: size(MARK_LEAST),
+            item,
             menu,
-            bounds,
+            view,
+            content: coord(content),
+            scrolled: 0,
             entries,
         }
     }
@@ -487,6 +538,62 @@ impl Layout {
     /// The whole menu.
     pub const fn menu(&self) -> Rect {
         self.menu
+    }
+
+    /// Where its entries show: the ones that scrolled out of it do not.
+    pub const fn view(&self) -> Rect {
+        self.view
+    }
+
+    /// How high the room of an item is: what a line of the wheel scrolls.
+    pub const fn item(&self) -> u32 {
+        self.item
+    }
+
+    /// Scrolls the entries `by` pixels, down if it is positive, as far as
+    /// they go. Returns whether they moved: never if all of them fit.
+    pub fn scroll(&mut self, by: i32) -> bool {
+        self.scroll_to(self.scrolled.saturating_add(by))
+    }
+
+    /// Scrolls the entries as little as the one at `index` needs to show
+    /// whole. Returns whether they moved.
+    pub fn reveal(&mut self, index: usize) -> bool {
+        let Some(room) = self.entries.get(index) else {
+            return false;
+        };
+        let (top, bottom) = (room.top - self.view.top, room.bottom - self.view.bottom);
+        // In a view lower than an entry, its top.
+        self.scroll_to(self.scrolled.max(bottom).min(top))
+    }
+
+    fn scroll_to(&mut self, scrolled: i32) -> bool {
+        let old = self.scrolled;
+        let most = self
+            .content
+            .saturating_sub(coord(self.view.height().into()));
+        self.scrolled = scrolled.clamp(0, most.max(0));
+        self.scrolled != old
+    }
+
+    /// The mark that says which entries show, if they do not fit: on the
+    /// right of their highlights, as high, in the view, as the view in all
+    /// the entries, and as far from its top as they are scrolled.
+    pub fn mark(&self) -> Rect {
+        let view = i64::from(self.view.height());
+        let content = i64::from(self.content);
+        if content <= view {
+            return Rect::EMPTY;
+        }
+        let length = (view * view / content)
+            .max(self.mark_least.into())
+            .min(view);
+        let top = (view - length) * i64::from(self.scrolled) / (content - view);
+        // Both are at most as high as the window.
+        let (length, top) = (length as i32, self.view.top + top as i32);
+        let gap = coord((self.item_side.saturating_sub(self.mark) / 2).into());
+        let right = self.view.right - gap;
+        Rect::new(right - coord(self.mark.into()), top, right, top + length)
     }
 
     /// Whether the menu covers all of `area`: what is below the menu shows
@@ -530,10 +637,13 @@ impl Layout {
         self.stroke
     }
 
-    /// The room of the entry at `index`: across the menu, inside its border.
-    /// The pointer is on an item anywhere in its room.
+    /// The room of the entry at `index`: across the menu, inside its border,
+    /// and, if the entries scroll, also out of the view, or only partly in
+    /// it. The pointer is on an item anywhere in the part that shows.
     pub fn entry(&self, index: usize) -> Rect {
-        self.entries.get(index).copied().unwrap_or(Rect::EMPTY)
+        self.entries
+            .get(index)
+            .map_or(Rect::EMPTY, |room| room.offset(self.shift()))
     }
 
     /// The highlight of the item at `index`.
@@ -614,13 +724,20 @@ impl Layout {
     }
 
     /// The entry at `at`, if any: not on the border, nor above the first
-    /// entry or below the last one, nor out of the window, where a menu
-    /// higher than it is cut.
+    /// entry that shows or below the last one.
     pub fn entry_at(&self, at: Point) -> Option<usize> {
-        if !self.bounds.contains_point(at) {
+        if !self.view.contains_point(at) {
             return None;
         }
-        self.entries.iter().position(|room| room.contains_point(at))
+        let shift = self.shift();
+        self.entries
+            .iter()
+            .position(|room| room.offset(shift).contains_point(at))
+    }
+
+    /// How far the entries are from where they were before they scrolled.
+    const fn shift(&self) -> Point {
+        Point::new(0, -self.scrolled)
     }
 
     /// The highlight of the item at `index` without its paddings, where its
@@ -644,7 +761,7 @@ fn place(anchor: Anchor, size: Size, bounds: Rect, lead: i32) -> Point {
             at.x.saturating_sub(width),
             at.y.saturating_sub(height),
         ),
-        Anchor::Below(part) => (
+        Anchor::Below(part) | Anchor::List(part) => (
             part.left,
             part.bottom,
             part.right.saturating_sub(width),
@@ -795,22 +912,157 @@ mod tests {
         );
         assert_eq!(cut.menu(), Rect::new(0, 10, 150, 147));
         assert_eq!(cut.text(0), Rect::new(16, 15, 134, 43));
-        // One higher than the window: from its top, cut at the bottom.
-        let bounds = Rect::new(0, 0, 800, 100);
-        let short = Layout::new(
+        assert_eq!(cut.mark(), Rect::EMPTY);
+    }
+
+    /// The menu of the tests in a window 100 pixels high, where its entries,
+    /// 131 pixels high, have 94: from y = 3 to 97.
+    fn short() -> Layout {
+        Layout::new(
             &entries(),
             96,
             Size::new(7, 16),
             Anchor::At(Point::new(40, 10)),
+            Rect::new(0, 0, 800, 100),
+        )
+    }
+
+    #[test]
+    fn a_menu_higher_than_the_window_scrolls_what_does_not_fit() {
+        let mut short = short();
+        // As high as the window, from its top.
+        assert_eq!(short.menu(), Rect::new(40, 0, 233, 100));
+        assert_eq!(short.view(), Rect::new(41, 3, 232, 97));
+        assert_eq!(short.item(), 32);
+        // Only what shows takes the pointer: Close other tabs, whose bottom
+        // is out, and not Close tabs to the right, all of it out; nor the
+        // padding and the border, over them.
+        assert_eq!(short.entry(3), Rect::new(41, 70, 232, 102));
+        assert_eq!(short.entry_at(Point::new(100, 96)), Some(3));
+        assert_eq!(short.entry_at(Point::new(100, 97)), None);
+        assert_eq!(short.entry_at(Point::new(100, 120)), None);
+        // It scrolls as far as its last entry, and back to the first one.
+        assert!(short.scroll(10));
+        assert_eq!(short.entry(0), Rect::new(41, -7, 232, 25));
+        assert_eq!(short.highlight(0), Rect::new(45, -5, 228, 23));
+        assert_eq!(short.entry_at(Point::new(100, 3)), Some(0));
+        assert_eq!(short.entry_at(Point::new(100, 2)), None);
+        assert!(short.scroll(i32::MAX));
+        assert_eq!(short.entry(4), Rect::new(41, 65, 232, 97));
+        assert_eq!(short.entry_at(Point::new(100, 96)), Some(4));
+        assert!(!short.scroll(1));
+        assert!(short.scroll(i32::MIN));
+        assert_eq!(short.entry(0), Rect::new(41, 3, 232, 35));
+        assert!(!short.scroll(-1));
+        // One that fits does not scroll.
+        let mut whole = layout(Anchor::At(Point::new(100, 50)));
+        assert_eq!(whole.view(), Rect::new(101, 53, 292, 184));
+        assert!(!whole.scroll(10));
+        assert!(!whole.reveal(4));
+        assert_eq!(whole.mark(), Rect::EMPTY);
+    }
+
+    #[test]
+    fn a_long_menu_scrolls_as_little_as_an_item_needs_to_show_whole() {
+        let mut short = short();
+        assert!(!short.reveal(0));
+        assert!(!short.reveal(2));
+        // Close other tabs lacks 5 pixels, and the last one, 32 more.
+        assert!(short.reveal(3));
+        assert_eq!(short.entry(3), Rect::new(41, 65, 232, 97));
+        assert!(short.reveal(4));
+        assert_eq!(short.entry(4), Rect::new(41, 65, 232, 97));
+        // The ones that show do not move it, and an entry that the menu does
+        // not have neither.
+        assert!(!short.reveal(3));
+        assert!(!short.reveal(5));
+        // Up, from its top.
+        assert!(short.reveal(2));
+        assert_eq!(short.entry(2), Rect::new(41, 3, 232, 35));
+        assert!(short.reveal(0));
+        assert_eq!(short.entry(0), Rect::new(41, 3, 232, 35));
+
+        // In a window lower than an item, the top of the item.
+        let mut low = Layout::new(
+            &entries(),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(40, 10)),
+            Rect::new(0, 0, 800, 20),
+        );
+        assert_eq!(low.view(), Rect::new(41, 3, 232, 17));
+        assert!(low.reveal(4));
+        assert_eq!(low.entry(4), Rect::new(41, 3, 232, 35));
+        // And in one without room for any, nothing shows.
+        let none = Layout::new(
+            &entries(),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(40, 0)),
+            Rect::new(0, 0, 800, 4),
+        );
+        assert!(none.view().is_empty());
+        assert_eq!(none.entry_at(Point::new(100, 3)), None);
+    }
+
+    #[test]
+    fn the_mark_of_a_long_menu_says_which_part_of_it_shows() {
+        let mut short = short();
+        // 2 pixels wide, 1 from the border; as high as 94 / 131 of the view.
+        assert_eq!(short.mark(), Rect::new(229, 3, 231, 70));
+        short.scroll(i32::MAX);
+        assert_eq!(short.mark(), Rect::new(229, 30, 231, 97));
+        short.scroll(-18);
+        assert_eq!(short.mark(), Rect::new(229, 16, 231, 83));
+        // It is never too short to be seen.
+        let many = (0..100)
+            .map(|index| Entry::item("Font", index, true))
+            .collect::<Vec<_>>();
+        let mut long = Layout::new(
+            &many,
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 800, 100),
+        );
+        assert_eq!(long.mark().height(), 16);
+        long.reveal(99);
+        assert_eq!(long.mark().bottom, 97);
+    }
+
+    #[test]
+    fn the_list_of_a_setting_is_as_wide_as_it() {
+        let setting = Rect::new(500, 60, 700, 86);
+        assert_eq!(
+            layout(Anchor::List(setting)).menu(),
+            Rect::new(500, 86, 700, 223)
+        );
+        // Wider, if one of its values needs it: up to the right side of the
+        // setting, if it does not fit from its left one.
+        let setting = Rect::new(650, 560, 790, 586);
+        assert_eq!(
+            layout(Anchor::List(setting)).menu(),
+            Rect::new(597, 423, 790, 560)
+        );
+        // And never wider than the window.
+        let bounds = Rect::new(0, 0, 150, 600);
+        let narrow = Layout::new(
+            &entries(),
+            96,
+            Size::new(7, 16),
+            Anchor::List(Rect::new(0, 60, 400, 86)),
             bounds,
         );
-        assert_eq!(short.menu(), Rect::new(40, 0, 233, 137));
-        // Only what the window shows takes the pointer: Close other tabs,
-        // which it cuts, above its bottom side, and not Close tabs to the
-        // right, below it.
-        assert_eq!(short.entry_at(Point::new(100, 99)), Some(3));
-        assert_eq!(short.entry_at(Point::new(100, 100)), None);
-        assert_eq!(short.entry_at(Point::new(100, 120)), None);
+        assert_eq!(narrow.menu(), Rect::new(0, 86, 150, 223));
+    }
+
+    #[test]
+    fn the_list_of_a_setting_knows_the_value_that_it_has() {
+        assert_eq!(Menu::new(entries()).current(), None);
+        let menu = Menu::new(entries()).with_current(Some(2));
+        assert_eq!(menu.current(), Some(2));
+        // It says it, and highlights nothing.
+        assert_eq!(menu.highlighted(), None);
     }
 
     #[test]

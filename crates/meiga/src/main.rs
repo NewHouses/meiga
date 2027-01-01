@@ -20,6 +20,7 @@ mod rename;
 mod saver;
 mod scrollbar;
 mod session;
+mod settings;
 mod shells;
 mod tabbar;
 mod tabs;

@@ -402,7 +402,7 @@ function ConvertTo-TomlString([string]$Text) {
 # it is maximized, and the dots per inch of its monitor, if the session has
 # them. The windows of this check are at least 900 pixels wide at the dots per
 # inch of the monitor: wider than the narrowest window of meiga up to a scale
-# of 200 %, of 880, so that Windows keeps their size; and, from their corners,
+# of 175 %, of 827, so that Windows keeps their size; and, from their corners,
 # they fit in the screen of the CI, of 1024 × 768.
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }

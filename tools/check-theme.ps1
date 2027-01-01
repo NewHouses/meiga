@@ -427,8 +427,8 @@ function Move-Out {
 # active tab in the last capture, or nothing.
 function Get-WindowProblem {
     # The room to drag the window, between the buttons of the bar and the
-    # ones of the window.
-    $x = $client.Right - 3 * (Get-Scaled 46) - (Get-Scaled 20)
+    # one of the settings, which goes before the ones of the window.
+    $x = $client.Right - 3 * (Get-Scaled 46) - (Get-Scaled 28) - (Get-Scaled 4) - (Get-Scaled 20)
     $pixel = Get-Pixel $x ([Math]::Floor($barHeight / 2))
     if ($pixel -ne $ui.Bar) {
         return "The bar is $(Format-Colour $pixel) at ($x, $([Math]::Floor($barHeight / 2))), instead of $(Format-Colour $ui.Bar)."
