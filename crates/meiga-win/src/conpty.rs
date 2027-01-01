@@ -22,9 +22,8 @@
 //! ends their writers with it: [`wait_for_closed_sessions`] waits for them
 //! before.
 
-use std::ffi::{CStr, c_void};
+use std::ffi::CStr;
 use std::io;
-use std::marker::PhantomData;
 use std::mem;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
@@ -41,23 +40,24 @@ use windows_sys::Win32::System::Console::{
     COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole,
 };
 use windows_sys::Win32::System::JobObjects::{
-    CreateJobObjectW, JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOBOBJECT_BASIC_PROCESS_ID_LIST,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicProcessIdList,
-    JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
-    TerminateJobObject,
+    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_BREAKAWAY_OK,
+    JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation, QueryInformationJobObject,
+    SetInformationJobObject, TerminateJobObject,
 };
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
-    CREATE_UNICODE_ENVIRONMENT, CreateEventW, CreateProcessW, DeleteProcThreadAttributeList,
-    EXTENDED_STARTUPINFO_PRESENT, GetCurrentThread, GetExitCodeProcess, INFINITE,
-    InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST, OpenProcess,
-    PROC_THREAD_ATTRIBUTE_JOB_LIST, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, PROCESS_INFORMATION,
-    PROCESS_SYNCHRONIZE, STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW, SetEvent,
+    CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateEventW, CreateProcessW,
+    DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, GetCurrentThread,
+    GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
+    OpenProcess, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, PROCESS_INFORMATION, PROCESS_SYNCHRONIZE,
+    ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW, SetEvent,
     SetThreadDescription, SetThreadPriority, THREAD_PRIORITY, THREAD_PRIORITY_BELOW_NORMAL,
-    THREAD_PRIORITY_NORMAL, UpdateProcThreadAttribute, WaitForMultipleObjects, WaitForSingleObject,
+    THREAD_PRIORITY_NORMAL, TerminateProcess, UpdateProcThreadAttribute, WaitForMultipleObjects,
+    WaitForSingleObject,
 };
 use windows_sys::core::HRESULT;
 
@@ -1595,10 +1595,19 @@ struct Program<'a> {
 }
 
 /// Starts `program` in the pseudoconsole `console`, which stays open
-/// meanwhile, in `job`. Returns its process.
+/// meanwhile, and in `job`. Returns its process.
+///
+/// Windows creates it suspended, and it enters the job before it runs, and
+/// not as Windows creates it (`PROC_THREAD_ATTRIBUTE_JOB_LIST`). The
+/// programs of a package, as the PowerShell of the Microsoft Store, share a
+/// job, which each one enters at the end of its creation, and the jobs of a
+/// process have to be one inside another. So the job of the package would
+/// stay inside the one of the first session, with the programs that other
+/// terminals start, and no other session could start one: Windows would
+/// deny it the access. This way, the job of each session goes inside the
+/// one of the package (ADR 0011).
 fn start(program: Program<'_>, console: HPCON, job: &OwnedHandle) -> Result<Process, Error> {
-    let jobs = [job.as_raw_handle()];
-    let mut attributes = Attributes::new(console, &jobs)?;
+    let mut attributes = Attributes::new(console)?;
     let mut startup = STARTUPINFOEXW::default();
     startup.StartupInfo.cb = mem::size_of::<STARTUPINFOEXW>() as u32;
     // Without standard handles of its own, the program takes the ones of
@@ -1606,11 +1615,10 @@ fn start(program: Program<'_>, console: HPCON, job: &OwnedHandle) -> Result<Proc
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
     startup.lpAttributeList = attributes.as_mut_ptr();
     let mut process = PROCESS_INFORMATION::default();
-    let flags = if program.environment.is_some() {
-        EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT
-    } else {
-        EXTENDED_STARTUPINFO_PRESENT
-    };
+    let mut flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED;
+    if program.environment.is_some() {
+        flags |= CREATE_UNICODE_ENVIRONMENT;
+    }
     // SAFETY: the command line is null-terminated and writable, and the
     // folder null-terminated, as CreateProcessW requires. The environment
     // block, in UTF-16 as the flag says, ends with two null characters:
@@ -1644,68 +1652,63 @@ fn start(program: Program<'_>, console: HPCON, job: &OwnedHandle) -> Result<Proc
             OwnedHandle::from_raw_handle(process.hThread),
         )
     };
-    drop(thread);
+    if let Err(error) = run_in_job(&handle, &thread, job) {
+        // It would stay there, suspended, for ever.
+        // SAFETY: the handle is valid, and has every access right.
+        unsafe { TerminateProcess(handle.as_raw_handle(), KILLED_EXIT_CODE) };
+        return Err(error);
+    }
     Ok(Process {
         handle,
         id: process.dwProcessId,
     })
 }
 
-/// The attributes of a new process: the pseudoconsole that it uses, and the
-/// jobs that it belongs to.
-struct Attributes<'a> {
+/// Puts `process`, which Windows has created suspended, in `job`, and then
+/// lets it run: `thread` is its first thread.
+fn run_in_job(process: &OwnedHandle, thread: &OwnedHandle, job: &OwnedHandle) -> Result<(), Error> {
+    // SAFETY: both handles are valid, and have every access right.
+    if unsafe { AssignProcessToJobObject(job.as_raw_handle(), process.as_raw_handle()) } == 0 {
+        return Err(Error::last("AssignProcessToJobObject"));
+    }
+    // SAFETY: as above. It returns -1 if it fails.
+    if unsafe { ResumeThread(thread.as_raw_handle()) } == u32::MAX {
+        return Err(Error::last("ResumeThread"));
+    }
+    Ok(())
+}
+
+/// The attributes of a new process: the pseudoconsole that it uses.
+struct Attributes {
     /// The memory of the list, in words so that it is aligned as Windows
     /// expects.
     memory: Vec<usize>,
-    /// The list points to the jobs, which must outlive it.
-    jobs: PhantomData<&'a [HANDLE]>,
 }
 
-impl<'a> Attributes<'a> {
-    fn new(console: HPCON, jobs: &'a [HANDLE]) -> Result<Self, Error> {
+impl Attributes {
+    fn new(console: HPCON) -> Result<Self, Error> {
         let mut size = 0;
         // SAFETY: without a list, it only writes the size that it needs to
         // `size`, and fails with ERROR_INSUFFICIENT_BUFFER.
-        unsafe { InitializeProcThreadAttributeList(ptr::null_mut(), 2, 0, &mut size) };
+        unsafe { InitializeProcThreadAttributeList(ptr::null_mut(), 1, 0, &mut size) };
         let mut memory = vec![0_usize; size.div_ceil(mem::size_of::<usize>())];
         let list: LPPROC_THREAD_ATTRIBUTE_LIST = memory.as_mut_ptr().cast();
         // SAFETY: the memory has at least `size` bytes, aligned to a word.
-        if unsafe { InitializeProcThreadAttributeList(list, 2, 0, &mut size) } == 0 {
+        if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut size) } == 0 {
             return Err(Error::last("InitializeProcThreadAttributeList"));
         }
         // From now on, dropping it deletes the list.
-        let mut attributes = Self {
-            memory,
-            jobs: PhantomData,
-        };
-        // The value of this attribute is the handle of the pseudoconsole
-        // itself, not a pointer to it, as Microsoft documents.
-        attributes.update(
-            PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
-            ptr::without_provenance(console as usize),
-            mem::size_of::<HPCON>(),
-        )?;
-        attributes.update(
-            PROC_THREAD_ATTRIBUTE_JOB_LIST,
-            jobs.as_ptr().cast(),
-            mem::size_of_val(jobs),
-        )?;
-        Ok(attributes)
-    }
-
-    /// Adds an attribute whose value is `size` bytes at `value`, or `value`
-    /// itself.
-    fn update(&mut self, attribute: u32, value: *const c_void, size: usize) -> Result<(), Error> {
-        // SAFETY: the list was initialised in `new`, with room for both
-        // attributes. A value that is a pointer stays valid as long as the
-        // list: the jobs outlive it, by its lifetime.
+        let mut attributes = Self { memory };
+        // SAFETY: the list has just been initialised, with room for the
+        // attribute. Its value is the handle of the pseudoconsole itself, not
+        // a pointer to it, as Microsoft documents.
         if unsafe {
             UpdateProcThreadAttribute(
-                self.as_mut_ptr(),
+                attributes.as_mut_ptr(),
                 0,
-                attribute as usize,
-                value,
-                size,
+                PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE as usize,
+                ptr::without_provenance(console as usize),
+                mem::size_of::<HPCON>(),
                 ptr::null_mut(),
                 ptr::null(),
             )
@@ -1713,7 +1716,7 @@ impl<'a> Attributes<'a> {
         {
             return Err(Error::last("UpdateProcThreadAttribute"));
         }
-        Ok(())
+        Ok(attributes)
     }
 
     fn as_mut_ptr(&mut self) -> LPPROC_THREAD_ATTRIBUTE_LIST {
@@ -1721,7 +1724,7 @@ impl<'a> Attributes<'a> {
     }
 }
 
-impl Drop for Attributes<'_> {
+impl Drop for Attributes {
     fn drop(&mut self) {
         // SAFETY: the list was initialised in `new`, and is deleted only here.
         unsafe { DeleteProcThreadAttributeList(self.as_mut_ptr()) };
@@ -1791,7 +1794,8 @@ fn event(manual_reset: bool) -> Result<OwnedHandle, Error> {
 
 /// A job for the programs of a session. They may leave it if they ask to,
 /// and they do not end when it closes: only if the session gets stuck
-/// (ADR 0011).
+/// (ADR 0011). The ones that a program of the Microsoft Store starts leave
+/// it without asking, as Windows takes them out of its package.
 fn job() -> Result<OwnedHandle, Error> {
     // SAFETY: no security attributes and no name. It returns null if it
     // fails.
@@ -2404,6 +2408,35 @@ mod tests {
         // The writer closes it: it is there, without a program.
         assert!(state.console.is_some());
         assert!(input.shared.process.get().is_none());
+    }
+
+    #[test]
+    fn a_program_that_cannot_enter_the_job_does_not_stay_suspended() {
+        const FLAGS: u32 = 0x000a_0000;
+        open(FLAGS);
+        // A copy of its own: Windows does not remove the file of a program
+        // while its process is there.
+        let system = crate::profiles::system_folder().unwrap();
+        let program = env::temp_dir().join(format!("meiga-conpty-job-{}.exe", process::id()));
+        fs::copy(Path::new(&system).join("where.exe"), &program).unwrap();
+        let line = format!("\"{}\"", program.display());
+        let (mut shared, creation, _input, _output) = session(gated(FLAGS), &line, None);
+        // Not a job, so nothing can enter it.
+        shared.job = event(false).unwrap();
+        assert!(create(&shared, creation).is_none());
+        let failure = shared.lock().failure.take().expect("the writer notes why");
+        assert!(
+            failure
+                .to_string()
+                .starts_with("AssignProcessToJobObject failed: "),
+            "{failure}"
+        );
+        // The process ends a moment after the writer ends it.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while let Err(error) = fs::remove_file(&program) {
+            assert!(Instant::now() < deadline, "{error}");
+            thread::sleep(Duration::from_millis(10));
+        }
     }
 
     #[test]
