@@ -731,8 +731,8 @@ function Get-Band {
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
 # above the row of tabs, the tabs a gap below it, after the button of the
-# explorer, and on the right of the bar the buttons of the window, the one
-# of the settings before them, and the room to drag it.
+# explorer, and on the right of the bar the buttons of the window, the ones
+# of the mode and of the settings before them, and the room to drag it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -745,21 +745,23 @@ function Get-Bar([int]$Count) {
     # The button of the explorer, with a gap on each side, before the tabs.
     $explorerSide = Get-Scaled 28
     $lead = 2 * $gap + $explorerSide
-    # The button of the settings, with a gap on its right, before the buttons
-    # of the window.
+    # The buttons of the mode and of the settings, each one with a gap on its
+    # right, before the buttons of the window.
     $settingsSide = Get-Scaled 28
     $captions = 3 * (Get-Scaled 46)
-    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + $settingsSide + $gap + $captions
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 2 * ($settingsSide + $gap) + $captions
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
         New-Rect ($lead + $index * $width) $top ($lead + ($index + 1) * $width) $height
     }
     $settingsRight = $client.Right - $captions - $gap
+    $modeRight = $settingsRight - $settingsSide - $gap
     [pscustomobject]@{
         Rect = New-Rect 0 0 $client.Right $height
         Height = $height
         Explorer = New-Rect $gap $top ($gap + $explorerSide) $height
         Tabs = @($tabs)
+        Mode = New-Rect ($modeRight - $settingsSide) $top $modeRight $height
         Settings = New-Rect ($settingsRight - $settingsSide) $top $settingsRight $height
     }
 }
@@ -768,9 +770,9 @@ function Get-Bar([int]$Count) {
 # crates/meiga-core/src/ui/settings.rs): all that is below the bar, with a
 # column on the left, and the rows on its right, under a line. In the column,
 # the highlights of the three sections, below the title; in the rows, the
-# cards of the four themes, below the name of the first row and its note, a
-# line each. $Cell is how wide the cells of the text of the bar are, and
-# $Line, how high.
+# cards of the four dark themes, in the second row, below its name and its
+# note, a line each, as the ones of the first row, the mode. $Cell is how
+# wide the cells of the text of the bar are, and $Line, how high.
 function Get-Page([int]$Cell, [int]$Line) {
     $client = Get-Client
     $top = (Get-Band) + (Get-Scaled 32)
@@ -789,7 +791,10 @@ function Get-Page([int]$Cell, [int]$Line) {
     $gap = Get-Scaled 8
     $columns = [Math]::Floor(($right - $left + $gap) / ((Get-Scaled 136) + $gap))
     $width = [Math]::Min([Math]::Floor(($right - $left + $gap) / $columns) - $gap, (Get-Scaled 160))
-    $below = $top + (Get-Scaled 2) + (Get-Scaled 10) + 2 * $Line + $gap
+    # The mode, with a gap above its text and another one below; and the
+    # cards below a line, a gap and their text.
+    $below = $top + (Get-Scaled 2) + 2 * (Get-Scaled 10) + 2 * $Line +
+    (Get-Scaled 1) + (Get-Scaled 10) + 2 * $Line + $gap
     $cards = foreach ($index in 0..3) {
         $x = $left + ($index % $columns) * ($width + $gap)
         $y = $below + [Math]::Floor($index / $columns) * ((Get-Scaled 56) + $gap)
@@ -1003,10 +1008,10 @@ function Get-ColourProblem([int]$X, [int]$Y, [int]$Colour, [string]$What) {
 
 # What is wrong with the bar in the last capture, with $Theme, or nothing: it
 # has the colour that meiga derives from the background, as Ui::derive does,
-# before the button of the settings, where the window is dragged from.
+# before the button of the mode, where the window is dragged from.
 function Get-BarProblem($Theme, [string]$When) {
     $bar = Get-Bar 1
-    Get-ColourProblem ($bar.Settings.Left - (Get-Scaled 16)) ([Math]::Floor($bar.Height / 2)) `
+    Get-ColourProblem ($bar.Mode.Left - (Get-Scaled 16)) ([Math]::Floor($bar.Height / 2)) `
         (Get-Mix $Theme.Background 0 102) "$When, the bar"
 }
 
@@ -1169,16 +1174,17 @@ try {
     if ($cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
         throw "The highlight of the second section goes from $(Show-Rect $lit[0]): its text has not 16 cells."
     }
-    $page = Get-Page $cell 15
+    $guess = Get-Scaled 15
+    $page = Get-Page $cell $guess
     Assert-Drawn $start @($page.Sections[1]) 'The pointer on the second section'
     $start = @(Get-Log).Count
     Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-Middle $page.Cards[1]))
     Wait-Quiet 400
     $lit = @(Get-Areas (Get-Frames $start) | Where-Object { $_.Left -ge $page.View.Left })
     if ($lit.Count -eq 0) { throw 'The pointer on the second card drew nothing.' }
-    $line = 15 + ($lit[0].Top - $page.Cards[1].Top) / 2
+    $line = $guess + ($lit[0].Top - $page.Cards[1].Top) / 4
     if ($line -lt 1 -or $line -ne [Math]::Floor($line)) {
-        throw "The second card goes from $(Show-Rect $lit[0]): it is not below two lines of text."
+        throw "The second card goes from $(Show-Rect $lit[0]): it is not below four lines of text."
     }
     $page = Get-Page $cell $line
     Assert-Drawn $start @($page.Cards[1]) 'The pointer on the second card' @($page.Sections[1])
@@ -1198,14 +1204,14 @@ try {
     Write-Host 'OK: without config.toml, a click on the card of noite creates it, with the example of meiga and the theme below the line that has it commented, and the window takes its colours at once; Left chooses fraga, the theme before.'
 
     # 5. The config.toml of the user, with the focus back: the page stays
-    # open, with its colours. Three times Down go from the theme to the size
-    # of the font, and Right, which goes down four times, adds 4 points. The
-    # rest of the file stays as it was. Once the page closes, the block is
-    # higher.
+    # open, with its colours. Four times Down go from the dark theme to the
+    # size of the font, and Right, which goes down four times, adds 4 points.
+    # The rest of the file stays as it was. Once the page closes, the block
+    # is higher.
     [IO.File]::WriteAllText($config, $mine)
     Send-Focus
     Wait-Capture { Get-PageProblem $queimada 'With the config.toml of the user and the focus back' }
-    Send-Press $VK_DOWN, $VK_DOWN, $VK_DOWN
+    Send-Press $VK_DOWN, $VK_DOWN, $VK_DOWN, $VK_DOWN
     Send-Held $VK_RIGHT 4
     $changed = $mine.Replace('size = 14 # large', 'size = 18 # large')
     Assert-Config $changed 'Right four times on the size of the font'

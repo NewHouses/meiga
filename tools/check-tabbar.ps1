@@ -713,8 +713,8 @@ function Get-Band([uint32]$Dpi) {
 # above the row of tabs, and the button of the explorer, the tabs and the
 # button + start a gap below it; the button of the explorer, a gap from the
 # left of the bar, and the tabs, a gap after it. On the right of the bar go
-# the three buttons of the window, the one of the settings before them, and
-# the room to drag it.
+# the three buttons of the window, the ones of the mode and of the settings
+# before them, and the room to drag it.
 function Get-Bar([int]$Count) {
     $client = [Meiga.Tools.TabBarCheck+RECT]::new()
     if (-not $api::GetClientRect($window, [ref]$client)) {
@@ -733,9 +733,9 @@ function Get-Bar([int]$Count) {
     $profilesSide = & $scale 24
     $explorerSide = & $scale 28
     $lead = 2 * $gap + $explorerSide
-    # The button of the settings, with a gap on its right, before the buttons
-    # of the window.
-    $settings = (& $scale 28) + $gap
+    # The buttons of the mode and of the settings, each with a gap on its
+    # right, before the buttons of the window.
+    $settings = 2 * ((& $scale 28) + $gap)
     $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (& $scale 45) + $settings + 3 * (& $scale 46)
     $width = [int][Math]::Min((& $scale 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {

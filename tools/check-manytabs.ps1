@@ -12,9 +12,10 @@ and Probe, the default one, which runs a PowerShell script that writes the text
 that the check gives it, and ends when the check tells it to; and hides the
 shells that meiga finds. meiga gets a LOCALAPPDATA of its own too, where it
 saves its session (ADR 0049). The window gets a client area of 1015 x 400
-pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside the button of
+pixels at a scale of 100 %, so that 6 tabs fit in the bar, beside the button of
 the explorer, the buttons + and of the profiles, the room to drag the window,
-the button of the settings and the ones of the window, and 8 do not.
+the buttons of the mode and of the settings, and the ones of the window, and 7
+do not.
 
 The check computes the layout of the bar as meiga does (see
 crates/meiga-core/src/ui/tabbar.rs), and follows the tab that is shown by
@@ -22,10 +23,10 @@ the priority of the reader thread of each session. It posts the clicks, the
 wheel and the keys to the window, as check-tabbar.ps1 does, and reads what
 the window draws in its frame log. It checks that:
 
-- with 7 tabs, they shrink alike, and fit in the bar, with the button +
+- with 6 tabs, they shrink alike, and fit in the bar, with the button +
   after them: the pointer on the last tab, on the button +, and on the first
   tab draws only that part;
-- an eighth tab does not fit: the tabs keep their narrowest width, and the
+- a seventh tab does not fit: the tabs keep their narrowest width, and the
   strip, between the buttons that scroll it, shows the new one, which is
   shown; the buttons + and of the profiles go on the right of the bar;
 - with 30 tabs, each one runs its own program, nothing overlaps, and the
@@ -203,6 +204,9 @@ static extern bool EnumWindows(EnumProc callback, IntPtr parameter);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int count);
 
+[DllImport("user32.dll")]
+static extern IntPtr GetWindow(IntPtr window, uint which);
+
 [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 static extern uint GetLongPathNameW(string path, System.Text.StringBuilder longPath, uint length);
 
@@ -326,6 +330,19 @@ public static IntPtr WindowOf(int process, string name)
         if (owner != (uint)process || ClassOf(window) != name) return true;
         found = window;
         return false;
+    }, IntPtr.Zero);
+    return found;
+}
+
+// How many consoles have given their hidden window to the window `window`.
+public static int ConsolesOf(IntPtr window)
+{
+    int found = 0;
+    EnumWindows((other, parameter) =>
+    {
+        // GW_OWNER
+        if (GetWindow(other, 4) == window && ClassOf(other) == "PseudoConsoleWindow") found++;
+        return true;
     }, IntPtr.Zero);
     return found;
 }
@@ -959,6 +976,7 @@ $profilesSide = 0
 $scrollSide = 0
 $explorerSide = 0
 $dragSide = 0
+$modeSide = 0
 $settingsSide = 0
 $captionSide = 0
 $maxTab = 0
@@ -987,11 +1005,11 @@ function Get-Band {
 }
 
 # The width of the bar without what is not for the tabs: the button of the
-# explorer, five gaps, the buttons that open a tab, the narrowest room to
-# drag the window, the button of the settings, and the three buttons of the
-# window.
+# explorer, six gaps, the buttons that open a tab, the narrowest room to
+# drag the window, the buttons of the mode and of the settings, and the three
+# buttons of the window.
 function Get-Room {
-    [Math]::Max(0, $barWidth - $explorerSide - 5 * $gap - $newSide - $profilesSide - $dragSide - $settingsSide - 3 * $captionSide)
+    [Math]::Max(0, $barWidth - $explorerSide - 6 * $gap - $newSide - $profilesSide - $dragSide - $modeSide - $settingsSide - 3 * $captionSide)
 }
 
 # The width of the strip while the tabs do not fit.
@@ -1217,9 +1235,17 @@ function Wait-NewReader([string]$What) {
 
 # Opens a tab of Light, the first profile, with Ctrl+Shift+1: at the end,
 # and shown, so that the strip shows it before the next frame.
+#
+# The console of the tab that comes next to meiga gives its window to the one
+# of meiga a moment later. Windows then joins the input of both, and takes the
+# keys that are really down: a chord posted at that moment would lose its
+# modifier keys.
 function Open-Light {
     Send-Chord 'Ctrl+Shift+1'
     $tabs.Add((Wait-NewReader 'Ctrl+Shift+1'))
+    if ($ownConsole) {
+        Wait-For { $api::ConsolesOf($window) -eq $tabs.Count } { "The consoles of the $($tabs.Count) tabs did not give their windows to the one of meiga: $($api::ConsolesOf($window)) did." }
+    }
     $script:active = $tabs.Count - 1
     Update-Fit
     $null = Show-BarTab $active
@@ -1386,6 +1412,7 @@ $dpi = 96
 $pointer = $null
 $attached = $false
 $newReader = 0
+$ownConsole = Test-Path -LiteralPath (Join-Path (Split-Path -Parent $Path) 'conpty.dll') -PathType Leaf
 $passed = $false
 try {
     $process = [Diagnostics.Process]::Start($info)
@@ -1408,13 +1435,14 @@ try {
     $scrollSide = Get-Scaled 24
     $explorerSide = Get-Scaled 28
     $dragSide = Get-Scaled 45
+    $modeSide = Get-Scaled 28
     $settingsSide = Get-Scaled 28
     $captionSide = Get-Scaled 46
     $maxTab = Get-Scaled 240
     $minTab = Get-Scaled 100
     $fits = { param($Count) [Math]::Floor((Get-Room) / $Count) -ge $minTab }
-    if (-not (& $fits 7) -or (& $fits 8)) {
-        throw "At $dpi DPI, the check needs a bar where 7 tabs fit and 8 do not."
+    if (-not (& $fits 6) -or (& $fits 7)) {
+        throw "At $dpi DPI, the check needs a bar where 6 tabs fit and 7 do not."
     }
     Resize-Window $barWidth (Get-Scaled 400)
 
@@ -1431,25 +1459,25 @@ try {
     Join-Input
     Move-Pointer
     Wait-Settled @($first) 'The first tab'
-    Write-Host "The bar is $barHeight pixels high, $band of them above the tabs, and its tabs from $minTab to $maxTab wide: 7 of them fit in the window, $barWidth pixels wide, and 8 do not."
+    Write-Host "The bar is $barHeight pixels high, $band of them above the tabs, and its tabs from $minTab to $maxTab wide: 6 of them fit in the window, $barWidth pixels wide, and 7 do not."
 
-    # 1. Six tabs of Light more: the seven tabs fit, alike.
-    for ($count = 1; $count -lt 7; $count++) { Open-Light }
-    Wait-Settled $tabs.ToArray() 'The first 7 tabs'
-    Assert-Hover (Get-Middle (Get-TitleRect 6)) (Get-TabArea 6) 'the title of the last tab'
+    # 1. Five tabs of Light more: the six tabs fit, alike.
+    for ($count = 1; $count -lt 6; $count++) { Open-Light }
+    Wait-Settled $tabs.ToArray() 'The first 6 tabs'
+    Assert-Hover (Get-Middle (Get-TitleRect 5)) (Get-TabArea 5) 'the title of the last tab'
     Assert-Hover (Get-Middle (Get-NewRect)) (Get-NewRect) 'the button +'
     Assert-Hover (Get-Middle (Get-TitleRect 0)) (Get-TabArea 0) 'the title of the first tab'
-    Write-Host 'OK: with 7 tabs, they shrink alike, and fit in the bar, with the button + after them: the pointer on the last tab, on the button +, and on the first tab draws only that part.'
+    Write-Host 'OK: with 6 tabs, they shrink alike, and fit in the bar, with the button + after them: the pointer on the last tab, on the button +, and on the first tab draws only that part.'
 
-    # 2. An eighth tab does not fit: the tabs keep the narrowest width, and
+    # 2. A seventh tab does not fit: the tabs keep the narrowest width, and
     # the strip scrolls to show the new one.
     Open-Light
-    Wait-Settled @($tabs[$tabs.Count - 1]) 'The eighth tab'
+    Wait-Settled @($tabs[$tabs.Count - 1]) 'The seventh tab'
     Assert-Hover (Get-Middle (Get-ScrollRect 'Left')) (Get-ScrollRect 'Left') 'the button that scrolls the strip to the left'
     Assert-Hover (Get-Middle (Get-NewRect)) (Get-NewRect) 'the button + on the right of the bar'
     Assert-Hover (Get-Middle (Get-ProfilesRect)) (Get-ProfilesRect) 'the button of the profiles'
-    Assert-Scroll (Get-OtherTab) 'with eight tabs'
-    Write-Host 'OK: an eighth tab does not fit: the tabs keep their narrowest width, and the strip, between the buttons that scroll it, shows the new one, which is shown; the buttons + and of the profiles go on the right of the bar.'
+    Assert-Scroll (Get-OtherTab) 'with seven tabs'
+    Write-Host 'OK: a seventh tab does not fit: the tabs keep their narrowest width, and the strip, between the buttons that scroll it, shows the new one, which is shown; the buttons + and of the profiles go on the right of the bar.'
 
     # 3. Up to 30 tabs, each one with its own program.
     while ($tabs.Count -lt 30) { Open-Light }
