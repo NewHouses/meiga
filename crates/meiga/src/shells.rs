@@ -1126,11 +1126,11 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let path = folder.join("config.toml");
         let mut shells = reading(&path);
-        write_at(&path, "session = false\nmax_fps = 30\n", 0);
+        write_at(&path, "session = false\nmax_fps = 30\nspinner = false\n", 0);
         assert!(matches!(shells.reload(), Reload::Changed(None)));
         assert_eq!(
-            (shells.session(), shells.max_fps()),
-            (false, MaxFps::Thirty)
+            (shells.session(), shells.max_fps(), shells.spinner()),
+            (false, MaxFps::Thirty, false)
         );
         assert!(matches!(shells.reload(), Reload::Unchanged));
         // Not TOML: the configuration of before stays, and the box says it
@@ -1165,6 +1165,7 @@ mod tests {
             (shells.session(), shells.max_fps(), shells.bell()),
             (true, MaxFps::Auto, Bell::ALL)
         );
+        assert!(shells.spinner());
         // Without the file, the default values.
         fs::remove_file(&path).unwrap();
         assert!(matches!(shells.reload(), Reload::Changed(None)));
