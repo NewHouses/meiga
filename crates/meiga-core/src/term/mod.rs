@@ -544,6 +544,7 @@ impl Terminal {
                             (grid.history_size(), grid.cursor.point)
                         });
                 *hooked.written = false;
+                hooked.titles.prompt();
                 self.parser.advance(&mut hooked, &bytes[end..]);
             }
             None => self.parser.advance(&mut hooked, bytes),
@@ -581,6 +582,14 @@ impl Terminal {
     /// program, which the ConPTY does not send (ADR 0041).
     pub const fn gave_title(&self) -> bool {
         self.titles.given()
+    }
+
+    /// Whether the title changed since the last prompt of the shell, at its
+    /// mark B, or since the program started. cmd, which has no mark for a
+    /// command that runs, adds it to its title, and puts back the one that
+    /// it had before its next prompt.
+    pub const fn retitled(&self) -> bool {
+        self.titles.since_prompt()
     }
 
     /// What the shell said last: its folder, its last mark, the exit code of

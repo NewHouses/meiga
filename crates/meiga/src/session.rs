@@ -368,13 +368,20 @@ impl Shared {
     /// Whether something works in the tab, whose program is `command`, for
     /// the tab to tell it (ADR 0068): while its programs say that they work,
     /// or, if they say nothing, while its shell runs a command, unless it
-    /// waits for the user ([`Terminal::work`]).
+    /// waits for the user ([`Terminal::work`]). [`Self::runs_command`] takes
+    /// for a command any title of cmd but its own, also the one that its
+    /// command `title` gave it, which it has at its prompt too: here, only
+    /// one that came after the prompt.
     pub fn works(&self, command: &str) -> bool {
         match self.terminal.work() {
             _ if self.ended => false,
             Work::Working => true,
             Work::Resting => false,
-            Work::Unknown => self.runs_command(command),
+            Work::Unknown => {
+                self.runs_command(command)
+                    && (self.terminal.shell().mark() == Some(Mark::Output)
+                        || self.terminal.retitled())
+            }
         }
     }
 
@@ -1001,6 +1008,28 @@ mod tests {
             .terminal
             .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - ping x\x07");
         assert!(shared.works(CMD));
+        // With a title that the user gave it, which it has at its prompt
+        // too, also inside another shell, from its next title to its next
+        // prompt, for which the title comes back first.
+        for (output, works) in [
+            (
+                &b"\x1b]0;mine\x07\x1b]133;A\x07\x1b]133;B;meiga=cmd\x07"[..],
+                false,
+            ),
+            (b"ping x\r\n\x1b]0;mine - ping x\x07", true),
+            (b"\x1b]0;mine\x07", true),
+            (b"\x1b]133;A\x07\x1b]133;B;meiga=cmd\x07", false),
+            (
+                b"\x1b]133;A\x07\x1b]133;B;meiga=cmd\x07\x1b]0;npm run dev\x07",
+                true,
+            ),
+        ] {
+            shared.terminal.feed(output);
+            for command in [CMD, PWSH] {
+                assert!(shared.runs_command(command), "{output:?}");
+                assert_eq!(shared.works(command), works, "{command}, {output:?}");
+            }
+        }
         // A program that ended does nothing, whatever it said last.
         shared.terminal.feed(b"\x1b]7501;state=working\x07");
         assert!(shared.works(PWSH));

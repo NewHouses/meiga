@@ -432,6 +432,28 @@ fn the_program_gave_a_title_also_an_empty_one_until_a_restart() {
 }
 
 #[test]
+fn a_title_counts_as_new_until_the_next_prompt() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert!(!terminal.retitled());
+    for (output, retitled) in [
+        (&b"\x1b]0;mine - ping\x07"[..], true),
+        // cmd gives back the one that it had, and then shows its prompt.
+        (b"\x1b]0;mine\x07", true),
+        (b"\x1b]133;A\x07", true),
+        (b"C:\\>\x1b]133;B\x07", false),
+        (b"\x1b]0;mine\x07", false),
+        // All in a read: only what comes after the prompt.
+        (b"\x1b]0;other\x07\x1b]133;B\x07", false),
+        (b"\x1b]133;B\x07\x1b]0;other - ping\x07", true),
+    ] {
+        terminal.feed(output);
+        assert_eq!(terminal.retitled(), retitled, "{output:?}");
+    }
+    terminal.restart();
+    assert!(!terminal.retitled());
+}
+
+#[test]
 fn a_title_longer_than_1000_characters_is_ignored() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     terminal.feed(b"\x1b]0;pwsh\x07");
