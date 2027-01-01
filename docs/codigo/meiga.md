@@ -17190,7 +17190,7 @@ Os signos son os da barra das tabs: [`draw_diagonals` e `draw_plus`](#a-cruz-a-f
 
 ## `crates/meiga/src/settings/tests.rs`
 
-Desde a subfase 10.1. As probas da [vista da páxina](#cratesmeigasrcsettingsrs), sen xanela: `Page` ten a vista e o texto dun arquivo, e fai o que faría a xanela co que pide a páxina: cambia o arquivo co [editor de verdade](meiga-core.md#cratesmeiga-coresrcconfigeditrs), relélleo e dállo á páxina. Por iso case todas comparan **o texto do arquivo**, e non só o que pide un clic. As que miran cores debuxan nun lenzo en memoria coa fonte da xanela (`drawn`), e as das formas exactas compáranse, píxel a píxel, cun lenzo no que a proba debuxa o que ten que haber (`assert_same`).
+Desde a subfase 10.1. As probas da [vista da páxina](#cratesmeigasrcsettingsrs), sen xanela: `Page` ten a vista e o texto dun arquivo, e fai o que faría a xanela co que pide a páxina: cambia o arquivo co [editor de verdade](meiga-core.md#cratesmeiga-coresrcconfigeditrs), relélleo e dállo á páxina. Por iso case todas comparan **o texto do arquivo**, e non só o que pide un clic. As que miran cores debuxan nun lenzo en memoria (`drawn`) coa fonte da xanela (`font`), e as das formas exactas compáranse, píxel a píxel, cun lenzo no que a proba debuxa o que ten que haber (`assert_same`). Desde a 10.2, todo o que compara unha proba debúxase cunha soa fonte, coma di o comentario de `font`; ata a 10.1, cada debuxo facía a súa, e no CI, unha vez, dous da mesma proba saíron cada un cunha familia, porque as fontes do ordenador cambiaran no medio.
 
 ```rust
 const UI: Ui = theme::DEFAULT.ui;
@@ -17248,6 +17248,7 @@ struct Page {
     view: SettingsView,
     file: String,
     now: Instant,
+    font: Option<Font>,
 }
 
 impl Page {
@@ -17260,6 +17261,7 @@ impl Page {
             view: SettingsView::new(),
             file: file.to_owned(),
             now: Instant::now(),
+            font: None,
         };
         page.view.section = section;
         page.view.open(settings(file), area, 96, CELL);
@@ -17361,21 +17363,22 @@ impl Page {
     }
 
     fn draw_in(&mut self, clip: Rect) -> Vec<u32> {
-        drawn(|canvas, font| self.view.draw(&mut canvas.clipped(clip), font))
+        let font = self.font.get_or_insert_with(font);
+        drawn(|canvas| self.view.draw(&mut canvas.clipped(clip), font))
     }
 }
 ```
 
 ```rust
-fn drawn(draw: impl FnOnce(&mut Canvas<'_>, &mut Font)) -> Vec<u32> {
+fn font() -> Font {
     let fonts = FontSystem::new().unwrap();
-    let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+    Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap()
+}
+
+fn drawn(draw: impl FnOnce(&mut Canvas<'_>)) -> Vec<u32> {
     let size = Size::new(AREA.right as u32, AREA.bottom as u32);
     let mut pixels = vec![0; (size.width * size.height) as usize];
-    draw(
-        &mut Canvas::new(&mut pixels, size, size.width as usize).unwrap(),
-        &mut font,
-    );
+    draw(&mut Canvas::new(&mut pixels, size, size.width as usize).unwrap());
     pixels
 }
 

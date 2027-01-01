@@ -339,6 +339,9 @@ mod tests {
             // black, or white, only what it needs.
             (0x808080, paper, 0x717171),
             (0x808080, rgb(0x202020), 0x878787),
+            // And on the first background where black has more contrast than
+            // white, towards black.
+            (0x808080, rgb(0x43825b), 0x030303),
             // One that is on the good side already goes on from there, and
             // not from the other one.
             (0xb83221, rgb(0xc6d0cd), 0xa32c1d),
