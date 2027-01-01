@@ -8641,4 +8641,102 @@ mod tests {
         assert_eq!(damage(&mut bar), [column]);
         assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 7))));
     }
+
+    /// Six tabs where `place` says, in a window 300 pixels high: tabs 1 and 2
+    /// in a group, and 3 and 4 in the next one, `collapsed` or not, with tab
+    /// 4 shown.
+    fn two_groups(place: config::Tabs, collapsed: bool) -> (TabBar, model::Window<String>) {
+        let (_, mut tabs) = bar(&["pwsh", "cmd", "wsl", "ssh", "git", "vim"]);
+        let first = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.add_to_group(id(&tabs, 2), first).unwrap();
+        let second = tabs.new_group(id(&tabs, 3)).unwrap();
+        tabs.add_to_group(id(&tabs, 4), second).unwrap();
+        tabs.activate(id(&tabs, 4)).unwrap();
+        if collapsed {
+            tabs.collapse_group(second).unwrap();
+        }
+        let mut bar = bar_with(&tabs, place);
+        bar.resize(Size::new(CLIENT.width, 300), &tabs);
+        bar.tabs_changed(&tabs);
+        (bar, tabs)
+    }
+
+    /// Draws again what `bar` says that changed, on `pixels`, where it was
+    /// drawn before, and checks that nothing else did.
+    fn redraw(bar: &mut TabBar, tabs: &model::Window<String>, pixels: &mut [u32], what: &str) {
+        bar.settle(tabs);
+        let size = drawn(bar);
+        for area in damage(bar) {
+            let mut canvas = Canvas::new(pixels, size, 1079).unwrap();
+            let mut canvas = canvas.clipped(area);
+            bar.draw(&mut canvas, tabs, &Palette::default(), None);
+        }
+        let all = draw(bar, tabs);
+        if *pixels != all {
+            let wrong = pixels.iter().zip(&all).position(|(old, new)| old != new);
+            let wrong = wrong.map(|at| (at % 1079, at / 1079));
+            panic!("{what}: the pixel at {wrong:?} changed");
+        }
+    }
+
+    #[test]
+    fn a_drag_draws_again_all_that_it_changes() {
+        let (bar, column) = (config::Tabs::default(), in_column(false));
+        for (place, row, step) in [(bar, 0..900, 29), (column, 32..300, 9)] {
+            let point = |at| match place.layout {
+                config::TabLayout::Horizontal => Point::new(at, 20),
+                config::TabLayout::Vertical => Point::new(20, at),
+            };
+            for collapsed in [false, true] {
+                let (mut bar, mut tabs) = two_groups(place, collapsed);
+                let mut pixels = draw(&mut bar, &tabs);
+                damage(&mut bar);
+                let middle = |area| {
+                    let extent = bar.layout().extent(area);
+                    (extent.start + extent.end) / 2
+                };
+                let shown: Vec<_> = (0..tabs.tab_count())
+                    .filter(|&index| bar.layout().shows(index))
+                    .map(|index| (index, middle(bar.layout().tab(index))))
+                    .collect();
+                let labels = [0, 1].map(|group| middle(bar.layout().label(group).unwrap()));
+                // A tab or a group, to both ends of the row, step by step.
+                for from in shown.iter().map(|&(_, from)| from).chain(labels) {
+                    press(&mut bar, &tabs, point(from));
+                    let up = (row.start..from).rev().step_by(step);
+                    for at in up.chain(row.clone().step_by(step)) {
+                        bar.moved(&tabs, point(at));
+                        let what = format!("{:?}, from {from} at {at}", place.layout);
+                        redraw(&mut bar, &tabs, &mut pixels, &what);
+                    }
+                    assert!(bar.cancel_drag(&tabs));
+                    bar.up(&tabs, Button::Left);
+                }
+                // A tab, at once to another place, from where it goes back,
+                // or where the button drops it.
+                for (index, from) in shown {
+                    let (tab, group) = (id(&tabs, index), tabs.tabs()[index].group());
+                    for at in row.clone().step_by(5 * step) {
+                        let what = format!("{:?}, tab {index} to {at}", place.layout);
+                        for dropped in [false, true] {
+                            press(&mut bar, &tabs, point(from));
+                            bar.moved(&tabs, point(at));
+                            redraw(&mut bar, &tabs, &mut pixels, &what);
+                            if !dropped {
+                                bar.cancel_drag(&tabs);
+                            }
+                            let action = bar.up(&tabs, Button::Left);
+                            if let Some(TabAction::Move(_, to, into)) = action {
+                                tabs.move_tab_into(tab, to, into).unwrap();
+                                bar.tab_moved(&tabs);
+                            }
+                            redraw(&mut bar, &tabs, &mut pixels, &what);
+                        }
+                        tabs.move_tab_into(tab, index, group).unwrap();
+                        bar.tabs_changed(&tabs);
+                    }
+                }
+            }
+        }
+    }
 }

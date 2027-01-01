@@ -1680,18 +1680,22 @@ impl Layout {
         };
         let drawn = self.dragged_area();
         self.dragged = None;
+        let mut regrouped = false;
         if dragged.len == 1
             && let Some(Item::Tab { group, .. }) =
                 self.slots.get_mut(dragged.at).map(|slot| &mut slot.item)
         {
-            *group = dragged.group;
+            regrouped = mem::replace(group, dragged.group) != dragged.group;
         }
         if dragged.at != dragged.from {
             self.move_block(dragged.at, dragged.len, dragged.from);
             self.place();
         }
         let (first, last) = (dragged.at.min(dragged.from), dragged.at.max(dragged.from));
-        [drawn, self.slots_area(first, last + dragged.len - 1)]
+        [
+            drawn,
+            self.slots_area(first, last + dragged.len - 1, regrouped),
+        ]
     }
 
     /// The drag of a tab ends, and the tab stays in its gap, in the group
@@ -2122,11 +2126,12 @@ impl Layout {
         dragged.left = left;
         dragged.at = to;
         self.dragged = Some(dragged);
+        let (first, last) = (from.min(to), from.max(to) + dragged.len - 1);
         let mut damage = Rect::EMPTY;
         if to != from {
             self.move_block(from, dragged.len, to);
             self.place();
-            damage = self.slots_area(from.min(to), from.max(to) + dragged.len - 1);
+            damage = self.slots_area(first, last, false);
         }
         // A tab takes the group of its gap (subphase 6.5).
         let group = self.group_at_gap(dragged, wanted);
@@ -2134,8 +2139,8 @@ impl Layout {
             && *of != group
         {
             *of = group;
-            damage = damage
-                .union(self.slots_area(to, to))
+            damage = self
+                .slots_area(first, last, true)
                 .union(self.dragged_area());
         }
         damage
@@ -2328,13 +2333,21 @@ impl Layout {
 
     /// The part of the row of tabs from the slot at `first` to the one at
     /// `last`, with the separator after it, as far as it is in the strip: see
-    /// [`stretch`](Self::stretch).
-    fn slots_area(&self, first: usize, last: usize) -> Rect {
+    /// [`stretch`](Self::stretch). If a tab changed its group there, which
+    /// `regrouped` says, with the ends of the lines of the groups around it:
+    /// in a column, a line goes from tab to tab, so where its tabs begin or
+    /// end now, it is in the gap of the slot before them or after them.
+    fn slots_area(&self, first: usize, last: usize, regrouped: bool) -> Rect {
         let (Some(first), Some(last)) = (self.slots.get(first), self.slots.get(last)) else {
             return Rect::EMPTY;
         };
-        let right = last.left.saturating_add(last.width.into());
-        self.stretch(first.left, right.saturating_sub(first.left), true)
+        let (mut left, mut right) = (first.left, last.left.saturating_add(last.width.into()));
+        if regrouped && self.column.is_some() {
+            let inset = self.inset();
+            left = left.saturating_sub(self.gap.saturating_sub(inset).into());
+            right = right.saturating_add(inset.into());
+        }
+        self.stretch(left, right.saturating_sub(left), true)
     }
 
     /// Where the text of `chip` goes: inside its paddings.
@@ -4239,6 +4252,43 @@ mod tests {
         // There it goes to the right, as the others.
         assert_eq!(layout.tab(3), Rect::new(14, 156, 196, 184));
         assert_eq!(layout.line(0), Some(Rect::new(8, 100, 10, 184)));
+    }
+
+    #[test]
+    fn a_tab_of_a_column_that_changes_its_group_changes_the_ends_of_its_line() {
+        // The slots of the tabs of the group go from 98 to 162, and the line,
+        // from tab to tab, in their gaps: from 100 to 160.
+        let row = [
+            alone(0),
+            label(0, 40),
+            grouped(1, 0),
+            grouped(2, 0),
+            alone(3),
+        ];
+        let mut layout = column_of(&row, false);
+        assert_eq!(layout.line(0), Some(Rect::new(8, 100, 10, 160)));
+        // The last one leaves it in its place: the line ends in the slot of
+        // the tab before it, which stays.
+        let area = |top, bottom| Rect::new(0, top, 200, bottom);
+        assert_eq!(
+            layout.drag(2, 137),
+            [area(130, 167), Rect::EMPTY, area(128, 167)]
+        );
+        assert_eq!(layout.line(0), Some(Rect::new(8, 100, 10, 128)));
+        assert_eq!(layout.cancel_drag(), [area(135, 167), area(128, 164)]);
+        // The first one leaves it above its label: the line starts in the
+        // slot of the tab after it, which stays too.
+        assert_eq!(
+            layout.drag(1, 80),
+            [area(78, 130), Rect::EMPTY, area(64, 132)]
+        );
+        assert_eq!(layout.line(0), Some(Rect::new(8, 132, 10, 160)));
+        assert_eq!(layout.cancel_drag(), [area(78, 110), area(64, 132)]);
+        // One that changes its place in the group, or outside, only changes
+        // the slots that move.
+        assert_eq!(layout.drag(1, 124)[2], area(98, 162));
+        assert_eq!(layout.cancel_drag()[1], area(98, 162));
+        assert_eq!(layout, column_of(&row, false));
     }
 
     #[test]
