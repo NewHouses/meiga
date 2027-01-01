@@ -1583,8 +1583,7 @@ impl Tabs {
     /// the window gets the focus again (ADR 0031). With it, the bar, the
     /// editing and the explorer read again how fast two clicks are a double
     /// click, the bar also how far the pointer goes before it drags a tab,
-    /// how long it stays on a button before its tooltip shows, and whether
-    /// its rings turn, as Windows animates its windows (ADR 0068), the
+    /// and how long it stays on a button before its tooltip shows, the
     /// explorer and the settings page how far the wheel scrolls, the editing
     /// and the explorer how their caret blinks, and the menus how long the
     /// pointer waits on an item before its submenu opens or closes (ADR
