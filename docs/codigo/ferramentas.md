@@ -48865,8 +48865,11 @@ try {
 ```powershell
     # 3. The first tab, which is shown, follows the pointer over the second
     # one: only the column is drawn. When the button goes up, it goes there.
+    # The button goes down away from the click that showed the tab: in the same
+    # place, and so soon, it would be a double click, which edits the name of
+    # the tab, and drags nothing.
     $start = @(Get-Log).Count
-    $from = Get-TabPoint $column.Rows[0]
+    $from = Get-Middle $column.Rows[0]
     $row = $column.Rows[1].Top - $column.Rows[0].Top
     Send-Down $from
     foreach ($down in [Math]::Floor($row / 2), $row) { Send-Drag $from.X ($from.Y + $down) }
@@ -48878,7 +48881,7 @@ try {
     Write-Host "OK: a tab dragged over the next one takes its place when the button goes up, and its $($dragged.Count) frames draw only the column."
 ```
 
-**3. O arrastre dunha tab.** A primeira baixa media fila, e despois unha enteira. Todos os fotogramas quedan dentro da columna. Despois de soltala, as tabs están na orde 2, 1, 3.
+**3. O arrastre dunha tab.** O botón baixa no medio da primeira, lonxe do clic que a mostrou no paso 2. No mesmo punto, e antes de 500 ms, sería un dobre clic, que edita o nome da tab e non a arrastra. A tab baixa media fila, e despois unha enteira. Todos os fotogramas quedan dentro da columna. Despois de soltala, as tabs están na orde 2, 1, 3.
 
 ```powershell
     # 4. On the edge, the pointer is the double arrow, and not on a tab, nor
