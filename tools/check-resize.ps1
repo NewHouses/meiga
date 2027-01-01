@@ -1005,14 +1005,14 @@ try {
     Send-Key 'L'
     $null = Wait-Screen $before 'The lines'
     Compare-Screen 'The lines of many lengths'
-    # 50 x 13 cells. Since subphase 5.2, the window cannot be narrower than
-    # the bar with its buttons, which is wider than 45 cells of 9 pixels at
-    # 96 DPI, as in CI. And the screen has to start at a line, line 25: when
-    # the window gets wider, meiga joins a line that starts in its history
-    # with its rows on the screen, and the ConPTY, which has no history,
-    # cannot (ADR 0016). At 50 x 14, the first row would be the end of line
-    # 24.
-    foreach ($size in @(50, 13), @(90, 18), @(60, 24)) {
+    # 56 x 12 cells. Since subphase 5.2, the window cannot be narrower than
+    # the bar with its buttons, which since subphase 10.2 is wider than 50
+    # cells of 9 pixels at 96 DPI, as in CI. And the screen has to start at a
+    # line, line 25: when the window gets wider, meiga joins a line that
+    # starts in its history with its rows on the screen, and the ConPTY,
+    # which has no history, cannot (ADR 0016). At 56 x 13, the first row
+    # would be the end of line 24.
+    foreach ($size in @(56, 12), @(90, 18), @(60, 24)) {
         $what = "At $($size[0]) x $($size[1]) cells"
         Set-Grid $size[0] $size[1] $what
         Compare-Screen $what
@@ -1026,11 +1026,11 @@ try {
     $before = Get-Screens
     Send-Key 'A'
     $null = Wait-Screen $before 'The alternate screen'
-    Set-Grid 50 16 'On the alternate screen'
-    Compare-Screen 'The alternate screen, at 50 x 16 cells'
+    Set-Grid 56 15 'On the alternate screen'
+    Compare-Screen 'The alternate screen, at 56 x 15 cells'
     $before = Get-Screens
     Send-Key 'B'
-    $null = Wait-Screen $before 'Back to the primary screen' 50 16
+    $null = Wait-Screen $before 'Back to the primary screen' 56 15
     Compare-Screen 'The primary screen, after the alternate one changed size'
     Write-Host 'OK: on the alternate screen, the primary one gets the new size when the program goes back to it.'
 
