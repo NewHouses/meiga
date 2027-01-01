@@ -1267,6 +1267,7 @@ pub struct WindowOptions<'a> {
     /// rectangle while it is not maximized, and whether it is maximized. With
     /// `None`, Windows chooses the place and the size.
     pub placement: Option<Placement>,
+    Resize,
 }
 
 pub struct Window {
@@ -1274,6 +1275,7 @@ pub struct Window {
     timer: FrameTimer,
     arrow: HCURSOR,
     text: HCURSOR,
+    resize: HCURSOR,
     /// The pointer over the client area.
     pointer: Cell<HCURSOR>,
     /// Whether the window has the title bar of meiga.
@@ -1312,7 +1314,7 @@ pub struct Window {
 - **`placement`**, desde a 7.2: onde se abre a xanela, nunha sesión restaurada, coma di o seu comentario ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 8): o seu rectángulo sen maximizar, en coordenadas da área de traballo, e se está maximizada, nun [`Placement`](meiga-core.md#a-xanela-placement) de `meiga-core`, o mesmo que dá [`Window::placement`](#windowplacement-e-placement_of) para o gardado. Con `None`, onde e co tamaño que escolle Windows, coma ata a 7.1. Dállo o programa, da sesión que leu antes de crear a xanela ([Código › meiga › `main.rs`](meiga.md#cratesmeigasrcmainrs)); os modos `--bench`, os exemplos e as probas que non restauran nada, `None`.
 - `Window` garda o **HWND**, o *handle* da xanela: un número opaco que a identifica ante Windows. En `windows-sys`, `HWND` é un punteiro (`*mut c_void`), e por iso Rust non deixa pasar unha `Window` a outro fío (os punteiros non son `Send`). É xusto a regra de Win32: unha xanela pertence ao fío que a crea, e as súas mensaxes chegan só a ese fío. Para avisala desde outro fío está o [`Waker`](#windowwaker-e-waker).
 - `timer` é o [temporizador dos fotogramas](#o-temporizador-dos-fotogramas), que vive tanto coma a xanela.
-- `arrow` e `text`, desde a subfase 1.8, son os dous punteiros do rato que carga [`create`](#windowcreate): a frecha e a barra de texto. `pointer` é o que se mostra na área cliente, e empeza coa frecha: cámbiao [`set_pointer`](#windowset_pointer-e-pointer). Vai nun `Cell`, coma o estado do temporizador, porque cambia a través de `&self`. `HCURSOR`, o *handle* dun cursor, é en `windows-sys` un punteiro sen tipo, coma `HWND`.
+- `arrow` e `text`, desde a subfase 1.8, son os dous punteiros do rato que carga [`create`](#windowcreate): a frecha e a barra de texto. `pointer` é o que se mostra na área cliente, e empeza coa frecha: cámbiao [`set_pointer`](#windowset_pointer-e-pointer). Vai nun `Cell`, coma o estado do temporizador, porque cambia a través de `&self`. `HCURSOR`, o *handle* dun cursor, é en `windows-sys` un punteiro sen tipo, coma `HWND`. Desde a 10.4, tamén `resize`, as frechas cara aos dous lados.
 - **Desde a 2.9**, cinco campos máis, para a barra de título de meiga:
   - `custom`, se a ten: se a pediron as opcións e Windows deixou cambiar o marco ([`has_title_bar`](#windowhas_title_bar-e-windowresize_band));
   - `title_bar`, o que lle dixo o *handler* a última vez que é cada parte dela ([`set_title_bar`](#windowset_title_bar)), ou `None` antes da primeira;
@@ -1339,18 +1341,19 @@ let instance = unsafe { GetModuleHandleW(ptr::null()) };
 - `GetModuleHandleW(null)` dá o *handle* do propio `meiga.exe` (`HINSTANCE`), que está cargado mentres o proceso corre. Identifica o módulo que rexistra a clase.
 
 ```rust
-let (arrow, text) = unsafe {
+let (arrow, text, resize) = unsafe {
     (
         LoadCursorW(ptr::null_mut(), IDC_ARROW),
         LoadCursorW(ptr::null_mut(), IDC_IBEAM),
+        LoadCursorW(ptr::null_mut(), IDC_SIZEWE),
     )
 };
-if arrow.is_null() || text.is_null() {
+if arrow.is_null() || text.is_null() || resize.is_null() {
     return Err(Error::last("LoadCursorW"));
 }
 ```
 
-A frecha normal do rato e, desde a subfase 1.8, a barra de texto (`IDC_IBEAM`): os dous punteiros que usa a xanela ([`set_pointer`](#windowset_pointer-e-pointer)). Os cursores do sistema cárganse sen *handle* de módulo, e nunca se destrúen: a `Window` pode gardalos mentres viva. A clase leva a frecha: sen cursor na clase, o rato quedaría coa forma que tiña ao entrar na xanela, por exemplo a de redimensionar.
+A frecha normal do rato e, desde a subfase 1.8, a barra de texto (`IDC_IBEAM`): os dous punteiros que usa a xanela ([`set_pointer`](#windowset_pointer-e-pointer)). Os cursores do sistema cárganse sen *handle* de módulo, e nunca se destrúen: a `Window` pode gardalos mentres viva. A clase leva a frecha: sen cursor na clase, o rato quedaría coa forma que tiña ao entrar na xanela, por exemplo a de redimensionar. Desde a 10.4, tamén as frechas cara aos dous lados (`IDC_SIZEWE`).
 
 ```rust
 let class_name = wide(CLASS_NAME);
@@ -1429,6 +1432,7 @@ let window = Self {
     timer,
     arrow,
     text,
+    resize,
     pointer: Cell::new(arrow),
     custom,
     restored: options.placement.map(|placement| placement.maximized),
@@ -2434,21 +2438,24 @@ pub enum Pointer {
     Arrow,
     /// The I-beam of text: the clicks select text.
     Text,
+    /// The arrows to both sides: what is under it can be pulled to them.
+    Resize,
 }
 
 pub fn set_pointer(&self, pointer: Pointer) {
     self.pointer.set(match pointer {
         Pointer::Arrow => self.arrow,
         Pointer::Text => self.text,
+        Pointer::Resize => self.resize,
     });
 }
 ```
 
-Desde a subfase 1.8. A forma do punteiro do rato na área cliente: a frecha (`Arrow`), cando os clics van ao programa do terminal, ou a barra de texto (`Text`), cando seleccionan texto ([Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). O programa pon a barra de texto ao arrancar o terminal, e en cada movemento escolle a forma segundo se o programa da sesión pediu o rato e se Maiús está premido ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Código › meiga › `mouse.rs`](meiga.md#cratesmeigasrcmousers)).
+Desde a subfase 1.8. A forma do punteiro do rato na área cliente: a frecha (`Arrow`), cando os clics van ao programa do terminal, ou a barra de texto (`Text`), cando seleccionan texto ([Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). O programa pon a barra de texto ao arrancar o terminal, e en cada movemento escolle a forma segundo se o programa da sesión pediu o rato e se Maiús está premido ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Código › meiga › `mouse.rs`](meiga.md#cratesmeigasrcmousers)). Desde a 10.4, tamén as frechas cara aos dous lados (`Resize`): pono o programa no bordo da columna das tabs, para dicir que se pode levar á esquerda e á dereita ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 4).
 
 - **Só garda a forma.** `set_pointer` non cambia o punteiro que se ve: garda en `pointer` o cursor que corresponde, e o [*window procedure*](#window_proc) pono cando Windows o pide con `WM_SETCURSOR`, que chega antes de cada movemento mentres o rato non está capturado. Por iso a forma nova vese desde o seguinte movemento, e o programa, que a escolle ao recibir un, pon sempre a do seguinte.
 - **Só na área cliente para Windows.** Desde a subfase 2.9, coa barra de título de meiga, nas partes libres da barra, na banda e nos botóns da xanela pon o punteiro Windows: a frecha, ou a de redimensionar na banda ([`window_proc`](#window_proc)). Nas tabs e nos botóns da barra, que son área cliente, o programa pon a frecha.
-- **Un tipo propio.** `Pointer` só ten as dúas formas que usa meiga, e os cursores quedan dentro da `Window`, que os cargou en [`create`](#windowcreate): o programa escolle a forma sen ver ningún *handle* de Windows.
+- **Un tipo propio.** `Pointer` só ten as formas que usa meiga, dúas ata a 10.3 e tres desde a 10.4, e os cursores quedan dentro da `Window`, que os cargou en [`create`](#windowcreate): o programa escolle a forma sen ver ningún *handle* de Windows.
 - `Cell::set` cambia o cursor gardado a través de `&self`, coma no temporizador.
 
 ### `Window::confirm`
