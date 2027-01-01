@@ -153,6 +153,11 @@ pub enum Event {
     /// disconnected, or it no longer is. Only after
     /// [`Window::watch_visibility`].
     VisibilityChanged,
+    /// The colours of Windows changed, and with them, maybe, whether its apps
+    /// are dark or light ([`app_scheme`](crate::colors::app_scheme)). Windows
+    /// says it several times for each change, and also for others, as the one
+    /// of its accent colour.
+    ColorsChanged,
     /// Windows asks whether the session of the user can end, before it logs
     /// off, restarts or shuts down (`WM_QUERYENDSESSION`): the handler takes
     /// at once what it has to keep, and the window answers that it can, as

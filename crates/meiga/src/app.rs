@@ -290,8 +290,9 @@ impl App {
     }
 
     /// While a message box was open, the events of the window did not reach
-    /// the view: the window may have another scale or size now, and the user
-    /// may see it or not. They are taken as if they had just changed.
+    /// the view: the window may have another scale or size now, the apps of
+    /// Windows may be dark or light, and the user may see the window or not.
+    /// They are taken as if they had just changed.
     fn catch_up(&mut self, window: &Window) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &self.content else {
             return Ok(());
@@ -303,6 +304,7 @@ impl App {
         let size = window.client_size()?;
         let minimized = window.is_minimized();
         self.event(window, Event::Resized { size, minimized })?;
+        self.event(window, Event::ColorsChanged)?;
         self.visibility_changed(window)
     }
 }
@@ -411,6 +413,13 @@ impl Handler for App {
                 }
             }
             Event::VisibilityChanged => self.visibility_changed(window)?,
+            Event::ColorsChanged => {
+                if let Content::Terminal(tabs) = &mut self.content
+                    && tabs.colors_changed()
+                {
+                    self.frames.changed(window, &mut self.content)?;
+                }
+            }
             Event::Focus { focused } => {
                 if let Content::Terminal(tabs) = &mut self.content {
                     let now = Instant::now();

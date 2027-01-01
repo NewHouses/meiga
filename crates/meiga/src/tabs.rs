@@ -145,10 +145,12 @@ use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
 use meiga_core::text;
+use meiga_core::theme::Ui;
 use meiga_core::ui::menu::{Anchor, Entry, Menu, Neighbour};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
+use meiga_win::colors;
 use meiga_win::conpty::{Priority, Pty};
 use meiga_win::event::{Event, HandlerError};
 use meiga_win::time;
@@ -167,7 +169,7 @@ use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, BELL_INTERVAL, End, NewFolder, Shared, lock};
 use crate::settings::{Asked, Now, SettingsView};
 use crate::shells::{Reload, Report, Shells};
-use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
+use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar};
 use crate::view::{self, FontChoice, TabTerminal, TerminalView};
 
 /// Alt: when it goes up, it brings the character of the code typed with it
@@ -1184,9 +1186,11 @@ impl Tabs {
     ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
-        // The look that the configuration says (ADR 0054 and ADR 0055).
+        // The look that the configuration says (ADR 0054 and ADR 0055), dark
+        // or light (ADR 0067).
         let appearance = shells.appearance().clone();
-        let ui = appearance.theme.ui;
+        let theme = shells.theme().clone();
+        let ui = theme.ui;
         let blending = blending(&appearance);
         let choice = font_choice(&appearance);
         let mut font = Font::new(&fonts, &choice.families(), f32::from(choice.size), dpi)?;
@@ -1211,7 +1215,7 @@ impl Tabs {
         let new = NewTerminal {
             grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
             cell,
-            palette: &appearance.theme.palette,
+            palette: &theme.palette,
             close_on_exit: shells.close_on_exit(),
             history_size: shells.history_size(),
         };
@@ -1262,7 +1266,6 @@ impl Tabs {
         bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, area, shortcuts);
         view.set_ui(ui);
-        let theme = &appearance.theme;
         view.set_gradient(
             appearance
                 .gradient
@@ -1623,15 +1626,24 @@ impl Tabs {
         true
     }
 
-    /// Takes the look of the configuration, which was `before`, in the bar,
-    /// the menus, the explorer, the settings page, the view and the terminals
-    /// of all the tabs, which keep the colours that their programs changed;
-    /// the ends that close the tabs; and the lines of history that they keep.
-    /// Returns `report`, the problems of the configuration, with a font that
-    /// is not installed.
-    fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
-        let appearance = self.shells.appearance().clone();
-        let theme = &appearance.theme;
+    /// The colours of Windows changed: if meiga follows it, and its apps are
+    /// dark now and were light, or the other way round, the window takes its
+    /// other theme (subphase 10.2). Returns whether a frame has to show it.
+    pub fn colors_changed(&mut self) -> bool {
+        let changed = self.shells.take_windows(colors::app_scheme());
+        if changed {
+            self.take_theme();
+        }
+        changed
+    }
+
+    /// Takes the theme that meiga has now, the dark one or the light one, in
+    /// the bar, the menus, the explorer, the settings page, the view and the
+    /// terminals of all the tabs, which keep the colours that their programs
+    /// changed; and with it, the ends that close the tabs, and the lines of
+    /// history that they keep, which may be others too.
+    fn take_theme(&mut self) {
+        let theme = self.shells.theme();
         let ui = theme.ui;
         self.bar.set_ui(ui);
         self.menu.set_ui(ui);
@@ -1639,20 +1651,27 @@ impl Tabs {
         self.explorer.set_ui(ui);
         self.settings.set_ui(ui);
         self.link_tip.set_ui(ui);
-        let blending = blending(&appearance);
-        self.bar.set_blending(blending);
-        self.view.set_blending(blending);
-        self.view.set_builtin_glyphs(appearance.builtin_glyphs);
-        self.view.set_gradient(
-            appearance
-                .gradient
-                .then_some((theme.gradient, theme.palette.background)),
-        );
+        let gradient = self.shells.appearance().gradient;
+        self.view
+            .set_gradient(gradient.then_some((theme.gradient, theme.palette.background)));
         let close_on_exit = self.shells.close_on_exit();
         let history_size = self.shells.history_size();
         for (_, tab) in self.tabs.contents_mut() {
             tab.configure(&theme.palette, close_on_exit, history_size);
         }
+    }
+
+    /// Takes the look of the configuration, which was `before`: the theme,
+    /// with what goes with it ([`Self::take_theme`]), how the text mixes with
+    /// its background, and the font. Returns `report`, the problems of the
+    /// configuration, with a font that is not installed.
+    fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
+        self.take_theme();
+        let appearance = self.shells.appearance().clone();
+        let blending = blending(&appearance);
+        self.bar.set_blending(blending);
+        self.view.set_blending(blending);
+        self.view.set_builtin_glyphs(appearance.builtin_glyphs);
         // Another font, or the same one that was not installed, which may
         // be now: DirectWrite looks for the fonts installed meanwhile, which
         // takes 20 ms. Another size does not need it, and the settings page
@@ -2851,7 +2870,7 @@ impl Tabs {
         NewTerminal {
             grid: view.window_grid(),
             cell: view.cell(),
-            palette: &shells.appearance().theme.palette,
+            palette: &shells.theme().palette,
             close_on_exit: shells.close_on_exit(),
             history_size: shells.history_size(),
         }
@@ -3101,6 +3120,7 @@ impl Tabs {
         let ended = self.tabs.get(id).is_some_and(Tab::stopped);
         let group = self.tabs.tabs()[index].group();
         // The other groups, in the order of the bar, each with its colour.
+        let ui = self.shells.theme().ui;
         let others: Vec<_> = self
             .tabs
             .groups()
@@ -3109,7 +3129,7 @@ impl Tabs {
             .map(|other| {
                 let action = TabAction::AddToGroup(id, other.id());
                 Entry::item(group_title(&self.tabs, other), action, true)
-                    .swatch(group_color(other.color()))
+                    .swatch(ui.group(other.color()))
             })
             .collect();
         let any = !others.is_empty();
@@ -3170,7 +3190,7 @@ impl Tabs {
         let Some(model) = self.tabs.group(group) else {
             return false;
         };
-        let colours = colour_entries(group, model.color());
+        let colours = colour_entries(group, model.color(), &self.shells.theme().ui);
         let toggle = if model.is_collapsed() {
             "Expand group"
         } else {
@@ -4175,9 +4195,9 @@ fn color_name(color: GroupColor) -> String {
 }
 
 /// The colours of the submenu "Colour" of the group `group`, in the order
-/// of Chrome, each one with its square, and `current`, the colour of the
-/// group, in bold (ADR 0046).
-fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> {
+/// of Chrome, each one with its square, as `ui`, the colours of the window,
+/// shows it, and `current`, the colour of the group, in bold (ADR 0046).
+fn colour_entries(group: GroupId, current: GroupColor, ui: &Ui) -> Vec<Entry<TabAction>> {
     GroupColor::ALL
         .into_iter()
         .map(|color| {
@@ -4186,7 +4206,7 @@ fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> 
                 TabAction::RecolorGroup(group, color),
                 true,
             )
-            .swatch(group_color(color));
+            .swatch(ui.group(color));
             if color == current { item.bold() } else { item }
         })
         .collect()
@@ -4320,6 +4340,7 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 mod tests {
     use meiga_core::profile::{self, Profile};
     use meiga_core::shell::Integration;
+    use meiga_core::theme;
 
     use super::*;
 
@@ -4431,7 +4452,7 @@ mod tests {
 
     #[test]
     fn a_tab_takes_the_colours_the_ends_and_the_history_of_a_new_configuration() {
-        let noite = &meiga_core::theme::NOITE.palette;
+        let noite = &theme::NOITE.palette;
         let waiting = Tab::waiting(launch("PowerShell", PWSH));
         // A tab that waits has no terminal yet: it takes them when it starts.
         waiting.configure(noite, CloseOnExit::Never, 1);
@@ -5213,10 +5234,9 @@ mod tests {
         let (mut tabs, ids) = titled(&["a"]);
         let group = tabs.new_group(ids[0]).unwrap();
         for current in GroupColor::ALL {
-            let entries = colour_entries(group, current);
+            let entries = colour_entries(group, current, &theme::DEFAULT.ui);
             assert_eq!(entries.len(), GroupColor::ALL.len());
             for (entry, color) in entries.iter().zip(GroupColor::ALL) {
-                assert_eq!(entry.color(), Some(group_color(color)));
                 assert!(
                     matches!(
                         entry,
@@ -5226,6 +5246,12 @@ mod tests {
                     "{color:?} with {current:?}"
                 );
             }
+        }
+        // Their squares have the colours that the bar has, dark or light.
+        for ui in [theme::DEFAULT.ui, theme::DEFAULT_LIGHT.ui] {
+            let entries = colour_entries(group, GroupColor::Blue, &ui);
+            let squares: Vec<_> = entries.iter().map(Entry::color).collect();
+            assert_eq!(squares, GroupColor::ALL.map(|color| Some(ui.group(color))));
         }
     }
 

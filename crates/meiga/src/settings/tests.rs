@@ -495,12 +495,13 @@ fn the_list_of_the_fonts_has_the_ones_of_the_computer() {
 #[test]
 fn a_click_on_a_theme_or_the_arrows_take_it() {
     let mut page = Page::new(Section::Appearance, "");
-    let second = page.at("Theme", Item::Card(1));
+    let second = page.at("Dark theme", Item::Card(1));
     assert!(page.click(second));
     assert_eq!(page.file, "[appearance]\ntheme = \"noite\"\n");
     assert!(!page.click(second));
     // The arrows go from one to the next and stop at the ends.
-    let card = |index| (Part::Item(0, Item::Card(index)), true);
+    let row = page.row("Dark theme");
+    let card = |index| (Part::Item(row, Item::Card(index)), true);
     assert!(page.press(VK_LEFT));
     assert_eq!(page.file, "[appearance]\ntheme = \"fraga\"\n");
     assert_eq!(page.focus(), card(0));
@@ -511,6 +512,27 @@ fn a_click_on_a_theme_or_the_arrows_take_it() {
     assert!(!page.press(VK_RIGHT));
     assert_eq!(page.focus(), card(3));
     assert!(!page.press(VK_RETURN) && !page.press(VK_SPACE));
+}
+
+#[test]
+fn the_light_themes_and_the_mode_go_apart_from_the_dark_ones() {
+    let paper = "[[themes]]\nname = \"Paper\"\nbackground = \"#fafafa\"\nforeground = \"#222\"\n";
+    let mut page = Page::new(Section::Appearance, paper);
+    let second = page.at("Light theme", Item::Card(1));
+    assert!(page.click(second));
+    assert!(page.press(VK_LEFT) && page.press(VK_RIGHT) && !page.press(VK_RIGHT));
+    let (own, look) = page.file.split_at(paper.len());
+    assert_eq!(own, paper);
+    assert_eq!(look.trim_start(), "[appearance]\nlight_theme = \"Paper\"\n");
+
+    let mut page = Page::new(Section::Appearance, "");
+    for (index, mode) in ["light", "system", "dark"].into_iter().enumerate() {
+        let list = page.at("Mode", Item::List);
+        assert!(!page.click(list));
+        let value = page.value("Mode", (index as i32 + 1) % 3);
+        assert!(page.click(value));
+        assert_eq!(page.file, format!("[appearance]\nmode = \"{mode}\"\n"));
+    }
 }
 
 #[test]
@@ -698,13 +720,15 @@ fn tab_goes_round_all_that_the_page_has_and_shift_tab_back() {
     assert_eq!(
         parts,
         [
-            row(0, Item::Card(1)),
-            row(1, Item::Switch),
-            row(2, Item::List),
-            row(3, Item::Less),
-            row(4, Item::Less),
+            row(0, Item::List),
+            row(1, Item::Card(1)),
+            row(2, Item::Card(0)),
+            row(3, Item::Switch),
+            row(4, Item::List),
             row(5, Item::Less),
-            row(6, Item::Switch),
+            row(6, Item::Less),
+            row(7, Item::Less),
+            row(8, Item::Switch),
             Part::File,
             section,
         ]
@@ -713,7 +737,7 @@ fn tab_goes_round_all_that_the_page_has_and_shift_tab_back() {
     page.key(&back);
     assert_eq!(page.focus().0, Part::File);
     page.key(&back);
-    assert_eq!(page.focus().0, row(6, Item::Switch));
+    assert_eq!(page.focus().0, row(8, Item::Switch));
     // The shortcuts have each of theirs, and Reset only if there is
     // something to go back to.
     let file = "[shortcuts]\n\"ctrl+shift+y\" = \"new_tab\"\n";
@@ -1235,9 +1259,13 @@ fn a_list_shows_its_value_and_opens_over_the_page() {
 fn a_theme_shows_with_its_own_colours() {
     let mut page = Page::new(Section::Appearance, "[appearance]\ntheme = \"noite\"\n");
     let layout = page.layout().clone();
-    let cards: Vec<_> = (0..theme::THEMES.len())
-        .map(|index| page.room("Theme", Item::Card(index)))
-        .collect();
+    let (dark, light) = theme::THEMES.split_at(theme::THEMES.len() - 1);
+    let rooms = |label: &str, themes: &[_]| -> Vec<Rect> {
+        (0..themes.len())
+            .map(|index| page.room(label, Item::Card(index)))
+            .collect()
+    };
+    let cards = [rooms("Dark theme", dark), rooms("Light theme", light)].concat();
     let edge = |room: Rect, by: i32| Point::new(middle(room).x, room.top + by);
     let pixels = page.draw();
     for ((_, theme), &room) in theme::THEMES.iter().zip(&cards) {
@@ -1389,14 +1417,15 @@ fn the_page_takes_the_colours_of_another_theme() {
 
 #[test]
 fn the_texts_of_the_page_are_easy_to_read_in_every_theme() {
+    // The 0.05 of the guidelines is 3,277 of 65,535.
     let contrast = |a: Rgb, b: Rgb| {
-        let (a, b) = (theme::luminance(a), theme::luminance(b));
-        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        let [a, b] = [a, b].map(|color| f64::from(color.luminance()) + 3277.0);
+        a.max(b) / a.min(b)
     };
     for (name, theme) in theme::THEMES {
         let ui = &theme.ui;
         for (text, behind) in [
-            (dim_text(ui), ui.surface),
+            (ui.dim(ui.text), ui.surface),
             (ui.text, ui.surface),
             (ui.text, ui.highlight),
             (ui.text, ui.selected),
@@ -1589,7 +1618,7 @@ fn the_borders_get_thicker_with_the_scale_and_what_they_hold_makes_room_for_them
     // At 300 % they are of 3 pixels, with corners of 12.
     let mut page = Page::new(Section::Appearance, "");
     page.view.place(AREA, 288, Size::new(21, 48));
-    let chosen = page.room("Theme", Item::Card(0));
+    let chosen = page.room("Dark theme", Item::Card(0));
     let pixels = page.draw();
     for (by, color) in [(5, UI.matched), (6, theme::DEFAULT.palette.background)] {
         let at = Point::new(middle(chosen).x, chosen.top + by);

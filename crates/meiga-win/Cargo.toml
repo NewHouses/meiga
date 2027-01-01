@@ -39,8 +39,8 @@ windows-sys = { workspace = true, features = [
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Pipes",
-    # The registry, where WSL keeps its distributions and Git for Windows its
-    # folder.
+    # The registry, where WSL keeps its distributions, Git for Windows its
+    # folder, and Windows whether its apps are dark or light.
     "Win32_System_Registry",
     # GetSystemDirectoryW: the folder of cmd.exe, wsl.exe and Windows
     # PowerShell.

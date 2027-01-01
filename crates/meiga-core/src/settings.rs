@@ -19,11 +19,11 @@ mod tests;
 use std::ops::RangeInclusive;
 
 use crate::config::edit::{Edit, Place, Quoted};
-use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps};
+use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps, Mode};
 use crate::profile::Profiles;
 use crate::shortcut::{self, Action, Chord, Entry, Shortcuts};
 use crate::sort::insertion_sort_by;
-use crate::theme::Theme;
+use crate::theme::{Scheme, Theme};
 
 /// A section of the page, which shows the rows of one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,7 +80,7 @@ pub enum Control {
     },
     /// The value that is chosen in a list, which opens to choose another one.
     List { list: List, chosen: String },
-    /// The themes, all of them in sight.
+    /// The themes of a scheme, all of them in sight.
     Themes(Vec<Card>),
     /// The shortcuts of an action, and whether they are not the ones of
     /// meiga: then they can go back to them ([`reset`]).
@@ -104,6 +104,7 @@ pub struct Card {
 /// [`Settings::fonts`] say which.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
+    Mode,
     Font,
     DefaultProfile,
     CloseOnExit,
@@ -153,9 +154,19 @@ impl Settings<'_> {
         };
         vec![
             row(
-                "Theme",
+                "Mode",
+                "The button next to the gear changes it too.",
+                self.list(List::Mode),
+            ),
+            row(
+                "Dark theme",
                 "The ones of your own go in config.toml, as [[themes]].",
-                Control::Themes(self.themes()),
+                Control::Themes(self.themes(Scheme::Dark)),
+            ),
+            row(
+                "Light theme",
+                "One of your own is light if its background is lighter than its text.",
+                Control::Themes(self.themes(Scheme::Light)),
             ),
             row(
                 "Background gradient",
@@ -300,15 +311,21 @@ impl Settings<'_> {
             .collect()
     }
 
-    fn themes(&self) -> Vec<Card> {
-        let chosen = &self.config.appearance.theme_name;
+    /// The themes of `scheme`: one of them is the one that meiga has in that
+    /// mode. Choosing another one does not change the mode.
+    fn themes(&self, scheme: Scheme) -> Vec<Card> {
+        let look = &self.config.appearance;
+        let (key, chosen) = match scheme {
+            Scheme::Dark => ("theme", &look.theme_name),
+            Scheme::Light => ("light_theme", &look.light_theme_name),
+        };
         self.config
-            .themes()
+            .themes_of(scheme)
             .map(|(name, theme)| Card {
                 name: name.to_owned(),
                 theme: theme.clone(),
                 chosen: name == chosen,
-                change: set(Place::In("appearance", "theme"), Quoted(name).to_string()),
+                change: set(Place::In("appearance", key), Quoted(name).to_string()),
             })
             .collect()
     }
@@ -333,6 +350,17 @@ impl Settings<'_> {
     pub fn choices(&self, list: List) -> Vec<Choice> {
         let config = self.config;
         match list {
+            List::Mode => [
+                ("Dark", Mode::Dark),
+                ("Light", Mode::Light),
+                ("As Windows", Mode::System),
+            ]
+            .map(|(label, mode)| Choice {
+                label: label.to_owned(),
+                chosen: config.appearance.mode == mode,
+                change: in_mode(mode),
+            })
+            .to_vec(),
             List::Font => Vec::new(),
             List::DefaultProfile => {
                 let default = self.profiles.default_index();
@@ -460,6 +488,12 @@ pub fn free(entries: &[Entry], chord: Chord) -> Change {
         edits: give(entries, chord, None).into_iter().collect(),
         taken: Vec::new(),
     }
+}
+
+/// What writes that meiga has `mode`: the button of the bar does it too.
+pub fn in_mode(mode: Mode) -> Edit {
+    let value = Quoted(mode.name()).to_string();
+    set(Place::In("appearance", "mode"), value)
 }
 
 /// Gives `action` the shortcuts that meiga has for it, and only them: the

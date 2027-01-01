@@ -66,7 +66,7 @@ use crate::icon::Icons;
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
 use crate::taskbars::{self, WM_TASKBARS};
 use crate::visibility::{Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
-use crate::{Error, dwm, wide};
+use crate::{Error, colors, dwm, wide};
 
 /// Name of the window class of meiga windows.
 const CLASS_NAME: &str = "meiga";
@@ -1732,6 +1732,13 @@ unsafe extern "system" fn window_proc(
         // Whether the user can see the window (subphase 8.6).
         WM_WTSSESSION_CHANGE => this.session_changed(state, wparam),
         WM_CLOAK => this.cloak_changed(state, wparam != 0),
+        // The colours of Windows, which may be dark or light now (subphase
+        // 10.2).
+        // SAFETY: the text of a WM_SETTINGCHANGE, if it has one, ends with a
+        // null character.
+        WM_SETTINGCHANGE if unsafe { colors::changed(wparam, lparam) } => {
+            state.dispatch(Event::ColorsChanged);
+        }
         // Alt+Space, which the keyboard leaves to Windows, opens the menu of
         // the window: with the title bar of meiga, the window opens its own.
         WM_SYSCOMMAND if is_alt_space(wparam, lparam) => {

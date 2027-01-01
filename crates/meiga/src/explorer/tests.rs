@@ -22,11 +22,11 @@ const HOVERED: Rgb = UI.highlight;
 const SELECTED: Rgb = UI.selected;
 const PRESSED: Rgb = UI.pressed;
 const TEXT: Rgb = UI.text;
-const DIM: Rgb = dim_text(&UI);
+const DIM: Rgb = UI.dim(UI.text);
 const FOLDER_ICON: Rgb = UI.folder;
 const FILE_ICON: Rgb = UI.file;
 const MATCH: Rgb = UI.matched;
-const DIM_MATCH: Rgb = dim_match(&UI);
+const DIM_MATCH: Rgb = UI.dim(UI.matched);
 
 /// The readings and the searches that the explorer asked for, the answers
 /// that come back, and whether it finished: what a reader of folders does,

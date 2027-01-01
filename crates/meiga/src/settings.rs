@@ -50,7 +50,7 @@ use meiga_core::ui::menu::{Anchor, Entry, Menu};
 use meiga_core::ui::settings::{Content, FILE, Item, Layout, PRESS, Part, RESET, TITLE};
 use meiga_render::{Canvas, Font, FontStyle, FontSystem, Ground};
 
-use crate::explorer::{dim_text, push_damage};
+use crate::explorer::push_damage;
 use crate::menu::MenuView;
 use crate::scrollbar::{ScrollBar, Scrolled};
 use crate::tabbar::{draw_diagonals, draw_minimize, draw_plus};
@@ -1288,7 +1288,7 @@ fn draw_page(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section: S
 
     let view = &mut canvas.clipped(layout.view());
     let (intro, room) = layout.intro();
-    pen.write_lines(view, room, intro, Ink::new(dim_text(ui), ui.surface));
+    pen.write_lines(view, room, intro, Ink::new(ui.dim(ui.text), ui.surface));
     for index in layout.rows() {
         draw_row(view, pen, open, index);
     }
@@ -1352,7 +1352,7 @@ fn draw_row(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, index: usiz
     canvas.fill(layout.line(index), ui.line);
     let (label, note, room) = layout.text(index);
     let below = pen.write_lines(canvas, room, label, Ink::new(ui.text, ui.surface));
-    let ink = Ink::new(dim_text(ui), ui.surface);
+    let ink = Ink::new(ui.dim(ui.text), ui.surface);
     pen.write_lines(canvas, below, note, ink);
 
     // The shortcut that waits for its keys has its own outline.

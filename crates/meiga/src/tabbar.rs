@@ -67,19 +67,20 @@
 //! button, and all of it when its layout changes or it scrolls.
 //!
 //! The groups of tabs look as in Chrome (ADR 0045): before the tabs of a
-//! group, its label, a chip of its colour, from the dark palette of Chrome,
-//! with its name in dark text, or a square of its colour without a name;
-//! below its tabs, a line of its colour; and around its active tab, a
-//! stroke of its colour, which keeps that tab joined to the terminal. A
-//! click on the label collapses the group or expands it, when the left
-//! button goes up on it, as on the buttons; the right button opens the menu
-//! of the group where it goes up, also on the counter (ADR 0046). A
-//! collapsed group shows only its label, with the first indicator of its
-//! hidden tabs before its name, and, if the active tab is one of its tabs,
-//! that tab and a counter of the others, which expands the group, as in
-//! Firefox. Before each frame, the bar takes the row of tabs again from the
-//! tabs, if it changed. While the name of a group is edited, in a field in
-//! its label, the label has the widest room for it, and keeps it after a
+//! group, its label, a chip of its colour, from the palette of Chrome for
+//! dark themes or from the one for light themes, with its name in dark text
+//! or in white, whichever reads better on it (ADR 0067), or a square of its
+//! colour without a name; below its tabs, a line of its colour; and around
+//! its active tab, a stroke of its colour, which keeps that tab joined to
+//! the terminal. A click on the label collapses the group or expands it,
+//! when the left button goes up on it, as on the buttons; the right button
+//! opens the menu of the group where it goes up, also on the counter (ADR
+//! 0046). A collapsed group shows only its label, with the first indicator
+//! of its hidden tabs before its name, and, if the active tab is one of its
+//! tabs, that tab and a counter of the others, which expands the group, as
+//! in Firefox. Before each frame, the bar takes the row of tabs again from
+//! the tabs, if it changed. While the name of a group is edited, in a field
+//! in its label, the label has the widest room for it, and keeps it after a
 //! button that goes down on the bar ends the editing, until the pointer
 //! leaves the bar, as the tabs that keep their width.
 
@@ -91,7 +92,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{Point, Rect, Size};
-use meiga_core::model::{self, Group, GroupColor, GroupId, TabId};
+use meiga_core::model::{self, Group, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::text::{self, CellChar};
@@ -116,44 +117,29 @@ const FONT_POINTS: f32 = 9.0;
 /// pointer, with a white glyph; and pressed, the red at 90 % over the bar,
 /// with the white at 70 %.
 const CLOSE_HOVERED: Rgb = Rgb::new(0xc4, 0x2b, 0x1c);
-const CLOSE_GLYPH: Rgb = Rgb::new(0xff, 0xff, 0xff);
+const CLOSE_GLYPH: Rgb = Rgb::WHITE;
 const CLOSE_PRESSED: u8 = 230;
 const CLOSE_PRESSED_GLYPH: u8 = 179;
 /// The glyphs of the buttons of the window without the focus: halfway
 /// between the text and the bar.
 const INACTIVE_GLYPH: u8 = 128;
 
-/// The colour of a group: its colour in the dark palette of Chrome, which
-/// Chrome uses on dark frames (ADR 0045). The menus of the groups show it
-/// too.
-pub(crate) const fn group_color(color: GroupColor) -> Rgb {
-    match color {
-        GroupColor::Blue => Rgb::new(0xa8, 0xbc, 0xff),
-        GroupColor::Purple => Rgb::new(0xcb, 0x93, 0xff),
-        GroupColor::Pink => Rgb::new(0xff, 0x96, 0xde),
-        GroupColor::Red => Rgb::new(0xff, 0x92, 0x8b),
-        GroupColor::Orange => Rgb::new(0xff, 0xb3, 0x79),
-        GroupColor::Yellow => Rgb::new(0xff, 0xdd, 0x7a),
-        GroupColor::Green => Rgb::new(0x87, 0xeb, 0x84),
-        GroupColor::Cyan => Rgb::new(0x88, 0xe3, 0xeb),
-    }
-}
-
-/// The text of the labels, as in Chrome on all the colours of its dark
-/// palette, and their indicators, also the red cross and the bell, which
-/// some colours would hide.
+/// The dark text of the labels, as in Chrome on all the colours of its dark
+/// palette, and of their indicators, also the red cross and the bell, which
+/// some colours would hide. On most of the colours of the light palette,
+/// white reads better, and both are white (ADR 0067).
 const GROUP_TEXT: Rgb = Rgb::new(0x20, 0x21, 0x24);
 /// A label under the pointer, or of a group that the left button drags: its
-/// colour, a fifth of the way to white.
+/// colour, a fifth of the way to white, or to black if its text is white.
 const LABEL_HOVERED: u8 = 51;
 /// The selected text of a name that is edited in a label: on its colour,
-/// three tenths of the way to the colour of its text, as dark text stays
-/// readable on it.
+/// three tenths of the way to the dark text, as the dark text and the white
+/// one stay readable on it.
 const LABEL_SELECTION: u8 = 77;
-const WHITE: Rgb = Rgb::new(0xff, 0xff, 0xff);
 /// The counter of the hidden tabs of a collapsed group: its text in the
-/// colour of the group, on that colour at a fifth over the bar, or at a
-/// third under the pointer.
+/// colour of the group, or in the closest one that reads well there (ADR
+/// 0067), on that colour at a fifth over the bar, or at a third under the
+/// pointer.
 const COUNTER: u8 = 51;
 const COUNTER_HOVERED: u8 = 85;
 
@@ -1787,7 +1773,7 @@ impl TabBar {
         // Its colour, for its stroke.
         let active_color = active_group
             .and_then(|group| tabs.groups().get(group))
-            .map(|group| group_color(group.color()));
+            .map(|group| self.ui.group(group.color()));
         let field_of = |index| {
             editing
                 .as_ref()
@@ -1873,7 +1859,7 @@ impl TabBar {
                 && let (Some(line), Some(group)) = (self.layout.line(into), tabs.groups().get(into))
             {
                 let line = line.intersection(self.layout.tab_area(index));
-                strip.fill(line, group_color(group.color()));
+                strip.fill(line, self.ui.group(group.color()));
             }
         }
         if let Some(index) = dragged_group
@@ -2022,7 +2008,7 @@ impl TabBar {
         active_group: Option<usize>,
     ) {
         let clip = canvas.clip();
-        let color = group_color(group.color());
+        let color = self.ui.group(group.color());
         if let Some(line) = self.layout.line(index)
             && clip.intersects(line)
         {
@@ -2059,11 +2045,12 @@ impl TabBar {
     }
 
     /// Draws the label of the group at `index`, `group`, in `chip`: a chip
-    /// of its colour, lighter under the pointer, or while the pointer drags
-    /// the group, with the name of the group and, if it is collapsed, or
-    /// shown collapsed while the pointer drags its label, the first
-    /// indicator of its hidden tabs before it, in dark text; or, while its
-    /// name is edited, `field`.
+    /// of its colour, further from its text under the pointer, or while the
+    /// pointer drags the group, with the name of the group and, if it is
+    /// collapsed, or shown collapsed while the pointer drags its label, the
+    /// first indicator of its hidden tabs before it, in dark text or in
+    /// white, whichever reads better on the colour; or, while its name is
+    /// edited, `field`.
     fn draw_label<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -2074,14 +2061,17 @@ impl TabBar {
         field: Option<&View<'_>>,
     ) {
         let id = group.id();
-        let color = group_color(group.color());
+        let color = self.ui.group(group.color());
+        let ink = color.best_of([GROUP_TEXT, Rgb::WHITE]);
         let lit = self
             .highlight(Target::Label(id), Press::Label(id, Drag::Ended))
             .is_some();
-        let fill = if lit || self.layout.dragged_group() == Some(index) {
-            color.mix(WHITE, LABEL_HOVERED)
-        } else {
+        let fill = if !lit && self.layout.dragged_group() != Some(index) {
             color
+        } else if ink == GROUP_TEXT {
+            color.mix(Rgb::WHITE, LABEL_HOVERED)
+        } else {
+            color.mix(Rgb::BLACK, LABEL_HOVERED)
         };
         canvas.fill_rounded(chip, self.layout.chip_radius(), fill, self.ui.bar);
         let Some(text) = self.layout.label_text(index) else {
@@ -2096,7 +2086,7 @@ impl TabBar {
             let selection = fill.mix(GROUP_TEXT, LABEL_SELECTION);
             let canvas = &mut canvas.clipped(area);
             let at = Point::new(area.left, top);
-            self.draw_field(canvas, at, field, GROUP_TEXT, fill, selection);
+            self.draw_field(canvas, at, field, ink, fill, selection);
             return;
         }
         let dragged = self.dragged_group == Some(id);
@@ -2124,7 +2114,7 @@ impl TabBar {
             split_title(text, width, indicator)
         };
         if let Some((indicator, slot)) = slot {
-            self.draw_indicator(canvas, indicator, slot, top, GROUP_TEXT, fill);
+            self.draw_indicator(canvas, indicator, slot, top, ink, fill);
         }
         if !title.is_empty() {
             text::fit(group.name(), columns(title, width), &mut self.cells);
@@ -2133,15 +2123,16 @@ impl TabBar {
                 Point::new(title.left, top),
                 &self.cells,
                 FontStyle::REGULAR,
-                GROUP_TEXT,
+                ink,
                 fill,
             );
         }
     }
 
     /// Draws the counter of the tabs that the group at `index`, `group`,
-    /// hides, in `chip`: "+" and their number, in `color`, on a chip of
-    /// that colour over the bar, brighter under the pointer.
+    /// hides, in `chip`: "+" and their number, in `color`, or in the
+    /// closest one that reads well there, on a chip of that colour over the
+    /// bar, stronger under the pointer.
     fn draw_counter<T>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -2181,7 +2172,7 @@ impl TabBar {
             Point::new(text.left, top),
             &self.cells,
             FontStyle::REGULAR,
-            color,
+            color.readable_on(fill),
             fill,
         );
     }
@@ -2203,8 +2194,8 @@ impl TabBar {
     /// or the name in the label, with `color` on `background`, but its
     /// selected cells on `selection`: in a tab, the background of the
     /// selected cells of the terminal, and in a label, its colour three
-    /// tenths of the way to the text. Its caret, while it is shown, is a bar
-    /// of `color` on the left side of its cell.
+    /// tenths of the way to the dark text. Its caret, while it is shown, is
+    /// a bar of `color` on the left side of its cell.
     fn draw_field(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -2946,6 +2937,7 @@ fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, square: Square
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::model::GroupColor;
     use meiga_core::shortcut;
     use meiga_core::ui::field::Shown;
     use meiga_render::pixel;
@@ -2967,6 +2959,11 @@ mod tests {
     const CLOSE_PRESSED: Rgb = BAR.mix(CLOSE_HOVERED, super::CLOSE_PRESSED);
     const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, super::CLOSE_PRESSED_GLYPH);
     const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, super::INACTIVE_GLYPH);
+
+    /// The colour of a group in the default theme.
+    const fn group_color(color: GroupColor) -> Rgb {
+        theme::DEFAULT.ui.group(color)
+    }
 
     impl Label for String {
         fn label(&self) -> &str {
@@ -5168,6 +5165,170 @@ mod tests {
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
     }
 
+    /// Draws the bar with `text` in a field in the place of the name of its
+    /// first group, its first character selected, and returns its pixels,
+    /// and where the field starts.
+    fn draw_edited(
+        bar: &mut TabBar,
+        tabs: &model::Window<String>,
+        text: &str,
+    ) -> (Vec<u32>, Point) {
+        let (chip, area) = (bar.layout().label(0).unwrap(), bar.label_text_area(0));
+        let at = Point::new(area.left, middle(bar, chip));
+        let cells: Vec<CellChar> = text::cells(text).collect();
+        let field = View {
+            cells: &cells,
+            shown: Shown {
+                caret: cells.len(),
+                selection: 0..1,
+            },
+            caret: None,
+        };
+        let size = Size::new(1047, bar.height());
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
+        let editing = Some((Edited::Label(0), field));
+        bar.draw(&mut canvas, tabs, &Palette::default(), editing);
+        (pixels, at)
+    }
+
+    #[test]
+    fn the_name_of_a_group_reads_well_on_each_colour_of_the_dark_and_the_light_themes() {
+        let (mut bar, mut tabs, build) = groups();
+        let (chip, text) = (
+            bar.layout().label(0).unwrap(),
+            bar.layout().label_text(0).unwrap(),
+        );
+        let (x, y) = left_middle(chip, 1);
+        let on_label = Point::new(x as i32, y as i32);
+        for (ui, dark_text) in [
+            (theme::DEFAULT.ui, &GroupColor::ALL[..]),
+            // In white, but on the two lightest colours.
+            (
+                theme::CLAREIRA.ui,
+                &[GroupColor::Orange, GroupColor::Yellow],
+            ),
+        ] {
+            bar.set_ui(ui);
+            for color in GroupColor::ALL {
+                tabs.recolor_group(build, color).unwrap();
+                let fill = ui.group(color);
+                // The pointer takes the label further from its text.
+                let (ink, hovered) = if dark_text.contains(&color) {
+                    (GROUP_TEXT, fill.mix(Rgb::WHITE, LABEL_HOVERED))
+                } else {
+                    (Rgb::WHITE, fill.mix(Rgb::BLACK, LABEL_HOVERED))
+                };
+                assert!(
+                    ink.reads_on(fill) && ink.reads_on(hovered),
+                    "{color:?} in {:?}",
+                    ui.scheme
+                );
+                bar.left(&tabs);
+                let pixels = draw(&mut bar, &tabs);
+                assert_eq!(at(&pixels, x, y), pixel(fill));
+                assert!(shows(&mut bar, &pixels, text, fill, |bar, canvas| {
+                    write(bar, canvas, "build", (text, chip), ink, fill);
+                }));
+                bar.moved(&tabs, on_label);
+                let pixels = draw(&mut bar, &tabs);
+                assert_eq!(at(&pixels, x, y), pixel(hovered));
+                assert!(text_in(&pixels, text, ink, hovered));
+                bar.left(&tabs);
+                // While it is edited, in the same colour, also its selected
+                // part, which is darker.
+                let (pixels, from) = draw_edited(&mut bar, &tabs, "web");
+                let (width, height) = (bar.cell().width as i32, bar.cell().height as i32);
+                let cells = |start: i32, end: i32| {
+                    let left = from.x + start * width;
+                    Rect::new(left, from.y, from.x + end * width, from.y + height)
+                };
+                let selection = fill.mix(GROUP_TEXT, LABEL_SELECTION);
+                assert!(text_in(&pixels, cells(0, 1), ink, selection));
+                assert!(text_in(&pixels, cells(1, 3), ink, fill));
+            }
+        }
+    }
+
+    #[test]
+    fn the_indicator_in_a_label_has_the_colour_of_its_name() {
+        // In the light theme, the red cross and the bell would not show on
+        // some colours either: they are white on the blue, and dark on the
+        // yellow.
+        let mut tabs = model::Window::new(Marked("pwsh", None));
+        tabs.open(Marked("cmd", Some(Indicator::Ended)));
+        let group = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.rename_group(group, "ab").unwrap();
+        tabs.collapse_group(group).unwrap();
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
+        bar.tabs_changed(&tabs);
+        let ui = theme::CLAREIRA.ui;
+        bar.set_ui(ui);
+        let cell = bar.cell().width as i32;
+        for (color, ink) in [
+            (GroupColor::Blue, Rgb::WHITE),
+            (GroupColor::Yellow, GROUP_TEXT),
+        ] {
+            tabs.recolor_group(group, color).unwrap();
+            for (indicator, cells) in [(Indicator::Ended, 1), (Indicator::Bell, 2)] {
+                tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(indicator);
+                bar.label_changed(1);
+                bar.settle(&tabs);
+                let text = bar.layout().label_text(0).unwrap();
+                let slot = Rect {
+                    right: text.left + cells * cell,
+                    ..text
+                };
+                let pixels = draw(&mut bar, &tabs);
+                assert!(text_in(&pixels, slot, ink, ui.group(color)));
+            }
+        }
+    }
+
+    #[test]
+    fn the_counter_reads_well_on_each_colour_of_the_dark_and_the_light_themes() {
+        let (mut bar, mut tabs, build) = groups();
+        tabs.collapse_group(build).unwrap();
+        assert!(tabs.activate(id(&tabs, 1)).unwrap().is_some());
+        bar.groups_changed(&tabs);
+        let (counter, text) = (
+            bar.layout().counter(0).unwrap(),
+            bar.layout().counter_text(0).unwrap(),
+        );
+        let (x, y) = left_middle(counter, 1);
+        let on_counter = Point::new(x as i32, y as i32);
+        // In the colour of the group where it reads well: all of them in the
+        // dark theme, and half of them with the pointer on it, which makes
+        // it lighter. Where it does not, as in the light theme, in another
+        // one of its hue.
+        let mut same = Vec::new();
+        for ui in [theme::DEFAULT.ui, theme::CLAREIRA.ui] {
+            bar.set_ui(ui);
+            for (amount, hovered) in [(COUNTER, false), (COUNTER_HOVERED, true)] {
+                bar.left(&tabs);
+                if hovered {
+                    bar.moved(&tabs, on_counter);
+                }
+                let mut kept = 0;
+                for color in GroupColor::ALL {
+                    tabs.recolor_group(build, color).unwrap();
+                    let color = ui.group(color);
+                    let fill = ui.bar.mix(color, amount);
+                    let ink = color.readable_on(fill);
+                    kept += usize::from(ink == color);
+                    let pixels = draw(&mut bar, &tabs);
+                    assert_eq!(at(&pixels, x, y), pixel(fill));
+                    assert!(shows(&mut bar, &pixels, text, fill, |bar, canvas| {
+                        write(bar, canvas, "+1", (text, counter), ink, fill);
+                    }));
+                }
+                same.push(kept);
+            }
+        }
+        assert_eq!(same, [8, 4, 0, 0]);
+    }
+
     #[test]
     fn a_click_on_a_label_collapses_or_expands_its_group_when_the_button_goes_up() {
         let (mut bar, tabs, build) = groups();
@@ -5181,7 +5342,10 @@ mod tests {
         assert_eq!(damage(&mut bar), [area]);
         let pixels = draw(&mut bar, &tabs);
         let blue = group_color(GroupColor::Blue);
-        assert_eq!(at(&pixels, x, y), pixel(blue.mix(WHITE, LABEL_HOVERED)));
+        assert_eq!(
+            at(&pixels, x, y),
+            pixel(blue.mix(Rgb::WHITE, LABEL_HOVERED))
+        );
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(bar.is_pressed());
         assert_eq!(
@@ -6294,7 +6458,7 @@ mod tests {
         );
         // Lighter than its colour, and over the tab that makes room for it.
         let blue = group_color(GroupColor::Blue);
-        let lighter = pixel(blue.mix(WHITE, LABEL_HOVERED));
+        let lighter = pixel(blue.mix(Rgb::WHITE, LABEL_HOVERED));
         let pixels = draw(&mut bar, &tabs);
         let (x, y) = left_middle(bar.layout().label(0).unwrap(), 1);
         assert_eq!(at(&pixels, x, y), lighter);
@@ -6466,7 +6630,7 @@ mod tests {
         // starts, or the button goes up.
         let (mut bar, tabs, _) = groups();
         let blue = group_color(GroupColor::Blue);
-        let lighter = pixel(blue.mix(WHITE, LABEL_HOVERED));
+        let lighter = pixel(blue.mix(Rgb::WHITE, LABEL_HOVERED));
         press_build(&mut bar, &tabs);
         let pixels = draw(&mut bar, &tabs);
         let (x, y) = left_middle(bar.layout().label(0).unwrap(), 1);
@@ -7078,7 +7242,7 @@ mod tests {
         assert_eq!(bar.hidden[0], Some(Indicator::Ended));
         // So they are drawn on the lighter chip: nothing in the blank cell.
         let pixels = draw(&mut bar, &tabs);
-        let lighter = group_color(GroupColor::Blue).mix(WHITE, LABEL_HOVERED);
+        let lighter = group_color(GroupColor::Blue).mix(Rgb::WHITE, LABEL_HOVERED);
         let text = bar.layout().label_text(0).unwrap();
         let cells = |from: u32, to: u32| Rect {
             left: text.left + (from * cell) as i32,

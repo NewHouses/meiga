@@ -3,7 +3,6 @@ use crate::config::edit::apply;
 use crate::config::{EXAMPLE, parse};
 use crate::environment::Environment;
 use crate::profile::{Folder, Profile};
-use crate::theme;
 
 const FONT: &str = "Cascadia Mono";
 
@@ -87,7 +86,9 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
     assert_eq!(
         shown(Section::Appearance),
         [
-            "Theme: fraga",
+            "Mode: Dark",
+            "Dark theme: fraga",
+            "Light theme: clareira",
             "Background gradient: false",
             "Font: Cascadia Mono",
             "Font size: 12 pt",
@@ -163,7 +164,6 @@ fn a_change_is_what_the_page_shows_after_it() {
                     }
                 }
                 Control::Themes(cards) => {
-                    assert_eq!(cards.len(), theme::THEMES.len());
                     for card in cards {
                         check(section, index, &card.change, &card.name);
                     }
@@ -274,19 +274,79 @@ fn the_default_profile_is_the_one_that_meiga_opens() {
     assert_eq!(shown(hidden), "Command Prompt");
 }
 
+/// Each theme is in the row of its scheme, and the own ones go after the
+/// ones of meiga.
 #[test]
-fn own_themes_go_after_the_ones_of_meiga() {
-    let text = "appearance.theme = \"MINE\"\n\
-                [[themes]]\nname = \"Mine\"\nbackground = \"#101010\"\nforeground = \"#eeeeee\"\n";
-    let Control::Themes(cards) = row_of(text, "Theme").control else {
-        unreachable!()
+fn each_scheme_has_its_themes_and_the_own_ones_go_last() {
+    let cards = |text: &str, label: &str| match row_of(text, label).control {
+        Control::Themes(cards) => cards,
+        _ => unreachable!(),
     };
-    let mine = cards.last().unwrap();
-    assert_eq!(cards.len(), theme::THEMES.len() + 1);
-    assert_eq!((mine.name.as_str(), mine.chosen), ("Mine", true));
-    assert_eq!(mine.change.value.as_deref(), Some("\"Mine\""));
-    assert_eq!(mine.theme, read(text).appearance.theme);
-    assert_eq!(cards.iter().filter(|card| card.chosen).count(), 1);
+    let names = |text: &str, label: &str| {
+        let names: Vec<String> = cards(text, label)
+            .into_iter()
+            .map(|card| card.name)
+            .collect();
+        names.join(" ")
+    };
+    assert_eq!(names("", "Dark theme"), "fraga noite queimada lousa");
+    assert_eq!(names("", "Light theme"), "clareira");
+
+    let text = "appearance = { theme = \"MINE\", light_theme = \"paper\" }\n\
+                [[themes]]\nname = \"Paper\"\nbackground = \"#fafafa\"\nforeground = \"#222\"\n\
+                [[themes]]\nname = \"Mine\"\nbackground = \"#101010\"\nforeground = \"#eeeeee\"\n";
+    assert_eq!(names(text, "Dark theme"), "fraga noite queimada lousa Mine");
+    assert_eq!(names(text, "Light theme"), "clareira Paper");
+    let look = read(text).appearance;
+    for (label, key, name, theme) in [
+        ("Dark theme", "theme", "Mine", look.theme),
+        ("Light theme", "light_theme", "Paper", look.light_theme),
+    ] {
+        let cards = cards(text, label);
+        assert_eq!(cards.iter().filter(|card| card.chosen).count(), 1);
+        let last = cards.last().unwrap();
+        assert_eq!((last.name.as_str(), last.chosen), (name, true));
+        assert_eq!(
+            last.change,
+            set(Place::In("appearance", key), format!("\"{name}\""))
+        );
+        assert_eq!(last.theme, theme);
+    }
+}
+
+/// The button of the bar and the list of the page write the same.
+#[test]
+fn the_mode_is_one_of_three() {
+    let config = read("appearance.mode = \"system\"");
+    let settings = Settings {
+        config: &config,
+        profiles: &profiles(&config),
+        font: FONT,
+    };
+    let written = |mode| write("appearance.mode = \"system\"", &[in_mode(mode)]);
+    let choices = settings.choices(List::Mode);
+    let shown: Vec<(&str, bool, String)> = choices
+        .iter()
+        .map(|choice| {
+            let change = std::slice::from_ref(&choice.change);
+            (
+                choice.label.as_str(),
+                choice.chosen,
+                write("appearance.mode = \"system\"", change),
+            )
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("Dark", false, written(Mode::Dark)),
+            ("Light", false, written(Mode::Light)),
+            ("As Windows", true, written(Mode::System)),
+        ]
+    );
+    assert_eq!(written(Mode::Dark), "appearance.mode = \"dark\"");
+    assert_eq!(written(Mode::Light), "appearance.mode = \"light\"");
+    assert_eq!(written(Mode::System), "appearance.mode = \"system\"");
 }
 
 #[test]
