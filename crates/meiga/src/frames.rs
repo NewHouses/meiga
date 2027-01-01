@@ -1010,9 +1010,7 @@ mod tests {
         assert_eq!(pixels(framed.frames.stale.rects()), 9 * row);
         // Nor does it on the gradient: the background of each row depends on
         // where it is.
-        let background = theme::DEFAULT.palette.background;
-        let gradient = Some((theme::DEFAULT.gradient, background));
-        framed.scene.view.set_gradient(gradient);
+        framed.scene.view.set_theme(&theme::DEFAULT, true);
         framed.draw();
         let moves = framed.scene.moves;
         framed.feed("\r\nshort");

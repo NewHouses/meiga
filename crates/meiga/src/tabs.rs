@@ -1285,12 +1285,7 @@ impl Tabs {
         let shortcuts = shells.shortcuts();
         bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, area, shortcuts);
-        view.set_ui(ui);
-        view.set_gradient(
-            appearance
-                .gradient
-                .then_some((theme.gradient, theme.palette.background)),
-        );
+        view.set_theme(&theme, appearance.gradient);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
@@ -1672,13 +1667,11 @@ impl Tabs {
         let ui = theme.ui;
         self.bar.set_ui(ui);
         self.menu.set_ui(ui);
-        self.view.set_ui(ui);
+        self.view
+            .set_theme(theme, self.shells.appearance().gradient);
         self.explorer.set_ui(ui);
         self.settings.set_ui(ui);
         self.link_tip.set_ui(ui);
-        let gradient = self.shells.appearance().gradient;
-        self.view
-            .set_gradient(gradient.then_some((theme.gradient, theme.palette.background)));
         let close_on_exit = self.shells.close_on_exit();
         let history_size = self.shells.history_size();
         for (_, tab) in self.tabs.contents_mut() {

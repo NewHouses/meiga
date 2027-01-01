@@ -19,8 +19,8 @@ use meiga_core::term::{
     Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
     Scrolled,
 };
-use meiga_core::text::CellChar;
-use meiga_core::theme::{self, Gradient, Ui};
+use meiga_core::text::{CellChar, Grapheme};
+use meiga_core::theme::{self, Gradient, Scheme, Theme, Ui};
 use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Decorations, Font, FontStyle, FontSystem, Ground};
 use meiga_win::conpty::Input;
@@ -168,6 +168,10 @@ pub struct TerminalView {
     /// The colours of the gradient for each row of pixels of the view, from
     /// its top, as high as it was last drawn.
     rows: Vec<Rgb>,
+    /// The background of the theme, if it is a light one: while the program
+    /// does not change it, what was written for a dark one takes a colour
+    /// that reads well on it (ADR 0067).
+    light: Option<Rgb>,
     /// When the flash of the bell ends, while the view shows it (subphase
     /// 8.4).
     flash: Option<Instant>,
@@ -250,6 +254,7 @@ impl TerminalView {
             ui: theme::DEFAULT.ui,
             gradient: None,
             rows: Vec::new(),
+            light: None,
             flash: None,
             moved: Moved::default(),
             has_moved: false,
@@ -257,10 +262,19 @@ impl TerminalView {
         }
     }
 
-    /// The colours of the window are `ui` from now on: the next frame draws
-    /// the whole view again.
-    pub fn set_ui(&mut self, ui: Ui) {
-        if mem::replace(&mut self.ui, ui) != ui {
+    /// The theme is `theme` from now on, for what the view takes from it: the
+    /// colours of the window; its gradient, if `gradient`, which the default
+    /// background of the terminal is, from the top of the view to its bottom,
+    /// while the program does not change it (subphase 8.3); and whether it is
+    /// light (ADR 0067). The colours of the terminal come from the one of each
+    /// tab. If something changed, the next frame draws the whole view again.
+    pub fn set_theme(&mut self, theme: &Theme, gradient: bool) {
+        let background = theme.palette.background;
+        let gradient = gradient.then_some((theme.gradient, background));
+        let light = (theme.scheme() == Scheme::Light).then_some(background);
+        if (self.ui, self.gradient, self.light) != (theme.ui, gradient, light) {
+            (self.ui, self.gradient, self.light) = (theme.ui, gradient, light);
+            self.rows.clear();
             self.redraw = true;
         }
     }
@@ -323,17 +337,6 @@ impl TerminalView {
     pub fn flash(&mut self, now: Instant) {
         self.flash = now.checked_add(FLASH);
         self.redraw = true;
-    }
-
-    /// The default background of the terminal is `gradient`, from the top
-    /// of the view to its bottom, while it is the colour of the gradient
-    /// with it, or a colour without one, from now on: the next frame draws
-    /// the whole view again (subphase 8.3).
-    pub fn set_gradient(&mut self, gradient: Option<(Gradient, Rgb)>) {
-        if mem::replace(&mut self.gradient, gradient) != gradient {
-            self.rows.clear();
-            self.redraw = true;
-        }
     }
 
     /// The colours of the terminal for its tab on the bar: on the gradient,
@@ -1183,7 +1186,9 @@ impl TerminalView {
     /// Draws what is inside the clip of `canvas`, whose top-left corner is
     /// the one of the view. On the gradient, each row of pixels of the
     /// default background has its colour, from the top of the view to its
-    /// bottom, also in the margins and in the strip of the scroll bar.
+    /// bottom, also in the margins and in the strip of the scroll bar. On
+    /// the background of a light theme, the text that would not be read
+    /// takes another colour ([`Style::of`]).
     pub fn draw(&mut self, canvas: &mut Canvas<'_>) {
         let origin = grid_origin(self.dpi);
         let Self {
@@ -1196,6 +1201,7 @@ impl TerminalView {
             ui,
             gradient,
             rows,
+            light,
             flash,
             ..
         } = self;
@@ -1242,6 +1248,7 @@ impl TerminalView {
             let paint = Paint {
                 palette,
                 ground: ground.below(origin.y),
+                readable: *light == Some(palette.background),
             };
             // `visible` is inside the grid, so the divisions are not
             // negative.
@@ -1387,10 +1394,17 @@ struct Style {
     underline: Rgb,
     /// The text is not drawn (SGR 8), nor its lines, only the background.
     hidden: bool,
+    /// Text of its colours is not of the one that the program chose, but of
+    /// another that reads well, while a drawing ([`is_drawing`]) is.
+    adjusted: bool,
 }
 
 impl Style {
-    fn of(cell: &Cell, palette: &Palette) -> Self {
+    /// How `cell` is drawn with the colours of `palette`. If `readable`, its
+    /// text takes the colour that it needs to read well on its background
+    /// ([`Rgb::readable_on`]), unless they were chosen for each other
+    /// ([`go_together`]), or it is not text but a drawing.
+    fn of(cell: &Cell, palette: &Palette, readable: bool) -> Self {
         let flags = cell.flags;
         let mut text = cell.fg.rgb(palette, palette.foreground);
         let mut background = cell.bg.rgb(palette, palette.background);
@@ -1399,6 +1413,19 @@ impl Style {
             && !flags.contains(CellFlags::SELECTED);
         if flags.contains(CellFlags::INVERSE) {
             mem::swap(&mut text, &mut background);
+        }
+        let mut adjusted = false;
+        if readable && !go_together(cell) {
+            let under = if flags.contains(CellFlags::SELECTED) {
+                palette.selection
+            } else {
+                background
+            };
+            let read = text.readable_on(under);
+            adjusted = read != text;
+            if !is_drawing(cell) {
+                text = read;
+            }
         }
         if flags.contains(CellFlags::DIM) {
             text = text.mix(background, DIM);
@@ -1424,17 +1451,58 @@ impl Style {
             default_background,
             underline,
             hidden: flags.contains(CellFlags::HIDDEN),
+            adjusted,
         }
     }
 }
 
-/// What the cells of a row are drawn with: the colours of the terminal, and
-/// the ground of the cells whose background is the default one, which is a
-/// gradient while the view has one (subphase 8.3).
+/// Whether the colours of the text and of the background of `cell` were
+/// chosen for each other: the ones of the theme, or the ones that the
+/// program gave, if both are the same with any theme. In the selection,
+/// which has a background of its own, only the text of the theme is.
+fn go_together(cell: &Cell) -> bool {
+    let selected = cell.flags.contains(CellFlags::SELECTED);
+    match (cell.fg, cell.bg) {
+        // Inverse, the text has the colour of the background.
+        (Color::Default, Color::Default) => !selected || !cell.flags.contains(CellFlags::INVERSE),
+        (text, background) => !selected && is_exact(text) && is_exact(background),
+    }
+}
+
+/// Whether `color` is the same one with any theme: one given by its
+/// components, or of the cube or the greys of the palette.
+const fn is_exact(color: Color) -> bool {
+    matches!(color, Color::Rgb(_) | Color::Indexed(16..))
+}
+
+/// Whether `cell` has a drawing, whose colour has to be the one of what is
+/// next to it, and not one that reads well: a separator of Powerline, which
+/// goes from a background to another; or the blocks, of which the programs
+/// make images, unless they have the colour of the text, or one of the 16
+/// named ones on the default background, as a progress bar.
+fn is_drawing(cell: &Cell) -> bool {
+    match cell.char.grapheme().map(Grapheme::first) {
+        Some('\u{e0b0}'..='\u{e0bf}') => true,
+        Some('\u{2580}'..='\u{259f}' | '\u{1fb00}'..='\u{1fb94}') => {
+            let written = match cell.fg {
+                Color::Default => true,
+                color => !is_exact(color) && cell.bg == Color::Default,
+            };
+            !written || cell.flags.contains(CellFlags::INVERSE)
+        }
+        _ => false,
+    }
+}
+
+/// What the cells of a row are drawn with: the colours of the terminal; the
+/// ground of the cells whose background is the default one, which is a
+/// gradient while the view has one (subphase 8.3); and whether the text
+/// changes to read well ([`Style::of`]), as on a light theme (ADR 0067).
 #[derive(Clone, Copy)]
 struct Paint<'a> {
     palette: &'a Palette,
     ground: Ground<'a>,
+    readable: bool,
 }
 
 /// Draws `columns` of the row of `cells` whose top is at `top`: in runs of
@@ -1454,17 +1522,19 @@ fn draw_row(
     let mut start = columns.start;
     while start < end {
         let first = &cells[start];
+        let style = Style::of(first, paint.palette, paint.readable);
+        let drawing = is_drawing(first);
         let same = |cell: &Cell| {
             cell.fg == first.fg
                 && cell.bg == first.bg
                 && cell.underline == first.underline
                 && cell.flags == first.flags
+                && (!style.adjusted || is_drawing(cell) == drawing)
         };
         let stop = cells[start + 1..end]
             .iter()
             .position(|cell| !same(cell))
             .map_or(end, |count| start + 1 + count);
-        let style = Style::of(first, paint.palette);
         run.clear();
         if style.hidden {
             run.resize(stop - start, CellChar::Blank);
@@ -1637,7 +1707,7 @@ fn draw_cursor(
         CursorShape::Block => {
             // The cells under it, with the colour of their background on the
             // one of the cursor.
-            let style = Style::of(under, palette);
+            let style = Style::of(under, palette, false);
             let count = if wide { 2 } else { 1 };
             let mut chars = [CellChar::Blank; 2];
             if !style.hidden {
@@ -2075,10 +2145,10 @@ mod tests {
         );
         // Other colours of the window, once.
         view.redraw = false;
-        view.set_ui(theme::NOITE.ui);
+        view.set_theme(&theme::NOITE, false);
         assert!(view.redraw);
         view.redraw = false;
-        view.set_ui(theme::NOITE.ui);
+        view.set_theme(&theme::NOITE, false);
         assert!(!view.redraw);
         // A new scale: a font for it, bigger, with the same gamma and
         // contrast.
@@ -2183,7 +2253,7 @@ mod tests {
             Shortcuts::new(&[]),
         );
         let gradient = theme::DEFAULT.gradient;
-        view.set_gradient(Some((gradient, BACKGROUND)));
+        view.set_theme(&theme::DEFAULT, true);
         lock(&view.shared).terminal.copy_damage(&mut view.screen);
         let mut pixels = vec![0; client.area() as usize];
         let mut draw = |view: &mut TerminalView| {
@@ -2216,12 +2286,15 @@ mod tests {
         assert_eq!(view.tab_palette().background, gradient.top);
         assert_eq!(view.tab_palette().foreground, FOREGROUND);
         // Another gradient draws the whole view again, in its colours.
-        let noite = theme::NOITE.gradient;
+        let noite = Theme {
+            gradient: theme::NOITE.gradient,
+            ..theme::DEFAULT.clone()
+        };
         view.redraw = false;
-        view.set_gradient(Some((noite, BACKGROUND)));
+        view.set_theme(&noite, true);
         assert!(view.redraw);
-        assert_eq!(draw(&mut view)[0], pixel(noite.top));
-        view.set_gradient(Some((gradient, BACKGROUND)));
+        assert_eq!(draw(&mut view)[0], pixel(noite.gradient.top));
+        view.set_theme(&theme::DEFAULT, true);
         // Once the program changes the background, it is a colour, also for
         // the tab.
         let other = Rgb::new(0x10, 0x20, 0x30);
@@ -2239,7 +2312,7 @@ mod tests {
         view.redraw = false;
         view.resized(Size::new(client.width, client.height + 1));
         assert!(view.redraw);
-        view.set_gradient(None);
+        view.set_theme(&theme::DEFAULT, false);
         view.redraw = false;
         view.resized(client);
         assert!(!view.redraw);
@@ -2289,6 +2362,7 @@ mod tests {
         let plain = Style::of(
             &cell(Color::Default, Color::Default, CellFlags::empty()),
             &palette,
+            false,
         );
         assert_eq!((plain.text, plain.background), (FOREGROUND, BACKGROUND));
         assert_eq!(plain.underline, FOREGROUND);
@@ -2298,6 +2372,7 @@ mod tests {
         let selected = Style::of(
             &cell(Color::Default, Color::Default, CellFlags::SELECTED),
             &palette,
+            false,
         );
         assert_eq!(selected.background, palette.selection);
         assert!(!selected.default_background);
@@ -2310,6 +2385,7 @@ mod tests {
                 CellFlags::INVERSE | CellFlags::BOLD,
             ),
             &palette,
+            false,
         );
         assert_eq!((inverse.text, inverse.background), (BACKGROUND, red));
         assert_eq!(inverse.underline, BACKGROUND);
@@ -2324,6 +2400,7 @@ mod tests {
                 CellFlags::DIM | CellFlags::HIDDEN,
             ),
             &palette,
+            false,
         );
         assert_eq!(dim.text, rgb.mix(palette.colors[15], DIM));
         assert_eq!(dim.underline, dim.text);
@@ -2342,8 +2419,157 @@ mod tests {
                 )
             },
             &palette,
+            false,
         );
         assert_eq!(own.underline, palette.colors[2]);
+    }
+
+    /// A cell with `c`, of text `fg` on `bg` with `flags`.
+    fn cell_of(c: char, fg: Color, bg: Color, flags: CellFlags) -> Cell {
+        Cell {
+            char: CellChar::Narrow(c.into()),
+            fg,
+            bg,
+            underline: Color::Default,
+            flags,
+        }
+    }
+
+    #[test]
+    fn the_text_that_a_light_theme_would_hide_takes_a_colour_that_reads_well() {
+        // The paper of the theme, and a text of the theme that does not read
+        // well on it, as one of the user can have.
+        let light = Palette {
+            foreground: Rgb::new(0x93, 0xa1, 0xa1),
+            ..theme::CLAREIRA.palette.clone()
+        };
+        let (paper, selection) = (light.background, light.selection);
+        let plain = CellFlags::empty();
+        let style = |fg, bg, flags| Style::of(&cell_of('a', fg, bg, flags), &light, true);
+        let grey = |level| Rgb::new(level, level, level);
+
+        // The white of the palette and a light colour of the program, on the
+        // default background; the text of the theme on a dark one of the
+        // program; and the white, inverse: it is the background, and the
+        // text, the paper.
+        let [white, pale] = [light.colors[7], grey(0xe6)];
+        for (fg, bg, flags, text, under) in [
+            (Color::Indexed(7), Color::Default, plain, white, paper),
+            (Color::Rgb(pale), Color::Default, plain, pale, paper),
+            (
+                Color::Default,
+                Color::Rgb(grey(0x66)),
+                plain,
+                light.foreground,
+                grey(0x66),
+            ),
+            (
+                Color::Indexed(7),
+                Color::Default,
+                CellFlags::INVERSE,
+                paper,
+                white,
+            ),
+            // Selected, on the colour of the selection: also two colours of
+            // the program, and the text of the theme if it is inverse.
+            (
+                Color::Rgb(grey(0xff)),
+                Color::Rgb(grey(0x00)),
+                CellFlags::SELECTED,
+                grey(0xff),
+                selection,
+            ),
+            (
+                Color::Default,
+                Color::Default,
+                CellFlags::SELECTED | CellFlags::INVERSE,
+                paper,
+                selection,
+            ),
+        ] {
+            let what = format!("{fg:?} on {bg:?}, {flags:?}");
+            let style = style(fg, bg, flags);
+            assert!(!text.reads_on(under), "{what}");
+            assert_eq!(style.background, under, "{what}");
+            assert_eq!(style.text, text.readable_on(under), "{what}");
+            assert!(style.text.reads_on(under) && style.adjusted, "{what}");
+            // The lines go with the text.
+            assert_eq!(style.underline, style.text, "{what}");
+        }
+
+        // What reads well already is as it was, and what was chosen to go
+        // together too, however little it reads: the text of the theme on its
+        // background, also selected or inverse, and two colours of the
+        // program.
+        let blue = light.colors[4];
+        for (fg, bg, flags, text) in [
+            (Color::Indexed(4), Color::Default, plain, blue),
+            (Color::Default, Color::Default, plain, light.foreground),
+            (
+                Color::Default,
+                Color::Default,
+                CellFlags::SELECTED,
+                light.foreground,
+            ),
+            (Color::Default, Color::Default, CellFlags::INVERSE, paper),
+            (Color::Rgb(pale), Color::Indexed(16 + 215), plain, pale),
+        ] {
+            let what = format!("{fg:?} on {bg:?}, {flags:?}");
+            let style = style(fg, bg, flags);
+            assert_eq!(style.text, text, "{what}");
+            assert!(!style.adjusted, "{what}");
+        }
+
+        // Dim text is dim after that, and an underline of its own colour
+        // keeps it.
+        let cell = Cell {
+            underline: Color::Indexed(15),
+            ..cell_of('a', Color::Indexed(7), Color::Default, CellFlags::DIM)
+        };
+        let dim = Style::of(&cell, &light, true);
+        assert_eq!(dim.text, white.readable_on(paper).mix(paper, DIM));
+        assert_eq!(dim.underline, light.colors[15]);
+        // And none of this without `readable`.
+        let same = Style::of(&cell, &light, false);
+        assert_eq!(same.text, white.mix(paper, DIM));
+        assert!(!same.adjusted);
+    }
+
+    #[test]
+    fn the_drawings_keep_their_colour_where_the_text_changes() {
+        let palette = &theme::CLAREIRA.palette;
+        let (plain, inverse) = (CellFlags::empty(), CellFlags::INVERSE);
+        let pale = Color::Rgb(Rgb::new(0xe6, 0xe6, 0xe6));
+        let dark = Color::Rgb(Rgb::new(0x20, 0x20, 0x20));
+        let (white, none) = (Color::Indexed(7), Color::Default);
+        for (chars, fg, bg, flags, keeps) in [
+            // The separators of Powerline, always, and the blocks of an image.
+            ("\u{e0b0}\u{e0bf}", white, none, plain, true),
+            (
+                "\u{2580}\u{259f}\u{1fb00}\u{1fb94}",
+                pale,
+                none,
+                plain,
+                true,
+            ),
+            ("\u{2588}", white, Color::Indexed(3), plain, true),
+            ("\u{2588}", white, none, inverse, true),
+            // A bar of one of the 16 colours, or of the one of the text; and
+            // the lines of a box, which are as thin as letters.
+            ("\u{2588}", white, none, plain, false),
+            ("\u{2588}", none, dark, plain, false),
+            ("\u{2500}\u{257f}\u{e0c0}\u{e0af}", pale, none, plain, false),
+            ("\u{25a0}\u{1fb95}a", pale, none, plain, false),
+        ] {
+            for c in chars.chars() {
+                let cell = cell_of(c, fg, bg, flags);
+                let style = Style::of(&cell, palette, true);
+                let before = Style::of(&cell, palette, false);
+                let what = format!("{c:?}, {fg:?} on {bg:?}, {flags:?}");
+                assert!(style.adjusted, "{what}");
+                assert_eq!(style.text == before.text, keeps, "{what}");
+            }
+        }
     }
 
     #[test]
@@ -2402,6 +2628,7 @@ mod tests {
             Paint {
                 palette,
                 ground: Ground::Flat(palette.background),
+                readable: false,
             },
         );
         let [red, green, blue] = [1, 2, 4].map(|index| pixel(palette.colors[index]));
@@ -2418,6 +2645,113 @@ mod tests {
         assert!(cell_pixels(3).contains(&green) && !cell_pixels(3).contains(&red));
         assert_eq!(cell_pixels(4)[0], blue);
         assert_eq!(cell_pixels(5)[0], green);
+    }
+
+    #[test]
+    fn a_run_of_cells_ends_where_a_drawing_keeps_the_colour_that_the_text_changes() {
+        // Two letters, two blocks and a letter of the same light colour.
+        let mut terminal = Terminal::new(GridSize::new(5, 1));
+        terminal.feed("\x1b[38;2;230;230;230mMM\u{2588}\u{2588}M".as_bytes());
+        let _ = terminal.set_theme(theme::CLAREIRA.palette.clone());
+        let mut screen = Screen::new();
+        terminal.copy_damage(&mut screen);
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let width = 5 * cell.width;
+        let palette = screen.palette();
+        let light = Rgb::new(230, 230, 230);
+        let [light, dark] = [light, light.readable_on(palette.background)].map(pixel);
+        let mut draw = |readable: bool| -> Vec<Vec<u32>> {
+            let mut pixels = vec![0; (width * cell.height) as usize];
+            let size = Size::new(width, cell.height);
+            let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+            let paint = Paint {
+                palette,
+                ground: Ground::Flat(palette.background),
+                readable,
+            };
+            let run = &mut Vec::new();
+            draw_row(&mut canvas, &mut font, run, screen.row(0), 0..5, 0, paint);
+            // The pixels of each cell.
+            (0..5)
+                .map(|column| {
+                    (0..cell.height)
+                        .flat_map(|y| {
+                            let start = (y * width + column * cell.width) as usize;
+                            pixels[start..start + cell.width as usize].to_vec()
+                        })
+                        .collect()
+                })
+                .collect()
+        };
+        let cells = draw(true);
+        for column in [0, 1, 4] {
+            assert!(cells[column].contains(&dark), "{column}");
+            assert!(!cells[column].contains(&light), "{column}");
+        }
+        for column in [2, 3] {
+            assert!(cells[column].iter().all(|&p| p == light), "{column}");
+        }
+        // Without `readable`, all of them have the same colour.
+        let cells = draw(false);
+        assert!(cells.iter().all(|cell| cell.contains(&light)));
+        assert!(!cells.concat().contains(&dark));
+    }
+
+    #[test]
+    fn the_text_changes_only_on_the_background_of_a_light_theme() {
+        // A light text on the default background.
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(b"\x1b[?25l\x1b[97mMMMM");
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let client = Size::new(8 + 4 * cell.width + 12, 8 + 2 * cell.height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            FontChoice::default(),
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        // Whether the view draws the text in `color`, after the program
+        // wrote `output`, with the colours of `theme`.
+        let mut shows = |theme: &Theme, gradient: bool, output: &[u8], color: Rgb| {
+            {
+                let mut shared = lock(&view.shared);
+                let _ = shared.terminal.set_theme(theme.palette.clone());
+                shared.terminal.feed(output);
+                shared.terminal.copy_damage(&mut view.screen);
+            }
+            view.set_theme(theme, gradient);
+            let mut pixels = vec![0; client.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, client, client.width as usize).unwrap();
+            view.draw(&mut canvas);
+            pixels.contains(&pixel(color))
+        };
+        let (dark, light) = (&theme::DEFAULT, &theme::DEFAULT_LIGHT);
+        let white = Rgb::WHITE;
+        let ink = white.readable_on(light.palette.background);
+        assert!(shows(dark, false, b"", white));
+        assert!(!shows(light, false, b"", white));
+        assert!(shows(light, false, b"", ink));
+        assert!(shows(light, true, b"", ink));
+        // Once the program has a background of its own, its colours are the
+        // ones that it chose, until it puts back the one of the theme.
+        let other = b"\x1b]11;rgb:f0/f0/f0\x07";
+        assert!(shows(light, false, other, white));
+        assert!(!shows(light, false, b"", ink));
+        assert!(shows(light, false, b"\x1b]111\x07", ink));
+        // And as before with a dark theme again.
+        assert!(shows(dark, true, b"", white));
+        assert!(!shows(dark, true, b"", ink));
     }
 
     #[test]
@@ -2449,6 +2783,7 @@ mod tests {
             Paint {
                 palette,
                 ground: Ground::Flat(palette.background),
+                readable: false,
             },
         );
         let Decorations {
