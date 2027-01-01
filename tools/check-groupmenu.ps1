@@ -9,12 +9,14 @@ which is edited in its label; and the question before closing a group.
 Starts meiga.exe with its frame log (--trace-frames), a group of tabs from
 its command line (--group, subphase 6.2) and, in its first tab, a PowerShell
 script that hides its cursor, tells its process, and says with the mark C of
-the shell integration (OSC 133) that a command runs. After the first tab
-goes a blue group named "build", with two tabs, which run the default
-profile of meiga. The check gives the window a client area of 900 x 600
-pixels at a scale of 100 %, types keys in it and posts mouse messages to it,
-as check-menu.ps1 does, and walks the row of tabs with the pointer, as
-check-groups.ps1 does, to learn where each tab, label and counter is.
+the shell integration (OSC 133) that a command runs. Its configuration, of its
+own, turns off the ring of the tabs where something works (ADR 0068), which
+would turn in that tab all the time. After the first tab goes a blue group
+named "build", with two tabs, which run the default profile of meiga. The
+check gives the window a client area of 900 x 600 pixels at a scale of 100 %,
+types keys in it and posts mouse messages to it, as check-menu.ps1 does, and
+walks the row of tabs with the pointer, as check-groups.ps1 does, to learn
+where each tab, label and counter is.
 
 It checks, with what each step draws, as the frame log tells, that:
 
@@ -484,13 +486,16 @@ $log = Join-Path $temp "$name.csv"
 $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
 Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
-# meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
-# folder instead gives it its default values, whatever the user has there.
+# meiga reads its configuration from %APPDATA%\meiga\config.toml: one of the
+# check instead gives it its default values, whatever the user has there,
+# except for the ring of the tabs where something works (ADR 0068), which
+# would draw all the time in the first one, where a command runs.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
 # 0049), and restores it (ADR 0050): a folder of its own keeps the one of
 # the user as it is, and does not restore it.
 $appdata = Join-Path $temp "$name-appdata"
-$null = New-Item -ItemType Directory -Force -Path $appdata
+$null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga')
+[IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), "spinner = false`n", [Text.UTF8Encoding]::new($false))
 $localappdata = Join-Path $temp "$name-local"
 $null = New-Item -ItemType Directory -Force -Path $localappdata
 Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
