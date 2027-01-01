@@ -234,6 +234,11 @@ impl Settings<'_> {
                 self.list(List::CloseOnExit),
             ),
             row(
+                "Show the tabs that are working",
+                "A ring turns in them while a command runs, or their program says that it works.",
+                switch(Place::Root("spinner"), config.spinner),
+            ),
+            row(
                 "Bell: sound",
                 "The sound of the errors of Windows.",
                 rings(

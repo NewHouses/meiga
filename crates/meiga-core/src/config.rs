@@ -3,7 +3,8 @@
 //! of meiga (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and
 //! restores its session (ADR 0050), how many frames per second it draws at
 //! most (ADR 0017), which tabs close when their program ends (ADR 0024), how
-//! the bell of a tab warns, how many lines of history each tab keeps, the
+//! the bell of a tab warns, whether a tab shows a spinner while something
+//! works in it (ADR 0068), how many lines of history each tab keeps, the
 //! entries that change, hide or add to the profiles that meiga finds, the
 //! shortcuts that change the ones of meiga (ADR 0023), the folders that the
 //! search of the explorer skips (ADR 0040), the look of meiga: its dark
@@ -19,6 +20,7 @@
 //! max_fps = 30
 //! close_on_exit = "always"
 //! bell = ["audible", "taskbar"]
+//! spinner = false
 //! history_size = 20000
 //!
 //! [[profiles]]
@@ -196,6 +198,9 @@ pub struct Config {
     /// How the bell of a tab warns, from `bell`: with the taskbar, unless
     /// the file says otherwise.
     pub bell: Bell,
+    /// Whether a tab shows a ring that turns while something works in it:
+    /// yes, unless the file says `spinner = false` (ADR 0068).
+    pub spinner: bool,
     /// How many lines of history each tab keeps, from `history_size`, as
     /// `historySize` of Windows Terminal: [`SCROLLBACK_LINES`], unless the
     /// file says from 0 to [`MAX_SCROLLBACK_LINES`] (subphase 8.6).
@@ -238,6 +243,7 @@ impl Default for Config {
             max_fps: MaxFps::Auto,
             close_on_exit: CloseOnExit::Graceful,
             bell: Bell::TASKBAR,
+            spinner: true,
             history_size: SCROLLBACK_LINES,
         }
     }
@@ -534,6 +540,9 @@ impl Reader<'_> {
                         .unwrap_or(config.close_on_exit);
                 }
                 "bell" => config.bell = self.bell(key, value).unwrap_or(config.bell),
+                "spinner" => {
+                    config.spinner = self.boolean(key, value).unwrap_or(config.spinner);
+                }
                 "history_size" => {
                     config.history_size = self
                         .whole(key, value, Config::HISTORY_SIZE)
@@ -1420,7 +1429,7 @@ mod tests {
             .lines()
             .filter(|line| line.contains(" = ") && !line.starts_with('#'))
             .count();
-        assert_eq!(keys, 15, "{settings}");
+        assert_eq!(keys, 16, "{settings}");
         // And its examples, after a # and three blanks, are right.
         let (config, problems) = read(&uncomment("#   "));
         assert_eq!(problems, Vec::<String>::new());
@@ -1551,6 +1560,22 @@ mod tests {
         assert_eq!(
             problems,
             ["Line 1, column 11: `session` has to be true or false, not an integer"]
+        );
+    }
+
+    #[test]
+    fn the_tabs_show_their_spinner_unless_the_file_turns_it_off() {
+        assert!(Config::default().spinner);
+        assert!(read("spinner = true").0.spinner);
+        let (config, problems) = read("spinner = false");
+        assert!(!config.spinner);
+        assert!(problems.is_empty());
+        // A wrong value leaves it on.
+        let (config, problems) = read("spinner = \"ring\"");
+        assert!(config.spinner);
+        assert_eq!(
+            problems,
+            ["Line 1, column 11: `spinner` has to be true or false, not a string"]
         );
     }
 
