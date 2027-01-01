@@ -190,6 +190,9 @@ jobs:
       - name: Check the change between the dark theme and the light one
         run: ./tools/check-mode.ps1
 
+      - name: Check the ring of the tabs where something works
+        run: ./tools/check-spinner.ps1
+
       - name: Check the links of the output and the dialogs of the programs of the console
         run: ./tools/check-links.ps1
 
@@ -369,6 +372,7 @@ jobs:
             'check-config.ps1'
             'check-settings.ps1'
             'check-mode.ps1'
+            'check-spinner.ps1'
             'check-links.ps1'
             'check-away.ps1'
           )

@@ -104,6 +104,7 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
             "Restore the tabs when meiga starts: true",
             "Shell integration: true",
             "Close a tab when its program ends: If it ended well",
+            "Show the tabs that are working: true",
             "Bell: sound: false",
             "Bell: flash: false",
             "Bell: taskbar: true",

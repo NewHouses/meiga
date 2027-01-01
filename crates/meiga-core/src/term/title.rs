@@ -33,6 +33,9 @@ pub(super) struct Titles {
     given: bool,
     /// The title changed since the terminal last took its changes.
     changed: bool,
+    /// It changed since the last prompt of the shell, or since the program
+    /// started.
+    since_prompt: bool,
 }
 
 impl Titles {
@@ -84,10 +87,22 @@ impl Titles {
         mem::take(&mut self.changed)
     }
 
+    /// The shell shows its prompt, with the title that there is now.
+    pub const fn prompt(&mut self) {
+        self.since_prompt = false;
+    }
+
+    /// Whether the title changed since the last prompt, or since the program
+    /// started.
+    pub const fn since_prompt(&self) -> bool {
+        self.since_prompt
+    }
+
     fn replace(&mut self, title: Option<String>) {
         if self.current != title {
             self.current = title;
             self.changed = true;
+            self.since_prompt = true;
         }
     }
 }

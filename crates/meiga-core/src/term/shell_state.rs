@@ -215,6 +215,8 @@ impl ShellState {
                     self.changed = true;
                 }
             }
+            // Not of the shell: the terminal keeps it ([`super::work`]).
+            Report::Status(_) => {}
         }
     }
 

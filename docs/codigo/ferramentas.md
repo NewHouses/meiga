@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 10.2. Na 10.2 ([Subfases › 10.2](../subfases/10.2-o-tema-claro-e-o-modo.md)), [`check-mode.ps1`](#toolscheck-modeps1) comproba o cambio entre o tema escuro e o claro: é a comprobación con xanela número 34, e `check-powershell.ps1` atopa 62 scripts. [`check-theme.ps1`](#toolscheck-themeps1) mira tamén clareira, o tema claro. As comprobacións que calculan a barra coma meiga contan co botón do modo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 3), que lles deixa outros 32 píxeles menos ás tabs a escala 100 %; e [`check-titlebar.ps1`](#toolscheck-titlebarps1) mira tamén ese botón. Na 10.1 ([Subfases › 10.1](../subfases/10.1-a-paxina-de-configuracion.md)), [`check-settings.ps1`](#toolscheck-settingsps1) comproba a páxina de configuración, co rato e co teclado, e o que escribe en `config.toml`: é a comprobación con xanela número 33, e `check-powershell.ps1` atopa 61 scripts. As comprobacións que calculan a barra coma meiga contan coa roda dentada ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1), que deixa 32 píxeles menos ás tabs a escala 100 %; [`check-titlebar.ps1`](#toolscheck-titlebarps1) mira tamén que a roda é da área cliente, e non da barra de título; e a primeira xanela de [`check-restore.ps1`](#toolscheck-restoreps1) mide 960 píxeles ao 100 %, e non 920, para que caiban as súas seis tabs. No M10 ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)), [`check-keyboard.ps1`](#toolscheck-keyboardps1) teclea tamén nun programa que pide o protocolo de teclado de kitty, coma Copilot CLI; e [`check-shell.ps1`](#toolscheck-shellps1) e [`check-bash.ps1`](#toolscheck-bashps1) miran o que o apaga en cada *prompt* ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)). No M9 ([Subfases › M9](../subfases/m9-icona.md)), [`make-icon.ps1`](#toolsmake-iconps1) fai a icona de meiga desde os seus dous debuxos, e [`check-icon.ps1`](#toolscheck-iconps1) comproba a do `.exe` e a da xanela. No M6 ([Subfases › M6](../subfases/m6-comprobacions.md)), as comprobacións que miran os píxeles da xanela len os que ela ten, desde o seu contexto de dispositivo, coma xa facía [`check-scroll.ps1`](#toolscheck-scrollps1), e non os que meiga pinta cando llo piden con `PrintWindow`, cos que pasaba un fotograma composto e nunca presentado: [`check-emoji.ps1`](#toolscheck-emojips1), [`check-boxes.ps1`](#toolscheck-boxesps1), [`check-theme.ps1`](#toolscheck-themeps1), [`check-config.ps1`](#toolscheck-configps1), [`check-links.ps1`](#toolscheck-linksps1) e [`check-away.ps1`](#toolscheck-awayps1). Esta dálle ademais a meiga un segundo para saber que ninguén ve a súa xanela, e non 100 ms, porque Windows avisa os dous por separado; `check-scroll.ps1` proba tamén dúas descricións emerxentes por riba do terminal, co punteiro do sistema, e ten 11 liñas `OK:`; e [`check-shell.ps1`](#toolscheck-shellps1) le o fío da xanela antes de pechala. No M5, [`fetch-conpty.ps1`](#toolsfetch-conptyps1) fixa o ConPTY 1.25.261221001, e colle o paquete das versións do Windows Terminal en GitHub, que o traen sempre, e non de nuget.org, onde non sempre chega; `-CheckLatest` mira alí tamén. Na 9.3 chegou [`pgo.ps1`](#toolspgops1), que compila meiga cun perfil do seu propio traballo (PGO; [ADR 0061](../adr/0061-a-compilacion-optimizada.md)): compílao con contadores, adéstrao cos tres escenarios de carga que cambian a pantalla, mira que o perfil teña o que leu e o que debuxou, compílao outra vez co perfil e déixao en `target\release\`. [`package.ps1`](#toolspackageps1) úsao para o meiga que empaqueta; con `-NoPgo`, compílao coma antes, con `cargo build --release`. E `check-powershell.ps1` atopa 55 scripts. En `tools/perf/`, [`run-scenario.ps1`](escenarios.md#run-scenariops1) ten a opción `-DrawUnseen`. Os outros scripts non cambiaron. Na 9.2 chegou [`check-scroll.ps1`](#toolscheck-scrollps1), que comproba que meiga move o texto que se despraza, en vez de debuxalo outra vez, e que a xanela mostra sempre o que ten que mostrar ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)): arranca meiga unha vez, co rexistro dos fotogramas, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell no seu terminal, que escribe un paso cada vez que llo pide a comprobación: unha pantalla chea, unhas liñas máis, unha rexión que se despraza entre filas que quedan, todas as filas outra vez, unha fila máis abaixo e despois unha máis arriba, e bloques de mil liñas, tan rápido como pode; le no rexistro que os fotogramas desprazaron a xanela e só compuxeron e presentaron unha parte pequena dela, e que coa saída masiva van cada 100 ms; e despois de cada paso compara os píxeles que ten a xanela, collidos do seu contexto de dispositivo, e non os que pinta cando llo piden con `PrintWindow`, como facían daquela as outras, cos de pintala outra vez desde o *framebuffer* e cos de debuxala enteira, tamén despois de escribir cunha parte dela fóra da pantalla, e co menú da tab e o panel do explorador abertos, cos que as filas non se moven, nin no fotograma no que se pechan: 9 liñas `OK:`; é a comprobación con xanela número 31, a sétima que le os píxeles, corre na CI despois de `check-present.ps1`, e tamén no *job* do 175 %, e `check-powershell.ps1` atopa 54 scripts. O rexistro dos fotogramas ten dúas columnas máis, `composed` e `scrolled`, diante dos tempos e das zonas ([Código › meiga › `trace.rs`](meiga.md#cratesmeigasrctracers)): [`check-away.ps1`](#toolscheck-awayps1), que colle os campos pola súa posición, le agora as zonas desde o final da liña, e tamén [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1) os tempos e as zonas; as outras comprobacións buscan as columnas polo seu nome, e non cambiaron. Os outros scripts non cambiaron. Na 9.1, cos perfís con WPR ([ADR 0059](../adr/0059-os-perfis.md)), chegaron dous scripts a `tools/perf/`, `profile.ps1`, que grava un perfil de meiga mentres corre un escenario de carga, e `profile-report.ps1`, que os resume ([Código › medición](perf.md#toolsperfprofileps1)): [`check-powershell.ps1`](#toolscheck-powershellps1) atopa 53 scripts, e dálle a `profile.ps1` o escenario que pide, `idle`. Os outros scripts non cambiaron. Na 8.7 chegou [`fuzz.ps1`](#toolsfuzzps1), que compila os obxectivos de *fuzzing* de [`fuzz/`](fuzz.md) co *nightly*, co AddressSanitizer de MSVC e coas *debug assertions*, e córreos á vez o tempo que se lle diga, cada un co seu corpus e co dicionario `fuzz\vt.dict`, nun proceso ou, con `-Workers`, en varios, co modo `-fork` de libFuzzer ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 1): atopa con `vswhere` a DLL do runtime do ASan, que os obxectivos precisan no `PATH`, garda a saída de cada un no seu rexistro, en `fuzz\logs\`, e di ao final cantas entradas probou cada un e a súa cobertura e, se algún fallou ou deixou unha entrada nos seus artefactos, a orde que a repite, e remata entón co código 1; as entradas que só levaron máis de 10 s, `slow-unit-*`, dío, pero non son fallos (`f130f75`). Non arranca meiga: proba o código de `meiga-core` directamente. Na CI, córreo un *job* propio, *Fuzz (Windows)*, que non é obrigatorio (decisión 5). E `check-powershell.ps1` atopa 51 scripts. [`check-mouse.ps1`](#toolscheck-mouseps1) comproba tamén que un texto longo, de máis de 5 120 unidades de UTF-16, pregunta antes de pegarse, aínda que o programa pedise o *bracketed paste*, e, coa xanela en primeiro plano, coma na CI, que unha copia con OSC 52 que cabe no límite dunha OSC copia o seu texto, e unha máis longa, nada, cunha espera seis veces máis longa (decisións 7 e 10). Os outros scripts non cambiaron. Na 8.6 chegou [`check-away.ps1`](#toolscheck-awayps1), que comproba que meiga non debuxa nada mentres o usuario non pode ver a súa xanela, aínda que non estea minimizada ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 6): arranca meiga unha vez, co rexistro dos fotogramas, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e con 10 tabs, a primeira cun script de PowerShell que escribe a hora cada 100 ms e borra a pantalla con outro fondo cando llo pide a comprobación, e as outras nove nun grupo; unha xanela oculta da comprobación, nun fío propio, apunta os avisos da sesión e o *cloak* da xanela de meiga, coa lonxitude do rexistro dos fotogramas entón e 100 ms despois; e comproba que, noutro escritorio virtual (Win+Ctrl+D e Win+Ctrl+F4) e, só en GitHub Actions, coa sesión bloqueada (`LockWorkStation`, e despois `tsdiscon`, que a desbloquea) e desconectada (`tsdiscon`), meiga segue respondendo, sen fotogramas nin composicións mentres, e despois compón unha vez a xanela enteira, co fondo do último borrado, píntaa enteira e volta debuxar: 2 liñas `OK:` fóra de GitHub Actions, e 4 nel; é a comprobación con xanela número 30, a sexta que le os píxeles da xanela, e corre na CI despois de `check-links.ps1`, a última con xanela do *job* de Windows, e nos de Windows 10 e do 175 %. Chegou tamén [`set-display.ps1`](#toolsset-displayps1), que pon a pantalla principal nunha resolución e nunha escala, só en GitHub Actions ou con `-Force`, para o *job* do 175 % (decisión 10); e `check-powershell.ps1` atopa 50 scripts, e pásalle a `set-display.ps1` os seus tres parámetros obrigatorios. [`check-titlebar.ps1`](#toolscheck-titlebarps1) le tamén a pantalla: coa xanela restaurada, activa e inactiva, esta no paso 14, novo, co escritorio en primeiro plano, a primeira fila é un bordo que debuxa DWM, e non a barra nin negra, e a barra segue coa súa cor onde, en Windows 10, meiga estende o marco de DWM; maximizada, a primeira fila é a barra (decisión 7). E, só en GitHub Actions, o paso 15, novo, fai que a barra de tarefas se oculte soa, e mira que a xanela maximizada lle deixa 2 píxeles, tamén co Explorador suspendido, mentres meiga lle pregunta outra vez, e que entón se maximiza en menos de 4 s: Windows Server 2022, coma Windows 10, pode agardar el mesmo uns 2 s, e o código de antes non maximizaba ata que voltaba o Explorador (decisión 8). Pechar a xanela é agora o paso 16: 17 liñas `OK:` en GitHub Actions, e 16 fóra. [`check-exit.ps1`](#toolscheck-exitps1) le o historial dunha tab reiniciada desde a súa primeira fila cos dous ConPTY: meiga xa non mete nel unha fila en branco ao borrar unha pantalla baleira (decisión 5). [`check-restore.ps1`](#toolscheck-restoreps1) abre a súa primeira xanela de 920 píxeles ao 100 %, á escala do monitor da súa esquina (`Get-FirstWidth`): ao 175 %, a de 900 non collía as seis tabs. E [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1) arranca meiga con `--draw-unseen` en cada medición (decisión 2): o seu `-Away` mide coa sesión bloqueada ou desconectada, onde meiga xa non debuxaría. Despois das primeiras CI da rama, desde `19a1244`, `check-titlebar.ps1` xa non pide que a primeira fila teña a cor do bordo do lado esquerdo, que DWM debuxa translúcido; desde `c5e4912`, envía `WM_SETTINGCHANGE`, que non se pode publicar noutro proceso, e `check-away.ps1` agarda a que meiga remate antes de borrar o seu cartafol; desde `2004372`, `check-away.ps1` agarda a primeira liña do script antes de contar os fotogramas, e o paso 15 de `check-titlebar.ps1` ten 4 s, e non 2; e, desde `7b72773`, despois das copias de meiga cun erro feito a propósito, `check-away.ps1` desconecta a sesión que deixa bloqueada un fallo, para que o *runner* a volte conectar desbloqueada, e `check-titlebar.ps1` pide tamén que a primeira fila non sexa negra. Na terceira CI da rama, pasaron os sete *jobs*. Os outros scripts non cambiaron. Na 8.5 chegou [`check-links.ps1`](#toolscheck-linksps1), que comproba as ligazóns da saída, as de OSC 8, e a dona da xanela da consola dos programas: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell na súa tab, que escribe nun rexistro a dona da xanela da súa consola, escribe cinco ligazóns, a `note.txt`, a `run.cmd` e a `run`, que non está, dun cartafol da comprobación, a `ms-settings:display` e a unha páxina web, e le a súa entrada coma a envía un terminal, co rato en SGR; publica na xanela os clics, co Ctrl no seu `wParam`, co fío da xanela suspendido, coma [`check-mouse.ps1`](#toolscheck-mouseps1); le as caixas de mensaxe de meiga, de calquera dos seus fíos; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma [`check-config.ps1`](#toolscheck-configps1); e leva o punteiro do sistema enriba dunha ligazón, coa xanela por riba das outras, coma [`check-theme.ps1`](#toolscheck-themeps1); e comproba que a xanela da consola ten coma dona a de meiga, co ConPTY de meiga; que o Ctrl+clic na ligazón a `note.txt` o abre, e que o programa, que pediu o rato, non recibe nada dese clic, pero si os de fóra da ligazón; que a ligazón a `run` non executa `run.cmd`, nin pregunta, e unha caixa di que meiga non a puido abrir; que a de `run.cmd` pregunta antes, e *Cancel* non o executa, e *OK* si; que a de `ms-settings:` non se abre, e unha caixa di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente, ata que o punteiro sae; que a liña do fin dun programa que deixa unha ligazón aberta non é parte dela; e que meiga remata co código 0: 9 liñas `OK:`; é a comprobación con xanela número 29, a quinta que le os píxeles, corre na CI despois de `check-config.ps1`, e `check-powershell.ps1` atopa 48 scripts. Despois da revisión do código, desde `2ce7420`, ten a ligazón a `run` e busca as caixas en todos os fíos de meiga; desde `402e1df`, agarda 3 s polo que non se ten que abrir, e a ligazón que deixa aberta o programa vai a un arquivo propio, `tail.txt`; e, desde `142c6b7`, agarda o título da xanela 20 s máis ca `TimeoutSeconds`, o que pode tardar o seu script; e, desde `9cdad1a`, necesita o ConPTY de meiga, e para ao principio sen el: co de Windows non podía pasar, porque paraba ao medir as celas, antes do seu paso 1. E, desde `327d5fb`, [`check-tabs.ps1`](#toolscheck-tabsps1), no seu paso 10, e, desde `07d81e2`, [`check-explorer.ps1`](#toolscheck-explorerps1), no seu paso 13, agardan, despois de pechar unha tab, a que remate a súa consola antes do seguinte atallo: coa xanela de meiga coma dona das consolas, a entrada do seu fío queda ligada coa dos fíos das consolas, e, cando unha consola remata, Windows lígaas de novo e o estado das teclas que puxera a comprobación para o atallo pérdese; sen esa espera, un Ctrl+Maiús+W non pechaba a súa tab na CI ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 12). As outras comprobacións que pechan tabs agardan abondo antes do seguinte atallo, ou teclean os atallos de vez. Os outros scripts non cambiaron. Na 8.4 chegou [`check-config.ps1`](#toolscheck-configps1), que comproba que meiga rele `config.toml` cando a súa xanela recupera o foco, e colle no momento o que di: arranca meiga unha vez, cun `APPDATA` sen `config.toml` nin o seu cartafol, cun `LOCALAPPDATA` propio e baleiro, e cun script de PowerShell na súa tab, que escribe un bloque enteiro na primeira cela, que meiga debuxa enchendo a cela; escribe `config.toml` paso a paso, coma un editor, e despois de cada paso devólvelle o foco á xanela, con `WM_KILLFOCUS` e `WM_SETFOCUS`; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-theme.ps1`; e comproba que, sen o arquivo, a barra, a marxe e o bloque teñen as cores de fraga; que un tema propio de `[[themes]]` colle a barra, a marxe e o texto, que `size = 24` fai o bloque o dobre de alto, e que Ctrl+Maiús+Y, que o arquivo lle dá a `new_tab`, abre unha tab; que un arquivo que non é TOML conserva a configuración de antes, e unha caixa de mensaxe dío, unha vez; que un valor mal, un tema que non está e unha fonte que non está instalada saen na caixa, cada un coa súa liña e a súa columna, e o resto ten o seu valor por defecto; que, sen o arquivo, Ctrl+Maiús+Coma o crea, co seu cartafol e o exemplo de meiga, e o abre nunha xanela; e que meiga remata co código 0: 7 liñas `OK:`; é a comprobación con xanela número 28, a cuarta que le os píxeles, corre na CI despois de `check-theme.ps1`, e `check-powershell.ps1` atopa 47 scripts. Mentres se escribía, atopou que `ShellExecuteExW` pregunta con que programa abrir un arquivo dun tipo sen programa, e, desde `49a6f61`, meiga pregúntalle antes a Windows se o tipo o ten; e, desde `5de6f9b`, o seu paso 5 pecha o Bloc de notas que arrancou para ela antes de mirar o texto do arquivo. E, desde `2f2e083`, [`check-profiles.ps1`](#toolscheck-profilesps1) conta no alto do menú dos perfís o separador e *Open config.toml*, que meiga pon despois dos perfís, e no seu ancho o acorde de *Open config.toml*, Ctrl+Shift+Comma, de 16 celas, o máis longo. Os outros scripts non cambiaron. Na 8.3 chegou [`check-theme.ps1`](#toolscheck-themeps1), que comproba polos píxeles da xanela os temas, os menús e as descricións emerxentes: arranca meiga cinco veces, unha con cada tema, **fraga**, **noite**, **queimada** e **lousa**, e outra con fraga co seu degradado, cun `APPDATA` propio, co `config.toml` que os escolle na súa táboa `[appearance]`, e cun `LOCALAPPDATA` propio, baleiro antes de cada arranque; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-emoji.ps1`; e comproba que a barra, a marxe da esquerda da grella, coa cor do fondo, ou a do degradado na súa fila de píxeles, arriba, no medio e abaixo, e a tab activa, coas súas esquinas de arriba redondeadas, teñen as cores do tema; que o menú da tab, que abre o botón dereito, ten as esquinas redondeadas sobre o que hai debaixo, as cores do tema e, á dereita de *Rename tab*, o seu atallo, máis tenue ca o seu texto; que, co punteiro do sistema enriba do botón que abre unha tab, sae a súa descrición emerxente, coas cores do tema, e desaparece cando o punteiro sae, coa xanela por riba das outras, sen activala, desde `49e6db6`; e que meiga remata co código 0: 20 liñas `OK:`; é a comprobación con xanela número 27, a terceira que le os píxeles, corre na CI despois de `check-boxes.ps1`, e `check-powershell.ps1` atopa 46 scripts. Coas marxes de meiga á esquerda da grella, enriba e debaixo dela, 8 píxeles ao 100 %, as comprobacións que calculan as celas desde a xanela, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-exit.ps1`](#toolscheck-exitps1), [`check-tabbar.ps1`](#toolscheck-tabbarps1), [`check-emoji.ps1`](#toolscheck-emojips1) e [`check-boxes.ps1`](#toolscheck-boxesps1), contan con elas, e `check-emoji.ps1` di que o texto e o fondo do tema por defecto, fraga, son case grises, coma os de antes; e cos atallos á dereita dos elementos dos menús, [`check-menu.ps1`](#toolscheck-menups1), [`check-profiles.ps1`](#toolscheck-profilesps1), [`check-explorer.ps1`](#toolscheck-explorerps1) e [`check-groupmenu.ps1`](#toolscheck-groupmenups1) contan a súa columna no ancho dos menús, un oco de 24 píxeles ao 100 % e os 12 caracteres de Ctrl+Shift+R, ou os de Ctrl+Shift+1…9, e `check-menu.ps1` escribe unha liña de 60 caracteres, e non de 36, a través do lado dereito do menú. [`terminal-sample.ps1`](#toolsterminal-sampleps1) non cambiou, pero as súas 16 cores son agora as do tema de meiga. Os outros scripts non cambiaron. No M4, `fetch-conpty.ps1` fixa o ConPTY 1.25.261218001, e [`check-restore.ps1`](#toolscheck-restoreps1) e [`check-recovery.ps1`](#toolscheck-recoveryps1) abren xanelas de polo menos 900 píxeles de ancho, máis anchas ca a máis estreita de meiga ata unha escala do 200 %, e pasan tamén nunha pantalla ao 150 %; os outros scripts non cambiaron. Na 8.2 chegou [`check-boxes.ps1`](#toolscheck-boxesps1), que comproba polos píxeles da xanela os caracteres de caixa, os bloques e os de powerline, que meiga debuxa agora por si mesmo: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` baleiros, e cun script de PowerShell no seu terminal, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, oculta o cursor e escribe sete filas coñecidas, branco sobre negro e noutras cores propias; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-emoji.ps1`; e comproba que as liñas finas seguen de cela a cela, tamén polos cruces, e de fila a fila, tamén dentro das esquinas e dos cruces, e a grosa e as dobres, de cela a cela, que as esquinas redondeadas rematan nas liñas veciñas, que os bloques cheos enchen as súas celas sen fenda e as metades se xuntan no medio, que os tons son exactamente o 25, o 50 e o 75 % da cor do texto, que os separadores de powerline xuntan os seus segmentos sen oco, e que meiga remata co código 0: 6 liñas `OK:`; é a comprobación con xanela número 26, a segunda que le os píxeles, corre na CI despois de `check-emoji.ps1`, e `check-powershell.ps1` atopa 45 scripts. [`about.hbs`](#toolsabouthbs) di tamén que as formas dos caracteres de caixa, dos bloques, de powerline e da *legacy computing* de `meiga-render` veñen do Windows Terminal; e [`terminal-sample.ps1`](#toolsterminal-sampleps1) non cambiou, pero as súas caixas vense agora en meiga sen ocos, e os tons, lisos. Os outros scripts non cambiaron. Na 8.1 chegou [`check-emoji.ps1`](#toolscheck-emojips1), que comproba polos píxeles da xanela os emoji en cor, os grafemas e a cor dos subliñados: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` baleiros, e cun script de PowerShell no seu terminal, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, escribe catro filas coñecidas e pon no título a columna e a fila do cursor do ConPTY; le os píxeles da xanela, ata o M6 con `PrintWindow`; e comproba que os emoji van en cor, cada un nas súas dúas celas, que os símbolos sen VS16 van na cor do texto, cada un na súa, que o subliñado vai na cor que lle dá o programa, ou na do texto, e o riscado na do texto, que o cursor vai na columna onde o ten o ConPTY, e que meiga remata co código 0: 5 liñas `OK:`; é a comprobación con xanela número 25, a primeira que le os píxeles, corre na CI despois de `check-recovery.ps1`, e `check-powershell.ps1` atopa 44 scripts. [`terminal-sample.ps1`](#toolsterminal-sampleps1) ten dúas liñas novas, as cores do subliñado e os grafemas entre corchetes, e mostra os emoji en cor; e [`about.hbs`](#toolsabouthbs) di tamén que as táboas dos grafemas de `meiga-core` veñen do Windows Terminal. Os outros scripts non cambiaron. Na 7.3 chegou [`check-recovery.ps1`](#toolscheck-recoveryps1), que comproba coa xanela a recuperación da sesión cando meiga non pode restaurar `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga doce veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, ou con outro igual cunha clave que meiga non coñece, e cun `LOCALAPPDATA` propio, onde escribe antes de cada arranque `session.toml`, ou un cartafol no seu sitio; le as caixas de mensaxe de meiga, coma [`check-profiles.ps1`](#toolscheck-profilesps1), e péchaas co seu botón; e comproba que o meiga que colle o arquivo borra os arquivos propios que deixaron ao seu carón meigas que remataron de golpe, e deixa os outros; que un arquivo que non é texto UTF-8 vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, cos seus bytes e a data e a hora do arranque, e que, cando a xanela xa está na pantalla, unha caixa de mensaxe da xanela di o problema, coa súa liña e a súa columna, e o nome da copia, e meiga garda a súa sesión nova; que cinco arquivos estragados máis, un de cada tipo, van cada un á súa copia, e só quedan as tres máis novas, mentres os arquivos do usuario con nomes coma os delas quedan coma estaban; que un arquivo dun meiga máis novo, un cartafol no sitio do arquivo e un arquivo estragado que outro programa ten aberto sen deixar renomealo quedan coma están, e a caixa dío; que, cun erro tamén en `config.toml`, unha soa caixa di os dous, os da configuración primeiro; que unha sesión da versión 1 se restaura sen caixa, e meiga gárdaa coma versión 2; e que unha sesión gardada ao dobre dos puntos por polgada do monitor abre coa mesma esquina e co tamaño que garda a súa área de cliente en píxeles independentes do dispositivo, cunha tab de Linux que conserva o seu persoal de Linux: 8 liñas `OK:`; é a comprobación con xanela número 24, corre na CI despois de `check-restore.ps1`, e `check-powershell.ps1` atopa 43 scripts. E, desde `dae773d`, [`check-session.ps1`](#toolscheck-sessionps1) e [`check-restore.ps1`](#toolscheck-restoreps1) esperan a versión 2 do arquivo, cos puntos por polgada da xanela, que len con `GetDpiForWindow`; `check-restore.ps1` escribe as súas sesións na versión 2, sen eles, e a súa axuda di que a versión 1 e os puntos por polgada son de `check-recovery.ps1`; e o segundo meiga de `check-session.ps1`, o do paso 11, arranca sen o arquivo do primeiro, e xa non sobre un que non é unha sesión, que desde a 7.3 leva copia e caixa. As dúas seguen coas súas quince e dez liñas `OK:`, coa 11.ª de `check-session.ps1` e a 1.ª de `check-restore.ps1` cambiadas. Os outros scripts non cambiaron. Na 7.2 chegou [`check-restore.ps1`](#toolscheck-restoreps1), que comproba coa xanela a restauración da sesión de `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga once veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un script de PowerShell que di nun arquivo que arrancou e onde, sen a integración da shell, e cun `LOCALAPPDATA` propio, onde escribe antes da maioría dos arranques a sesión que restaura meiga, coma a escribiría el; e comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol; que meiga garda a mesma sesión, co perfil por defecto na tab dun perfil que xa non está; que *Duplicate tab*, no menú que abre o botón dereito nunha tab que agarda, abre a súa copia, que arranca no momento, mentres ela segue agardando; que Ctrl+4, Ctrl+5 e Ctrl+6 arrancan as tabs que mostran, cada unha no seu cartafol; que a xanela se pecha sen preguntar, e o arquivo garda as tabs que nunca arrancaron coma viñeron; que outro meiga, mentres o que restaurou a sesión segue aberto, nin a restaura nin a garda; que un programa e un grupo da liña de comandos van despois das tabs restauradas; que a xanela que estaba maximizada abre maximizada, e minimizada ou maximizada se o pide o programa que lanza meiga; que unha xanela pegada ao lado esquerdo dos monitores, coa parte invisíbel do seu marco fóra deles, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor abre na esquina da área de traballo do máis próximo; que unha sesión só coa xanela abre alí unha tab do perfil por defecto; e que, con `session = false`, meiga nin restaura nin escribe a sesión: 10 liñas `OK:`; é a comprobación con xanela número 23, corre na CI despois de `check-session.ps1`, e `check-powershell.ps1` atopa 42 scripts. Desde `e2a7d2a`, o paso 8 mira primeiro a xanela pegada ao lado esquerdo, polo erro que atopou a revisión do código e que arranxou `2fdfc88`. E, desde `8436acf`, as comprobacións que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran `session.toml` antes de cada arranque que ten que empezar sen sesión, porque meiga a restauraría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11), e as súas axudas dino nunha frase nova: [`check-exit.ps1`](#toolscheck-exitps1), antes do segundo e do terceiro; [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1), antes de cada un; [`check-profiles.ps1`](#toolscheck-profilesps1), antes do segundo; e [`check-session.ps1`](#toolscheck-sessionps1), antes do terceiro, que abriría a xanela do segundo, mentres o segundo, sobre un arquivo que non é unha sesión, abre coma sen ela (decisión 4), coma din agora a súa axuda e as súas explicacións. [`check-window.ps1`](#toolscheck-windowps1) xa borraba o seu cartafol entre os seus dous arranques. E, desde `732b0a6`, o comentario do `LOCALAPPDATA` propio das quince comprobacións que o teñen di tamén que meiga non restaura nel a sesión do usuario (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). Na 7.1 chegou [`check-session.ps1`](#toolscheck-sessionps1), que comproba coa xanela o gardado da sesión en `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga tres veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, cun `LOCALAPPDATA` propio, cos grupos da súa liña de comandos, e cunha primeira tab cuxo script di o cartafol da súa shell ou as marcas dunha orde, ou remata, cando llo di a comprobación; e compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga: o primeiro gardado, 2 s despois de arrancar, e non antes; o nome dunha tab, cunha comiña e un acento, entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre dobres, cos seus escapes; un grupo pregado e a tab activa, co fotograma do primeiro evento despois dun gardado, que chega no momento; a xanela maximizada, minimizada, co cartafol que dá mentres unha tab oculta, e restaurada; os gardados mentres a xanela se move sen parar, o primeiro 2 s despois do primeiro movemento, e despois como moito un cada 2 s; que os eventos que non cambian nada non escriben nada; unha escritura que falla sen ningunha mensaxe, co arquivo aberto sen compartilo para substituílo; o último gardado ao pecharse a xanela, coas tabs, e só a xanela cando a pecha a súa última tab; e `WM_QUERYENDSESSION`, que a xanela responde con 1 tamén cunha caixa de mensaxe aberta, e que garda no momento, e `WM_ENDSESSION`, que co fin cancelado volta gardar, e co fin en marcha só se responde cando remata o fío que escribe o arquivo, que a comprobación retén un segundo, tamén coa xanela minimizada e o cartafol dunha tab oculta: 15 liñas `OK:`; corre na CI despois de `check-groupdrag.ps1`; atopou dous erros de meiga, que arranxaron `b21c130` e `c2d0f58`, e comproba un terceiro, o fotograma do primeiro evento despois dun gardado, que agardaba polo intervalo, e que arranxou `f089dad`; e `check-powershell.ps1` atopa 41 scripts. E, desde `f4362ed`, as 19 comprobacións con xanela que lle daban a meiga só un `APPDATA` propio danlle tamén un `LOCALAPPDATA` propio, onde garda a súa sesión, para que ningunha toque o `session.toml` de verdade ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13; ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*): alí escribe meiga tamén os scripts da súa integración da shell, que ata entón quedaban no `LOCALAPPDATA` de quen as executaba; [`check-explorer.ps1`](#toolscheck-explorerps1) busca nel o script de PowerShell que carga a copia do paso 13, e [`check-profiles.ps1`](#toolscheck-profilesps1) calcula con el o `MEIGA_BASH`, os argumentos das PowerShell e o PowerShell 7 que atopa meiga, que xa non pode ser o da Microsoft Store, sen mirar se hai un, porque sempre o hai. As axudas de `check-exit.ps1`, `check-manytabs.ps1`, `check-shortcuts.ps1`, `check-titlebar.ps1`, `check-profiles.ps1` e `check-explorer.ps1` tamén o din. E [`check-shell.ps1`](#toolscheck-shellps1), no seu paso 3, sen a integración, xa non pide que non estea o cartafol `meiga`, onde meiga garda agora a súa sesión: pide que non teña nada máis ca `session.toml` (`d3976eb`). Na 6.5 chegou [`check-groupdrag.ps1`](#toolscheck-groupdragps1), que comproba coa xanela o arrastre cos grupos de tabs: arranca meiga coma [`check-tabdrag.ps1`](#toolscheck-tabdragps1), cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, sabe que tabs ten o grupo pregándoo cun clic na súa etiqueta e lendo a fila co punteiro, tamén o contador das tabs que esconde, e comproba, co que debuxa cada paso, que o botón esquerdo que sobe na etiqueta, despois de que o punteiro fose ata o limiar de Windows do sitio onde baixou, en calquera dos dous eixes, e voltase alí, prega o grupo, coma un clic; que un píxel máis aló o punteiro arrastra o grupo, que a fila mostra pregado, só coa etiqueta, debuxando a barra enteira, mentres as outras tabs conservan o seu ancho, e despois só se debuxa onde estaba a etiqueta e onde está, e que o botón que sobe despois da tab seguinte move alí o grupo, despregado; que Esc volta o grupo ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o botón que sobe despois na etiqueta, que non prega nada, e que a perda do rato (`WM_CANCELMODE`) tamén o volta; que, se a xanela se move mentres o botón espera na etiqueta, nada se arrastra, pero o botón que sobe nela prega o grupo; que a tab de despois do grupo entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e debuxa tamén o seu sitio, e que, como última tab da fila, sae del cando o punteiro a quere máis alá do final da fila; que a tab que se mostra, nun grupo pregado, sae del, e o grupo segue pregado, só coa súa etiqueta; que a única tab dun grupo arrastra o grupo, coa súa etiqueta, ata o principio da fila; e que, despois de que o botón do medio peche a tab de antes da última, as outras conservan o seu ancho mentres o botón esquerdo arrastra o grupo, tamén cando Windows di que o punteiro saíu da xanela, e recupérano cando o punteiro sae da barra, despois de soltalo: 12 liñas `OK:`; necesita un limiar de Windows polo menos 3 píxeles por debaixo dun cuarto de tab, coma o de por defecto, e que deixe o punteiro na etiqueta do grupo e na fila das tabs en calquera dos dous eixes; corre na CI despois de `check-tabdrag.ps1`, e o script da súa primeira tab agarda ata 10 min por cada paso, e non 1 min; e `check-powershell.ps1` atopa 40 scripts. E `check-tabdrag.ps1` comproba nos pasos 4 e 5 as regras da 6.5: a primeira tab queda antes do grupo ata que tapa a metade da súa etiqueta, e un píxel máis aló entra nel, despois da etiqueta, onde a deixa o botón que sobe; e unha tab do grupo arrastrada tres tabs á dereita sae del. Os pasos 6 e 9 seguen a nova orde, e necesita tamén o limiar por debaixo da metade da etiqueta. E, desde `0b879ac`, o script da súa primeira tab agarda tamén ata 10 min por cada paso, e non 1 min: na primeira execución da CI da 6.5, a comprobación pediulle as primeiras teclas ao límite. Os outros scripts non cambiaron. No PR #60, despois da subfase 6.4, a saída de [`check-imports.ps1`](#toolscheck-importsps1) di `ole32.dll` no sitio de `combase.dll`, coa `windows-core` 0.101.0. Na 6.4 chegou [`check-tabdrag.ps1`](#toolscheck-tabdragps1), que comproba coa xanela o arrastre das tabs: arranca meiga cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, e comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, que le coma meiga, non move a tab, e un píxel máis aló xa a arrastra, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa un píxel máis da metade, e só se debuxan as dúas, e que o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta o grupo enteiro cando o tapa un píxel máis da metade, e unha tab dun grupo non sae del; que só un Esc novo volta a tab ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o campo do nome da tab arrastrada, que abre Ctrl+Maiús+R, e que a repetición dun Esc que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre; que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, nunha xanela onde as tabs non caben, a tab que só toca o lado esquerdo da franxa non a despraza, e empurrada un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, ata o seu principio, e que Esc, despois, volta a tab e despraza a franxa para mostrala, nun fotograma da barra enteira: 10 liñas `OK:`; necesita un limiar de Windows polo menos 2 píxeles por debaixo de media tab, coma o de por defecto; corre na CI despois de `check-groupmenu.ps1`; e `check-powershell.ps1` atopa 39 scripts. O script da súa primeira tab conta as baixadas dunha tecla que a consola xunta nun rexistro. E, desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, para poder arrastrala: o primeiro clic do dobre clic de [`check-rename.ps1`](#toolscheck-renameps1) cólleo, e sóltao ao subir, e a comprobación, que non cambiou, segue vendo a xanela sen o rato despois do dobre clic. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 10.3. Na 10.3 ([Subfases › 10.3](../subfases/10.3-o-anel-das-tabs.md)), [`check-spinner.ps1`](#toolscheck-spinnerps1) comproba o anel que xira nas tabs nas que algo traballa ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md)): é a comprobación con xanela número 35, e `check-powershell.ps1` atopa 63 scripts. [`check-groupmenu.ps1`](#toolscheck-groupmenups1) corre agora sen ese anel, con `spinner = false` no seu `config.toml`: na súa primeira tab corre todo o tempo unha orde, e o anel xiraría sen parar. Na 10.2 ([Subfases › 10.2](../subfases/10.2-o-tema-claro-e-o-modo.md)), [`check-mode.ps1`](#toolscheck-modeps1) comproba o cambio entre o tema escuro e o claro: é a comprobación con xanela número 34, e `check-powershell.ps1` atopa 62 scripts. [`check-theme.ps1`](#toolscheck-themeps1) mira tamén clareira, o tema claro. As comprobacións que calculan a barra coma meiga contan co botón do modo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 3), que lles deixa outros 32 píxeles menos ás tabs a escala 100 %; e [`check-titlebar.ps1`](#toolscheck-titlebarps1) mira tamén ese botón. Na 10.1 ([Subfases › 10.1](../subfases/10.1-a-paxina-de-configuracion.md)), [`check-settings.ps1`](#toolscheck-settingsps1) comproba a páxina de configuración, co rato e co teclado, e o que escribe en `config.toml`: é a comprobación con xanela número 33, e `check-powershell.ps1` atopa 61 scripts. As comprobacións que calculan a barra coma meiga contan coa roda dentada ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1), que deixa 32 píxeles menos ás tabs a escala 100 %; [`check-titlebar.ps1`](#toolscheck-titlebarps1) mira tamén que a roda é da área cliente, e non da barra de título; e a primeira xanela de [`check-restore.ps1`](#toolscheck-restoreps1) mide 960 píxeles ao 100 %, e non 920, para que caiban as súas seis tabs. No M10 ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)), [`check-keyboard.ps1`](#toolscheck-keyboardps1) teclea tamén nun programa que pide o protocolo de teclado de kitty, coma Copilot CLI; e [`check-shell.ps1`](#toolscheck-shellps1) e [`check-bash.ps1`](#toolscheck-bashps1) miran o que o apaga en cada *prompt* ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)). No M9 ([Subfases › M9](../subfases/m9-icona.md)), [`make-icon.ps1`](#toolsmake-iconps1) fai a icona de meiga desde os seus dous debuxos, e [`check-icon.ps1`](#toolscheck-iconps1) comproba a do `.exe` e a da xanela. No M6 ([Subfases › M6](../subfases/m6-comprobacions.md)), as comprobacións que miran os píxeles da xanela len os que ela ten, desde o seu contexto de dispositivo, coma xa facía [`check-scroll.ps1`](#toolscheck-scrollps1), e non os que meiga pinta cando llo piden con `PrintWindow`, cos que pasaba un fotograma composto e nunca presentado: [`check-emoji.ps1`](#toolscheck-emojips1), [`check-boxes.ps1`](#toolscheck-boxesps1), [`check-theme.ps1`](#toolscheck-themeps1), [`check-config.ps1`](#toolscheck-configps1), [`check-links.ps1`](#toolscheck-linksps1) e [`check-away.ps1`](#toolscheck-awayps1). Esta dálle ademais a meiga un segundo para saber que ninguén ve a súa xanela, e non 100 ms, porque Windows avisa os dous por separado; `check-scroll.ps1` proba tamén dúas descricións emerxentes por riba do terminal, co punteiro do sistema, e ten 11 liñas `OK:`; e [`check-shell.ps1`](#toolscheck-shellps1) le o fío da xanela antes de pechala. No M5, [`fetch-conpty.ps1`](#toolsfetch-conptyps1) fixa o ConPTY 1.25.261221001, e colle o paquete das versións do Windows Terminal en GitHub, que o traen sempre, e non de nuget.org, onde non sempre chega; `-CheckLatest` mira alí tamén. Na 9.3 chegou [`pgo.ps1`](#toolspgops1), que compila meiga cun perfil do seu propio traballo (PGO; [ADR 0061](../adr/0061-a-compilacion-optimizada.md)): compílao con contadores, adéstrao cos tres escenarios de carga que cambian a pantalla, mira que o perfil teña o que leu e o que debuxou, compílao outra vez co perfil e déixao en `target\release\`. [`package.ps1`](#toolspackageps1) úsao para o meiga que empaqueta; con `-NoPgo`, compílao coma antes, con `cargo build --release`. E `check-powershell.ps1` atopa 55 scripts. En `tools/perf/`, [`run-scenario.ps1`](escenarios.md#run-scenariops1) ten a opción `-DrawUnseen`. Os outros scripts non cambiaron. Na 9.2 chegou [`check-scroll.ps1`](#toolscheck-scrollps1), que comproba que meiga move o texto que se despraza, en vez de debuxalo outra vez, e que a xanela mostra sempre o que ten que mostrar ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)): arranca meiga unha vez, co rexistro dos fotogramas, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell no seu terminal, que escribe un paso cada vez que llo pide a comprobación: unha pantalla chea, unhas liñas máis, unha rexión que se despraza entre filas que quedan, todas as filas outra vez, unha fila máis abaixo e despois unha máis arriba, e bloques de mil liñas, tan rápido como pode; le no rexistro que os fotogramas desprazaron a xanela e só compuxeron e presentaron unha parte pequena dela, e que coa saída masiva van cada 100 ms; e despois de cada paso compara os píxeles que ten a xanela, collidos do seu contexto de dispositivo, e non os que pinta cando llo piden con `PrintWindow`, como facían daquela as outras, cos de pintala outra vez desde o *framebuffer* e cos de debuxala enteira, tamén despois de escribir cunha parte dela fóra da pantalla, e co menú da tab e o panel do explorador abertos, cos que as filas non se moven, nin no fotograma no que se pechan: 9 liñas `OK:`; é a comprobación con xanela número 31, a sétima que le os píxeles, corre na CI despois de `check-present.ps1`, e tamén no *job* do 175 %, e `check-powershell.ps1` atopa 54 scripts. O rexistro dos fotogramas ten dúas columnas máis, `composed` e `scrolled`, diante dos tempos e das zonas ([Código › meiga › `trace.rs`](meiga.md#cratesmeigasrctracers)): [`check-away.ps1`](#toolscheck-awayps1), que colle os campos pola súa posición, le agora as zonas desde o final da liña, e tamén [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1) os tempos e as zonas; as outras comprobacións buscan as columnas polo seu nome, e non cambiaron. Os outros scripts non cambiaron. Na 9.1, cos perfís con WPR ([ADR 0059](../adr/0059-os-perfis.md)), chegaron dous scripts a `tools/perf/`, `profile.ps1`, que grava un perfil de meiga mentres corre un escenario de carga, e `profile-report.ps1`, que os resume ([Código › medición](perf.md#toolsperfprofileps1)): [`check-powershell.ps1`](#toolscheck-powershellps1) atopa 53 scripts, e dálle a `profile.ps1` o escenario que pide, `idle`. Os outros scripts non cambiaron. Na 8.7 chegou [`fuzz.ps1`](#toolsfuzzps1), que compila os obxectivos de *fuzzing* de [`fuzz/`](fuzz.md) co *nightly*, co AddressSanitizer de MSVC e coas *debug assertions*, e córreos á vez o tempo que se lle diga, cada un co seu corpus e co dicionario `fuzz\vt.dict`, nun proceso ou, con `-Workers`, en varios, co modo `-fork` de libFuzzer ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 1): atopa con `vswhere` a DLL do runtime do ASan, que os obxectivos precisan no `PATH`, garda a saída de cada un no seu rexistro, en `fuzz\logs\`, e di ao final cantas entradas probou cada un e a súa cobertura e, se algún fallou ou deixou unha entrada nos seus artefactos, a orde que a repite, e remata entón co código 1; as entradas que só levaron máis de 10 s, `slow-unit-*`, dío, pero non son fallos (`f130f75`). Non arranca meiga: proba o código de `meiga-core` directamente. Na CI, córreo un *job* propio, *Fuzz (Windows)*, que non é obrigatorio (decisión 5). E `check-powershell.ps1` atopa 51 scripts. [`check-mouse.ps1`](#toolscheck-mouseps1) comproba tamén que un texto longo, de máis de 5 120 unidades de UTF-16, pregunta antes de pegarse, aínda que o programa pedise o *bracketed paste*, e, coa xanela en primeiro plano, coma na CI, que unha copia con OSC 52 que cabe no límite dunha OSC copia o seu texto, e unha máis longa, nada, cunha espera seis veces máis longa (decisións 7 e 10). Os outros scripts non cambiaron. Na 8.6 chegou [`check-away.ps1`](#toolscheck-awayps1), que comproba que meiga non debuxa nada mentres o usuario non pode ver a súa xanela, aínda que non estea minimizada ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 6): arranca meiga unha vez, co rexistro dos fotogramas, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e con 10 tabs, a primeira cun script de PowerShell que escribe a hora cada 100 ms e borra a pantalla con outro fondo cando llo pide a comprobación, e as outras nove nun grupo; unha xanela oculta da comprobación, nun fío propio, apunta os avisos da sesión e o *cloak* da xanela de meiga, coa lonxitude do rexistro dos fotogramas entón e 100 ms despois; e comproba que, noutro escritorio virtual (Win+Ctrl+D e Win+Ctrl+F4) e, só en GitHub Actions, coa sesión bloqueada (`LockWorkStation`, e despois `tsdiscon`, que a desbloquea) e desconectada (`tsdiscon`), meiga segue respondendo, sen fotogramas nin composicións mentres, e despois compón unha vez a xanela enteira, co fondo do último borrado, píntaa enteira e volta debuxar: 2 liñas `OK:` fóra de GitHub Actions, e 4 nel; é a comprobación con xanela número 30, a sexta que le os píxeles da xanela, e corre na CI despois de `check-links.ps1`, a última con xanela do *job* de Windows, e nos de Windows 10 e do 175 %. Chegou tamén [`set-display.ps1`](#toolsset-displayps1), que pon a pantalla principal nunha resolución e nunha escala, só en GitHub Actions ou con `-Force`, para o *job* do 175 % (decisión 10); e `check-powershell.ps1` atopa 50 scripts, e pásalle a `set-display.ps1` os seus tres parámetros obrigatorios. [`check-titlebar.ps1`](#toolscheck-titlebarps1) le tamén a pantalla: coa xanela restaurada, activa e inactiva, esta no paso 14, novo, co escritorio en primeiro plano, a primeira fila é un bordo que debuxa DWM, e non a barra nin negra, e a barra segue coa súa cor onde, en Windows 10, meiga estende o marco de DWM; maximizada, a primeira fila é a barra (decisión 7). E, só en GitHub Actions, o paso 15, novo, fai que a barra de tarefas se oculte soa, e mira que a xanela maximizada lle deixa 2 píxeles, tamén co Explorador suspendido, mentres meiga lle pregunta outra vez, e que entón se maximiza en menos de 4 s: Windows Server 2022, coma Windows 10, pode agardar el mesmo uns 2 s, e o código de antes non maximizaba ata que voltaba o Explorador (decisión 8). Pechar a xanela é agora o paso 16: 17 liñas `OK:` en GitHub Actions, e 16 fóra. [`check-exit.ps1`](#toolscheck-exitps1) le o historial dunha tab reiniciada desde a súa primeira fila cos dous ConPTY: meiga xa non mete nel unha fila en branco ao borrar unha pantalla baleira (decisión 5). [`check-restore.ps1`](#toolscheck-restoreps1) abre a súa primeira xanela de 920 píxeles ao 100 %, á escala do monitor da súa esquina (`Get-FirstWidth`): ao 175 %, a de 900 non collía as seis tabs. E [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1) arranca meiga con `--draw-unseen` en cada medición (decisión 2): o seu `-Away` mide coa sesión bloqueada ou desconectada, onde meiga xa non debuxaría. Despois das primeiras CI da rama, desde `19a1244`, `check-titlebar.ps1` xa non pide que a primeira fila teña a cor do bordo do lado esquerdo, que DWM debuxa translúcido; desde `c5e4912`, envía `WM_SETTINGCHANGE`, que non se pode publicar noutro proceso, e `check-away.ps1` agarda a que meiga remate antes de borrar o seu cartafol; desde `2004372`, `check-away.ps1` agarda a primeira liña do script antes de contar os fotogramas, e o paso 15 de `check-titlebar.ps1` ten 4 s, e non 2; e, desde `7b72773`, despois das copias de meiga cun erro feito a propósito, `check-away.ps1` desconecta a sesión que deixa bloqueada un fallo, para que o *runner* a volte conectar desbloqueada, e `check-titlebar.ps1` pide tamén que a primeira fila non sexa negra. Na terceira CI da rama, pasaron os sete *jobs*. Os outros scripts non cambiaron. Na 8.5 chegou [`check-links.ps1`](#toolscheck-linksps1), que comproba as ligazóns da saída, as de OSC 8, e a dona da xanela da consola dos programas: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell na súa tab, que escribe nun rexistro a dona da xanela da súa consola, escribe cinco ligazóns, a `note.txt`, a `run.cmd` e a `run`, que non está, dun cartafol da comprobación, a `ms-settings:display` e a unha páxina web, e le a súa entrada coma a envía un terminal, co rato en SGR; publica na xanela os clics, co Ctrl no seu `wParam`, co fío da xanela suspendido, coma [`check-mouse.ps1`](#toolscheck-mouseps1); le as caixas de mensaxe de meiga, de calquera dos seus fíos; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma [`check-config.ps1`](#toolscheck-configps1); e leva o punteiro do sistema enriba dunha ligazón, coa xanela por riba das outras, coma [`check-theme.ps1`](#toolscheck-themeps1); e comproba que a xanela da consola ten coma dona a de meiga, co ConPTY de meiga; que o Ctrl+clic na ligazón a `note.txt` o abre, e que o programa, que pediu o rato, non recibe nada dese clic, pero si os de fóra da ligazón; que a ligazón a `run` non executa `run.cmd`, nin pregunta, e unha caixa di que meiga non a puido abrir; que a de `run.cmd` pregunta antes, e *Cancel* non o executa, e *OK* si; que a de `ms-settings:` non se abre, e unha caixa di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente, ata que o punteiro sae; que a liña do fin dun programa que deixa unha ligazón aberta non é parte dela; e que meiga remata co código 0: 9 liñas `OK:`; é a comprobación con xanela número 29, a quinta que le os píxeles, corre na CI despois de `check-config.ps1`, e `check-powershell.ps1` atopa 48 scripts. Despois da revisión do código, desde `2ce7420`, ten a ligazón a `run` e busca as caixas en todos os fíos de meiga; desde `402e1df`, agarda 3 s polo que non se ten que abrir, e a ligazón que deixa aberta o programa vai a un arquivo propio, `tail.txt`; e, desde `142c6b7`, agarda o título da xanela 20 s máis ca `TimeoutSeconds`, o que pode tardar o seu script; e, desde `9cdad1a`, necesita o ConPTY de meiga, e para ao principio sen el: co de Windows non podía pasar, porque paraba ao medir as celas, antes do seu paso 1. E, desde `327d5fb`, [`check-tabs.ps1`](#toolscheck-tabsps1), no seu paso 10, e, desde `07d81e2`, [`check-explorer.ps1`](#toolscheck-explorerps1), no seu paso 13, agardan, despois de pechar unha tab, a que remate a súa consola antes do seguinte atallo: coa xanela de meiga coma dona das consolas, a entrada do seu fío queda ligada coa dos fíos das consolas, e, cando unha consola remata, Windows lígaas de novo e o estado das teclas que puxera a comprobación para o atallo pérdese; sen esa espera, un Ctrl+Maiús+W non pechaba a súa tab na CI ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 12). As outras comprobacións que pechan tabs agardan abondo antes do seguinte atallo, ou teclean os atallos de vez. Os outros scripts non cambiaron. Na 8.4 chegou [`check-config.ps1`](#toolscheck-configps1), que comproba que meiga rele `config.toml` cando a súa xanela recupera o foco, e colle no momento o que di: arranca meiga unha vez, cun `APPDATA` sen `config.toml` nin o seu cartafol, cun `LOCALAPPDATA` propio e baleiro, e cun script de PowerShell na súa tab, que escribe un bloque enteiro na primeira cela, que meiga debuxa enchendo a cela; escribe `config.toml` paso a paso, coma un editor, e despois de cada paso devólvelle o foco á xanela, con `WM_KILLFOCUS` e `WM_SETFOCUS`; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-theme.ps1`; e comproba que, sen o arquivo, a barra, a marxe e o bloque teñen as cores de fraga; que un tema propio de `[[themes]]` colle a barra, a marxe e o texto, que `size = 24` fai o bloque o dobre de alto, e que Ctrl+Maiús+Y, que o arquivo lle dá a `new_tab`, abre unha tab; que un arquivo que non é TOML conserva a configuración de antes, e unha caixa de mensaxe dío, unha vez; que un valor mal, un tema que non está e unha fonte que non está instalada saen na caixa, cada un coa súa liña e a súa columna, e o resto ten o seu valor por defecto; que, sen o arquivo, Ctrl+Maiús+Coma o crea, co seu cartafol e o exemplo de meiga, e o abre nunha xanela; e que meiga remata co código 0: 7 liñas `OK:`; é a comprobación con xanela número 28, a cuarta que le os píxeles, corre na CI despois de `check-theme.ps1`, e `check-powershell.ps1` atopa 47 scripts. Mentres se escribía, atopou que `ShellExecuteExW` pregunta con que programa abrir un arquivo dun tipo sen programa, e, desde `49a6f61`, meiga pregúntalle antes a Windows se o tipo o ten; e, desde `5de6f9b`, o seu paso 5 pecha o Bloc de notas que arrancou para ela antes de mirar o texto do arquivo. E, desde `2f2e083`, [`check-profiles.ps1`](#toolscheck-profilesps1) conta no alto do menú dos perfís o separador e *Open config.toml*, que meiga pon despois dos perfís, e no seu ancho o acorde de *Open config.toml*, Ctrl+Shift+Comma, de 16 celas, o máis longo. Os outros scripts non cambiaron. Na 8.3 chegou [`check-theme.ps1`](#toolscheck-themeps1), que comproba polos píxeles da xanela os temas, os menús e as descricións emerxentes: arranca meiga cinco veces, unha con cada tema, **fraga**, **noite**, **queimada** e **lousa**, e outra con fraga co seu degradado, cun `APPDATA` propio, co `config.toml` que os escolle na súa táboa `[appearance]`, e cun `LOCALAPPDATA` propio, baleiro antes de cada arranque; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-emoji.ps1`; e comproba que a barra, a marxe da esquerda da grella, coa cor do fondo, ou a do degradado na súa fila de píxeles, arriba, no medio e abaixo, e a tab activa, coas súas esquinas de arriba redondeadas, teñen as cores do tema; que o menú da tab, que abre o botón dereito, ten as esquinas redondeadas sobre o que hai debaixo, as cores do tema e, á dereita de *Rename tab*, o seu atallo, máis tenue ca o seu texto; que, co punteiro do sistema enriba do botón que abre unha tab, sae a súa descrición emerxente, coas cores do tema, e desaparece cando o punteiro sae, coa xanela por riba das outras, sen activala, desde `49e6db6`; e que meiga remata co código 0: 20 liñas `OK:`; é a comprobación con xanela número 27, a terceira que le os píxeles, corre na CI despois de `check-boxes.ps1`, e `check-powershell.ps1` atopa 46 scripts. Coas marxes de meiga á esquerda da grella, enriba e debaixo dela, 8 píxeles ao 100 %, as comprobacións que calculan as celas desde a xanela, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-exit.ps1`](#toolscheck-exitps1), [`check-tabbar.ps1`](#toolscheck-tabbarps1), [`check-emoji.ps1`](#toolscheck-emojips1) e [`check-boxes.ps1`](#toolscheck-boxesps1), contan con elas, e `check-emoji.ps1` di que o texto e o fondo do tema por defecto, fraga, son case grises, coma os de antes; e cos atallos á dereita dos elementos dos menús, [`check-menu.ps1`](#toolscheck-menups1), [`check-profiles.ps1`](#toolscheck-profilesps1), [`check-explorer.ps1`](#toolscheck-explorerps1) e [`check-groupmenu.ps1`](#toolscheck-groupmenups1) contan a súa columna no ancho dos menús, un oco de 24 píxeles ao 100 % e os 12 caracteres de Ctrl+Shift+R, ou os de Ctrl+Shift+1…9, e `check-menu.ps1` escribe unha liña de 60 caracteres, e non de 36, a través do lado dereito do menú. [`terminal-sample.ps1`](#toolsterminal-sampleps1) non cambiou, pero as súas 16 cores son agora as do tema de meiga. Os outros scripts non cambiaron. No M4, `fetch-conpty.ps1` fixa o ConPTY 1.25.261218001, e [`check-restore.ps1`](#toolscheck-restoreps1) e [`check-recovery.ps1`](#toolscheck-recoveryps1) abren xanelas de polo menos 900 píxeles de ancho, máis anchas ca a máis estreita de meiga ata unha escala do 200 %, e pasan tamén nunha pantalla ao 150 %; os outros scripts non cambiaron. Na 8.2 chegou [`check-boxes.ps1`](#toolscheck-boxesps1), que comproba polos píxeles da xanela os caracteres de caixa, os bloques e os de powerline, que meiga debuxa agora por si mesmo: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` baleiros, e cun script de PowerShell no seu terminal, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, oculta o cursor e escribe sete filas coñecidas, branco sobre negro e noutras cores propias; le os píxeles da xanela, ata o M6 con `PrintWindow`, coma `check-emoji.ps1`; e comproba que as liñas finas seguen de cela a cela, tamén polos cruces, e de fila a fila, tamén dentro das esquinas e dos cruces, e a grosa e as dobres, de cela a cela, que as esquinas redondeadas rematan nas liñas veciñas, que os bloques cheos enchen as súas celas sen fenda e as metades se xuntan no medio, que os tons son exactamente o 25, o 50 e o 75 % da cor do texto, que os separadores de powerline xuntan os seus segmentos sen oco, e que meiga remata co código 0: 6 liñas `OK:`; é a comprobación con xanela número 26, a segunda que le os píxeles, corre na CI despois de `check-emoji.ps1`, e `check-powershell.ps1` atopa 45 scripts. [`about.hbs`](#toolsabouthbs) di tamén que as formas dos caracteres de caixa, dos bloques, de powerline e da *legacy computing* de `meiga-render` veñen do Windows Terminal; e [`terminal-sample.ps1`](#toolsterminal-sampleps1) non cambiou, pero as súas caixas vense agora en meiga sen ocos, e os tons, lisos. Os outros scripts non cambiaron. Na 8.1 chegou [`check-emoji.ps1`](#toolscheck-emojips1), que comproba polos píxeles da xanela os emoji en cor, os grafemas e a cor dos subliñados: arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` baleiros, e cun script de PowerShell no seu terminal, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, escribe catro filas coñecidas e pon no título a columna e a fila do cursor do ConPTY; le os píxeles da xanela, ata o M6 con `PrintWindow`; e comproba que os emoji van en cor, cada un nas súas dúas celas, que os símbolos sen VS16 van na cor do texto, cada un na súa, que o subliñado vai na cor que lle dá o programa, ou na do texto, e o riscado na do texto, que o cursor vai na columna onde o ten o ConPTY, e que meiga remata co código 0: 5 liñas `OK:`; é a comprobación con xanela número 25, a primeira que le os píxeles, corre na CI despois de `check-recovery.ps1`, e `check-powershell.ps1` atopa 44 scripts. [`terminal-sample.ps1`](#toolsterminal-sampleps1) ten dúas liñas novas, as cores do subliñado e os grafemas entre corchetes, e mostra os emoji en cor; e [`about.hbs`](#toolsabouthbs) di tamén que as táboas dos grafemas de `meiga-core` veñen do Windows Terminal. Os outros scripts non cambiaron. Na 7.3 chegou [`check-recovery.ps1`](#toolscheck-recoveryps1), que comproba coa xanela a recuperación da sesión cando meiga non pode restaurar `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga doce veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, ou con outro igual cunha clave que meiga non coñece, e cun `LOCALAPPDATA` propio, onde escribe antes de cada arranque `session.toml`, ou un cartafol no seu sitio; le as caixas de mensaxe de meiga, coma [`check-profiles.ps1`](#toolscheck-profilesps1), e péchaas co seu botón; e comproba que o meiga que colle o arquivo borra os arquivos propios que deixaron ao seu carón meigas que remataron de golpe, e deixa os outros; que un arquivo que non é texto UTF-8 vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, cos seus bytes e a data e a hora do arranque, e que, cando a xanela xa está na pantalla, unha caixa de mensaxe da xanela di o problema, coa súa liña e a súa columna, e o nome da copia, e meiga garda a súa sesión nova; que cinco arquivos estragados máis, un de cada tipo, van cada un á súa copia, e só quedan as tres máis novas, mentres os arquivos do usuario con nomes coma os delas quedan coma estaban; que un arquivo dun meiga máis novo, un cartafol no sitio do arquivo e un arquivo estragado que outro programa ten aberto sen deixar renomealo quedan coma están, e a caixa dío; que, cun erro tamén en `config.toml`, unha soa caixa di os dous, os da configuración primeiro; que unha sesión da versión 1 se restaura sen caixa, e meiga gárdaa coma versión 2; e que unha sesión gardada ao dobre dos puntos por polgada do monitor abre coa mesma esquina e co tamaño que garda a súa área de cliente en píxeles independentes do dispositivo, cunha tab de Linux que conserva o seu persoal de Linux: 8 liñas `OK:`; é a comprobación con xanela número 24, corre na CI despois de `check-restore.ps1`, e `check-powershell.ps1` atopa 43 scripts. E, desde `dae773d`, [`check-session.ps1`](#toolscheck-sessionps1) e [`check-restore.ps1`](#toolscheck-restoreps1) esperan a versión 2 do arquivo, cos puntos por polgada da xanela, que len con `GetDpiForWindow`; `check-restore.ps1` escribe as súas sesións na versión 2, sen eles, e a súa axuda di que a versión 1 e os puntos por polgada son de `check-recovery.ps1`; e o segundo meiga de `check-session.ps1`, o do paso 11, arranca sen o arquivo do primeiro, e xa non sobre un que non é unha sesión, que desde a 7.3 leva copia e caixa. As dúas seguen coas súas quince e dez liñas `OK:`, coa 11.ª de `check-session.ps1` e a 1.ª de `check-restore.ps1` cambiadas. Os outros scripts non cambiaron. Na 7.2 chegou [`check-restore.ps1`](#toolscheck-restoreps1), que comproba coa xanela a restauración da sesión de `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga once veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un script de PowerShell que di nun arquivo que arrancou e onde, sen a integración da shell, e cun `LOCALAPPDATA` propio, onde escribe antes da maioría dos arranques a sesión que restaura meiga, coma a escribiría el; e comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol; que meiga garda a mesma sesión, co perfil por defecto na tab dun perfil que xa non está; que *Duplicate tab*, no menú que abre o botón dereito nunha tab que agarda, abre a súa copia, que arranca no momento, mentres ela segue agardando; que Ctrl+4, Ctrl+5 e Ctrl+6 arrancan as tabs que mostran, cada unha no seu cartafol; que a xanela se pecha sen preguntar, e o arquivo garda as tabs que nunca arrancaron coma viñeron; que outro meiga, mentres o que restaurou a sesión segue aberto, nin a restaura nin a garda; que un programa e un grupo da liña de comandos van despois das tabs restauradas; que a xanela que estaba maximizada abre maximizada, e minimizada ou maximizada se o pide o programa que lanza meiga; que unha xanela pegada ao lado esquerdo dos monitores, coa parte invisíbel do seu marco fóra deles, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor abre na esquina da área de traballo do máis próximo; que unha sesión só coa xanela abre alí unha tab do perfil por defecto; e que, con `session = false`, meiga nin restaura nin escribe a sesión: 10 liñas `OK:`; é a comprobación con xanela número 23, corre na CI despois de `check-session.ps1`, e `check-powershell.ps1` atopa 42 scripts. Desde `e2a7d2a`, o paso 8 mira primeiro a xanela pegada ao lado esquerdo, polo erro que atopou a revisión do código e que arranxou `2fdfc88`. E, desde `8436acf`, as comprobacións que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran `session.toml` antes de cada arranque que ten que empezar sen sesión, porque meiga a restauraría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11), e as súas axudas dino nunha frase nova: [`check-exit.ps1`](#toolscheck-exitps1), antes do segundo e do terceiro; [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1), antes de cada un; [`check-profiles.ps1`](#toolscheck-profilesps1), antes do segundo; e [`check-session.ps1`](#toolscheck-sessionps1), antes do terceiro, que abriría a xanela do segundo, mentres o segundo, sobre un arquivo que non é unha sesión, abre coma sen ela (decisión 4), coma din agora a súa axuda e as súas explicacións. [`check-window.ps1`](#toolscheck-windowps1) xa borraba o seu cartafol entre os seus dous arranques. E, desde `732b0a6`, o comentario do `LOCALAPPDATA` propio das quince comprobacións que o teñen di tamén que meiga non restaura nel a sesión do usuario (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). Na 7.1 chegou [`check-session.ps1`](#toolscheck-sessionps1), que comproba coa xanela o gardado da sesión en `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga tres veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, cun `LOCALAPPDATA` propio, cos grupos da súa liña de comandos, e cunha primeira tab cuxo script di o cartafol da súa shell ou as marcas dunha orde, ou remata, cando llo di a comprobación; e compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga: o primeiro gardado, 2 s despois de arrancar, e non antes; o nome dunha tab, cunha comiña e un acento, entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre dobres, cos seus escapes; un grupo pregado e a tab activa, co fotograma do primeiro evento despois dun gardado, que chega no momento; a xanela maximizada, minimizada, co cartafol que dá mentres unha tab oculta, e restaurada; os gardados mentres a xanela se move sen parar, o primeiro 2 s despois do primeiro movemento, e despois como moito un cada 2 s; que os eventos que non cambian nada non escriben nada; unha escritura que falla sen ningunha mensaxe, co arquivo aberto sen compartilo para substituílo; o último gardado ao pecharse a xanela, coas tabs, e só a xanela cando a pecha a súa última tab; e `WM_QUERYENDSESSION`, que a xanela responde con 1 tamén cunha caixa de mensaxe aberta, e que garda no momento, e `WM_ENDSESSION`, que co fin cancelado volta gardar, e co fin en marcha só se responde cando remata o fío que escribe o arquivo, que a comprobación retén un segundo, tamén coa xanela minimizada e o cartafol dunha tab oculta: 15 liñas `OK:`; corre na CI despois de `check-groupdrag.ps1`; atopou dous erros de meiga, que arranxaron `b21c130` e `c2d0f58`, e comproba un terceiro, o fotograma do primeiro evento despois dun gardado, que agardaba polo intervalo, e que arranxou `f089dad`; e `check-powershell.ps1` atopa 41 scripts. E, desde `f4362ed`, as 19 comprobacións con xanela que lle daban a meiga só un `APPDATA` propio danlle tamén un `LOCALAPPDATA` propio, onde garda a súa sesión, para que ningunha toque o `session.toml` de verdade ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13; ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*): alí escribe meiga tamén os scripts da súa integración da shell, que ata entón quedaban no `LOCALAPPDATA` de quen as executaba; [`check-explorer.ps1`](#toolscheck-explorerps1) busca nel o script de PowerShell que carga a copia do paso 13, e [`check-profiles.ps1`](#toolscheck-profilesps1) calcula con el o `MEIGA_BASH`, os argumentos das PowerShell e o PowerShell 7 que atopa meiga, que xa non pode ser o da Microsoft Store, sen mirar se hai un, porque sempre o hai. As axudas de `check-exit.ps1`, `check-manytabs.ps1`, `check-shortcuts.ps1`, `check-titlebar.ps1`, `check-profiles.ps1` e `check-explorer.ps1` tamén o din. E [`check-shell.ps1`](#toolscheck-shellps1), no seu paso 3, sen a integración, xa non pide que non estea o cartafol `meiga`, onde meiga garda agora a súa sesión: pide que non teña nada máis ca `session.toml` (`d3976eb`). Na 6.5 chegou [`check-groupdrag.ps1`](#toolscheck-groupdragps1), que comproba coa xanela o arrastre cos grupos de tabs: arranca meiga coma [`check-tabdrag.ps1`](#toolscheck-tabdragps1), cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, sabe que tabs ten o grupo pregándoo cun clic na súa etiqueta e lendo a fila co punteiro, tamén o contador das tabs que esconde, e comproba, co que debuxa cada paso, que o botón esquerdo que sobe na etiqueta, despois de que o punteiro fose ata o limiar de Windows do sitio onde baixou, en calquera dos dous eixes, e voltase alí, prega o grupo, coma un clic; que un píxel máis aló o punteiro arrastra o grupo, que a fila mostra pregado, só coa etiqueta, debuxando a barra enteira, mentres as outras tabs conservan o seu ancho, e despois só se debuxa onde estaba a etiqueta e onde está, e que o botón que sobe despois da tab seguinte move alí o grupo, despregado; que Esc volta o grupo ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o botón que sobe despois na etiqueta, que non prega nada, e que a perda do rato (`WM_CANCELMODE`) tamén o volta; que, se a xanela se move mentres o botón espera na etiqueta, nada se arrastra, pero o botón que sobe nela prega o grupo; que a tab de despois do grupo entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e debuxa tamén o seu sitio, e que, como última tab da fila, sae del cando o punteiro a quere máis alá do final da fila; que a tab que se mostra, nun grupo pregado, sae del, e o grupo segue pregado, só coa súa etiqueta; que a única tab dun grupo arrastra o grupo, coa súa etiqueta, ata o principio da fila; e que, despois de que o botón do medio peche a tab de antes da última, as outras conservan o seu ancho mentres o botón esquerdo arrastra o grupo, tamén cando Windows di que o punteiro saíu da xanela, e recupérano cando o punteiro sae da barra, despois de soltalo: 12 liñas `OK:`; necesita un limiar de Windows polo menos 3 píxeles por debaixo dun cuarto de tab, coma o de por defecto, e que deixe o punteiro na etiqueta do grupo e na fila das tabs en calquera dos dous eixes; corre na CI despois de `check-tabdrag.ps1`, e o script da súa primeira tab agarda ata 10 min por cada paso, e non 1 min; e `check-powershell.ps1` atopa 40 scripts. E `check-tabdrag.ps1` comproba nos pasos 4 e 5 as regras da 6.5: a primeira tab queda antes do grupo ata que tapa a metade da súa etiqueta, e un píxel máis aló entra nel, despois da etiqueta, onde a deixa o botón que sobe; e unha tab do grupo arrastrada tres tabs á dereita sae del. Os pasos 6 e 9 seguen a nova orde, e necesita tamén o limiar por debaixo da metade da etiqueta. E, desde `0b879ac`, o script da súa primeira tab agarda tamén ata 10 min por cada paso, e non 1 min: na primeira execución da CI da 6.5, a comprobación pediulle as primeiras teclas ao límite. Os outros scripts non cambiaron. No PR #60, despois da subfase 6.4, a saída de [`check-imports.ps1`](#toolscheck-importsps1) di `ole32.dll` no sitio de `combase.dll`, coa `windows-core` 0.101.0. Na 6.4 chegou [`check-tabdrag.ps1`](#toolscheck-tabdragps1), que comproba coa xanela o arrastre das tabs: arranca meiga cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, e comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, que le coma meiga, non move a tab, e un píxel máis aló xa a arrastra, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa un píxel máis da metade, e só se debuxan as dúas, e que o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta o grupo enteiro cando o tapa un píxel máis da metade, e unha tab dun grupo non sae del; que só un Esc novo volta a tab ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o campo do nome da tab arrastrada, que abre Ctrl+Maiús+R, e que a repetición dun Esc que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre; que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, nunha xanela onde as tabs non caben, a tab que só toca o lado esquerdo da franxa non a despraza, e empurrada un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, ata o seu principio, e que Esc, despois, volta a tab e despraza a franxa para mostrala, nun fotograma da barra enteira: 10 liñas `OK:`; necesita un limiar de Windows polo menos 2 píxeles por debaixo de media tab, coma o de por defecto; corre na CI despois de `check-groupmenu.ps1`; e `check-powershell.ps1` atopa 39 scripts. O script da súa primeira tab conta as baixadas dunha tecla que a consola xunta nun rexistro. E, desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, para poder arrastrala: o primeiro clic do dobre clic de [`check-rename.ps1`](#toolscheck-renameps1) cólleo, e sóltao ao subir, e a comprobación, que non cambiou, segue vendo a xanela sen o rato despois do dobre clic. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -43,6 +43,7 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-config.ps1`](#toolscheck-configps1) | Comprobar que `meiga.exe` rele `config.toml` cando a súa xanela recupera o foco, e colle no momento o que di: un tema propio de `[[themes]]` e un tamaño novo da fonte, nos píxeles da xanela, e un atallo novo; que un arquivo que non é TOML conserva a configuración de antes, e unha caixa de mensaxe dío, unha vez; que a caixa di cada problema coa súa liña e a súa columna, tamén o dunha fonte que non está instalada, e o resto colle o seu valor por defecto; e que Ctrl+Maiús+Coma crea o arquivo que non está, co exemplo de meiga, e ábreo nunha xanela. |
 | [`check-settings.ps1`](#toolscheck-settingsps1) | Comprobar a páxina de configuración de `meiga.exe`, co rato e co teclado: que a abren e a pechan a roda dentada, Ctrl+Coma e Esc, por riba do terminal, e que só se debuxa o que cambia; que cada cambio se colle no momento e se escribe en `config.toml`, que crea se non está, sen tocar o resto do arquivo; que un atallo novo se escolle premendo as súas teclas; que ao programa non lle chega ningunha tecla da páxina; e que un arquivo que non se pode cambiar queda coma estaba. |
 | [`check-mode.ps1`](#toolscheck-modeps1) | Comprobar o cambio entre o tema escuro e o claro de `meiga.exe`: que o botón ◐ da barra e Ctrl+Maiús+L o fan no momento, nos píxeles da barra, da grella e do texto, e escriben só o modo en `config.toml`; que co modo *system* meiga colle o de Windows; que un programa que o preguntou recibe cada cambio, tamén nunha tab oculta; e que, se o arquivo non se pode cambiar, meiga dío e non cambia nada. |
+| [`check-spinner.ps1`](#toolscheck-spinnerps1) | Comprobar o anel que xira `meiga.exe` nas tabs nas que algo traballa: que sae medio segundo despois de que empece unha orde, diante do título, e que cada paso da súa volta só debuxa o anel; que marcha cando a orde remata; que o ten tamén a tab cuxo programa di que traballa (OSC 9;4 e 7501), e non a dun que non di nada; que xira tamén o dunha tab oculta; que coa xanela minimizada, ou con `spinner = false`, non se debuxa nada; e que nada se debuxa cando nada traballa. |
 | [`check-links.ps1`](#toolscheck-linksps1) | Comprobar as ligazóns da saída de `meiga.exe`: que o Ctrl+clic nunha ligazón a un arquivo o abre, sen que o programa reciba nada dese clic; que unha ligazón a un arquivo que non está non executa nada, e unha a un arquivo que executa un programa pregunta antes; que unha ligazón a outro esquema non se abre, e unha caixa de mensaxe di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente; que a liña do fin non é parte da ligazón que deixa aberta o programa; e que a xanela da consola do programa ten coma dona a de meiga. |
 | [`check-away.ps1`](#toolscheck-awayps1) | Comprobar que `meiga.exe` non debuxa nada mentres non se ve a súa xanela, aínda que non estea minimizada: noutro escritorio virtual e, en GitHub Actions, coa sesión bloqueada e desconectada; que segue respondendo, e que despois compón unha vez a xanela enteira, co que cambiou mentres, e volta debuxar. |
 | [`make-icon.ps1`](#toolsmake-iconps1) | Facer `assets/icon/meiga.ico` dos seus dous debuxos en SVG. |
@@ -30019,7 +30020,7 @@ A CI executa este script en cada PR, despois de `check-explorer.ps1`, no paso *C
 
 ## `tools/check-groupmenu.ps1`
 
-Desde a subfase 6.3. Comproba coa xanela a xestión dos grupos de tabs de `meiga.exe` ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md); [Subfases › 6.3](../subfases/6.3-xestion.md); [Arquitectura › Os menús](../arquitectura.md#os-menús); [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o menú dun grupo, que abren Ctrl+Maiús+G e o botón dereito na súa etiqueta ou no seu contador, co submenú das cores; os menús dos grupos coma unha barra de menús; os elementos dos grupos no menú dunha tab; o nome dun grupo, que se edita na súa etiqueta, tamén cando un clic na barra remata a edición; a etiqueta dun grupo que a franxa sacou da vista; e a pregunta antes de pechar un grupo, tamén con todas as tabs nel. É a comprobación con xanela número 19, e corre tamén na CI (decisión 12). Arranca meiga co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), cun `APPDATA` baleiro e cun grupo da súa liña de comandos (`--group`, desde a 6.2; [Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)), e, na súa primeira tab, cun script de PowerShell que oculta o seu cursor, di o seu proceso, e di coa marca C da integración da shell (OSC 133) que corre unha orde. Despois da primeira tab vai un grupo azul, `build`, con dúas tabs, que corren o perfil por defecto. Dálle á xanela unha área cliente de 900 × 600 píxeles a escala 100 %, e un momento unha de 500 × 600, onde as tabs non caben, teclea nela e publica nela as mensaxes do rato co fío da xanela suspendido, coma [`check-menu.ps1`](#toolscheck-menups1), e le a fila das tabs co punteiro, coma [`check-groups.ps1`](#toolscheck-groupsps1), para saber onde está cada tab, cada etiqueta e cada contador. Os menús calcúlaos coma meiga, co sitio e o tamaño de cada un e de cada entrada, tamén cos cadrados de cor e cos chevróns: só o ancho das celas do seu texto, que depende da fonte, sae do primeiro menú que abre. E comproba, co que debuxa cada paso, que Ctrl+Maiús+G, coa tab que se mostra fóra dos grupos, abre o menú do grupo máis próximo, debaixo da súa etiqueta, co primeiro elemento marcado (decisión 7), e só debuxa o menú (decisión 11); que ↓ só debuxa os dous resaltes; que → en *Colour* abre o seu submenú ao seu lado, e ← e Esc pechan só o submenú, e cada un só debuxa o submenú (decisión 3); que o punteiro que se detén en *Colour*, que marcou o teclado, abre o submenú despois da pausa dos menús de Windows, e só o debuxa, se a comprobación pode pór alí o punteiro do sistema; que → nun elemento sen submenú, sen outros grupos, non fai nada; e que Esc pecha o menú. Que unha cor escollida co teclado pecha os dous menús e debuxa outra vez a barra (decisión 10). Que *Rename group* abre o campo do nome na etiqueta do grupo, que ten mentres o ancho máximo, e que as letras e Intro lle dan o nome ao grupo, e á etiqueta o seu ancho (decisión 5). Que *Add tab to new group*, no menú dunha tab, mete a tab nun grupo novo, cuxo nome se edita xa, e Esc déixao sen nome (decisións 1 e 6); e que un clic no título dunha tab que remata a edición do nome mostra esa tab, que estaba debaixo do punteiro, e non pecha nada: a etiqueta garda o sitio do campo ata que o punteiro sae da barra, e o clic non cae no × que traería alí o seu ancho (decisión 5). Que, con dous grupos, → e ← abren o menú do grupo seguinte e o do anterior, debaixo da súa etiqueta, dando a volta, coma nunha barra de menús de Windows, tamén → no submenú das cores (decisión 7). Que, nunha xanela onde as tabs non caben, Ctrl+Maiús+G trae á vista a etiqueta do grupo, que a roda sacou dela, e abre o menú debaixo dela (decisión 10). Que o botón dereito na etiqueta dun grupo abre o seu menú no punteiro (decisión 2); que o punteiro en *Colour* abre o submenú só despois da pausa dos menús de Windows, se a comprobación pode pór alí o punteiro do sistema, e, se non, un clic, no momento (decisión 3); e que un clic nunha cor pecha os dous menús e debuxa a barra. Que *Collapse group* prega o grupo da tab que se mostra, e que o botón dereito no seu contador abre tamén o menú do grupo, onde *Expand group* o desprega (decisión 2). Que *New tab in group* abre unha tab co perfil por defecto ao final do grupo, que se desprega se está pregado, e móstraa. Que *Remove from group* saca a primeira tab dun grupo de tres, por diante del; e que *Ungroup*, no menú do grupo anterior, que abre ←, saca do grupo a súa tab. Que *Add tab to group*, no menú dunha tab, abre o submenú dos outros grupos cun clic, no momento, e con →, e mete a tab ao principio do grupo escollido, que está á súa dereita. Que *Close group* pregunta antes, nunha caixa de mensaxe de meiga con *Cancel* escollido, que di cantas tabs ten o grupo, o seu nome, se o ten, e que nunha delas corre unha orde, se corre (decisión 8); que *OK* pecha as tabs do grupo e os seus programas, e mostra a tab de antes del, sen abrir outra, se o grupo non ten todas as tabs; que *Cancel* non pecha nada, e debuxa o que tapaba o menú e, se o programa dunha tab rematou mentres a caixa preguntaba, esa tab, que o di; que *OK*, co grupo con todas as tabs, abre antes unha tab co perfil por defecto, fóra del, móstraa, e pecha as tabs do grupo e os seus programas (decisión 9); e que despois, sen grupos, Ctrl+Maiús+G non fai nada. Que, mentres nada cambia, non se debuxa nada. E que a xanela se pecha, o programa da súa tab remata, e `meiga.exe` sae co código 0. O código que comproba explícase en [Código › meiga-core › `ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs), [› `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) e [› `shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs), en [Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs), [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs), [› `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs) e [› `rename.rs`](meiga.md#cratesmeigasrcrenamers), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs).
+Desde a subfase 6.3. Comproba coa xanela a xestión dos grupos de tabs de `meiga.exe` ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md); [Subfases › 6.3](../subfases/6.3-xestion.md); [Arquitectura › Os menús](../arquitectura.md#os-menús); [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o menú dun grupo, que abren Ctrl+Maiús+G e o botón dereito na súa etiqueta ou no seu contador, co submenú das cores; os menús dos grupos coma unha barra de menús; os elementos dos grupos no menú dunha tab; o nome dun grupo, que se edita na súa etiqueta, tamén cando un clic na barra remata a edición; a etiqueta dun grupo que a franxa sacou da vista; e a pregunta antes de pechar un grupo, tamén con todas as tabs nel. É a comprobación con xanela número 19, e corre tamén na CI (decisión 12). Arranca meiga co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), cun `APPDATA` propio e cun grupo da súa liña de comandos (`--group`, desde a 6.2; [Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)), e, na súa primeira tab, cun script de PowerShell que oculta o seu cursor, di o seu proceso, e di coa marca C da integración da shell (OSC 133) que corre unha orde. Por iso, desde a 10.3, a súa configuración apaga o anel das tabs nas que algo traballa, que nesa xiraría todo o tempo ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5). Despois da primeira tab vai un grupo azul, `build`, con dúas tabs, que corren o perfil por defecto. Dálle á xanela unha área cliente de 900 × 600 píxeles a escala 100 %, e un momento unha de 500 × 600, onde as tabs non caben, teclea nela e publica nela as mensaxes do rato co fío da xanela suspendido, coma [`check-menu.ps1`](#toolscheck-menups1), e le a fila das tabs co punteiro, coma [`check-groups.ps1`](#toolscheck-groupsps1), para saber onde está cada tab, cada etiqueta e cada contador. Os menús calcúlaos coma meiga, co sitio e o tamaño de cada un e de cada entrada, tamén cos cadrados de cor e cos chevróns: só o ancho das celas do seu texto, que depende da fonte, sae do primeiro menú que abre. E comproba, co que debuxa cada paso, que Ctrl+Maiús+G, coa tab que se mostra fóra dos grupos, abre o menú do grupo máis próximo, debaixo da súa etiqueta, co primeiro elemento marcado (decisión 7), e só debuxa o menú (decisión 11); que ↓ só debuxa os dous resaltes; que → en *Colour* abre o seu submenú ao seu lado, e ← e Esc pechan só o submenú, e cada un só debuxa o submenú (decisión 3); que o punteiro que se detén en *Colour*, que marcou o teclado, abre o submenú despois da pausa dos menús de Windows, e só o debuxa, se a comprobación pode pór alí o punteiro do sistema; que → nun elemento sen submenú, sen outros grupos, non fai nada; e que Esc pecha o menú. Que unha cor escollida co teclado pecha os dous menús e debuxa outra vez a barra (decisión 10). Que *Rename group* abre o campo do nome na etiqueta do grupo, que ten mentres o ancho máximo, e que as letras e Intro lle dan o nome ao grupo, e á etiqueta o seu ancho (decisión 5). Que *Add tab to new group*, no menú dunha tab, mete a tab nun grupo novo, cuxo nome se edita xa, e Esc déixao sen nome (decisións 1 e 6); e que un clic no título dunha tab que remata a edición do nome mostra esa tab, que estaba debaixo do punteiro, e non pecha nada: a etiqueta garda o sitio do campo ata que o punteiro sae da barra, e o clic non cae no × que traería alí o seu ancho (decisión 5). Que, con dous grupos, → e ← abren o menú do grupo seguinte e o do anterior, debaixo da súa etiqueta, dando a volta, coma nunha barra de menús de Windows, tamén → no submenú das cores (decisión 7). Que, nunha xanela onde as tabs non caben, Ctrl+Maiús+G trae á vista a etiqueta do grupo, que a roda sacou dela, e abre o menú debaixo dela (decisión 10). Que o botón dereito na etiqueta dun grupo abre o seu menú no punteiro (decisión 2); que o punteiro en *Colour* abre o submenú só despois da pausa dos menús de Windows, se a comprobación pode pór alí o punteiro do sistema, e, se non, un clic, no momento (decisión 3); e que un clic nunha cor pecha os dous menús e debuxa a barra. Que *Collapse group* prega o grupo da tab que se mostra, e que o botón dereito no seu contador abre tamén o menú do grupo, onde *Expand group* o desprega (decisión 2). Que *New tab in group* abre unha tab co perfil por defecto ao final do grupo, que se desprega se está pregado, e móstraa. Que *Remove from group* saca a primeira tab dun grupo de tres, por diante del; e que *Ungroup*, no menú do grupo anterior, que abre ←, saca do grupo a súa tab. Que *Add tab to group*, no menú dunha tab, abre o submenú dos outros grupos cun clic, no momento, e con →, e mete a tab ao principio do grupo escollido, que está á súa dereita. Que *Close group* pregunta antes, nunha caixa de mensaxe de meiga con *Cancel* escollido, que di cantas tabs ten o grupo, o seu nome, se o ten, e que nunha delas corre unha orde, se corre (decisión 8); que *OK* pecha as tabs do grupo e os seus programas, e mostra a tab de antes del, sen abrir outra, se o grupo non ten todas as tabs; que *Cancel* non pecha nada, e debuxa o que tapaba o menú e, se o programa dunha tab rematou mentres a caixa preguntaba, esa tab, que o di; que *OK*, co grupo con todas as tabs, abre antes unha tab co perfil por defecto, fóra del, móstraa, e pecha as tabs do grupo e os seus programas (decisión 9); e que despois, sen grupos, Ctrl+Maiús+G non fai nada. Que, mentres nada cambia, non se debuxa nada. E que a xanela se pecha, o programa da súa tab remata, e `meiga.exe` sae co código 0. O código que comproba explícase en [Código › meiga-core › `ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs), [› `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) e [› `shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs), en [Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs), [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs), [› `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs) e [› `rename.rs`](meiga.md#cratesmeigasrcrenamers), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs).
 
 ```powershell
 .\tools\check-groupmenu.ps1                                  # comproba target\release\meiga.exe
@@ -30027,7 +30028,7 @@ Desde a subfase 6.3. Comproba coa xanela a xestión dos grupos de tabs de `meiga
 .\tools\check-groupmenu.ps1 -TimeoutSeconds 30               # nunha máquina moi lenta
 ```
 
-Necesita PowerShell 7 no `PATH`, coma `check-groups.ps1`: meiga lanza o script da primeira tab con `pwsh`. As tabs de `build`, e as que abren *New tab in group* e *Close group*, corren o perfil por defecto de meiga, coma as tabs dos grupos de `check-groups.ps1`: PowerShell 7, se meiga o atopa, ou Windows PowerShell; e cargan o perfil de PowerShell do usuario. A comprobación agarda a que as súas shells deixen de usar o procesador, pero un perfil que debuxe algo segundos despois do *prompt* pode facela fallar, coma di a axuda: os seus fotogramas caerían onde a comprobación non os espera. Despois de mostrar unha tab co perfil por defecto, e despois de abrir o campo dun nome, a comprobación agarda a que o seu cursor deixe de pestanexar, ao tempo do cursor de Windows, 5 s por defecto: coma en `check-groups.ps1`, un tempo de uns 19 s ou máis faría fallar esa espera cos 10 s de `-TimeoutSeconds` por defecto, e entón hai que darlle máis. Coma `check-groups.ps1`, conta co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows: as consolas das tabs son entón `conhost.exe`, e non `OpenConsole.exe`, e ningunha conta coma programa dunha tab. Os dous pasan a meiga a marca C da primeira tab ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)). Non necesita o `Cargo.toml`: non mira a versión de meiga. Coma `check-groups.ps1`, arranca meiga cun `APPDATA` propio e baleiro, así que non le o `config.toml` de quen a executa: os atallos, tamén Ctrl+Maiús+G, e o perfil por defecto son os de meiga. E, desde a 7.1, cun `LOCALAPPDATA` propio, onde meiga garda a súa sesión, cos grupos da comprobación, sen tocar a de quen a executa (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). A xanela queda onde a pon Windows ao abrila, co tamaño que lle dá a comprobación; e a comprobación calcula a barra e os menús á escala da xanela, a da pantalla. A pausa dos submenús é a dos menús de Windows, `SPI_GETMENUSHOWDELAY`, 400 ms por defecto, que a comprobación le ao principio, coma meiga ao abrir a xanela.
+Necesita PowerShell 7 no `PATH`, coma `check-groups.ps1`: meiga lanza o script da primeira tab con `pwsh`. As tabs de `build`, e as que abren *New tab in group* e *Close group*, corren o perfil por defecto de meiga, coma as tabs dos grupos de `check-groups.ps1`: PowerShell 7, se meiga o atopa, ou Windows PowerShell; e cargan o perfil de PowerShell do usuario. A comprobación agarda a que as súas shells deixen de usar o procesador, pero un perfil que debuxe algo segundos despois do *prompt* pode facela fallar, coma di a axuda: os seus fotogramas caerían onde a comprobación non os espera. Despois de mostrar unha tab co perfil por defecto, e despois de abrir o campo dun nome, a comprobación agarda a que o seu cursor deixe de pestanexar, ao tempo do cursor de Windows, 5 s por defecto: coma en `check-groups.ps1`, un tempo de uns 19 s ou máis faría fallar esa espera cos 10 s de `-TimeoutSeconds` por defecto, e entón hai que darlle máis. Coma `check-groups.ps1`, conta co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows: as consolas das tabs son entón `conhost.exe`, e non `OpenConsole.exe`, e ningunha conta coma programa dunha tab. Os dous pasan a meiga a marca C da primeira tab ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)). Non necesita o `Cargo.toml`: non mira a versión de meiga. Coma `check-groups.ps1`, arranca meiga cun `APPDATA` propio, así que non le o `config.toml` de quen a executa: os atallos, tamén Ctrl+Maiús+G, e o perfil por defecto son os de meiga. Ata a 10.2, ese `APPDATA` estaba baleiro; desde a 10.3, ten un `config.toml` que só di `spinner = false`. E, desde a 7.1, cun `LOCALAPPDATA` propio, onde meiga garda a súa sesión, cos grupos da comprobación, sen tocar a de quen a executa (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). A xanela queda onde a pon Windows ao abrila, co tamaño que lle dá a comprobación; e a comprobación calcula a barra e os menús á escala da xanela, a da pantalla. A pausa dos submenús é a dos menús de Windows, `SPI_GETMENUSHOWDELAY`, 400 ms por defecto, que a comprobación le ao principio, coma meiga ao abrir a xanela.
 
 **Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-groups.ps1` e `check-menu.ps1`: o punteiro por riba da xanela resaltaría tabs, etiquetas e elementos dos menús, e os seus fotogramas caerían onde a comprobación non os espera, tamén cando le a fila co punteiro; un clic noutra xanela quitaríalle o foco a meiga, se o ten, e iso pecha o menú; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela desde o principio. Ao principio, e despois de cambiar o tamaño da xanela, se o punteiro está enriba dela, a comprobación apártao; nos pasos 2 e 8 leva o punteiro do sistema a *Colour*, no menú dun grupo, se Windows a deixa, e despois apártao outra vez; e ao rematar devólveo a onde estaba. Non usa o portapapeis, pero cambia o tamaño da xanela ao principio, e dúas veces no paso 7, que a estreita e lle devolve despois o seu ancho; meiga abre catro veces unha caixa de mensaxe, que a comprobación pecha; e, no paso 15, a comprobación remata o programa dunha tab, unha das shells que abriu meiga ao arrancar.
 
@@ -30080,12 +30081,14 @@ which is edited in its label; and the question before closing a group.
 Starts meiga.exe with its frame log (--trace-frames), a group of tabs from
 its command line (--group, subphase 6.2) and, in its first tab, a PowerShell
 script that hides its cursor, tells its process, and says with the mark C of
-the shell integration (OSC 133) that a command runs. After the first tab
-goes a blue group named "build", with two tabs, which run the default
-profile of meiga. The check gives the window a client area of 900 x 600
-pixels at a scale of 100 %, types keys in it and posts mouse messages to it,
-as check-menu.ps1 does, and walks the row of tabs with the pointer, as
-check-groups.ps1 does, to learn where each tab, label and counter is.
+the shell integration (OSC 133) that a command runs. Its configuration, of its
+own, turns off the ring of the tabs where something works (ADR 0068), which
+would turn in that tab all the time. After the first tab goes a blue group
+named "build", with two tabs, which run the default profile of meiga. The
+check gives the window a client area of 900 x 600 pixels at a scale of 100 %,
+types keys in it and posts mouse messages to it, as check-menu.ps1 does, and
+walks the row of tabs with the pointer, as check-groups.ps1 does, to learn
+where each tab, label and counter is.
 
 It checks, with what each step draws, as the frame log tells, that:
 
@@ -30571,7 +30574,7 @@ $groupList = @{
 
 - **`$groupMenu`**, o menú dun grupo: *Rename group*, *Colour*, que abre o submenú das cores, unha liña, *New tab in group*, *Collapse group* ou *Expand group*, outra liña, *Ungroup* e *Close group*; o máis longo, *New tab in group*, de 16 caracteres; co chevrón de *Colour*, e sen cadrados (decisión 2). Sen atallos: os seus elementos non teñen ningún.
 - **`$colourMenu`**, o submenú das cores: as oito cores dos grupos, cada unha co seu cadrado; as máis longas, *Purple*, *Orange* e *Yellow*, de 6; sen chevróns nin atallos.
-- **`$tabMenu`**, o menú dunha tab: *Rename tab*, *Duplicate tab*, *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group*, que abre o submenú dos outros grupos, *Remove from group*, outra liña, *Close tab*, *Close other tabs* e *Close tabs to the right*, o máis longo, de 23; co chevrón de *Add tab to group*, que o menú leva sempre, tamén sen outros grupos, e sen cadrados (decisión 1). Desde a 8.3, cos acordes de *Rename tab*, *Duplicate tab* e *Close tab*, Ctrl+Shift+R, D e W, de 12 celas: sen `config.toml`, *Close other tabs* e *Close tabs to the right* non teñen ningún. Ata `ca15225`, o comentario non nomeaba as dúas liñas, que si estaban nas entradas.
+- **`$tabMenu`**, o menú dunha tab: *Rename tab*, *Duplicate tab*, *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group*, que abre o submenú dos outros grupos, *Remove from group*, outra liña, *Close tab*, *Close other tabs* e *Close tabs to the right*, o máis longo, de 23; co chevrón de *Add tab to group*, que o menú leva sempre, tamén sen outros grupos, e sen cadrados (decisión 1). Desde a 8.3, cos acordes de *Rename tab*, *Duplicate tab* e *Close tab*, Ctrl+Shift+R, D e W, de 12 celas: sen atallos no `config.toml`, *Close other tabs* e *Close tabs to the right* non teñen ningún. Ata `ca15225`, o comentario non nomeaba as dúas liñas, que si estaban nas entradas.
 - **`$groupList`**, o submenú dos outros grupos no menú dunha tab, cando o único outro grupo é `web`, de 3 caracteres, co seu cadrado, e sen atallos.
 
 Os textos non os compara: só sabe de antemán as celas do máis longo de cada menú.
@@ -30604,13 +30607,16 @@ $log = Join-Path $temp "$name.csv"
 $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
 Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
-# meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
-# folder instead gives it its default values, whatever the user has there.
+# meiga reads its configuration from %APPDATA%\meiga\config.toml: one of the
+# check instead gives it its default values, whatever the user has there,
+# except for the ring of the tabs where something works (ADR 0068), which
+# would draw all the time in the first one, where a command runs.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
 # 0049), and restores it (ADR 0050): a folder of its own keeps the one of
 # the user as it is, and does not restore it.
 $appdata = Join-Path $temp "$name-appdata"
-$null = New-Item -ItemType Directory -Force -Path $appdata
+$null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga')
+[IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), "spinner = false`n", [Text.UTF8Encoding]::new($false))
 $localappdata = Join-Path $temp "$name-local"
 $null = New-Item -ItemType Directory -Force -Path $localappdata
 Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
@@ -30621,7 +30627,7 @@ $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::Aut
 $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
 ```
 
-Os arquivos, os eventos e a escala do fío son coma en `check-groups.ps1`, co nome `meiga-check-groupmenu-<PID>`: no cartafol temporal, o rexistro dos fotogramas (`.csv`), os informes do script (`.txt`), que se borran antes, por se quedaron doutra comprobación co mesmo número, e o propio script (`.ps1`), en UTF-8 sen BOM; o `APPDATA` baleiro de meiga, `meiga-check-groupmenu-<PID>-appdata`, e, desde a 7.1, o seu `LOCALAPPDATA` propio, `meiga-check-groupmenu-<PID>-local`, onde garda a súa sesión, e de onde a restaura desde a 7.2; os eventos `-go` e `-done`, que se apagan sós despois de espertar a quen agarda por eles; e o fío por monitor (v2), coma meiga.
+Os arquivos, os eventos e a escala do fío son coma en `check-groups.ps1`, co nome `meiga-check-groupmenu-<PID>`: no cartafol temporal, o rexistro dos fotogramas (`.csv`), os informes do script (`.txt`), que se borran antes, por se quedaron doutra comprobación co mesmo número, e o propio script (`.ps1`), en UTF-8 sen BOM; o `APPDATA` de meiga, `meiga-check-groupmenu-<PID>-appdata`, que ata a 10.2 estaba baleiro, e desde a 10.3 ten un `config.toml` cunha soa liña, `spinner = false`, en UTF-8 sen BOM; e, desde a 7.1, o seu `LOCALAPPDATA` propio, `meiga-check-groupmenu-<PID>-local`, onde garda a súa sesión, e de onde a restaura desde a 7.2; os eventos `-go` e `-done`, que se apagan sós despois de espertar a quen agarda por eles; e o fío por monitor (v2), coma meiga.
 
 ```powershell
 # Waits until $Condition is true, or throws what $Failure says.
@@ -46344,6 +46350,1252 @@ finally {
 
 A CI executa este script en cada PR, despois de `check-settings.ps1`, no paso *Check the change between the dark theme and the light one*, e tamén a escala 175 % (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 
+## `tools/check-spinner.ps1`
+
+Desde a subfase 10.3. Comproba o anel que xira `meiga.exe` na tab na que algo traballa: cando sae e cando marcha, que en cada paso só se debuxa o anel, e que nada se debuxa cando nada traballa ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md); [Subfases › 10.3](../subfases/10.3-o-anel-das-tabs.md); [Tecnoloxías › O estado dos programas: OSC 7501 e 9;4](../tecnoloxias.md#103-o-estado-dos-programas-osc-7501-e-94)). É a comprobación con xanela número 35, e corre tamén na CI. Arranca meiga unha vez, coma [`check-mode.ps1`](#toolscheck-modeps1): co seu rexistro de fotogramas (`--trace-frames`), e cun `APPDATA` e un `LOCALAPPDATA` propios. Na primeira tab corre PowerShell 7, coa integración que lle dá meiga, que di cando corre unha orde; na segunda, un script de PowerShell do que ningunha shell di nada, e que escribe o que lle pide a comprobación, coma un programa que di o que fai. Teclea ordes na primeira, e mira dúas cousas: no rexistro, que debuxa cada fotograma, e onde; e, nos píxeles da xanela, que o anel é un anel, e que xira.
+
+Comproba, paso a paso:
+
+1. **No *prompt*** (decisión 3): nin un segundo no *prompt* da shell nin unha orde que remata ao momento debuxan nada na barra.
+2. **Unha orde que tarda**, na tab que se mostra, e que non escribe nada (decisións 1 a 4): medio segundo despois de que empece, un fotograma debuxa o título da tab, xa co anel diante. Desde entón, cada fotograma debuxa só o anel, noutro paso da súa volta, un cada 80 ms como moito. Cando a orde remata, un fotograma debuxa o título sen el, e na barra non se debuxa nada máis.
+3. **Un programa que non di nada** (decisión 2), nunha segunda tab, e do que ningunha shell di nada: non hai ningún anel, nin se debuxa nada.
+4. **Un programa que o di** (decisión 2): mentres di que leva feita unha parte do seu traballo (OSC 9;4), ou que traballa (OSC 7501), a súa tab ten un anel, aínda que non escriba ningún texto. Cando di que rematou, o anel marcha.
+5. **Unha tab oculta** (decisión 1): xira tamén o anel da tab que a xanela non mostra, e debúxase só el. Cando a súa orde remata, marcha.
+6. **A xanela minimizada** (decisión 4): nada se debuxa, aínda que un programa traballe. Cando se restaura, o anel xira outra vez.
+7. **`spinner = false`** no `config.toml` (decisión 5): cando a xanela recupera o foco, o anel marcha, e nada se debuxa mentres o programa segue traballando. Con `spinner = true`, xira outra vez.
+8. **O fin**: pechar a xanela remata meiga co código 0, e tamén os programas das dúas tabs, sen preguntar, porque neles nada traballa. E o historial de PowerShell do usuario queda coma estaba.
+
+O código que comproba explícase en Código › meiga › [`tabbar.rs`](meiga.md#os-aneis-spin-ring-e-label_ring), os aneis da barra; [`tabs.rs`](meiga.md#o-traballo-dunha-tab-update_work-e-rest), cando unha tab mostra que traballa; e [`view.rs`](meiga.md#cratesmeigasrcviewrs), os fotogramas que pide. E en Código › meiga-core › [`term/work.rs`](meiga-core.md#cratesmeiga-coresrctermworkrs), o que di un programa; [`term/shell_state.rs`](meiga-core.md#cratesmeiga-coresrctermshell_staters), o que di a shell; e [`ui/spinner.rs`](meiga-core.md#cratesmeiga-coresrcuispinnerrs), o medio segundo e os pasos da volta.
+
+```powershell
+.\tools\check-spinner.ps1                                 # comproba target\release\meiga.exe
+.\tools\check-spinner.ps1 -Path outro\cartafol\meiga.exe
+.\tools\check-spinner.ps1 -TimeoutSeconds 30              # nunha máquina moi lenta
+```
+
+Necesita PowerShell 7 no `PATH`, `pwsh`, para as dúas tabs, e o ConPTY que vai con meiga, ao lado de `meiga.exe`, onde o deixa [`package.ps1`](#toolspackageps1). Sen ese ConPTY non empeza, e dío: a consola de Windows non deixa pasar todo o que din os programas. A xanela non necesita o foco, pero ten que verse: coa sesión bloqueada, ou noutro escritorio, meiga non xira os aneis. Xíraos aínda que Windows teña as animacións apagadas, coma adoita telas por escritorio remoto (decisión 6). Tarda uns 40 s.
+
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-settings.ps1`. Tampouco escribas ordes noutras PowerShell: gardarían liñas no historial, e a comprobación, que mira que non cambie, fallaría. As que teclea ela non van alí: a primeira dille a PSReadLine que desde entón non garde ningunha, e leva unha cadea cun segredo, que a deixa fóra, coma en [`check-state.ps1`](#toolscheck-stateps1).
+
+Saída esperada, cos números da segunda liña, que dependen da máquina e da escala:
+
+```text
+OK: at the prompt of the shell, and with a command that ends at once, nothing is drawn in the bar.
+OK: while a command runs in the tab that the window shows, and writes nothing, a ring shows before its title (534 ms after the command), and turns: each step draws only its 14 x 28 pixels, each 80 ms, in 0.13 ms; once the command ends, the title goes back to its place, and nothing else is drawn.
+OK: a program that says nothing, and that no shell tells of, has no ring, and nothing is drawn; while it says that it has done a part of its work (OSC 9;4), or that it works (OSC 7501), without any text, its tab has one.
+OK: the ring of a tab that the window does not show turns too, in the frames of its steps alone, and goes when its command ends.
+OK: while the window is minimized, nothing is drawn, although a program works; once it is restored, its ring turns again.
+OK: with spinner = false in config.toml, once the window gets the focus, the ring goes, and nothing is drawn while the program works; with spinner = true, it turns again.
+OK: closing the window ends meiga.exe with exit code 0, and its programs.
+OK: the history file of PSReadLine of the user did not change.
+```
+
+- **Oito liñas `OK:`**: unha por paso, agás os dous da segunda tab, o 3 e o 4, que van nunha, e a do historial, ao final.
+- **Os números da segunda**: o que pasa desde o primeiro fotograma que debuxou a orde, cando se tecleaba, ata o do título co anel, medio segundo e algo máis; o oco do anel; cada canto se debuxa; e o que lle custa a meiga compor e presentar cada paso.
+
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1. Os seus erros son coma os de `check-settings.ps1`, e estes outros: que `meiga.exe` non ten ao lado o seu ConPTY; que ningún anel xirou onde tiña que estar; que os fotogramas da barra debuxaron máis ca o anel, ou foron menos de catro en 1,3 s, ou máis dun por cada 80 ms; que o anel saíu antes do medio segundo; que seguiu xirando, ou que despois de marchar a barra debuxou outra cousa; que o anel ten o medio cheo, ou poucos píxeles, ou case sempre o mesmo debuxo; que a shell da primeira tab, ou o script da segunda, non fixeron a tempo o que se lles pediu; ou que o historial cambiou. Antes do erro vai a táboa dos fotogramas, se o problema é o que debuxaron. O rexistro queda entón no cartafol temporal, e o script di onde: `Kept …\meiga-check-spinner-<PID>.csv`. Pase o que pase, o resto queda recollido coma en `check-settings.ps1`.
+
+Esta comprobación non mira o que miran as probas sen xanela:
+
+- o debuxo do anel, píxel a píxel, `a_ring_turns_clockwise_and_fades_behind_its_head`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs);
+- o anel da etiqueta dun grupo pregado, `the_ring_of_the_label_of_a_collapsed_group_turns_while_its_tabs_work`, e as tabs que a franxa non mostra, `the_rings_out_of_the_strip_do_not_turn`, no mesmo arquivo;
+- todo o que pode dicir un programa, e ata cando vale, en [Código › meiga-core › `term/work.rs`](meiga-core.md#cratesmeiga-coresrctermworkrs), coma `something_works_while_one_of_the_records_does`;
+- cmd, que di que corre unha orde co título da súa xanela, e un programa que non di nada pero agarda polo usuario, `a_tab_works_while_its_programs_say_so_or_its_shell_runs_a_command_that_says_nothing`, en [Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs);
+- un valor que `spinner` non pode ter, `the_tabs_show_their_spinner_unless_the_file_turns_it_off`, en [Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs); e a súa fila na páxina de configuración, *Show the tabs that are working*, `without_a_file_the_page_shows_the_values_of_meiga`, en [Código › meiga-core › `settings/tests.rs`](meiga-core.md#cratesmeiga-coresrcsettingstestsrs).
+
+Nin canto procesador gasta un anel: iso mediuse á parte ([Subfases › 10.3](../subfases/10.3-o-anel-das-tabs.md)).
+
+Explicación por partes. Moito é, letra por letra, de [`check-settings.ps1`](#toolscheck-settingsps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
+
+```powershell
+<#
+.SYNOPSIS
+Checks the ring that meiga.exe turns in a tab while something works in it:
+when it shows and when it goes, that each of its steps draws only the ring,
+and that nothing is drawn once nothing works.
+
+.DESCRIPTION
+Starts meiga.exe with its frame log (--trace-frames), with an APPDATA and a
+LOCALAPPDATA of its own, and with PowerShell 7 in its first tab, whose shell
+integration tells when a command runs. The second tab runs a PowerShell
+script, of which no shell tells anything, and which writes what the check
+asks it to, as a program that says what it does. The check types commands in
+the first tab, computes where the tabs are as meiga does (ADR 0020), reads in
+the frame log what each frame draws, and looks at the pixels that the window
+has. It checks that (subphase 10.3, ADR 0068):
+
+- at the prompt of the shell, and after a command that ends at once, nothing
+  is drawn in the bar;
+- while a command runs that takes longer, and writes nothing, its tab has a
+  ring before its title, also if it is the one that the window shows: half a
+  second after the command starts, one frame draws the title, and then each
+  frame draws only the ring, at another step of its turn, 12.5 times per
+  second at most;
+- once the command ends, one frame draws the title, without the ring, and then
+  nothing is drawn in the bar;
+- a program that says nothing, and that no shell tells of, has no ring; but it
+  has one while it says that it has done a part of its work (OSC 9;4), or that
+  it works (OSC 7501), although it writes no text;
+- the ring of a tab that the window does not show turns too, and goes when its
+  command ends;
+- while the window is minimized, nothing is drawn; once it is restored, the
+  ring turns again;
+- with spinner = false in config.toml, the ring goes when the window gets the
+  focus, and nothing is drawn although the program still works; with spinner
+  = true, it turns again;
+- closing the window ends meiga.exe with exit code 0, and its programs,
+  without asking, because nothing works in them.
+
+The ring turns also where Windows has its animations off, as it often has
+them over Remote Desktop.
+
+The commands that the check types do not go to the history of PowerShell: the
+first one tells PSReadLine not to save any, and PSReadLine does not save that
+one, because it has a secret (see check-state.ps1). At the end, the check
+makes sure that the history of the user did not change.
+
+As check-tabbar.ps1 does, the check moves the pointer out of the window, and
+posts its keys while the thread of the window is suspended, with the key
+state that they need, which it shares with the thread of the window (see
+check-tabs.ps1).
+
+It needs PowerShell 7 (pwsh) in the PATH, for the tabs; and the ConPTY of
+meiga next to meiga.exe, which tools\package.ps1 copies there: the console of
+Windows does not pass on all that the programs say.
+
+If a check fails, the script ends meiga.exe and keeps the frame log.
+
+.PARAMETER Path
+The executable to check. Defaults to target\release\meiga.exe.
+
+.PARAMETER TimeoutSeconds
+How long to wait for the window, for each step, and for the processes to
+end.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+
+    [ValidateRange(1, 600)]
+    [int]$TimeoutSeconds = 10
+)
+```
+
+**A axuda e os parámetros**: a axuda integrada di en inglés o que comproba e como, e `Get-Help .\tools\check-spinner.ps1 -Full` móstraa. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polo fin dos procesos: 10 s, de 1 a 600.
+
+```powershell
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Path) {
+    $Path = Join-Path $PSScriptRoot '..\target\release\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it first with: cargo build --release"
+}
+$exe = Split-Path -Leaf $Path
+# The ConPTY of meiga, next to it: only it passes on all that the programs
+# say.
+$bundled = (Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'conpty.dll')) -and
+(Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'OpenConsole.exe'))
+if (-not $bundled) {
+    throw "The check of the ring needs the ConPTY of meiga next to $exe, which tools\package.ps1 copies there: the console of Windows does not pass on all that the programs say."
+}
+```
+
+O comezo é o de todos os scripts: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)), as dúas liñas que deteñen o script ante calquera erro, e a ruta de `meiga.exe`. **`$bundled`**, coma en `check-mode.ps1`, di se os dous arquivos do ConPTY de meiga, `conpty.dll` e `OpenConsole.exe`, están ao lado do `.exe`.
+
+```powershell
+if (-not ('Meiga.Tools.SpinnerCheck' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name SpinnerCheck -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct RECT { public int Left, Top, Right, Bottom; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x, y; }
+
+[StructLayout(LayoutKind.Sequential)]
+struct BITMAPINFOHEADER {
+    public uint Size; public int Width, Height; public ushort Planes, BitCount;
+    public uint Compression, SizeImage; public int XPelsPerMeter, YPelsPerMeter;
+    public uint ClrUsed, ClrImportant;
+}
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("kernel32.dll")]
+public static extern uint GetCurrentThreadId();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PeekMessageW(out MSG message, IntPtr window, uint first, uint last, uint remove);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool AttachThreadInput(uint thread, uint to, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetKeyboardState(byte[] state);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetKeyboardLayout(uint thread);
+
+[DllImport("user32.dll")]
+public static extern uint MapVirtualKeyExW(uint code, uint type, IntPtr layout);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetClientRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsZoomed(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsIconic(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ShowWindowAsync(IntPtr window, int command);
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetCursorPos(out POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ScreenToClient(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
+
+[DllImport("user32.dll")]
+public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern IntPtr OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+[DllImport("kernel32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool CloseHandle(IntPtr handle);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern uint SuspendThread(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern uint ResumeThread(IntPtr thread);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetThreadContext(IntPtr thread, IntPtr context);
+
+[DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int left, int top, uint operation);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr CreateCompatibleDC(IntPtr dc);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER header, uint usage, out IntPtr bits, IntPtr section, uint offset);
+
+[DllImport("gdi32.dll")]
+static extern IntPtr SelectObject(IntPtr dc, IntPtr bitmap);
+
+[DllImport("gdi32.dll")]
+static extern bool DeleteObject(IntPtr bitmap);
+
+[DllImport("gdi32.dll")]
+static extern bool DeleteDC(IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GdiFlush();
+```
+
+**As funcións de Windows**, declaradas en C# nunha clase propia, `SpinnerCheck`: as de `check-settings.ps1`, sen `SetWindowPos` nin a que di quen ten o rato, que eiquí non fan falta, e outras dúas, coma en [`check-explorer.ps1`](#toolscheck-explorerps1): `ShowWindowAsync`, que minimiza e restaura a xanela sen agardar por ela, e `IsIconic`, que di se está minimizada.
+
+```csharp
+// Posts messages to a window: each one is three numbers, the message, its
+// wParam and its lParam. The thread of the window is suspended meanwhile,
+// so it reads all of them before the input that Windows makes: a thread
+// reads the posted messages first. If `state` is not null, the thread of
+// the window gets it as its key state, which this thread shares: the key
+// state changes as the thread reads its input, so it is set while the
+// thread is suspended, for the keys of the messages.
+public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] state)
+{
+    // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
+    IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
+    if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    // A CONTEXT of x64: 1232 bytes, aligned to 16.
+    IntPtr memory = Marshal.AllocHGlobal(1232 + 16);
+    try
+    {
+        if (SuspendThread(handle) == uint.MaxValue) throw new System.ComponentModel.Win32Exception();
+        try
+        {
+            // SuspendThread does not wait until the thread stops; reading its
+            // context does. ContextFlags: CONTEXT_CONTROL of x64.
+            IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
+            Marshal.WriteInt32(context, 0x30, 0x00100001);
+            if (!GetThreadContext(handle, context)) throw new System.ComponentModel.Win32Exception();
+            if (state != null && !SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
+            for (int i = 0; i + 2 < messages.Length; i += 3)
+            {
+                if (!PostMessageW(window, (uint)messages[i], new UIntPtr((ulong)messages[i + 1]), new IntPtr(messages[i + 2])))
+                    throw new System.ComponentModel.Win32Exception();
+            }
+        }
+        finally { ResumeThread(handle); }
+    }
+    finally
+    {
+        Marshal.FreeHGlobal(memory);
+        CloseHandle(handle);
+    }
+}
+```
+
+**`PostAll`**, letra por letra a de `check-settings.ps1`: publica as mensaxes de vez, co fío da xanela suspendido, e co estado das teclas que necesitan.
+
+```csharp
+// The pixels that the client area of the window has, which are the ones that
+// DWM shows: 0x00RRGGBB, row after row, from the top. Null if Windows does
+// not give them.
+public static int[] Capture(IntPtr window, out int width, out int height) {
+    RECT rect;
+    width = 0;
+    height = 0;
+    if (!GetClientRect(window, out rect)) { return null; }
+    width = rect.Right - rect.Left;
+    height = rect.Bottom - rect.Top;
+    if (width <= 0 || height <= 0) { return null; }
+    var header = new BITMAPINFOHEADER();
+    header.Size = (uint)Marshal.SizeOf(typeof(BITMAPINFOHEADER));
+    header.Width = width;
+    // Negative: from the top row.
+    header.Height = -height;
+    header.Planes = 1;
+    header.BitCount = 32;
+    IntPtr dc = CreateCompatibleDC(IntPtr.Zero);
+    IntPtr bits;
+    IntPtr bitmap = CreateDIBSection(dc, ref header, 0, out bits, IntPtr.Zero, 0);
+    if (bitmap == IntPtr.Zero) { DeleteDC(dc); return null; }
+    IntPtr previous = SelectObject(dc, bitmap);
+    int[] pixels = null;
+    IntPtr shown = GetDC(window);
+    // SRCCOPY
+    if (shown != IntPtr.Zero && BitBlt(dc, 0, 0, width, height, shown, 0, 0, 0x00CC0020)) {
+        GdiFlush();
+        pixels = new int[width * height];
+        Marshal.Copy(bits, pixels, 0, pixels.Length);
+        for (int i = 0; i < pixels.Length; i++) { pixels[i] &= 0xFFFFFF; }
+    }
+    if (shown != IntPtr.Zero) { ReleaseDC(window, shown); }
+    SelectObject(dc, previous);
+    DeleteObject(bitmap);
+    DeleteDC(dc);
+    return pixels;
+}
+```
+
+**`Capture`**, letra por letra a de `check-settings.ps1`: os píxeles que ten a área cliente da xanela, en `0x00RRGGBB`, fila a fila desde a de arriba.
+
+```powershell
+'@
+}
+$api = [Meiga.Tools.SpinnerCheck]
+
+$WM_SETFOCUS = 0x0007
+$WM_KILLFOCUS = 0x0008
+$WM_CLOSE = 0x0010
+$WM_KEYDOWN = 0x0100
+$WM_KEYUP = 0x0101
+$WM_CHAR = 0x0102
+$MAPVK_VK_TO_VSC = 0
+$SW_MINIMIZE = 6
+$SW_RESTORE = 9
+$VK_TAB = 0x09
+$VK_RETURN = 0x0D
+$VK_T = 0x54
+# The modifier keys of the chords: the key whose messages go down and up,
+# and the keys that it sets down in the key state.
+$chordKeys = @{
+    Ctrl = @{ Code = 0x11; Down = 0x11, 0xA2 }
+    Shift = @{ Code = 0x10; Down = 0x10, 0xA0 }
+}
+# The console of each tab, of the ConPTY of meiga.
+$consoles = 'OpenConsole.exe', 'conhost.exe'
+
+# How long a step of the ring lasts, and how many pictures it has in a turn,
+# as crates/meiga-core/src/ui/spinner.rs has them.
+$step = 80
+$steps = 12
+```
+
+**`$api` e as constantes.** `$api` é a clase.
+
+- **As mensaxes**: o foco que perde e que gaña a xanela; `WM_CLOSE`, para o paso 8; as dunha tecla que baixa e que sobe; e `WM_CHAR`, un carácter.
+- **Os outros números**: o que lle pide a `MapVirtualKeyExW` o código de exploración dunha tecla; minimizar e restaurar a xanela; e as teclas Tab, Intro e T.
+- **`$chordKeys`** ten os modificadores dos acordes, coma en `check-settings.ps1`, e **`$consoles`**, as consolas das tabs, que non son os seus programas.
+- **`$step` e `$steps`**: os 80 ms que dura un paso do anel, e os doce que ten a volta, coma en [`ui/spinner.rs`](meiga-core.md#cratesmeiga-coresrcuispinnerrs).
+
+```powershell
+# The script of the second tab: each time that the check sets the event
+# <Name>-go, it writes the next one of these, and sets <Name>-done.
+$program = @'
+param([Parameter(Mandatory)][string]$Name)
+$ErrorActionPreference = 'Stop'
+$go = [Threading.EventWaitHandle]::OpenExisting("$Name-go")
+$done = [Threading.EventWaitHandle]::OpenExisting("$Name-done")
+$e = [char]27
+# Without the cursor, which would blink.
+[Console]::Out.Write("$e[?25l$e]0;meiga-spinner-2$e\")
+foreach ($said in '9;4;3;0', '9;4;0;0', '7501;state=working', '7501;state=idle', '7501;state=working', '7501;state=idle') {
+    if (-not $go.WaitOne(120000)) { exit 1 }
+    [Console]::Out.Write("$e]$said$e\")
+    $null = $done.Set()
+}
+$null = $go.WaitOne(120000)
+'@
+```
+
+**O programa da segunda tab**, un script de PowerShell que a comprobación garda nun arquivo. Oculta o cursor, para que non pestanexe, e pon o título `meiga-spinner-2`. Despois, cada vez que a comprobación pon o evento `…-go`, escribe a secuencia seguinte e pon `…-done`: as dúas de OSC 9;4 son un progreso do que non se sabe canto falta (`3`) e o seu fin (`0`); as de OSC 7501, que o programa traballa e que xa non. Estas dúas van repetidas: a segunda vez son para os pasos 6 e 7. Se ninguén lle pide nada en dous minutos, remata.
+
+```powershell
+$name = "meiga-check-spinner-$PID"
+$temp = [IO.Path]::GetTempPath()
+$log = Join-Path $temp "$name.csv"
+$work = Join-Path $temp $name
+$script = Join-Path $work 'program.ps1'
+# meiga reads its configuration from %APPDATA%\meiga\config.toml. And it
+# saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049), and
+# restores it (ADR 0050). With folders of its own, the check leaves the files
+# of the user as they are, and does not use them. The programs in the tabs get
+# those folders too.
+$appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
+$config = Join-Path $appdata 'meiga\config.toml'
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
+Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
+# The events of the script, and the ones of the command that takes long.
+$go, $done, $end, $began = foreach ($event in 'go', 'done', 'end', 'began') {
+    [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-$event")
+}
+
+# The config.toml: new tabs run the script. With $Spinner, it has a line for
+# the ring too.
+function Set-Config([string]$Spinner) {
+    $lines = @('# Written by tools/check-spinner.ps1.', "default_profile = 'Check'")
+    if ($Spinner) { $lines += "spinner = $Spinner" }
+    $lines += '', '[[profiles]]', "name = 'Check'",
+    "command = 'pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$script`" -Name $name'", ''
+    [IO.File]::WriteAllText($config, ($lines -join "`n"), [Text.UTF8Encoding]::new($false))
+}
+Set-Config
+```
+
+**Os nomes, os cartafoles e a configuración**, coma en `check-settings.ps1`, co número de proceso do script. Os catro eventos son os do script, `go` e `done`, e os da orde que tarda: `began`, que empezou, e `end`, que pode rematar. **`Set-Config`** escribe o `config.toml`: un perfil por defecto, *Check*, que corre o script, para a segunda tab; e, desde o paso 7, tamén a liña `spinner`.
+
+```powershell
+# The history file of PSReadLine, as check-shell.ps1 reads it.
+$history = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt'
+function Get-HistoryState {
+    $file = Get-Item -LiteralPath $history -Force -ErrorAction Ignore
+    if ($file -and $file.Length) { "$($file.Length) bytes, written $($file.LastWriteTimeUtc.ToString('o'))" } else { 'empty' }
+}
+$historyBefore = Get-HistoryState
+
+# The first line in the shell of the first tab: PSReadLine saves no line from
+# then on, and not this one either, because it has a secret. Then the command
+# that ends at once, and the one that takes long, which ends when the check
+# says; each of them sets an event when it starts.
+$setup = "`$null = 'secret'; Set-PSReadLineOption -HistorySaveStyle SaveNothing; " +
+"`$began, `$end = 'began', 'end' | ForEach-Object { [Threading.EventWaitHandle]::OpenExisting(`"$name-`$_`") }; " +
+"function Invoke-Short { `$null = `$began.Set() }; " +
+"function Invoke-Long { `$null = `$began.Set(); `$null = `$end.WaitOne(120000) }; Invoke-Short"
+```
+
+**O historial e a primeira liña.**
+
+- **`Get-HistoryState`**, letra por letra a de `check-state.ps1`: canto mide o arquivo do historial de PSReadLine do usuario, e cando se escribiu. Compárase ao final.
+- **`$setup`**, o primeiro que teclea a comprobación, coma di o comentario: que PSReadLine non garde nada, os dous eventos, e dúas funcións. `Invoke-Short` pon `began` e remata; `Invoke-Long` pon `began` e agarda por `end`, sen escribir nada.
+
+```powershell
+# As per monitor (v2), the same as meiga, the size of the window is in pixels.
+$previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
+```
+
+**A escala**: este fío ve os píxeles da xanela coma están na pantalla, e o `finally` devólvelle a súa.
+
+```powershell
+# Waits until $Condition is true, or throws what $Failure says.
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not (& $Condition)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# The lines of the frame log, as objects. meiga writes each line at once.
+function Get-Log {
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    Get-Content -LiteralPath $log | ConvertFrom-Csv
+}
+
+# The frames after the first $From lines of the log.
+function Get-Frames([int]$From) {
+    @(Get-Log | Select-Object -Skip $From | Where-Object kind -EQ 'frame')
+}
+
+# Waits until meiga has written nothing in its log for $Milliseconds.
+function Wait-Quiet([int]$Milliseconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    $count = -1
+    $since = [DateTime]::UtcNow
+    while ($true) {
+        $lines = @(Get-Log).Count
+        if ($lines -ne $count) {
+            $count = $lines
+            $since = [DateTime]::UtcNow
+        }
+        elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge $Milliseconds) {
+            return
+        }
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) while the check waited for it to stop drawing."
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$exe kept drawing for $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 50
+    }
+}
+```
+
+**Agardar.** `Wait-For`, `Get-Log`, `Get-Frames` e `Wait-Quiet`, letra por letra as de `check-settings.ps1`: agardar unha condición; as liñas do rexistro; só os fotogramas; e agardar a que meiga leve un tempo sen escribir nel.
+
+```powershell
+function Show-Lines($Lines) {
+    $Lines | Format-Table frame, time_ms, kind, cause, width, height, rects, pixels, areas -AutoSize | Out-Host
+}
+
+# A rectangle, from its left and top, included, to its right and bottom,
+# excluded.
+function New-Rect([int]$Left, [int]$Top, [int]$Right, [int]$Bottom) {
+    [pscustomobject]@{ Left = $Left; Top = $Top; Right = $Right; Bottom = $Bottom }
+}
+
+function Show-Rect($Rect) {
+    "($($Rect.Left), $($Rect.Top)) to ($($Rect.Right), $($Rect.Bottom))"
+}
+
+# The areas that the frames of $Lines presented: "x y w h;x y w h".
+function Get-Areas($Lines) {
+    foreach ($line in $Lines) {
+        foreach ($area in ($line.areas -split ';' | Where-Object { $_ })) {
+            $x, $y, $w, $h = [int[]]($area -split ' ')
+            New-Rect $x $y ($x + $w) ($y + $h)
+        }
+    }
+}
+
+# Waits until meiga stops drawing, and checks that it drew nothing after the
+# first $From lines of the log; otherwise throws $What.
+function Assert-Nothing([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $lines = @(Get-Log | Select-Object -Skip $From)
+    if ($lines.Count -gt 0) {
+        Show-Lines $lines
+        throw "$What`: the window drew."
+    }
+}
+```
+
+**Os rectángulos**, letra por letra coma en `check-settings.ps1`: `Show-Lines`, `New-Rect`, `Show-Rect`, `Get-Areas` e `Assert-Nothing`. A última agarda a que meiga pare de debuxar, e comproba que non debuxou nada desde unha liña do rexistro.
+
+```powershell
+# The programs of the tabs: the processes that meiga started, but for the
+# consoles. A process that ended before meiga started may have had a
+# process with the same number as its parent.
+function Get-Shells {
+    @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" |
+            Where-Object { $_.Name -notin $consoles -and $_.CreationDate -ge $started })
+}
+
+# Waits until the process $Id has ended, also after meiga.
+function Wait-Ended([int]$Id, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (Get-Process -Id $Id -ErrorAction Ignore) {
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What was still running after $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+function Get-Title {
+    $process.Refresh()
+    $process.MainWindowTitle
+}
+
+# Waits until the title of the window is $Title.
+function Wait-Title([string]$Title, [string]$What) {
+    Wait-For { (Get-Title) -eq $Title } { "$What`: the title of the window is '$(Get-Title)' instead of '$Title'." }
+}
+```
+
+**Os programas e o título**, letra por letra coma en `check-settings.ps1`: `Get-Shells`, `Wait-Ended`, `Get-Title` e `Wait-Title`.
+
+```powershell
+# If the pointer is over the window, moves it out, above the window: the
+# moves that Windows makes at its place would reach the bar.
+function Move-Pointer {
+    $point = [Meiga.Tools.SpinnerCheck+POINT]::new()
+    if (-not $api::GetCursorPos([ref]$point)) { return }
+    $inside = [Meiga.Tools.SpinnerCheck+POINT]::new()
+    $inside.X = $point.X
+    $inside.Y = $point.Y
+    $rect = [Meiga.Tools.SpinnerCheck+RECT]::new()
+    if (-not $api::ScreenToClient($window, [ref]$inside) -or -not $api::GetClientRect($window, [ref]$rect) -or
+        $inside.X -lt 0 -or $inside.Y -lt 0 -or $inside.X -ge $rect.Right -or $inside.Y -ge $rect.Bottom) {
+        return
+    }
+    if ($null -eq $script:pointer) { $script:pointer = $point }
+    $title = [Meiga.Tools.SpinnerCheck+POINT]::new()
+    $title.X = [Math]::Floor($rect.Right / 2)
+    $title.Y = -8
+    $null = $api::ClientToScreen($window, [ref]$title)
+    if (-not $api::SetCursorPos($title.X, $title.Y)) {
+        throw "Could not move the pointer out of the window: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# The client area of the window.
+function Get-Client {
+    $client = [Meiga.Tools.SpinnerCheck+RECT]::new()
+    if (-not $api::GetClientRect($window, [ref]$client)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $client
+}
+
+# `$Pixels` at a scale of 100 %, at the scale of the window, as meiga does:
+# rounded, and at least one.
+function Get-Scaled([int]$Pixels) {
+    [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
+}
+
+# The band above the row of tabs, where the pointer resizes the window, as
+# meiga computes it (see crates/meiga-win/src/window.rs): as high as the
+# frame that Windows gives a window to resize it, while the window has the
+# title bar of meiga and is not maximized, and none otherwise. With the
+# title bar of meiga, the client area goes up to the top of the window.
+function Get-Band {
+    if ($api::IsZoomed($window)) { return 0 }
+    $rect = [Meiga.Tools.SpinnerCheck+RECT]::new()
+    $corner = [Meiga.Tools.SpinnerCheck+POINT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect) -or -not $api::ClientToScreen($window, [ref]$corner)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if ($corner.Y -ne $rect.Top) { return 0 }
+    # SM_CXPADDEDBORDER and SM_CYSIZEFRAME.
+    $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi)
+}
+```
+
+**O punteiro e as medidas**, letra por letra coma en `check-settings.ps1`: `Move-Pointer`, `Get-Client`, `Get-Scaled` e `Get-Band`.
+
+```powershell
+# The layout of the bar with $Count tabs, as meiga computes it (see
+# crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
+# above the row of tabs, the tabs a gap below it, after the button of the
+# explorer, and on the right of the bar the buttons of the window, the ones
+# of the mode and of the settings before them, and the room to drag it. With
+# each tab, the room of its title, up to its close button.
+function Get-Bar([int]$Count) {
+    $client = Get-Client
+    $band = Get-Band
+    $height = $band + (Get-Scaled 32)
+    $gap = Get-Scaled 4
+    $padding = Get-Scaled 8
+    # The buttons of the explorer, +, of the mode and of the settings.
+    $side = Get-Scaled 28
+    # The one of the explorer, with a gap on each side, before the tabs.
+    $lead = 2 * $gap + $side
+    $captions = 3 * (Get-Scaled 46)
+    $fixed = $lead + 2 * $gap + $side + (Get-Scaled 24) + (Get-Scaled 45) + 2 * ($side + $gap) + $captions
+    $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
+    $tabs = foreach ($index in 0..($Count - 1)) {
+        $left = $lead + $index * $width
+        [pscustomobject]@{
+            Left = $left
+            Top = $band + $gap
+            Title = New-Rect ($left + $padding) ($band + $gap) ($left + $width - $gap - (Get-Scaled 24)) $height
+        }
+    }
+    [pscustomobject]@{ Height = $height; Tabs = @($tabs) }
+}
+```
+
+**A barra, coma a calcula meiga: `Get-Bar`**, coma a de `check-settings.ps1`, pero só coas tabs: de cada unha, onde empeza, e o sitio do seu título, desde 8 píxeles ao 100 % do seu bordo ata o seu botón de pechar. Nese sitio, á esquerda, vai o anel.
+
+```powershell
+# The areas of the bar that $Frame drew: the cursor of the shell may blink
+# below it.
+function Get-BarAreas($Frame) {
+    @(Get-Areas $Frame | Where-Object Top -LT $bar.Height)
+}
+
+# The frames after the first $From lines of the log that drew in the bar.
+function Get-BarFrames([int]$From) {
+    @(Get-Frames $From | Where-Object { @(Get-BarAreas $_).Count -gt 0 })
+}
+
+# Whether all that $Frame drew in the bar is $Rect.
+function Test-Only($Frame, $Rect) {
+    $areas = @(Get-BarAreas $Frame)
+    $areas.Count -eq 1 -and (Show-Rect $areas[0]) -eq (Show-Rect $Rect)
+}
+```
+
+**O que se debuxou na barra.**
+
+- **`Get-BarAreas`**: das zonas que debuxou un fotograma, as que empezan na barra. As outras son do terminal: na primeira tab, o cursor da shell pestanexa, e non conta.
+- **`Get-BarFrames`**: os fotogramas que debuxaron algo na barra.
+- **`Test-Only`**: se o único que debuxou na barra un fotograma é un rectángulo.
+
+```powershell
+# Where the ring of $Tab is, if the last three frames in the bar after the
+# first $From lines of the log drew only it: at the left of the room of the
+# title, as high as the tab, and two cells of the font of the titles wide.
+# Otherwise, nothing.
+function Get-Ring([int]$From, $Tab) {
+    $frames = @(Get-BarFrames $From | Select-Object -Last 3)
+    if ($frames.Count -lt 3) { return }
+    $ring = @(Get-BarAreas $frames[0])[0]
+    $width = $ring.Right - $ring.Left
+    if ($ring.Left -eq $Tab.Title.Left -and $ring.Top -eq $Tab.Title.Top -and $ring.Bottom -eq $Tab.Title.Bottom -and
+        $width -ge (Get-Scaled 10) -and $width -le (Get-Scaled 20) -and
+        @($frames | Where-Object { -not (Test-Only $_ $ring) }).Count -eq 0) {
+        $ring
+    }
+}
+
+# Waits until the ring of $Tab turns, after the first $From lines of the log,
+# and returns where it is; otherwise throws $What.
+function Wait-Ring([int]$From, $Tab, [string]$What) {
+    Wait-For { Get-Ring $From $Tab } {
+        Show-Lines (Get-Frames $From | Select-Object -Last 20)
+        "$What`: no ring turned at the left of $(Show-Rect $Tab.Title)."
+    }
+    Get-Ring $From $Tab
+}
+```
+
+**Onde está o anel: `Get-Ring` e `Wait-Ring`.** A comprobación non sabe canto mide unha cela da fonte dos títulos, que depende da que atopa meiga, así que aprende o oco do anel do que se debuxa. Hai un anel se os tres últimos fotogramas que debuxaron na barra debuxaron só o mesmo rectángulo, e se ese está onde ten que estar: pegado á esquerda do sitio do título, do alto da tab, e dun ancho de dúas celas, entre 10 e 20 píxeles ao 100 %. `Wait-Ring` agarda por el, e devolve o seu rectángulo.
+
+```powershell
+# Checks that, for more than a second, each frame that draws in the bar draws
+# only the ring at $Ring, and that it takes its steps, one each 80 ms: no
+# more than that, and some of them also on a busy machine. Returns the
+# frames; otherwise throws $What.
+function Assert-Turns($Ring, [string]$What) {
+    $start = @(Get-Log).Count
+    Start-Sleep -Milliseconds 1300
+    $frames = @(Get-BarFrames $start)
+    $stray = @($frames | Where-Object { -not (Test-Only $_ $Ring) })
+    if ($frames.Count -lt 4 -or $stray.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What`: in 1.3 s, $($frames.Count) frames drew in the bar, and $($stray.Count) of them drew more than the ring at $(Show-Rect $Ring)."
+    }
+    # A frame that comes late does not move the next ones.
+    $took = [double]$frames[-1].time_ms - [double]$frames[0].time_ms
+    if ($step * ($frames.Count - 3) -gt $took) {
+        Show-Lines $frames
+        throw "$What`: the ring took $($frames.Count - 1) steps in $([int]$took) ms, more than one each $step ms."
+    }
+    $frames
+}
+```
+
+**Que xira: `Assert-Turns`.** En 1,3 s caben uns dezaseis pasos. Comproba tres cousas: que cada fotograma da barra debuxou só o anel; que foron polo menos catro, moi poucos, para que unha máquina cargada, coma as da CI, non a faga fallar; e que non foron máis dun por cada 80 ms, con dous de marxe, porque un fotograma que chega tarde non atrasa os seguintes, coma di o comentario. Devolve os fotogramas, para os números do paso 2.
+
+```powershell
+# Waits until a frame after the first $From lines of the log draws more than
+# the ring at $Ring: the title of $Tab, which no longer has it. Then checks
+# that nothing else is drawn in the bar for a second, but for the title again
+# if $Times is 2. Otherwise throws $What.
+function Assert-Gone([int]$From, $Ring, $Tab, [string]$What, [int]$Times = 1) {
+    Wait-For { @(Get-BarFrames $From | Where-Object { -not (Test-Only $_ $Ring) }).Count -gt 0 } { "$What`: the ring kept turning." }
+    Start-Sleep -Seconds 1
+    $frames = @(Get-BarFrames $From)
+    $titles = @($frames | Where-Object { -not (Test-Only $_ $Ring) })
+    $stray = @($titles | Where-Object { -not (Test-Only $_ $Tab.Title) })
+    if ($stray.Count -gt 0 -or $titles.Count -gt $Times -or $frames[-1].frame -ne $titles[-1].frame -or
+        @($frames | Select-Object -Last $titles.Count | Where-Object { Test-Only $_ $Ring }).Count -gt 0) {
+        Show-Lines $frames
+        throw "$What`: the window did not draw the title, $(Show-Rect $Tab.Title), without the ring, and then nothing in the bar."
+    }
+}
+```
+
+**Que marcha: `Assert-Gone`.** Agarda a un fotograma que debuxe máis ca o anel. Un segundo despois, mira todos os que debuxaron na barra: os do final debuxaron só o sitio do título, e despois del, nada. Pode haber un ou, no paso 5, dous, sen ningún do anel entre eles.
+
+```powershell
+# Tells the script of the second tab to write the next thing, which is $What,
+# and waits until it has.
+function Invoke-Step([string]$What) {
+    $null = $go.Set()
+    if (-not $done.WaitOne($TimeoutSeconds * 1000)) {
+        throw "The script of the second tab did not write $What within $TimeoutSeconds s."
+    }
+}
+
+# Waits until the command that the check typed in the first tab starts.
+function Wait-Began([string]$What) {
+    if (-not $began.WaitOne($TimeoutSeconds * 1000)) {
+        throw "The shell of the first tab did not run $What within $TimeoutSeconds s."
+    }
+}
+```
+
+**Mandar e agardar: `Invoke-Step` e `Wait-Began`.** A primeira pídelle ao script da segunda tab que escriba a secuencia seguinte, e agarda a que o faga; a segunda agarda a que empece a orde que se tecleou na primeira.
+
+```powershell
+# Gives the window the focus again: it loses it, and gets it back, as when
+# the user goes to another window and comes back.
+function Send-Focus {
+    foreach ($message in $WM_KILLFOCUS, $WM_SETFOCUS) {
+        if (-not $api::PostMessageW($window, $message, [UIntPtr]::Zero, [IntPtr]::Zero)) {
+            throw "PostMessageW failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+        }
+    }
+}
+
+# Shares the input of this thread with the one of the window, whose key
+# state PostAll sets: SetKeyboardState sets the key state of the thread
+# that calls it. This thread needs a message queue, which PeekMessageW
+# creates.
+function Join-Input {
+    $message = [Meiga.Tools.SpinnerCheck+MSG]::new()
+    $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
+    if (-not $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $true)) {
+        throw "AttachThreadInput failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $script:attached = $true
+}
+
+# Stops sharing the input with the thread of the window, with no key down.
+function Split-Input {
+    if ($script:attached) {
+        $null = $api::SetKeyboardState([byte[]]::new(256))
+        $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
+        $script:attached = $false
+    }
+}
+
+# The message of $Code going down, or up: the message, its wParam and its
+# lParam, with the scan code of the key.
+function Get-Key([int]$Code, [bool]$Down) {
+    $scan = $api::MapVirtualKeyExW($Code, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
+    [long]$bits = 1 -bor ($scan -shl 16)
+    if ($Down) { return $WM_KEYDOWN, $Code, $bits }
+    # The key was down (bit 30), and goes up (bit 31).
+    $WM_KEYUP, $Code, ($bits -bor 0xC0000000L)
+}
+
+# Types the key $Code with the modifier keys of $Names, as a keyboard does:
+# they go down, the key goes down and up, and they go up, the other way
+# round. The thread of the window gets the key state of the chord while it
+# reads them (see PostAll).
+function Send-Chord([string[]]$Names, [int]$Code) {
+    $modifiers = @(foreach ($modifier in $Names) { $chordKeys[$modifier] })
+    $messages = @(
+        foreach ($modifier in $modifiers) { Get-Key $modifier.Code $true }
+        Get-Key $Code $true
+        Get-Key $Code $false
+        for ($index = $modifiers.Count - 1; $index -ge 0; $index--) { Get-Key $modifiers[$index].Code $false }
+    )
+    $state = [byte[]]::new(256)
+    foreach ($down in $modifiers | ForEach-Object { $_.Down }) { $state[$down] = 0x80 }
+    $api::PostAll($window, $thread, [long[]]$messages, $state)
+}
+
+# Types $Text and Enter: each character as an IME gives it, with WM_CHAR and
+# without its key, and then the key Enter, with no other key down.
+function Send-Line([string]$Text) {
+    $messages = @(
+        foreach ($character in $Text.ToCharArray()) { $WM_CHAR, [int]$character, 1 }
+        Get-Key $VK_RETURN $true
+        Get-Key $VK_RETURN $false
+    )
+    $api::PostAll($window, $thread, [long[]]$messages, [byte[]]::new(256))
+}
+```
+
+**O foco e as teclas.** `Send-Focus`, `Join-Input` e `Split-Input`, letra por letra as de `check-settings.ps1`; e `Get-Key`, a de `check-mode.ps1`.
+
+- **`Send-Chord`**, coma a de alí, recibe os modificadores e o código da tecla: unha das que usa é Tab.
+- **`Send-Line`**, coma a de `check-state.ps1`: teclea un texto, cada carácter coma o dá un IME, sen a súa tecla, para que a distribución do teclado non importe, e despois Intro.
+
+```powershell
+# The pixel at ($X, $Y) of the last capture.
+function Get-Pixel([int]$X, [int]$Y) {
+    $shot[$Y * $shotWidth + $X]
+}
+
+# Captures the window until $Problem gives nothing for the capture, and
+# fails with what it gives if that does not happen in time.
+function Wait-Capture([scriptblock]$Problem) {
+    $found = 'No capture of the window.'
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ($true) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) during the check."
+        }
+        $width = 0
+        $height = 0
+        $script:shot = $api::Capture($window, [ref]$width, [ref]$height)
+        $script:shotWidth = $width
+        $script:shotHeight = $height
+        if ($shot) {
+            $found = & $Problem
+            if (-not $found) { return }
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw $found }
+        Start-Sleep -Milliseconds 50
+    }
+}
+```
+
+**As capturas**: `Get-Pixel` e `Wait-Capture`, letra por letra as de `check-settings.ps1`. A segunda captura a xanela cada 50 ms, ata que a función que recibe non atopa ningún problema.
+
+```powershell
+# What is wrong with the ring at $Ring in the captures so far, or nothing:
+# they have at least half of the pictures of its turn, each of them with
+# pixels of other colours than the tab and, in its middle, the one of the tab.
+function Get-RingProblem($Ring, [string]$When) {
+    $tab = Get-Pixel $Ring.Left $Ring.Top
+    $picture = @(foreach ($y in $Ring.Top..($Ring.Bottom - 1)) { foreach ($x in $Ring.Left..($Ring.Right - 1)) { Get-Pixel $x $y } })
+    $middle = Get-Pixel ([Math]::Floor(($Ring.Left + $Ring.Right) / 2)) ([Math]::Floor(($Ring.Top + $Ring.Bottom) / 2))
+    if ($middle -ne $tab) { return "$When, the middle of the ring is not empty." }
+    $inked = @($picture | Where-Object { $_ -ne $tab }).Count
+    if ($inked -lt ($Ring.Right - $Ring.Left)) { return "$When, the ring has only $inked pixels." }
+    $null = $pictures.Add($picture -join ' ')
+    if ($pictures.Count -lt $steps / 2) { "$When, the ring had only $($pictures.Count) pictures." }
+}
+
+# The middle one of $Numbers.
+function Get-Median([double[]]$Numbers) {
+    ($Numbers | Sort-Object)[[Math]::Floor($Numbers.Count / 2)]
+}
+
+function Format-Number([double]$Number, [string]$Format) {
+    $Number.ToString($Format, [Globalization.CultureInfo]::InvariantCulture)
+}
+```
+
+**O anel nos píxeles: `Get-RingProblem`.** De cada captura colle o oco do anel. O píxel do seu medio ten que ter a cor da tab, a da súa esquina, porque un anel está baleiro por dentro; e polo menos tantos píxeles coma ten de ancho o oco, outra cor. Garda en `$pictures` cada debuxo distinto, e agarda a ver seis, a metade dos da volta. Entre dúas capturas pasa menos ca un paso, así que cos doce á vista chégalle un segundo.
+
+**`Get-Median`** dá o número do medio dunha lista, para que un fotograma lento non conte; e **`Format-Number`** escribe un número con punto, sexa cal sexa o idioma de Windows.
+
+```powershell
+$info = [Diagnostics.ProcessStartInfo]::new($Path)
+$info.UseShellExecute = $false
+$info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
+foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile') {
+    $info.ArgumentList.Add($argument)
+}
+$process = $null
+$pointer = $null
+$attached = $false
+$passed = $false
+$shot = $null
+$shotWidth = 0
+$shotHeight = 0
+$pictures = [Collections.Generic.HashSet[string]]::new()
+try {
+    $process = [Diagnostics.Process]::Start($info)
+    $started = $process.StartTime
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    $process.Refresh()
+    $window = $process.MainWindowHandle
+    $processId = [uint32]0
+    $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
+    $dpi = $api::GetDpiForWindow($window)
+    Join-Input
+    Move-Pointer
+```
+
+**O arranque**, coma en `check-settings.ps1`. O programa da primeira tab é `pwsh -NoLogo -NoProfile`, sen o perfil do usuario. A integración cárgalla meiga igual, coa súa orde ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)).
+
+```powershell
+    # 1. Nothing in the bar at the prompt, and with a command that ends at
+    # once.
+    Send-Line $setup
+    Wait-Began 'the first line'
+    Start-Sleep -Seconds 1
+    $bar = Get-Bar 1
+    $first = $bar.Tabs[0]
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Send-Line 'Invoke-Short'
+    Wait-Began 'a command that ends at once'
+    Start-Sleep -Seconds 1
+    $frames = @(Get-BarFrames $start)
+    if ($frames.Count -gt 0) {
+        Show-Lines $frames
+        throw 'At the prompt of the shell, and with a command that ends at once, the window drew in the bar.'
+    }
+    Write-Host 'OK: at the prompt of the shell, and with a command that ends at once, nothing is drawn in the bar.'
+```
+
+**1. No *prompt***, coma di o comentario. Teclea `$setup`, que é tamén unha orde, e agarda un segundo antes de mirar. Despois, un segundo sen nada, `Invoke-Short` e outro segundo: ningún fotograma debuxou na barra. O que se teclea debúxase no terminal, e non conta.
+
+```powershell
+    # 2. A command that takes longer, in the tab that the window shows: the
+    # title, with room for the ring, half a second later, and then only the
+    # ring, until the command ends.
+    $start = @(Get-Log).Count
+    Send-Line 'Invoke-Long'
+    Wait-Began 'a command that takes long'
+    $ring = Wait-Ring $start $first 'While a command runs'
+    $frames = @(Get-BarFrames $start)
+    $waited = [double]$frames[0].time_ms - [double]@(Get-Frames $start)[0].time_ms
+    if (-not (Test-Only $frames[0] $first.Title) -or @($frames | Select-Object -Skip 1 | Where-Object { -not (Test-Only $_ $ring) }).Count -gt 0) {
+        Show-Lines $frames
+        throw "While a command runs, the window did not draw the title of its tab, $(Show-Rect $first.Title), and then only its ring, $(Show-Rect $ring)."
+    }
+    # The first frame is the one of the first letter of the command, or of
+    # a letter or two more.
+    if ($waited -lt 450) {
+        Show-Lines (Get-Frames $start)
+        throw "The ring showed $([int]$waited) ms after the command started, instead of half a second."
+    }
+    $frames = Assert-Turns $ring 'While a command runs'
+    Wait-Capture { Get-RingProblem $ring 'While a command runs' }
+    $times = @($frames | ForEach-Object { [double]$_.time_ms })
+    $every = Get-Median @(foreach ($index in 1..($times.Count - 1)) { $times[$index] - $times[$index - 1] })
+    $took = Get-Median @($frames | ForEach-Object { ([double]$_.compose_us + [double]$_.present_us) / 1000 })
+    $start = @(Get-Log).Count
+    $null = $end.Set()
+    Assert-Gone $start $ring $first 'Once the command ends'
+    Write-Host "OK: while a command runs in the tab that the window shows, and writes nothing, a ring shows before its title ($([int]$waited) ms after the command), and turns: each step draws only its $($ring.Right - $ring.Left) x $($ring.Bottom - $ring.Top) pixels, each $(Format-Number $every '0') ms, in $(Format-Number $took '0.00') ms; once the command ends, the title goes back to its place, and nothing else is drawn."
+```
+
+**2. Unha orde que tarda**, coma di o comentario:
+
+- **O título e o anel**: o primeiro fotograma da barra debuxou só o sitio do título, e todos os demais, só o anel.
+- **`$waited`**: o que pasou desde o primeiro fotograma despois de teclear, o dunha das primeiras letras, ata o do título. O límite son 450 ms, e non 500, porque ese primeiro fotograma pode chegar cando a orde xa empezou.
+- **Os pasos**, e as capturas; despois, `$every` e `$took` son os números que se escriben: o tempo entre dous fotogramas, e o que custa cada un.
+- **O fin**: `$end` deixa rematar a orde, e o anel marcha.
+
+```powershell
+    # 3. In a second tab, a program that says nothing.
+    Send-Chord 'Ctrl', 'Shift' $VK_T
+    Wait-For { @(Get-Shells).Count -eq 2 } { 'Ctrl+Shift+T did not open a second tab.' }
+    Wait-Title 'meiga-spinner-2' 'After Ctrl+Shift+T'
+    $bar = Get-Bar 2
+    $first, $second = $bar.Tabs
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Assert-Nothing $start 'With a program that says nothing'
+```
+
+**3. Un programa que non di nada.** Ctrl+Maiús+T abre a segunda tab, co script, e a barra calcúlase outra vez. Nun segundo non se debuxa nada, tampouco no terminal, porque o script oculta o cursor.
+
+```powershell
+    # 4. While it says that it has done a part of its work, with OSC 9;4, and
+    # then that it works, with OSC 7501, without any text. The other way
+    # round, what it said with OSC 7501 would go before the rest.
+    foreach ($case in @('OSC 9 ; 4 ; 3', 'OSC 9 ; 4 ; 0'), @('OSC 7501 ; state=working', 'OSC 7501 ; state=idle')) {
+        $start = @(Get-Log).Count
+        Invoke-Step $case[0]
+        $ring = Wait-Ring $start $second "After $($case[0])"
+        $null = Assert-Turns $ring "After $($case[0])"
+        $start = @(Get-Log).Count
+        Invoke-Step $case[1]
+        Assert-Gone $start $ring $second "After $($case[1])"
+        Wait-Quiet 400
+    }
+    Write-Host 'OK: a program that says nothing, and that no shell tells of, has no ring, and nothing is drawn; while it says that it has done a part of its work (OSC 9;4), or that it works (OSC 7501), without any text, its tab has one.'
+```
+
+**4. Un programa que o di**: as dúas parellas de secuencias, primeiro as de OSC 9;4. Coma di o comentario, non podería ser ao revés: o que di un programa con OSC 7501 vale máis ca o seu progreso, e despois del o progreso xa non contaría (decisión 2).
+
+```powershell
+    # 5. A command that takes long in the first tab, which the window stops
+    # showing meanwhile.
+    Send-Chord 'Ctrl' $VK_TAB
+    Wait-For { (Get-Title) -ne 'meiga-spinner-2' } { 'Ctrl+Tab did not show the first tab.' }
+    $start = @(Get-Log).Count
+    Send-Line 'Invoke-Long'
+    Wait-Began 'a command that takes long, with two tabs'
+    $null = Wait-Ring $start $first 'While a command runs, with two tabs'
+    Send-Chord 'Ctrl' $VK_TAB
+    Wait-Title 'meiga-spinner-2' 'After Ctrl+Tab'
+    $start = @(Get-Log).Count
+    $ring = Wait-Ring $start $first 'While a command runs in a tab that the window does not show'
+    $null = Assert-Turns $ring 'While a command runs in a tab that the window does not show'
+    $start = @(Get-Log).Count
+    $null = $end.Set()
+    # The shell writes its prompt: the mark that says so may come in a frame
+    # of its own.
+    Assert-Gone $start $ring $first 'Once the command of a tab that the window does not show ends' 2
+    Wait-Quiet 400
+    Write-Host 'OK: the ring of a tab that the window does not show turns too, in the frames of its steps alone, and goes when its command ends.'
+```
+
+**5. Unha tab oculta.** Ctrl+Tab mostra a primeira tab, e nela empeza a orde que tarda. Con outro Ctrl+Tab a xanela mostra a segunda, e o anel da primeira segue xirando, no mesmo sitio. Cando a orde remata, o título pode debuxarse dúas veces, coma di o comentario: a marca do *prompt* pode chegar despois do fin da orde, noutro fotograma.
+
+```powershell
+    # 6. A ring while the window is minimized.
+    $start = @(Get-Log).Count
+    Invoke-Step 'OSC 7501 ; state=working'
+    $null = Wait-Ring $start $second 'With a program that works'
+    $null = $api::ShowWindowAsync($window, $SW_MINIMIZE)
+    Wait-For { $api::IsIconic($window) } { 'The window was not minimized.' }
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Assert-Nothing $start 'With a ring, while the window is minimized'
+    $null = $api::ShowWindowAsync($window, $SW_RESTORE)
+    Wait-For { -not $api::IsIconic($window) } { 'The window was not restored.' }
+    $ring = Wait-Ring $start $second 'Once the window is restored'
+    $null = Assert-Turns $ring 'Once the window is restored'
+    Write-Host 'OK: while the window is minimized, nothing is drawn, although a program works; once it is restored, its ring turns again.'
+```
+
+**6. A xanela minimizada.** O script di que traballa, e sae o anel. Coa xanela minimizada, un segundo sen ningún fotograma; restaurada, o anel xira outra vez, e non hai que pedirllo.
+
+```powershell
+    # 7. Without rings, and with them again, as config.toml says when the
+    # window gets the focus.
+    Set-Config 'false'
+    Send-Focus
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Assert-Nothing $start 'With spinner = false in config.toml'
+    Set-Config 'true'
+    Send-Focus
+    $ring = Wait-Ring $start $second 'With spinner = true in config.toml'
+    $null = Assert-Turns $ring 'With spinner = true in config.toml'
+    $start = @(Get-Log).Count
+    Invoke-Step 'OSC 7501 ; state=idle'
+    Assert-Gone $start $ring $second 'Once the program is done'
+    Write-Host 'OK: with spinner = false in config.toml, once the window gets the focus, the ring goes, and nothing is drawn while the program works; with spinner = true, it turns again.'
+```
+
+**7. `spinner = false`.** O programa do paso 6 segue traballando. meiga le outra vez o `config.toml` cando a xanela recupera o foco, e o anel marcha; con `true`, volta. Ao final, o programa di que rematou.
+
+```powershell
+    # 8. Closing the window ends meiga and its programs, without a question:
+    # nothing works in them.
+    $shells = @(Get-Shells)
+    if (-not $api::PostMessageW($window, $WM_CLOSE, [UIntPtr]::Zero, [IntPtr]::Zero)) {
+        throw "Could not ask the window of $exe to close."
+    }
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        throw "$exe was still running $TimeoutSeconds s after its window closed."
+    }
+    if ($process.ExitCode -ne 0) {
+        throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+    }
+    foreach ($shell in $shells) { Wait-Ended $shell.ProcessId "$($shell.Name), in a tab," }
+    Write-Host 'OK: closing the window ends meiga.exe with exit code 0, and its programs.'
+
+    $historyAfter = Get-HistoryState
+    if ($historyAfter -ne $historyBefore) {
+        throw "The history file of PSReadLine of the user changed: $historyBefore before the check, $historyAfter after it."
+    }
+    Write-Host 'OK: the history file of PSReadLine of the user did not change.'
+    $passed = $true
+}
+finally {
+    Split-Input
+    if ($process) {
+        if (-not $process.HasExited) {
+            $process.Kill()
+        }
+        $process.Dispose()
+    }
+    if ($null -ne $pointer) {
+        $null = $api::SetCursorPos($pointer.X, $pointer.Y)
+    }
+    $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    foreach ($event in $go, $done, $end, $began) { $event.Dispose() }
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    if ($passed) {
+        Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue
+    }
+    elseif (Test-Path -LiteralPath $log) {
+        Write-Host "Kept $log"
+    }
+}
+```
+
+**8. O fin**, e o `finally`, coma en `check-settings.ps1`. Despois de que meiga e os programas das tabs rematen, compárase o historial. O `finally` solta ademais os catro eventos.
+
+A CI executa este script en cada PR, despois de `check-mode.ps1`, no paso *Check the ring of the tabs where something works*, e tamén a escala 175 % (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
+
 ## `tools/check-links.ps1`
 
 Desde a subfase 8.5. Comproba as ligazóns da saída de `meiga.exe`, as de OSC 8, e a dona da xanela da consola dos seus programas ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 12; [Subfases › 8.5](../subfases/8.5-ligazons.md); [Tecnoloxías › As ligazóns da saída e os diálogos dos programas](../tecnoloxias.md#92-as-ligazóns-da-saída-e-os-diálogos-dos-programas)): que o Ctrl+clic nunha ligazón a un arquivo o abre, sen que o programa, que pediu o rato, reciba nada dese clic; que unha ligazón a un arquivo que non está non executa nada, e unha a un arquivo que executa un programa pregunta antes; que unha ligazón a outro esquema non se abre, e unha caixa de mensaxe di por que; que as ligazóns levan un subliñado de puntos, e, co punteiro enriba, un liso e a súa descrición emerxente; que a liña do fin non é parte da ligazón que deixa aberta un programa; e que a xanela da consola do programa ten coma dona a de meiga, para que os diálogos dos programas de consola vaian diante dela. É a comprobación con xanela número 29, e a quinta que le os píxeles da xanela, coma [`check-config.ps1`](#toolscheck-configps1), da que colle a captura, as xanelas e as caixas de mensaxe, e [`check-theme.ps1`](#toolscheck-themeps1), da que colle o punteiro do sistema: un subliñado ou unha descrición emerxente só se ven neles. Corre tamén na CI. Arranca meiga unha vez, cun `APPDATA` e un `LOCALAPPDATA` propios e baleiros, e cun script de PowerShell na súa tab, que lle pregunta ao terminal o tamaño da súa zona de texto en píxeles, coma o de [`check-mouse.ps1`](#toolscheck-mouseps1), escribe nun rexistro a dona da xanela da súa consola e escribe cinco ligazóns: a dous arquivos dun cartafol da comprobación, un de texto, `note.txt`, e un de ordes, `run.cmd`; a `run`, o mesmo sen a extensión, que non está; a `ms-settings:display`; e a unha páxina web, en maxenta, ao carón do mesmo texto sen a ligazón. Despois le a súa entrada coma a envía un terminal, co rato en SGR, coma a fase *Terminal* de `check-mouse.ps1`. A comprobación publica na xanela os clics, co Ctrl no seu `wParam`, e unha tecla, co fío da xanela suspendido, coma `check-mouse.ps1`; le as caixas de mensaxe de meiga, de calquera dos seus fíos, e preme os seus botóns; le os píxeles que ten a área cliente da xanela, desde o seu contexto de dispositivo; e leva o punteiro do sistema enriba da ligazón á páxina web, coa xanela por riba das outras, sen activala.
@@ -49803,10 +51055,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a 10.1, con [`check-settings.ps1`](#toolscheck-settingsps1), son 61. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54; na 9.3, con [`pgo.ps1`](#toolspgops1), 55; na 9.5, cos tres da comparación ([`perf/compare.ps1`](perf.md#toolsperfcompareps1) e os que o acompañan), 58; e no M9, con [`make-icon.ps1`](#toolsmake-iconps1) e [`check-icon.ps1`](#toolscheck-iconps1), 60:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a 10.3, con [`check-spinner.ps1`](#toolscheck-spinnerps1), son 63. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54; na 9.3, con [`pgo.ps1`](#toolspgops1), 55; na 9.5, cos tres da comparación ([`perf/compare.ps1`](perf.md#toolsperfcompareps1) e os que o acompañan), 58; no M9, con [`make-icon.ps1`](#toolsmake-iconps1) e [`check-icon.ps1`](#toolscheck-iconps1), 60; na 10.1, con [`check-settings.ps1`](#toolscheck-settingsps1), 61; e na 10.2, con [`check-mode.ps1`](#toolscheck-modeps1), 62:
 
 ```text
-OK: the 61 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 63 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |

@@ -2,8 +2,9 @@
 //! find what the shell says about itself, which `vte` ignores (ADR 0007 and
 //! ADR 0032): its folder, with OSC 7 or OSC 9;9, and where it is between its
 //! prompt and the output of a command, with OSC 133, whose mark B of bash
-//! also says its distribution of WSL (ADR 0042). It only reads the bytes:
-//! the parser gets them unchanged.
+//! also says its distribution of WSL (ADR 0042). And what the programs say
+//! of their work, with OSC 7501 or OSC 9;4 (ADR 0068). It only reads the
+//! bytes: the parser gets them unchanged.
 //!
 //! An OSC starts at `ESC ]`. The scanner looks for its `]` with `memchr`,
 //! many bytes at a time, and checks that an ESC comes right before it, so it
@@ -19,6 +20,7 @@
 use memchr::memmem::Finder;
 
 use super::shell_state::{Folder, IntegratedShell, Mark};
+use super::work::{self, Status};
 use crate::wsl::Distribution;
 
 /// The most bytes of text that the scanner keeps of an OSC that it reads:
@@ -40,7 +42,7 @@ const CAN: u8 = 0x18;
 const SUB: u8 = 0x1a;
 const ESC: u8 = 0x1b;
 
-/// What the shell said, in the order that it said it.
+/// What the shell, or another program, said, in the order that it said it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Report {
     /// Its folder: OSC 7 or OSC 9;9.
@@ -51,6 +53,8 @@ pub enum Report {
     /// after this runs, as the shell integration of meiga says in it, with
     /// `wsl=` and `mnt=` (ADR 0042).
     Distribution(Distribution),
+    /// What a program says of its work: OSC 7501 or OSC 9;4 (ADR 0068).
+    Status(Status),
 }
 
 /// The OSCs that the scanner reads.
@@ -58,10 +62,13 @@ pub enum Report {
 enum Kind {
     /// OSC 7: the folder as a URL.
     Url,
-    /// OSC 9, of ConEmu, whose 9;9 is the folder as a path of Windows.
+    /// OSC 9, of ConEmu, whose 9;9 is the folder as a path of Windows, and
+    /// whose 9;4 is a progress.
     ConEmu,
     /// OSC 133: the marks around the prompt and the commands.
     Mark,
+    /// OSC 7501: the status of a program.
+    Status,
 }
 
 /// Where the scanner is.
@@ -76,14 +83,14 @@ enum State {
     Text(Kind),
 }
 
-/// Finds what the shell says in the output of the program.
+/// Finds what the shell, and the other programs, say in the output.
 #[derive(Clone, Debug)]
 pub struct Scanner {
     finder: Finder<'static>,
     state: State,
     /// The number of the OSC, while it can still be one of those that the
-    /// scanner reads: 7, 9 or 133.
-    number: [u8; 3],
+    /// scanner reads: 7, 9, 133 or 7501.
+    number: [u8; 4],
     number_len: usize,
     /// The text of the OSC, without the bytes that `vte` ignores in it.
     text: Vec<u8>,
@@ -102,7 +109,7 @@ impl Scanner {
         Self {
             finder: Finder::new(b"\x1b]"),
             state: State::Ground { escape: false },
-            number: [0; 3],
+            number: [0; 4],
             number_len: 0,
             text: Vec::new(),
             too_long: false,
@@ -110,10 +117,10 @@ impl Scanner {
     }
 
     /// Reads the next bytes of the output, and gives `report` what the shell
-    /// said in them, in order, with where in `bytes` each one ends: the byte
-    /// that ends its OSC, BEL, CAN, SUB or ESC, which `vte` reads next. The
-    /// cursor of the screen is where it was before the OSC, which moves
-    /// nothing.
+    /// and the other programs said in them, in order, with where in `bytes`
+    /// each one ends: the byte that ends its OSC, BEL, CAN, SUB or ESC, which
+    /// `vte` reads next. The cursor of the screen is where it was before the
+    /// OSC, which moves nothing.
     pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report, usize)) {
         let mut rest = bytes;
         while !rest.is_empty() {
@@ -207,6 +214,7 @@ impl Scanner {
                         b"7" => self.start_text(Kind::Url),
                         b"9" => self.start_text(Kind::ConEmu),
                         b"133" => self.start_text(Kind::Mark),
+                        b"7501" => self.start_text(Kind::Status),
                         _ => State::Ground { escape: false },
                     };
                     return &bytes[at + 1..];
@@ -221,7 +229,7 @@ impl Scanner {
                     // Any other OSC goes on as text, until the next ESC ].
                     if !matches!(
                         &self.number[..self.number_len],
-                        b"7" | b"9" | b"1" | b"13" | b"133"
+                        b"7" | b"9" | b"1" | b"13" | b"133" | b"75" | b"750" | b"7501"
                     ) {
                         self.state = State::Ground { escape: false };
                         return &bytes[at + 1..];
@@ -305,8 +313,11 @@ fn said(kind: Kind, text: &[u8], mut report: impl FnMut(Report)) {
 fn read(kind: Kind, text: &[u8]) -> Option<Report> {
     match kind {
         Kind::Url => url_folder(text).map(Report::Folder),
-        Kind::ConEmu => conemu_folder(text).map(Report::Folder),
+        Kind::ConEmu => conemu_folder(text)
+            .map(Report::Folder)
+            .or_else(|| work::progress(text).map(Report::Status)),
         Kind::Mark => mark(text).map(Report::Mark),
+        Kind::Status => work::status(text).map(Report::Status),
     }
 }
 
@@ -357,8 +368,8 @@ const fn hex(byte: u8) -> Option<u8> {
 }
 
 /// OSC 9;9, of ConEmu: the path of Windows, after `9;`, as it comes or
-/// between quotes. The other OSC 9, as the progress (9;4) or the
-/// notifications, are not folders.
+/// between quotes. The other OSC 9, as the progress (9;4, which
+/// [`work::progress`] reads) or the notifications, are not folders.
 fn conemu_folder(text: &[u8]) -> Option<Folder> {
     let path = text.strip_prefix(b"9;")?;
     let path = match path {

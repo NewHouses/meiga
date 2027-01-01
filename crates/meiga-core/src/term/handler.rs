@@ -27,6 +27,9 @@
 //! (subphase 10.2, ADR 0067): whether it is dark or light (`CSI ? 996 n`),
 //! and that it tells them when it changes (`?2031`), which the terminal does
 //! ([`super::Terminal::set_theme`]).
+//!
+//! The reset also drops what the programs said of their work
+//! ([`super::work`]), which the scanner reads.
 
 use std::sync::Mutex;
 
@@ -44,6 +47,7 @@ use alacritty_terminal::vte::ansi::{
 use super::cluster::{self, Run};
 use super::keyboard::{self, Keyboard};
 use super::title::Titles;
+use super::work::Statuses;
 use super::{Listener, Pending, link, lock, resize, scheme_report};
 use crate::color::Palette;
 
@@ -79,6 +83,8 @@ pub(super) struct Hooked<'a> {
     pub region_below_top: &'a mut bool,
     /// The title of the program, and the ones that it saved.
     pub titles: &'a mut Titles,
+    /// What the programs said of their work.
+    pub statuses: &'a mut Statuses,
     /// win32-input-mode is on.
     pub win32_input: &'a mut bool,
     /// What the program asked for with the kitty keyboard protocol.
@@ -619,9 +625,10 @@ impl Handler for Hooked<'_> {
     /// screen again, and win32-input-mode and the reports of the theme are
     /// off, as every mode, and so are the flags of the keyboard, also the
     /// ones that programs saved; the character set that maps the characters
-    /// is G0 again, also the one that the cursor saved in each screen. The
-    /// title, and the ones that the program saved, stay. The command line of
-    /// the last prompt is not where it was.
+    /// is G0 again, also the one that the cursor saved in each screen. What
+    /// the programs said of their work goes, as its protocol asks (ADR 0068).
+    /// The title, and the ones that the program saved, stay. The command line
+    /// of the last prompt is not where it was.
     #[inline]
     fn reset_state(&mut self) {
         self.run.end();
@@ -631,6 +638,7 @@ impl Handler for Hooked<'_> {
         *self.win32_input = false;
         *self.scheme_reports = false;
         *self.keyboard = Keyboard::default();
+        self.statuses.clear();
         *self.written = true;
         if self.primary.take().is_some() {
             resize::new_primary(self.term, self.history_size);

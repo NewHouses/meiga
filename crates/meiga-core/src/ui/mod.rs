@@ -1,11 +1,13 @@
 //! The parts of the interface that meiga draws itself, without Windows: the
 //! layouts, which say where each part goes, at the scale of the window, and
-//! what is under a point; and the text field, which edits a line of text.
+//! what is under a point; the text field, which edits a line of text; and
+//! the spinner of a tab, which says when it shows and how far it turned.
 
 pub mod explorer;
 pub mod field;
 pub mod menu;
 pub mod settings;
+pub mod spinner;
 pub mod tabbar;
 pub mod titlebar;
 pub mod tooltip;
