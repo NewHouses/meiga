@@ -11,6 +11,11 @@
 //! no predictions. The script is in a folder with quotes, spaces and
 //! accents, as the one of a user can be, and so is the folder where
 //! PowerShell starts. Without PowerShell 7, only Windows PowerShell runs.
+//!
+//! The last test only starts a program of the Microsoft Store, without the
+//! script, while another one of its package runs (ADR 0011). It is not with
+//! the ones of `conpty.rs` because one more session, at the same time, makes
+//! those that measure times fail more.
 
 // Clippy allows them in test functions (clippy.toml), but not in the helpers
 // of an integration test, where a panic is also how a test fails.
@@ -18,8 +23,9 @@
 
 use std::env;
 use std::fs;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process;
+use std::process::{self, Child, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -31,6 +37,7 @@ use meiga_core::shell;
 use meiga_core::term::{Folder, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
+use windows_sys::Win32::System::Threading::CREATE_SUSPENDED;
 
 /// The script, as meiga writes it.
 const SCRIPT: &str = include_str!("../../../shell-integration/meiga.ps1");
@@ -982,4 +989,58 @@ fn the_explorer_takes_powershell_to_any_folder_and_writes_any_path() {
             "{name}: {tested:?}"
         );
     }
+}
+
+/// A program of the Microsoft Store that says its version, by its alias, or
+/// `None` if there is none: PowerShell, or winget, which Windows 11 brings.
+fn store_program() -> Option<PathBuf> {
+    let aliases = PathBuf::from(env::var_os("LOCALAPPDATA")?).join(r"Microsoft\WindowsApps");
+    [
+        r"Microsoft.PowerShell_8wekyb3d8bbwe\pwsh.exe",
+        r"Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\winget.exe",
+    ]
+    .into_iter()
+    .map(|alias| aliases.join(alias))
+    // An alias is a link that only Windows can open.
+    .find(|alias| alias.symlink_metadata().is_ok())
+}
+
+/// A process that never runs, and that ends when it is dropped, also if the
+/// test fails.
+struct Suspended(Child);
+
+impl Suspended {
+    fn new(program: &Path) -> Self {
+        let process = process::Command::new(program)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_SUSPENDED)
+            .spawn()
+            .unwrap();
+        Self(process)
+    }
+}
+
+impl Drop for Suspended {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[test]
+fn a_program_of_the_store_starts_while_another_one_of_its_package_runs() {
+    // As PowerShell in a second tab. Windows puts the programs of a package
+    // in a job that they share, which has to fit with the one of the session.
+    // Without any, as CI may be, the test says so and passes.
+    let Some(program) = store_program() else {
+        println!("No program of the Microsoft Store");
+        return;
+    };
+    // It only keeps the job of the package.
+    let _other = Suspended::new(&program);
+    let line = format!("\"{}\" --version", program.display());
+    let mut session = Session::start(&line, &profiles::system_folder().unwrap());
+    assert_eq!(session.end(), Some(0));
 }
