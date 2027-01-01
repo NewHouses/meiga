@@ -4163,9 +4163,10 @@ mod tests {
             let side = side as usize;
             let mut pixels = vec![0; side * side];
             let mut canvas = Canvas::new(&mut pixels, size, side).unwrap();
-            canvas.fill(whole, BAR);
             draw_gear(&mut canvas, whole, TEXT, BAR);
             let gear = |x: usize, y: usize| pixels[y * side + x];
+            // What it does not cover stays as it was.
+            assert_eq!(gear(0, 0), 0);
             for y in 0..side {
                 for x in 0..side {
                     let turned = [gear(side - 1 - x, y), gear(x, side - 1 - y), gear(y, x)];

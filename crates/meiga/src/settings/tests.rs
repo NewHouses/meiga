@@ -207,14 +207,22 @@ impl Page {
 
     /// The same, but only `clip` is drawn.
     fn draw_in(&mut self, clip: Rect) -> Vec<u32> {
-        let fonts = FontSystem::new().unwrap();
-        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
-        let size = Size::new(AREA.right as u32, AREA.bottom as u32);
-        let mut pixels = vec![0; (size.width * size.height) as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, size.width as usize).unwrap();
-        self.view.draw(&mut canvas.clipped(clip), &mut font);
-        pixels
+        drawn(|canvas, font| self.view.draw(&mut canvas.clipped(clip), font))
     }
+}
+
+/// The pixels of a window as wide and as high as [`AREA`] needs, once `draw`
+/// drew in it.
+fn drawn(draw: impl FnOnce(&mut Canvas<'_>, &mut Font)) -> Vec<u32> {
+    let fonts = FontSystem::new().unwrap();
+    let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+    let size = Size::new(AREA.right as u32, AREA.bottom as u32);
+    let mut pixels = vec![0; (size.width * size.height) as usize];
+    draw(
+        &mut Canvas::new(&mut pixels, size, size.width as usize).unwrap(),
+        &mut font,
+    );
+    pixels
 }
 
 /// The pixel at `at`.
@@ -227,6 +235,19 @@ fn has(pixels: &[u32], area: Rect, color: Rgb) -> bool {
     (area.top..area.bottom).any(|y| {
         (area.left..area.right).any(|x| color_at(pixels, Point::new(x, y)) == pixel(color))
     })
+}
+
+/// Checks that `pixels` and `expected` have the same in `area`, but in
+/// `hole`.
+fn assert_same(pixels: &[u32], expected: &[u32], area: Rect, hole: Rect) {
+    for y in area.top..area.bottom {
+        for x in area.left..area.right {
+            let at = Point::new(x, y);
+            if !hole.contains_point(at) {
+                assert_eq!(color_at(pixels, at), color_at(expected, at), "{at:?}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -897,6 +918,7 @@ fn the_scroll_bar_moves_the_rows() {
     let next = page.view.update(start).unwrap();
     assert!(next > start && next <= start + Duration::from_secs(1));
     assert_eq!(page.layout().offset(), step);
+    assert!(!page.view.has_damage());
     assert!(page.view.update(next).is_some());
     assert_eq!(page.layout().offset(), 2 * step);
     assert!(page.damage().contains(&view));
@@ -1239,9 +1261,11 @@ fn a_shortcut_lights_up_and_shows_that_it_waits() {
     assert_eq!(color_at(&pixels, edge(add)), pixel(UI.highlight));
     assert_eq!(color_at(&pixels, edge(reset)), pixel(UI.surface));
     assert!(has(&pixels, layout.chip_text(chord, Some(cross)), UI.text));
+    assert!(has(&pixels, layout.glyph(cross), UI.shortcut));
     assert!(has(&pixels, add, UI.shortcut));
     for (part, hovered, pressed) in [
         (chord, UI.selected, UI.pressed),
+        (cross, UI.selected, UI.pressed),
         (add, UI.selected, UI.pressed),
         (reset, UI.highlight, UI.pressed),
     ] {
@@ -1372,4 +1396,209 @@ fn the_texts_of_the_page_are_easy_to_read_in_every_theme() {
             assert!(contrast >= 3.0, "{name}: {contrast}");
         }
     }
+}
+
+#[test]
+fn the_scroll_bar_counts_the_pixels_of_the_rows_from_the_last_one() {
+    let mut page = Page::over(LOW, Section::Shortcuts, "");
+    let height = page.layout().view().height();
+    let last = page.layout().last_offset() as usize;
+    let mut rows = Rows(&mut page.view.open.as_mut().unwrap().layout);
+    assert_eq!(u32::from(rows.rows()), height);
+    for offset in [0, 100, last] {
+        rows.scroll_to(offset);
+        assert_eq!(rows.history(), History { rows: last, offset });
+    }
+}
+
+#[test]
+fn a_lower_window_keeps_in_view_where_the_keyboard_is_and_what_waits_for_its_keys() {
+    let add = |page: &Page| page.layout().item(18, Item::Add).unwrap();
+    let shows = |page: &Page| page.layout().view().contains(add(page));
+    let mut page = Page::new(Section::Shortcuts, "");
+    assert!(shows(&page) && add(&page).top > LOW.bottom);
+    // With the mouse it waits for its keys, and stops waiting. The keyboard
+    // does not show: the rows stay where they were.
+    let room = add(&page);
+    page.click(middle(room));
+    page.click(middle(room));
+    assert_eq!(page.focus(), (Part::Item(18, Item::Add), false));
+    assert!(!page.view.is_waiting());
+    page.view.place(LOW, 96, CELL);
+    assert_eq!(page.layout().offset(), 0);
+    page.view.place(AREA, 96, CELL);
+    page.click(middle(room));
+    assert!(page.view.is_waiting());
+    page.view.place(LOW, 96, CELL);
+    assert!(shows(&page));
+    // With the keys, it shows.
+    let mut page = Page::new(Section::Shortcuts, "");
+    let label = page.open().rows[18].label.clone();
+    page.go_to(&label, Item::Add);
+    assert_eq!(page.layout().offset(), 0);
+    page.view.place(LOW, 96, CELL);
+    assert!(shows(&page));
+}
+
+#[test]
+fn from_a_shortcut_that_a_row_does_not_have_the_keyboard_goes_to_its_last_one() {
+    let [first, second, third] = [0, 1, 2].map(Item::Chord);
+    assert_eq!(like(third, &[first, second, Item::Add]), second);
+}
+
+#[test]
+fn what_the_list_covers_is_not_drawn_below_it() {
+    let mut page = Page::new(Section::Appearance, "");
+    page.click(page.at("Font", Item::List));
+    let number = page.layout().number(page.row("Font size"));
+    assert!(page.view.list.covers(number));
+    page.view.cells.clear();
+    page.draw_in(number);
+    assert_eq!(page.view.cells.len(), 0);
+}
+
+#[test]
+fn a_text_goes_where_its_room_says_and_ends_with_dots_if_it_does_not_fit() {
+    /// A room, what the pen writes in it, and the texts that it has then,
+    /// each one from a point.
+    type Case<'a> = (
+        Rect,
+        &'a dyn Fn(&mut Pen<'_>, &mut Canvas<'_>, Rect),
+        &'a [(&'a str, Point)],
+    );
+    let ink = Ink::new(UI.text, UI.surface).bold(true);
+    let bold = FontStyle {
+        bold: true,
+        italic: false,
+    };
+    let mut cell = Size::default();
+    drawn(|_, font| cell = font.cell());
+    let (width, height) = (cell.width as i32, cell.height as i32);
+    let (left, top) = (20, 50);
+    // Five cells and a bit more, and two with four pixels on one side and
+    // five on the other.
+    let five = Rect::new(left, top, left + 5 * width + 3, top + height + 7);
+    let two = Rect::new(left, top, left + 2 * width + 9, top + height);
+    let lines = Rect::new(left, top, left + 8 * width, top + 5 * height);
+    let cases: [Case<'_>; 4] = [
+        (
+            five,
+            &|pen, canvas, room| pen.write(canvas, room, "Settings", ink),
+            &[("Sett\u{2026}", Point::new(left, top + 3))],
+        ),
+        (
+            five,
+            &|pen, canvas, room| pen.write_centred(canvas, room, "Settings", ink),
+            &[("Sett\u{2026}", Point::new(left, top + 3))],
+        ),
+        (
+            two,
+            &|pen, canvas, room| pen.write_centred(canvas, room, "72", ink),
+            &[("72", Point::new(left + 4, top))],
+        ),
+        (
+            lines,
+            &|pen, canvas, room| {
+                let text = ["Settings", "Reset"].map(str::to_owned);
+                let below = pen.write_lines(canvas, room, &text, ink);
+                assert_eq!(below.top, top + 2 * height);
+            },
+            &[
+                ("Settings", Point::new(left, top)),
+                ("Reset", Point::new(left, top + height)),
+            ],
+        ),
+    ];
+    for (room, write, texts) in cases {
+        let written = drawn(|canvas, font| {
+            canvas.fill(AREA, UI.surface);
+            let (cells, ui) = (&mut Vec::new(), &UI);
+            write(&mut Pen { font, cells, ui }, canvas, room);
+        });
+        let expected = drawn(|canvas, font| {
+            canvas.fill(AREA, UI.surface);
+            for (text, at) in texts {
+                let cells: Vec<_> = text::cells(text).collect();
+                let canvas = &mut canvas.clipped(room);
+                font.draw(canvas, *at, &cells, bold, UI.text, UI.surface);
+            }
+        });
+        assert_same(&written, &expected, AREA, Rect::EMPTY);
+    }
+}
+
+#[test]
+fn the_corners_of_a_switch_are_round_and_an_outline_follows_the_ones_of_its_box() {
+    assert_eq!(
+        without_border(Rect::new(10, 20, 50, 60), 3),
+        Rect::new(13, 23, 47, 57)
+    );
+    let mut page = Page::new(Section::Terminal, "session = false\n");
+    let layout = page.layout().clone();
+    let border = |color, thick, radius| Border {
+        thick,
+        color,
+        radius,
+    };
+    let off = page.room("Restore the tabs when meiga starts", Item::Switch);
+    let expected = drawn(|canvas, _| {
+        canvas.fill(AREA, UI.surface);
+        let border = border(UI.shortcut, 1, 10);
+        draw_box(canvas, off, border, UI.surface, UI.surface);
+        canvas.fill_rounded(layout.knob(off, false), 6, UI.shortcut, UI.surface);
+    });
+    assert_same(&page.draw(), &expected, off, Rect::EMPTY);
+    // The corners of a box are of 4 pixels, and its outline is 3 around it.
+    for (label, item, round) in [
+        ("Default profile", Item::List, 7),
+        ("Restore the tabs when meiga starts", Item::Switch, 13),
+    ] {
+        page.go_to(label, item);
+        let room = page.room(label, item);
+        let (outline, _) = layout.focus(room);
+        let expected = drawn(|canvas, _| {
+            canvas.fill(AREA, UI.surface);
+            let border = border(UI.matched, 2, round);
+            draw_box(canvas, outline, border, UI.surface, UI.surface);
+        });
+        assert_same(&page.draw(), &expected, outline, room);
+    }
+}
+
+#[test]
+fn the_borders_get_thicker_with_the_scale_and_what_they_hold_makes_room_for_them() {
+    // At 300 % they are of 3 pixels, with corners of 12.
+    let mut page = Page::new(Section::Appearance, "");
+    page.view.place(AREA, 288, Size::new(21, 48));
+    let chosen = page.room("Theme", Item::Card(0));
+    let pixels = page.draw();
+    for (by, color) in [(5, UI.matched), (6, theme::DEFAULT.palette.background)] {
+        let at = Point::new(middle(chosen).x, chosen.top + by);
+        assert_eq!(color_at(&pixels, at), pixel(color));
+    }
+    // A button lights up inside the border, as far from it as it is thick.
+    // The corners of the outline of the keyboard reach the ones of the box.
+    page.go_to("Font size", Item::Less);
+    let less = page.room("Font size", Item::Less);
+    page.view.moved(middle(less), page.now);
+    let layout = page.layout().clone();
+    let number = layout.number(page.row("Font size"));
+    let expected = drawn(|canvas, _| {
+        canvas.fill(AREA, UI.surface);
+        let (outline, _) = layout.focus(number);
+        for (room, thick, color, radius) in
+            [(outline, 6, UI.matched, 21), (number, 3, UI.border, 12)]
+        {
+            let border = Border {
+                thick,
+                color,
+                radius,
+            };
+            draw_box(canvas, room, border, UI.surface, UI.surface);
+        }
+        let lit = without_border(less, 6);
+        canvas.fill_rounded(lit, 9, UI.highlight, UI.surface);
+        draw_minimize(canvas, layout.glyph(less), 3, UI.text);
+    });
+    assert_same(&page.draw(), &expected, less, Rect::EMPTY);
 }
