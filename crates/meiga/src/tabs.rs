@@ -1681,12 +1681,12 @@ impl Tabs {
     /// font, the characters that meiga draws itself, the shortcuts, the
     /// frames per second, how the bell warns, where the tabs go and whether
     /// they show their spinner, which ends close them, the folders that the
-    /// search of the explorer skips, and whether meiga saves the session. The running
-    /// programs keep their profile and their shell integration; the new tabs
-    /// run the profiles of the file. Returns the text of the problems of the
-    /// file, if it has any: also when meiga could not read it, and keeps the
-    /// configuration that it had; and after them, why it did not restore the
-    /// file of the session that it took.
+    /// search of the explorer skips, and whether meiga saves the session. The
+    /// running programs keep their profile and their shell integration; the
+    /// new tabs run the profiles of the file. Returns the text of the problems
+    /// of the file, if it has any: also when meiga could not read it, and
+    /// keeps the configuration that it had; and after them, why it did not
+    /// restore the file of the session that it took.
     fn reload(&mut self) -> Option<String> {
         let before = self.shells.appearance().clone();
         let saved = self.shells.session();

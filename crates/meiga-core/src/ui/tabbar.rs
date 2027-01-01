@@ -1571,13 +1571,12 @@ impl Layout {
 
     /// The pointer drags the group at `group` by its label, so that the left
     /// side of its chip goes to `left`, a coordinate of the bar, or its top in
-    /// a column (subphase 6.5): the label and what the row shows of the group
-    /// after it go
-    /// together, as [`drag`](Self::drag) takes a tab, and never into another
-    /// group. The bar shows the group collapsed meanwhile, as Chrome and
-    /// Firefox, so its label goes alone. Returns what changed, as
-    /// [`drag`](Self::drag). Nothing is dragged if the row has no label of
-    /// the group, or while the pointer drags something else.
+    /// a column (subphases 6.5 and 10.4): the label and what the row shows of
+    /// the group after it go together, as [`drag`](Self::drag) takes a tab,
+    /// and never into another group. The bar shows the group collapsed
+    /// meanwhile, as Chrome and Firefox, so its label goes alone. Returns
+    /// what changed, as [`drag`](Self::drag). Nothing is dragged if the row
+    /// has no label of the group, or while the pointer drags something else.
     pub fn drag_group(&mut self, group: usize, left: i32) -> [Rect; 3] {
         let Some(at) = self
             .slots
