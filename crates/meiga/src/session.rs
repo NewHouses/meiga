@@ -19,7 +19,7 @@ use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
 use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal};
+use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal, Work};
 use meiga_core::wsl::Distribution;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
@@ -75,13 +75,14 @@ impl AtPrompt {
 /// the window is minimized, or the tab is hidden, the window does not copy
 /// the screen, so the output does not wake it up again, except to end a
 /// synchronized update in time, and for the title, which the tab bar shows
-/// for every tab (ADR 0020), and for the folder, which a tab shows while
-/// its program gives no title (ADR 0036). When a tab is hidden, the window
-/// forgets the screen and the bell, so the first output and the first bell
-/// after it wake it up, once: its tab tells them (ADR 0025). What a hidden
-/// tab copied to the clipboard waits until the tab is shown, and is dropped
-/// then (ADR 0019), also in a synchronized update that its program has not
-/// ended yet (ADR 0020). The end of the program, or the failure of a
+/// for every tab (ADR 0020), for the folder, which a tab shows while its
+/// program gives no title (ADR 0036), and for its work, whose spinner the
+/// tab shows (ADR 0068): the window takes the three. When a tab is hidden,
+/// the window forgets the screen and the bell, so the first output and the
+/// first bell after it wake it up, once: its tab tells them (ADR 0025). What
+/// a hidden tab copied to the clipboard waits until the tab is shown, and is
+/// dropped then (ADR 0019), also in a synchronized update that its program
+/// has not ended yet (ADR 0020). The end of the program, or the failure of a
 /// program that could not start, always wakes the window up, once (ADR
 /// 0024 and ADR 0028).
 pub struct Shared {
@@ -93,6 +94,10 @@ pub struct Shared {
     pub title_changed: bool,
     /// The shell gave another folder since the window last took it.
     pub folder_changed: bool,
+    /// What says whether the tab works changed since the window last asked
+    /// with [`Shared::take_work`]: what its programs tell of their work, or
+    /// the marks and the title of its shell (ADR 0068).
+    pub work_changed: bool,
     /// The program copied text to the clipboard (OSC 52) since the window
     /// last took it.
     pub clipboard_changed: bool,
@@ -184,6 +189,7 @@ impl Shared {
             screen_changed: false,
             title_changed: false,
             folder_changed: false,
+            work_changed: false,
             clipboard_changed: false,
             bell_rang: false,
             rung: false,
@@ -208,15 +214,20 @@ impl Shared {
         screen || others || sync
     }
 
-    /// Notes the changes of the title, of the folder, of the clipboard and
-    /// the bell, and says whether the window has to be woken up for them.
+    /// Notes the changes of the title, of the folder, of the work, of the
+    /// clipboard and the bell, and says whether the window has to be woken up
+    /// for them.
     fn note_others(&mut self, changes: Changes) -> bool {
         let title = changes.title && !mem::replace(&mut self.title_changed, true);
         let folder = changes.folder && !mem::replace(&mut self.folder_changed, true);
+        // What a program tells, or else whether the shell runs a command,
+        // which its marks say, and in cmd its title.
+        let work = (changes.work || changes.shell || changes.title)
+            && !mem::replace(&mut self.work_changed, true);
         let clipboard = changes.clipboard && !mem::replace(&mut self.clipboard_changed, true);
         let bell = changes.bell && !mem::replace(&mut self.bell_rang, true);
         let rung = changes.bell && self.ring(Instant::now());
-        title || folder || clipboard || bell || rung
+        title || folder || work || clipboard || bell || rung
     }
 
     /// Notes a bell at `now`, for the window to warn as `bell` of
@@ -354,6 +365,26 @@ impl Shared {
         }
     }
 
+    /// Whether something works in the tab, whose program is `command`, for
+    /// the tab to tell it (ADR 0068): while its programs say that they work,
+    /// or, if they say nothing, while its shell runs a command, unless it
+    /// waits for the user ([`Terminal::work`]).
+    pub fn works(&self, command: &str) -> bool {
+        match self.terminal.work() {
+            _ if self.ended => false,
+            Work::Working => true,
+            Work::Resting => false,
+            Work::Unknown => self.runs_command(command),
+        }
+    }
+
+    /// Whether something works in the tab, whose program is `command`, as
+    /// [`Self::works`] says, if what says it changed since the window last
+    /// asked.
+    pub fn take_work(&mut self, command: &str) -> Option<bool> {
+        mem::take(&mut self.work_changed).then(|| self.works(command))
+    }
+
     /// Whether the title of a cmd in the tab of `command` is its own, which
     /// says that it runs no command (ADR 0041): the path of the program of
     /// the tab alone, as cmd gives it again after each command, or the one
@@ -467,18 +498,19 @@ impl Shared {
 
     /// Leaves the terminal as a new program expects it, for the session
     /// that starts again in its tab, as [`Terminal::restart`] says. The
-    /// title, the folder, the text for the clipboard and the end that the
-    /// last program gave, and that the window did not take, are dropped.
-    /// The window forgets the screen and the bell too, as when the tab is
-    /// hidden: it copies the whole screen when it shows the tab, at once if
-    /// the tab is shown, and the first output and the first bell of the new
-    /// program wake it up, once, also while the tab is hidden, so that its
-    /// tab tells them (ADR 0025).
+    /// title, the folder, the work, the text for the clipboard and the end
+    /// that the last program gave, and that the window did not take, are
+    /// dropped. The window forgets the screen and the bell too, as when the
+    /// tab is hidden: it copies the whole screen when it shows the tab, at
+    /// once if the tab is shown, and the first output and the first bell of
+    /// the new program wake it up, once, also while the tab is hidden, so
+    /// that its tab tells them (ADR 0025).
     pub fn restart(&mut self) {
         self.terminal.restart();
         self.screen_changed = false;
         self.title_changed = false;
         self.folder_changed = false;
+        self.work_changed = false;
         self.clipboard_changed = false;
         self.bell_rang = false;
         self.rung = false;
@@ -731,9 +763,47 @@ mod tests {
     }
 
     #[test]
+    fn the_window_is_woken_up_once_until_it_asks_whether_the_tab_works() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
+        // The window does not take the screen, nor the title, in this test.
+        shared.screen_changed = true;
+        shared.title_changed = true;
+        assert_eq!(shared.take_work("pwsh"), None);
+        // What a program says of its work, a mode that says that it waits,
+        // the marks of the shell, and the title, which says in cmd whether it
+        // runs a command; not the output.
+        for output in [
+            &b"\x1b]7501;state=working\x07"[..],
+            b"\x1b]7501;state=clear\x07",
+            b"\x1b[?1049h",
+            b"\x1b]133;A\x07",
+            b"\x1b]133;C\x07",
+            b"\x1b]0;npm run dev\x07",
+        ] {
+            let changes = shared.terminal.feed(output);
+            assert!(shared.note(changes), "{output:?}");
+            assert!(!shared.note(changes), "{output:?}");
+            assert!(shared.take_work("pwsh").is_some(), "{output:?}");
+            assert_eq!(shared.take_work("pwsh"), None, "{output:?}");
+            let changes = shared.terminal.feed(b"x");
+            assert!(!shared.note(changes), "{output:?}");
+        }
+        // A new program forgets what the last one said, and the window did
+        // not take.
+        let changes = shared.terminal.feed(b"\x1b]7501;state=working\x07");
+        assert!(shared.note(changes));
+        shared.restart();
+        assert_eq!(shared.take_work("pwsh"), None);
+        assert!(!shared.works("pwsh"));
+    }
+
+    #[test]
     fn the_window_takes_the_folders_of_this_computer_once_they_change() {
         let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
+        // The window does not copy the screen, nor asks whether the tab
+        // works, in this test.
         shared.screen_changed = true;
+        shared.work_changed = true;
         assert_eq!(shared.take_folder(None, None), None);
         let taken = |folder: &Folder, first_path: Option<&str>| {
             Some(NewFolder {
@@ -892,6 +962,50 @@ mod tests {
         shared.restart();
         shared.terminal.feed(b"\x1b]133;C\x07");
         assert!(shared.runs_command(PWSH));
+    }
+
+    #[test]
+    fn a_tab_works_while_its_programs_say_so_or_its_shell_runs_a_command_that_says_nothing() {
+        const PWSH: &str = "pwsh";
+        const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
+        let mut shared = Shared::new(Terminal::new(GridSize::new(40, 2)));
+        // Nothing says it.
+        assert!(!shared.works(PWSH));
+        for (output, works) in [
+            (&b"\x1b]133;A\x07\x1b]133;B;meiga=powershell\x07"[..], false),
+            (b"\x1b]133;C\x07", true),
+            // It takes the whole screen, and waits for the user.
+            (b"\x1b[?1049h", false),
+            // Until it says that it works, and that it ended.
+            (b"\x1b]7501;state=working\x07", true),
+            (b"\x1b]7501;state=idle\x07", false),
+            // It lets the screen go, but it said that it does nothing.
+            (b"\x1b[?1049l", false),
+            (b"\x1b]7501;state=clear\x07", true),
+            (b"\x1b]133;D\x07", false),
+            // A program says it also without a command of the shell, as one
+            // that runs on a server.
+            (b"\x1b]9;4;3\x07", true),
+            // The prompt ends what the programs said.
+            (b"\x1b]133;A\x07", false),
+        ] {
+            shared.terminal.feed(output);
+            assert_eq!(shared.works(PWSH), works, "{output:?}");
+        }
+        // In cmd, the title says whether it runs a command.
+        shared
+            .terminal
+            .feed(b"\x1b]133;B;meiga=cmd\x07\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
+        assert!(!shared.works(CMD));
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - ping x\x07");
+        assert!(shared.works(CMD));
+        // A program that ended does nothing, whatever it said last.
+        shared.terminal.feed(b"\x1b]7501;state=working\x07");
+        assert!(shared.works(PWSH));
+        shared.end(Some(0));
+        assert!(!shared.works(PWSH));
     }
 
     #[test]

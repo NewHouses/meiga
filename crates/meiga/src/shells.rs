@@ -281,6 +281,12 @@ impl Shells {
         self.config.session
     }
 
+    /// Whether a tab shows a ring that turns while something works in it:
+    /// `spinner = false` in `config.toml` turns it off (ADR 0068).
+    pub const fn spinner(&self) -> bool {
+        self.config.spinner
+    }
+
     /// The home folder of the user, which the name of a folder shows as `~`
     /// (ADR 0036).
     pub fn home(&self) -> Option<&str> {

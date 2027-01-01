@@ -203,12 +203,33 @@ pub struct Woken {
     /// the title of the window and the label of the tab, if they show it
     /// (ADR 0036).
     pub folder: bool,
+    /// What says whether something works in the tab changed: the next frame
+    /// asks it again, for its spinner (ADR 0068).
+    pub work: bool,
     /// The program ended, like this: the window closes the tab, or forgets
     /// its session.
     pub exit: Option<End>,
     /// The program rang the bell: the window warns as `bell` says
     /// (subphase 8.4).
     pub bell: bool,
+}
+
+impl Woken {
+    /// Whether a frame has to show or to take what changed.
+    pub const fn needs_frame(&self) -> bool {
+        self.screen || self.title || self.folder || self.work
+    }
+}
+
+/// What changed of the tab that the view shows, which a frame takes for the
+/// bar and the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Pending {
+    /// Its title may be another one: the program changed it, or the shell
+    /// gave another folder (ADR 0036).
+    pub title: bool,
+    /// What says whether something works in it changed (ADR 0068).
+    pub work: bool,
 }
 
 impl TerminalView {
@@ -407,32 +428,28 @@ impl TerminalView {
     }
 
     /// The reader thread of the tab that the view shows woke the window up:
-    /// its title, the folder of its shell, its screen, the clipboard, or
-    /// more than one, changed, its program left a synchronized update open,
-    /// rang the bell, or ended. The window takes the text for the clipboard,
-    /// if it can, and leaves the title and the folder to the next frame (ADR
-    /// 0020 and ADR 0036). The next update also learns when the synchronized
-    /// update ends, even with the window minimized.
+    /// its title, the folder of its shell, its work, its screen, the
+    /// clipboard, or more than one, changed, its program left a synchronized
+    /// update open, rang the bell, or ended. The window takes the text for
+    /// the clipboard, if it can, and leaves the title, the folder and the
+    /// work to the next frame (ADR 0020, ADR 0036 and ADR 0068). The next
+    /// update also learns when the synchronized update ends, even with the
+    /// window minimized.
     pub fn wake(&self, window: &Window) -> Woken {
-        let (clipboard, screen, title, folder, exit, bell) = {
+        let (clipboard, woken) = {
             let mut shared = lock(&self.shared);
-            (
-                shared.take_clipboard(),
-                shared.screen_changed,
-                shared.title_changed,
-                shared.folder_changed,
-                shared.take_exit(),
-                shared.take_bell(),
-            )
+            let woken = Woken {
+                screen: shared.screen_changed,
+                title: shared.title_changed,
+                folder: shared.folder_changed,
+                work: shared.work_changed,
+                exit: shared.take_exit(),
+                bell: shared.take_bell(),
+            };
+            (shared.take_clipboard(), woken)
         };
         self.copy_for_program(window, clipboard);
-        Woken {
-            screen,
-            title,
-            folder,
-            exit,
-            bell,
-        }
+        woken
     }
 
     /// The program of the tab that the view shows ended: from now on, until
@@ -473,12 +490,14 @@ impl TerminalView {
         lock(&self.shared).take_folder(current, distribution)
     }
 
-    /// Whether the title of the window may be another one: the program
-    /// changed its title, or its shell gave another folder (ADR 0036), since
-    /// the window last took them.
-    pub fn title_pending(&self) -> bool {
+    /// What changed of the tab that the view shows since the window last took
+    /// it: each frame asks it first, with the terminal locked only once.
+    pub fn pending(&self) -> Pending {
         let shared = lock(&self.shared);
-        shared.title_changed || shared.folder_changed
+        Pending {
+            title: shared.title_changed || shared.folder_changed,
+            work: shared.work_changed,
+        }
     }
 
     /// Shows the terminal of another tab, from `now`. What the mouse was

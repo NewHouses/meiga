@@ -83,6 +83,14 @@
 //! for the new prompt, at most 2 s, with the panel open. When the shell is
 //! not at its prompt, the note at the bottom of the panel says why.
 //!
+//! While something works in a tab, its tab in the bar shows a ring that
+//! turns, also if it is the one that is shown (subphase 10.3, ADR 0068): as
+//! the programs of the tab say or, if they say nothing, while its shell runs
+//! a command, unless that one waits for the user. The ring shows once it
+//! works for half a second, and goes as soon as it stops; `spinner = false`
+//! in `config.toml` turns it off. What says it wakes the window up as a
+//! title does, and waits for the next frame too.
+//!
 //! When the program of a tab ends with the exit code 0, the tab closes, as
 //! if the user had closed it, also while it is hidden: the last one closes
 //! the window. Otherwise, or if it could not start, the tab stays, and its
@@ -152,6 +160,7 @@ use meiga_core::term::{Folder, Modes, Scroll, Terminal};
 use meiga_core::text;
 use meiga_core::theme::Ui;
 use meiga_core::ui::menu::{Anchor, Entry, Menu, Neighbour};
+use meiga_core::ui::spinner::Spinner;
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
@@ -444,6 +453,13 @@ struct Tab {
     /// While the tab is hidden, its shell gave another folder, which the
     /// next frame takes.
     folder_due: bool,
+    /// What says whether something works in the tab changed: the next frame
+    /// asks it again (ADR 0068).
+    work_due: bool,
+    /// Something works in the tab, as the window last knew, and the spinner
+    /// that tells it.
+    works: bool,
+    spinner: Spinner,
     /// The title that its program gave, as the window last took it.
     title: Option<String>,
     /// The name that the user gave it, which the tab and the window show
@@ -480,6 +496,9 @@ impl Tab {
             sync_due: None,
             title_due: false,
             folder_due: false,
+            work_due: false,
+            works: false,
+            spinner: Spinner::default(),
             title: None,
             name: None,
             exit: None,
@@ -619,9 +638,9 @@ impl Tab {
     /// it can (ADR 0036), and otherwise its `launch`. Until the new program
     /// gives a title, the tab shows the name of its folder, or of its
     /// `launch`, again, or the name that the user gave it, which stays.
-    /// Only what the new program writes, and the bells that it rings, count
-    /// for the indicator of the tab. A tab that waits has nothing to start
-    /// again.
+    /// Only what the new program writes, says of its work, and the bells that
+    /// it rings, count for the indicator of the tab. A tab that waits has
+    /// nothing to start again.
     fn restart(
         &mut self,
         here: Option<&Launch>,
@@ -645,6 +664,7 @@ impl Tab {
         self.sync_due = None;
         self.title_due = false;
         self.folder_due = false;
+        self.rest();
         self.title = None;
         self.exit = None;
         self.activity = false;
@@ -880,17 +900,24 @@ impl Tab {
         mem::replace(&mut self.rang, false)
     }
 
+    /// While the tab is hidden: whether a frame has something to do for it,
+    /// as far as the window learned: to take its title, its folder or its
+    /// work, or to know when its synchronized update ends.
+    const fn awaits_frame(&self) -> bool {
+        self.title_due || self.folder_due || self.work_due || self.sync_due.is_some()
+    }
+
     /// While the tab is hidden: learns at `now` when the synchronized update
     /// that its program has open ends, and ends it if its time is up, with
     /// the answers to the program, which `answers` holds meanwhile, whether
-    /// its program gave another title, or its shell another folder, which
-    /// the next frame takes, whether it ended, which its wake-up acts on,
-    /// and whether it wrote something or rang the bell, which its tab
-    /// tells, and the window warns of ([`Tab::take_bell`]). What it copied
-    /// to the clipboard waits until it is shown, when it is dropped. Its
-    /// reader keeps the lower priority of a hidden tab, except while the
-    /// window holds the lock. Returns whether the indicator of the tab
-    /// changed.
+    /// its program gave another title, or its shell another folder, or what
+    /// says whether something works in it changed, which the next frame
+    /// takes, whether it ended, which its wake-up acts on, and whether it
+    /// wrote something or rang the bell, which its tab tells, and the window
+    /// warns of ([`Tab::take_bell`]). What it copied to the clipboard waits
+    /// until it is shown, when it is dropped. Its reader keeps the lower
+    /// priority of a hidden tab, except while the window holds the lock.
+    /// Returns whether the indicator of the tab changed.
     fn learn(&mut self, now: Instant, answers: &mut Vec<u8>) -> bool {
         self.learn_since(now, answers, false)
     }
@@ -921,6 +948,7 @@ impl Tab {
             let due = shared.end_late_sync(now, answers);
             self.title_due |= shared.title_changed;
             self.folder_due |= shared.folder_changed;
+            self.work_due |= shared.work_changed;
             if let Some(exit) = shared.take_exit() {
                 self.exit = Some(exit);
             }
@@ -992,6 +1020,38 @@ impl Tab {
         shows_another(false, refoldered, shows, shows)
     }
 
+    /// Brings its spinner up to date at `now` (ADR 0068): asks first whether
+    /// something works in it, if what says it changed, with the priorities of
+    /// [`Tab::learn`] if it is `hidden`. Without `spins`, as `spinner` of
+    /// `config.toml` says, it never shows. Returns whether its indicator
+    /// changed, and when its spinner shows, if it waits for it.
+    fn update_work(&mut self, hidden: bool, spins: bool, now: Instant) -> (bool, Option<Instant>) {
+        if mem::take(&mut self.work_due)
+            && let Some(shared) = &self.shared
+        {
+            if hidden {
+                self.set_priority(Priority::Normal);
+            }
+            let works = lock(shared).take_work(&self.launch.command);
+            if hidden {
+                self.set_priority(Priority::BelowNormal);
+            }
+            self.works = works.unwrap_or(self.works);
+        }
+        let before = self.indicator();
+        self.spinner.set(self.works && spins, now);
+        let shows_at = self.spinner.tick(now);
+        (self.indicator() != before, shows_at)
+    }
+
+    /// Nothing works in it any more, whatever its last program said: that one
+    /// ended, or another one starts.
+    fn rest(&mut self) {
+        self.work_due = false;
+        self.works = false;
+        self.spinner = Spinner::default();
+    }
+
     /// The title of its program, unless it is only the path of the program,
     /// which a console leaves as its title, as cmd and PowerShell do (ADR
     /// 0036). The one of cmd while it runs a command, with the command after
@@ -1028,7 +1088,8 @@ impl Label for Tab {
     /// What [`indicator`] says; a tab that waits to start tells nothing (ADR
     /// 0050).
     fn indicator(&self) -> Option<Indicator> {
-        indicator(!self.stopped(), self.bell, self.activity)
+        let works = self.spinner.shows();
+        indicator(!self.stopped(), self.bell, works, self.activity)
     }
 }
 
@@ -1044,14 +1105,17 @@ const fn shows_another(retitled: bool, refoldered: bool, showed: bool, shows: bo
 }
 
 /// What the tab of a program tells: the end of the program, while it does
-/// not run, also while the tab is shown, as in Windows Terminal; otherwise,
-/// while the tab is hidden, the bell, and then what the program wrote (ADR
-/// 0025).
-const fn indicator(runs: bool, bell: bool, activity: bool) -> Option<Indicator> {
+/// not run, also while the tab is shown, as in Windows Terminal; otherwise
+/// the bell, while the tab is hidden; then that something works in it, also
+/// while it is shown (ADR 0068); and then, while it is hidden, what the
+/// program wrote (ADR 0025).
+const fn indicator(runs: bool, bell: bool, works: bool, activity: bool) -> Option<Indicator> {
     if !runs {
         Some(Indicator::Ended)
     } else if bell {
         Some(Indicator::Bell)
+    } else if works {
+        Some(Indicator::Working)
     } else if activity {
         Some(Indicator::Activity)
     } else {
@@ -1519,7 +1583,8 @@ impl Tabs {
     /// the window gets the focus again (ADR 0031). With it, the bar, the
     /// editing and the explorer read again how fast two clicks are a double
     /// click, the bar also how far the pointer goes before it drags a tab,
-    /// and how long it stays on a button before its tooltip shows, the
+    /// how long it stays on a button before its tooltip shows, and whether
+    /// its rings turn, as Windows animates its windows (ADR 0068), the
     /// explorer and the settings page how far the wheel scrolls, the editing
     /// and the explorer how their caret blinks, and the menus how long the
     /// pointer waits on an item before its submenu opens or closes (ADR
@@ -1566,13 +1631,14 @@ impl Tabs {
     /// and takes what it says at once, in all the tabs (subphase 8.4): the
     /// theme, its gradient, how the text mixes with its background, the
     /// font, the characters that meiga draws itself, the shortcuts, the
-    /// frames per second, how the bell warns, which ends close the tabs,
-    /// the folders that the search of the explorer skips, and whether meiga
-    /// saves the session. The running programs keep their profile and their
-    /// shell integration; the new tabs run the profiles of the file. Returns
-    /// the text of the problems of the file, if it has any: also when meiga
-    /// could not read it, and keeps the configuration that it had; and after
-    /// them, why it did not restore the file of the session that it took.
+    /// frames per second, how the bell warns, whether the tabs show their
+    /// spinner, which ends close them, the folders that the search of the
+    /// explorer skips, and whether meiga saves the session. The running
+    /// programs keep their profile and their shell integration; the new tabs
+    /// run the profiles of the file. Returns the text of the problems of the
+    /// file, if it has any: also when meiga could not read it, and keeps the
+    /// configuration that it had; and after them, why it did not restore the
+    /// file of the session that it took.
     fn reload(&mut self) -> Option<String> {
         let before = self.shells.appearance().clone();
         let saved = self.shells.session();
@@ -2461,15 +2527,17 @@ impl Tabs {
 
     /// The reader thread of the tab `id` woke the window up, which takes at
     /// `now` what it can. Returns whether a frame has to bring the scene up
-    /// to date: the screen of the tab that is shown changed, a program gave
-    /// another title, or its shell another folder, which the frame takes, a
-    /// hidden tab has a synchronized update open, which ends at a time that
-    /// the next update returns, its program wrote or rang the bell, which
-    /// its tab tells, and the window warns of (subphase 8.4), or a program
-    /// ended, and its tab closed or tells it.
+    /// to date: the screen of the tab that is shown changed, as all the
+    /// output does as far as the window knows, a program gave another title,
+    /// or its shell another folder, or what says whether something works in
+    /// a tab changed, which the frame takes, a hidden tab has a synchronized
+    /// update open, which ends at a time that the next update returns, its
+    /// program wrote or rang the bell, which its tab tells, and the window
+    /// warns of (subphase 8.4), or a program ended, and its tab closed or
+    /// tells it.
     ///
-    /// The titles and the folders wait for the frame so that the window
-    /// takes them at most once per frame interval: until it does, the
+    /// The titles, the folders and the work wait for the frame so that the
+    /// window takes them at most once per frame interval: until it does, the
     /// reader does not wake it up again for them, however fast its program
     /// changes them.
     pub fn wake(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
@@ -2482,7 +2550,7 @@ impl Tabs {
             let exit = woken.exit.or(learned.0);
             let flashed = (woken.bell || learned.1) && self.ring(window, woken.bell, now);
             let ended = exit.is_some_and(|exit| self.ended(window, id, exit, now));
-            return woken.screen || woken.title || woken.folder || ended || flashed;
+            return woken.needs_frame() || ended || flashed;
         }
         // A hidden tab, or none: a tab that closed after its reader woke
         // the window up.
@@ -2490,7 +2558,7 @@ impl Tabs {
             return false;
         };
         let marked = tab.learn(now, &mut self.answers);
-        let due = tab.title_due || tab.folder_due || tab.sync_due.is_some();
+        let due = tab.awaits_frame();
         let exit = tab.exit.take();
         let rang = tab.take_bell();
         if marked {
@@ -2508,7 +2576,7 @@ impl Tabs {
     /// all of them.
     pub fn catch_up_wakes(&mut self, window: &Window, now: Instant) -> bool {
         let woken = self.view.wake(window);
-        let mut changed = woken.screen || woken.title || woken.folder;
+        let mut changed = woken.needs_frame();
         let mut shown_exit = woken.exit;
         let (shown_bell, mut hidden_bell) = (woken.bell, false);
         let active = self.tabs.active().id();
@@ -2522,7 +2590,7 @@ impl Tabs {
                     self.bar.label_changed(index);
                     changed = true;
                 }
-                changed |= tab.title_due || tab.folder_due || tab.sync_due.is_some();
+                changed |= tab.awaits_frame();
                 hidden_bell |= tab.take_bell();
                 tab.exit.take()
             };
@@ -2565,6 +2633,7 @@ impl Tabs {
         // the session ends it, with the programs that it started, as it does
         // when the tab closes (ADR 0011).
         tab.session = None;
+        tab.rest();
         if shown {
             self.view.program_ended();
         }
@@ -2577,13 +2646,9 @@ impl Tabs {
     /// and the bar, unless the tab has a name, which they show instead (ADR
     /// 0031 and ADR 0036). They draw it again only if it shows something
     /// else: a title that is only the path of the program, as the one that
-    /// PowerShell gives as an administrator, does not.
+    /// PowerShell gives as an administrator, does not. The frames come here
+    /// only when something may have changed it ([`TerminalView::pending`]).
     fn retitle_active(&mut self, window: &Window) {
-        // Each frame comes here: the title is looked at only when something
-        // may have changed it.
-        if !self.view.title_pending() {
-            return;
-        }
         let index = self.tabs.active_index();
         let id = self.tabs.active().id();
         let home = self.shells.home();
@@ -2616,6 +2681,29 @@ impl Tabs {
                 bar.label_changed(index);
             }
         }
+    }
+
+    /// Brings the spinners of the tabs up to date at `now` (ADR 0068): each
+    /// tab asks whether something works in it if what says it changed, as
+    /// `active_due` tells of the one that is shown. Returns when the first
+    /// of the spinners that wait to show does.
+    fn update_work(&mut self, active_due: bool, now: Instant) -> Option<Instant> {
+        let active = self.tabs.active_index();
+        let Self {
+            tabs, bar, shells, ..
+        } = self;
+        let spins = shells.spinner();
+        let mut next = None;
+        for (index, (_, tab)) in tabs.contents_mut().enumerate() {
+            let hidden = index != active;
+            tab.work_due |= active_due && !hidden;
+            let (changed, shows_at) = tab.update_work(hidden, spins, now);
+            if changed {
+                bar.label_changed(index);
+            }
+            next = earliest(next, shows_at);
+        }
+        next
     }
 
     /// A message box of the view, or a question before closing tabs (ADR
@@ -3938,14 +4026,20 @@ impl Scene for Tabs {
             });
         // After the view, which may have ended a synchronized update with
         // a title in it.
-        self.retitle_active(window);
+        let pending = self.view.pending();
+        if pending.title {
+            self.retitle_active(window);
+        }
         let hidden = self.end_hidden_syncs(window, now);
         self.retitle_hidden();
+        let working = self.update_work(pending.work, now);
         // The tab that is shown comes into view, and the tabs scroll again
         // while a button that scrolls them stays down, or while the pointer
         // pushes a dragged tab against a side of their strip.
         self.bar.settle(&self.tabs);
         let repeat = self.bar.tick(&self.tabs, now);
+        // Once the bar knows what each tab and each label tells.
+        let turning = self.bar.spin(&self.tabs, now);
         // The pause of the pointer may open or close a submenu.
         let submenu = self.menu.tick(now);
         // Once the bar is settled: the field of a name that is edited follows
@@ -3991,16 +4085,13 @@ impl Scene for Tabs {
         });
         self.menu.take_damage(damage);
         self.explorer.take_damage(damage);
-        earliest(
-            earliest(
-                earliest(earliest(shown, hidden), earliest(repeat, link)),
-                editing,
-            ),
-            earliest(
-                earliest(earliest(exploring, waiting), earliest(submenu, setting)),
-                saving,
-            ),
-        )
+        [
+            shown, hidden, working, repeat, turning, link, editing, exploring, waiting, submenu,
+            setting, saving,
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     fn take_moved(&mut self, moved: &mut Moved) -> bool {
@@ -4022,7 +4113,7 @@ impl Scene for Tabs {
         // The title of the active tab goes to the window, which the taskbar
         // shows, at most once per frame interval. The bar waits until the
         // window is restored.
-        let title = if !self.view.title_pending() {
+        let title = if !self.view.pending().title {
             None
         } else if let Some(next) = self
             .retitled_at
@@ -4897,13 +4988,19 @@ mod tests {
     }
 
     #[test]
-    fn the_end_goes_before_the_bell_and_the_bell_before_what_the_program_wrote() {
-        assert_eq!(indicator(true, false, false), None);
-        assert_eq!(indicator(true, false, true), Some(Indicator::Activity));
-        assert_eq!(indicator(true, true, true), Some(Indicator::Bell));
-        // The end shows also while the tab is shown, which clears the rest.
-        assert_eq!(indicator(false, false, false), Some(Indicator::Ended));
-        assert_eq!(indicator(false, true, true), Some(Indicator::Ended));
+    fn the_end_goes_before_the_bell_the_work_and_what_the_program_wrote_in_this_order() {
+        let activity = indicator(true, false, false, true);
+        assert_eq!(indicator(true, false, false, false), None);
+        assert_eq!(activity, Some(Indicator::Activity));
+        // While something works, it writes: the ring tells more.
+        let working = indicator(true, false, true, true);
+        assert_eq!(working, Some(Indicator::Working));
+        assert_eq!(indicator(true, true, true, true), Some(Indicator::Bell));
+        // The end shows also while the tab is shown, which clears the bell
+        // and what the program wrote.
+        let ended = Some(Indicator::Ended);
+        assert_eq!(indicator(false, false, false, false), ended);
+        assert_eq!(indicator(false, true, true, true), ended);
     }
 
     #[test]
@@ -4997,6 +5094,65 @@ mod tests {
         tab.learn(Instant::now(), &mut answers);
         assert!(tab.retitle(HOME));
         assert_eq!((tab.label(), tab.title_due), ("vim", false));
+    }
+
+    #[test]
+    fn a_tab_asks_whether_it_works_at_the_next_frame_and_tells_it_if_it_still_does_later() {
+        // The tab, whose program does not run, tells its end, and not its
+        // spinner: what the spinner does says it here.
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        let start = Instant::now();
+        let prompt = b"\x1b]133;D\x07\x1b]133;A\x07\x1b]133;B;meiga=powershell\x07";
+        feed(&tab, prompt);
+        feed(&tab, b"\x1b]133;C\x07");
+        tab.learn(start, &mut answers);
+        assert!(tab.awaits_frame() && !tab.works);
+        let (_, due) = tab.update_work(true, true, start);
+        let due = due.unwrap();
+        assert!(due > start);
+        assert!(tab.works && !tab.spinner.shows() && !tab.awaits_frame());
+        // Another frame meanwhile, for what the command writes, leaves it at
+        // the same moment.
+        let middle = start + (due - start) / 2;
+        feed(&tab, b"\x1b]0;npm run dev\x07");
+        tab.learn(middle, &mut answers);
+        assert_eq!(tab.update_work(true, true, middle).1, Some(due));
+        assert!(!tab.spinner.shows());
+        assert_eq!(tab.update_work(true, true, due).1, None);
+        assert!(tab.spinner.shows());
+        // The end of the command hides it at the next frame.
+        feed(&tab, prompt);
+        tab.learn(due, &mut answers);
+        assert_eq!(tab.update_work(true, true, due).1, None);
+        assert!(!tab.works && !tab.spinner.shows());
+    }
+
+    #[test]
+    fn a_tab_without_spinner_knows_that_it_works_for_when_the_file_turns_it_on() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let start = Instant::now();
+        feed(&tab, b"\x1b]7501;state=working\x07");
+        // The tab that is shown: what the view says, without a wake-up.
+        tab.work_due = true;
+        assert_eq!(tab.update_work(false, false, start).1, None);
+        assert!(tab.works);
+        // Turned on, it waits as if the work started now.
+        let due = tab.update_work(false, true, start).1.unwrap();
+        assert_eq!(tab.update_work(false, true, due).1, None);
+        assert!(tab.spinner.shows());
+        // Turned off, it hides at once.
+        tab.update_work(false, false, due);
+        assert!(!tab.spinner.shows());
+        // Another program in the tab works by itself, whatever the last one
+        // said.
+        tab.update_work(false, true, due);
+        tab.update_work(false, true, due + (due - start));
+        assert!(tab.spinner.shows());
+        feed(&tab, b"\x1b]7501;state=idle\x07");
+        tab.learn(due, &mut Vec::new());
+        tab.rest();
+        assert!(!tab.works && !tab.spinner.shows() && !tab.awaits_frame());
     }
 
     #[test]

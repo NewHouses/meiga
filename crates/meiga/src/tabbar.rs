@@ -42,9 +42,13 @@
 //! while the left one drags, the pointer highlights nothing.
 //!
 //! Before its title, a tab may have one indicator: that its program ended
-//! without closing it, or could not start; or, while it is hidden, that its
-//! program rang the bell, or wrote something. Each of them is a symbol that
-//! does not move: the bar has no animation.
+//! without closing it, or could not start; that something works in it, also
+//! while it is shown (ADR 0068); or, while it is hidden, that its program
+//! rang the bell, or wrote something. Each of them is a symbol that does not
+//! move, except the one of what works, a ring that turns: the only
+//! animation of the bar. It turns also if Windows has its animations off,
+//! as it often has over Remote Desktop: as in a browser, that it turns is
+//! what says that something works.
 //!
 //! On the right of the bar, a gear is the button of the settings page (ADR
 //! 0066), which stays lit while the page is open, as the button of the
@@ -65,7 +69,8 @@
 //! and a click on it only closes the menu.
 //!
 //! The bar only draws what changed: a title, the highlight of a tab or of a
-//! button, and all of it when its layout changes or it scrolls.
+//! button, the rings that turn, and all of it when its layout changes or it
+//! scrolls.
 //!
 //! The groups of tabs look as in Chrome (ADR 0045): before the tabs of a
 //! group, its label, a chip of its colour, from the palette of Chrome for
@@ -86,6 +91,7 @@
 //! leaves the bar, as the tabs that keep their width.
 
 use std::cmp::Ordering;
+use std::f32::consts::TAU;
 use std::fmt::Write as _;
 use std::mem;
 use std::ops::Range;
@@ -98,6 +104,7 @@ use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Scheme, Ui};
+use meiga_core::ui::spinner::{STEPS, Turn};
 use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
 use meiga_core::ui::tooltip;
 use meiga_render::{Blending, Canvas, Error, Font, FontStyle, FontSystem};
@@ -164,6 +171,11 @@ pub trait Label {
     }
 }
 
+/// The ring of a tab where something works, at its weakest, right before its
+/// head, over its background: behind the head, which has all the colour, it
+/// fades to this (ADR 0068).
+const RING_TAIL: f32 = 0.15;
+
 /// What a tab tells before its title (ADR 0025). Only one shows: the first
 /// one that the tab has, in this order, which is also the order of the
 /// type: the first is the least.
@@ -174,6 +186,9 @@ pub enum Indicator {
     Ended,
     /// While it was hidden, its program rang the bell.
     Bell,
+    /// Something works in it, a command of its shell or a program that says
+    /// so, also while the tab is shown (ADR 0068).
+    Working,
     /// While it was hidden, its program wrote something.
     Activity,
 }
@@ -183,19 +198,19 @@ impl Indicator {
     /// separates from it.
     const fn cells(self) -> usize {
         match self {
-            Self::Bell => 2,
+            Self::Bell | Self::Working => 2,
             Self::Ended | Self::Activity => 1,
         }
     }
 
     /// The colour of its symbol in a tab whose title has `color`, with the
     /// colours of the window `ui`: the red of the end, the yellow of the
-    /// bell, and the colour of the title for the activity.
+    /// bell, and the colour of the title for the work and the activity.
     const fn ink(self, color: Rgb, ui: &Ui) -> Rgb {
         match self {
             Self::Ended => ui.ended,
             Self::Bell => ui.bell,
-            Self::Activity => color,
+            Self::Working | Self::Activity => color,
         }
     }
 }
@@ -470,6 +485,8 @@ pub struct TabBar {
     /// that it shows (subphase 8.3).
     tip: Tooltip<Target>,
     chords: Chords,
+    /// The turn of the rings of the tabs where something works (ADR 0068).
+    turn: Turn,
 }
 
 impl TabBar {
@@ -519,6 +536,7 @@ impl TabBar {
             dragged_group: None,
             tip: Tooltip::new(),
             chords: Chords::default(),
+            turn: Turn::default(),
         })
     }
 
@@ -916,6 +934,59 @@ impl TabBar {
                 self.relayout(tabs);
             }
         }
+    }
+
+    /// Before a frame, after [`TabBar::settle`]: turns at `now` the rings of
+    /// the tabs where something works, and of the labels of the collapsed
+    /// groups that hide them, as far as the strip shows them (ADR 0068). At
+    /// each step, only they are drawn again. Returns when the next step
+    /// comes: never while the bar shows no ring.
+    pub fn spin<T: Label>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
+        let (moved, next) = self.turn.tick(now);
+        let strip = self.layout.strip();
+        let (count, groups) = (tabs.tabs().len(), tabs.groups().len());
+        let mut shown = false;
+        for index in 0..count + groups {
+            let ring = match index.checked_sub(count) {
+                None => self.ring(tabs, index),
+                Some(group) => self.label_ring(tabs, group),
+            };
+            if let Some(ring) = ring.map(|ring| ring.intersection(strip))
+                && !ring.is_empty()
+            {
+                shown = true;
+                if moved {
+                    self.damage(ring);
+                }
+            }
+        }
+        if !shown {
+            self.turn.stop();
+            return None;
+        }
+        next
+    }
+
+    /// The slot of the ring of the tab at `index`, if the bar shows the tab,
+    /// and something works in it.
+    fn ring<T: Label>(&self, tabs: &model::Window<T>, index: usize) -> Option<Rect> {
+        let indicator = tabs.tabs().get(index)?.content().indicator();
+        if indicator != Some(Indicator::Working) || !self.layout.shows(index) {
+            return None;
+        }
+        self.title(index, indicator).1.map(|(_, slot)| slot)
+    }
+
+    /// The slot of the ring of the label of the group at `index`, if it has
+    /// one: if something works in the tabs that the group hides, and its
+    /// name, which a field would cover, is not edited.
+    fn label_ring<T>(&self, tabs: &model::Window<T>, index: usize) -> Option<Rect> {
+        let group = tabs.groups().get(index)?;
+        let indicator = self.hidden.get(index).copied().flatten();
+        if indicator != Some(Indicator::Working) || self.editing == Some(group.id()) {
+            return None;
+        }
+        self.name(index, group, indicator)?.1.map(|(_, slot)| slot)
     }
 
     /// The label of the tab at `index` changed, or its indicator: its title
@@ -2123,26 +2194,13 @@ impl TabBar {
         let indicator = (group.is_collapsed() || dragged)
             .then(|| hidden_indicator(tabs, id, dragged))
             .flatten();
+        let Some((title, slot)) = self.name(index, group, indicator) else {
+            return;
+        };
         let cell = self.font.cell();
         // A cell is a few dozen pixels.
         let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
         let top = chip.top + (chip.height() as i32 - height) / 2;
-        // A name that takes no cells, as one of a character of no width, is
-        // none, as for the row, which has room only for the indicator.
-        let (title, slot) = if text::width(group.name()) == 0 {
-            // Only the indicator, without a blank cell after it.
-            let slot = indicator.map(|indicator| {
-                let right = text.left + indicator.cells() as i32 * width;
-                let slot = Rect {
-                    right: right.min(text.right),
-                    ..text
-                };
-                (indicator, slot)
-            });
-            (Rect::EMPTY, slot)
-        } else {
-            split_title(text, width, indicator)
-        };
         if let Some((indicator, slot)) = slot {
             self.draw_indicator(canvas, indicator, slot, top, ink, fill);
         }
@@ -2219,6 +2277,36 @@ impl TabBar {
         split_title(self.layout.title(index), width, indicator)
     }
 
+    /// Where the name of `group`, the one at `index`, goes in its label,
+    /// after `indicator`, if the label has one, and the slot of the
+    /// indicator, as for the title of a tab; or `None` if the bar does not
+    /// show the label.
+    fn name(
+        &self,
+        index: usize,
+        group: &Group,
+        indicator: Option<Indicator>,
+    ) -> Option<(Rect, Option<(Indicator, Rect)>)> {
+        let text = self.layout.label_text(index)?;
+        // A cell is a few dozen pixels.
+        let width = self.font.cell().width.max(1) as i32;
+        // A name that takes no cells, as one of a character of no width, is
+        // none, as for the row, which has room only for the indicator.
+        if text::width(group.name()) > 0 {
+            return Some(split_title(text, width, indicator));
+        }
+        // Only the indicator, without a blank cell after it.
+        let slot = indicator.map(|indicator| {
+            let right = text.left + indicator.cells() as i32 * width;
+            let slot = Rect {
+                right: right.min(text.right),
+                ..text
+            };
+            (indicator, slot)
+        });
+        Some((Rect::EMPTY, slot))
+    }
+
     /// Draws `field`, where the name of a tab or of a group is edited, from
     /// `at`, the top-left corner of its first cell, as the title of the tab
     /// or the name in the label, with `color` on `background`, but its
@@ -2280,15 +2368,14 @@ impl TabBar {
             Indicator::Ended => {
                 // A heavy cross, drawn as the one of the close button: in
                 // the fonts of Windows, the glyph of ✖ is wider than a cell.
-                let side = slot.width().min(slot.height());
-                let (left, top) = (
-                    slot.left + (slot.width() - side) as i32 / 2,
-                    slot.top + (slot.height() - side) as i32 / 2,
-                );
-                let square = Rect::new(left, top, left + side as i32, top + side as i32);
+                let square = square_in(slot);
                 // About 2 pixels in 7.
-                let stroke = ((2 * side + 3) / 7).max(1);
+                let stroke = ((2 * square.width() + 3) / 7).max(1);
                 draw_diagonals(canvas, square, stroke, ink);
+                return;
+            }
+            Indicator::Working => {
+                draw_ring(canvas, square_in(slot), self.turn.step(), ink, background);
                 return;
             }
             // As text (VS15): in the colour of the indicator, not in the
@@ -2765,6 +2852,16 @@ fn split_title(
     (title, Some((indicator, slot)))
 }
 
+/// The largest square that `area` has room for, in its middle.
+fn square_in(area: Rect) -> Rect {
+    let side = area.width().min(area.height());
+    let (left, top) = (
+        area.left + (area.width() - side) as i32 / 2,
+        area.top + (area.height() - side) as i32 / 2,
+    );
+    Rect::new(left, top, left + side as i32, top + side as i32)
+}
+
 /// Draws the lines from the two top corners of `rect` down at 45 degrees to
 /// its bottom, `stroke` pixels thick, as steps of a pixel: at 45 degrees
 /// they are as sharp as straight ones. In a square, they make a cross; in a
@@ -2945,6 +3042,38 @@ fn draw_half_disc(canvas: &mut Canvas<'_>, rect: Rect, color: Rgb, background: R
         let from_centre = x * x + y * y;
         from_centre <= radius * radius && (x < 0 || from_centre > (radius * 82 / 100).pow(2))
     });
+}
+
+/// Draws a ring in the square `rect`, in `color`, on `background`, a seventh
+/// of it thick, with smooth edges, at `step` of its turn: its head, which
+/// turns clockwise from its top, has all the colour, and the ring fades
+/// behind it all the way round to [`RING_TAIL`].
+fn draw_ring(canvas: &mut Canvas<'_>, rect: Rect, step: u32, color: Rgb, background: Rgb) {
+    // A ring is a few pixels.
+    let side = rect.width() as i32;
+    let radius = side as f32 / 2.0;
+    let inside = radius - (side as f32 / 7.0).max(1.0);
+    let head = step as f32 / STEPS as f32;
+    for y in 0..side {
+        for x in 0..side {
+            // The middle of the pixel, from the centre of the ring.
+            let (right, down) = (x as f32 + 0.5 - radius, y as f32 + 0.5 - radius);
+            let distance = right.hypot(down);
+            let covered = |border: f32| (border + 0.5).clamp(0.0, 1.0);
+            let covers = covered(radius - distance) * covered(distance - inside);
+            // In turns, clockwise from the top.
+            let angle = right.atan2(-down) / TAU;
+            let shade = 1.0 - (1.0 - RING_TAIL) * (head - angle).rem_euclid(1.0);
+            let amount = (covers * shade * 255.0).round() as u8;
+            if amount > 0 {
+                let (left, top) = (rect.left + x, rect.top + y);
+                canvas.fill(
+                    Rect::new(left, top, left + 1, top + 1),
+                    background.mix(color, amount),
+                );
+            }
+        }
+    }
 }
 
 /// Draws the shape that `covers` says in the square `rect`, in `color`, on
@@ -3811,6 +3940,154 @@ mod tests {
             }
             assert_eq!(pixels, expected, "{size:?}");
         }
+    }
+
+    /// How much of its colour each pixel of a ring of `side` pixels has at
+    /// `step` of its turn, from `.`, nothing, to `f`, all of it.
+    fn ring(side: u32, step: u32) -> Vec<String> {
+        let size = Size::new(side, side);
+        let mut pixels = vec![pixel(Rgb::BLACK); size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, side as usize).unwrap();
+        let rect = Rect::from_size(size);
+        draw_ring(&mut canvas, rect, step, Rgb::WHITE, Rgb::BLACK);
+        pixels
+            .chunks(side as usize)
+            .map(|row| {
+                row.iter()
+                    .map(|pixel| match (pixel & 0xff) / 16 {
+                        0 => '.',
+                        part => char::from_digit(part, 16).unwrap(),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_ring_turns_clockwise_and_fades_behind_its_head() {
+        // Two pixels thick. It starts with its head at the top.
+        #[rustfmt::skip]
+        let first = [
+            "...18cf221....",
+            "..5efff22331..",
+            ".5ee93...2341.",
+            "1de6......144.",
+            "7d8........342",
+            "ad3........154",
+            "cc..........55",
+            "cc..........65",
+            "ac2........165",
+            "6b7........463",
+            "1bb4......376.",
+            ".4aa62..25772.",
+            "..4aa9988873..",
+            "...1589874....",
+        ];
+        assert_eq!(ring(14, 0), first);
+        // A quarter of a turn later, it is the same ring, turned.
+        let mut turned = first.map(str::to_owned).to_vec();
+        for step in [3, 6, 9] {
+            let column = |x: usize| turned.iter().rev().map(move |row| &row[x..=x]);
+            turned = (0..14).map(|x| column(x).collect()).collect();
+            assert_eq!(ring(14, step), turned, "{step}");
+        }
+        // At least a pixel thick.
+        assert_eq!(ring(3, 0), ["8f2", "c.5", "694"]);
+    }
+
+    /// The step of the rings (`ui/spinner.rs`).
+    const STEP: Duration = Duration::from_millis(80);
+
+    #[test]
+    fn at_each_step_only_the_rings_are_drawn_again() {
+        // The same tabs of 184 pixels: something works in two.
+        let working = Some(Indicator::Working);
+        let mut tabs = model::Window::new(Marked("pwsh", None));
+        tabs.open(Marked("cmd", working));
+        tabs.open(Marked("wsl", Some(Indicator::Bell)));
+        tabs.open(Marked("ssh", working));
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let cell = bar.cell().width as i32;
+        // Two cells before the title, as the bell.
+        let slots = [228, 596].map(|left| Rect::new(left, 4, left + 2 * cell, 32));
+        let pictured = |bar: &mut TabBar, tabs: &model::Window<Marked>, step| {
+            let pixels = draw(bar, tabs);
+            slots.iter().all(|&slot| {
+                shows(bar, &pixels, slot, BAR, |_, canvas| {
+                    draw_ring(canvas, square_in(slot), step, TEXT, BAR);
+                })
+            })
+        };
+        let start = Instant::now();
+        let at = |step: u32| start + STEP * step;
+        // The first frame draws them with the rest of the tab.
+        assert_eq!(bar.spin(&tabs, start), Some(at(1)));
+        assert!(!bar.has_damage());
+        assert!(pictured(&mut bar, &tabs, 0));
+        assert_eq!(bar.spin(&tabs, at(1)), Some(at(2)));
+        assert_eq!(damage(&mut bar), slots);
+        assert!(pictured(&mut bar, &tabs, 1));
+        // Another frame in the middle of a step, for the terminal.
+        assert_eq!(bar.spin(&tabs, at(1) + STEP / 2), Some(at(2)));
+        assert!(!bar.has_damage());
+
+        // As soon as nothing works, no frame more for them, and the next one
+        // starts a turn.
+        for index in [1, 3] {
+            tabs.get_mut(id(&tabs, index)).unwrap().1 = None;
+        }
+        assert_eq!(bar.spin(&tabs, at(2)), None);
+        assert!(!bar.has_damage());
+        for index in [1, 3] {
+            tabs.get_mut(id(&tabs, index)).unwrap().1 = working;
+        }
+        let later = at(5) + STEP / 2;
+        assert_eq!(bar.spin(&tabs, later), Some(later + STEP));
+        assert!(!bar.has_damage());
+    }
+
+    #[test]
+    fn the_rings_out_of_the_strip_do_not_turn() {
+        // Ten tabs of 100 pixels, in the strip from 60 to 748: something
+        // works in the first and in the last one, which it does not show.
+        let working = Some(Indicator::Working);
+        let mut tabs = model::Window::new(Marked("1", working));
+        for _ in 2..10 {
+            tabs.open(Marked("n", None));
+        }
+        tabs.open(Marked("10", working));
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let cell = bar.cell().width as i32;
+        let start = Instant::now();
+        bar.spin(&tabs, start);
+        assert_eq!(bar.spin(&tabs, start + STEP), Some(start + 2 * STEP));
+        let slot = Rect::new(68, 4, 68 + 2 * cell, 32);
+        assert_eq!(damage(&mut bar), [slot]);
+        // Under the button that scrolls, only what the strip shows of it.
+        bar.moved(&tabs, Point::new(282, 20));
+        bar.wheel(&tabs, -20, false);
+        assert_eq!(bar.layout.scroll(), 16);
+        damage(&mut bar);
+        bar.spin(&tabs, start + 2 * STEP);
+        let part = Rect::new(60, 4, slot.right - 16, 32);
+        assert_eq!(damage(&mut bar), [part]);
+        // With neither of them in the strip, nothing turns.
+        bar.wheel(&tabs, -60, false);
+        damage(&mut bar);
+        assert_eq!(bar.spin(&tabs, start + 3 * STEP), None);
+        assert!(!bar.has_damage());
+        // And then the last one.
+        for _ in 0..3 {
+            bar.wheel(&tabs, -120, false);
+        }
+        assert_eq!(bar.layout.scroll(), bar.layout.max_scroll());
+        damage(&mut bar);
+        assert!(bar.spin(&tabs, start + 4 * STEP).is_some());
+        bar.spin(&tabs, start + 5 * STEP);
+        let left = bar.layout.title(9).left;
+        assert_eq!(damage(&mut bar), [Rect::new(left, 4, left + 2 * cell, 32)]);
     }
 
     #[test]
@@ -5420,7 +5697,11 @@ mod tests {
             (GroupColor::Yellow, GROUP_TEXT),
         ] {
             tabs.recolor_group(group, color).unwrap();
-            for (indicator, cells) in [(Indicator::Ended, 1), (Indicator::Bell, 2)] {
+            for (indicator, cells) in [
+                (Indicator::Ended, 1),
+                (Indicator::Bell, 2),
+                (Indicator::Working, 2),
+            ] {
                 tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(indicator);
                 bar.label_changed(1);
                 bar.settle(&tabs);
@@ -5433,6 +5714,51 @@ mod tests {
                 assert!(text_in(&pixels, slot, ink, ui.group(color)));
             }
         }
+    }
+
+    #[test]
+    fn the_ring_of_the_label_of_a_collapsed_group_turns_while_its_tabs_work() {
+        let mut tabs = model::Window::new(Marked("pwsh", None));
+        tabs.open(Marked("cmd", Some(Indicator::Working)));
+        let group = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.rename_group(group, "ab").unwrap();
+        tabs.recolor_group(group, GroupColor::Blue).unwrap();
+        tabs.collapse_group(group).unwrap();
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        bar.tabs_changed(&tabs);
+        damage(&mut bar);
+        let text = bar.layout().label_text(0).unwrap();
+        let slot = Rect {
+            right: text.left + 2 * bar.cell().width as i32,
+            ..text
+        };
+        let start = Instant::now();
+        let at = |step: u32| start + STEP * step;
+        assert_eq!(bar.spin(&tabs, start), Some(at(1)));
+        assert_eq!(bar.spin(&tabs, at(1)), Some(at(2)));
+        assert_eq!(damage(&mut bar), [slot]);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = theme::DEFAULT.ui.group(GroupColor::Blue);
+        assert!(shows(&mut bar, &pixels, slot, blue, |_, canvas| {
+            draw_ring(canvas, square_in(slot), 1, GROUP_TEXT, blue);
+        }));
+        // The field where its name is edited goes in its place.
+        bar.set_editing(&tabs, Some(group));
+        damage(&mut bar);
+        assert_eq!(bar.spin(&tabs, at(2)), None);
+        assert!(!bar.has_damage());
+        bar.set_editing(&tabs, None);
+        assert!(bar.spin(&tabs, at(3)).is_some());
+        // Expanded, the tab shows its own.
+        tabs.expand_group(group).unwrap();
+        bar.groups_changed(&tabs);
+        bar.spin(&tabs, at(4));
+        damage(&mut bar);
+        bar.spin(&tabs, at(5));
+        let left = bar.layout().title(1).left;
+        let slot = Rect::new(left, 4, left + 2 * bar.cell().width as i32, 32);
+        assert_eq!(damage(&mut bar), [slot]);
     }
 
     #[test]
