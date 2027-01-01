@@ -76,6 +76,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 9.5 | Informe final | [PR #86](https://github.com/NewHouses/meiga/pull/86) | [9.5-informe.md](9.5-informe.md) |
 | 10.1 | Páxina de configuración | [PR #89](https://github.com/NewHouses/meiga/pull/89) | [10.1-a-paxina-de-configuracion.md](10.1-a-paxina-de-configuracion.md) |
 | 10.2 | O tema claro e o modo | [PR #91](https://github.com/NewHouses/meiga/pull/91) | [10.2-o-tema-claro-e-o-modo.md](10.2-o-tema-claro-e-o-modo.md) |
+| 10.3 | O anel das tabs que traballan | [PR #92](https://github.com/NewHouses/meiga/pull/92) | [10.3-o-anel-das-tabs.md](10.3-o-anel-das-tabs.md) |
 
 ## Mantemento
 
