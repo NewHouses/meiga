@@ -2508,7 +2508,11 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Go from the dark theme to the light one, or back: its shortcut, or
+    /// its button on the tab bar (subphase 10.2).
     SwitchMode,
+    /// The column of the tabs has this width from now on, in pixels at a
+    /// scale of 100 %: the left button let go of its edge (subphase 10.4).
     ColumnWidth(u16),
     /// Open the settings page, or close it: its shortcut, or its button on
     /// the tab bar (subphase 10.1).
@@ -2633,6 +2637,8 @@ struct Tab {
     /// The name of `folder`, which the tab shows while its program gives no
     /// title, or only the path of the program (ADR 0036).
     folder_name: Option<String>,
+    /// The path of `folder`, from `~` for the home folder, which the tab
+    /// shows below its title in a column of two lines (ADR 0069).
     folder_path: Option<String>,
     /// The home folder of Linux, which its name shows as `~`: where the
     /// shell of a `wsl.exe` that starts in it started, which its copies
@@ -3334,6 +3340,7 @@ pub struct Tabs {
     /// The size of the client area of the window: the bar, and below it the
     /// terminal, on the right of the column of the tabs if they are in one.
     client: Size,
+    /// Where the terminal is in it.
     area: Rect,
     /// While the window is minimized, when it last took the title of the
     /// active tab: it takes it at most once per frame interval.
@@ -7692,17 +7699,20 @@ Desde a 10.4, dúas máis ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)):
 
 Desde a subfase 2.3. A **barra de tabs**, arriba da xanela, coma no Windows Terminal ([ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs), [Tecnoloxías › As barras de tabs](../tecnoloxias.md#55-as-barras-de-tabs-chrome-e-o-windows-terminal)): unha tab por cada sesión, co título do seu programa, ou, desde a 2.5, o nome do seu perfil, e ata a 2.4 o do programa, e o seu botón de pechar (×); e, despois da última, o botón que abre unha tab (+), desde a 2.5 co perfil por defecto, xunto ao que abre o menú dos perfís (▾), coma o botón partido do Windows Terminal ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Está sempre, tamén cunha soa tab (decisión 1). Desde a 2.8, as tabs miden polo menos 100 píxeles a escala 100 % e, cando nin así caben, van nunha franxa entre dous botóns de desprazamento; e antes do título dunha tab pode ir un indicador ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)). Desde a 2.9, mentres a xanela ten a barra de título de meiga, a barra de tabs é a súa barra de título ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título)): á súa dereita van os botóns da xanela, minimizar, maximizar ou restaurar, e pechar, coma en Windows 11. Desde a 3.3, un dobre clic nunha tab, contado coma os de Windows, edita o seu nome, nun campo que a barra debuxa no sitio do seu título, como di o comentario do módulo ([ADR 0031](../adr/0031-o-nome-das-tabs.md), [Arquitectura › O nome das tabs](../arquitectura.md#o-nome-das-tabs)). Desde a 5.2, á esquerda das tabs vai o botón que abre o panel do explorador, cun cartafol, aceso mentres o panel está aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5; [O botón do explorador](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). Desde a 6.2, os grupos de tabs, coma en Chrome, como di agora o comentario do módulo, nun parágrafo novo ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): antes das tabs de cada grupo vai a súa etiqueta, unha pastilla da súa cor, da paleta escura de Chrome, co seu nome en texto escuro, ou un cadrado da súa cor, sen nome; debaixo das súas tabs, unha liña da súa cor; e arredor da súa tab activa, un trazo da súa cor, que a une ao terminal. Un grupo pregado só deixa a súa etiqueta, co primeiro indicador das súas tabs ocultas antes do nome, e, se a tab activa é unha das súas, esa tab e un contador das outras, que desprega o grupo, coma en Firefox ([Os grupos](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Desde a 6.3, a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)): o botón dereito na etiqueta dun grupo ou no seu contador abre o menú do grupo, onde sobe; e o nome dun grupo edítase na súa etiqueta, nun campo sobre a cor do grupo, mentres a etiqueta ten o sitio máis ancho, que garda despois dun botón que baixa na barra e remata a edición, ata que o punteiro sae da barra, coma as tabs que gardan o seu ancho. Dío desde `a08e1bb` o comentario do módulo ([Para o menú e o nome dun grupo](#para-o-menú-e-o-nome-dun-grupo-label_column-label_text_area-scroll_to_label-set_editing-keep_label-e-group_label_changed)). Desde a 6.4, o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)), como di agora o comentario do módulo, nun parágrafo novo: o botón esquerdo arrastra a tab onde baixa en canto o punteiro pasa do limiar de Windows, coma en Firefox, sen animación e sempre dentro da franxa; o seu oco vai ao sitio máis preto, sen partir os grupos; e, cando o botón sobe, as tabs móvena alí ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Esc e a perda do rato vóltana ao seu sitio; e, tanto se se move coma se volta ao seu sitio, a tab que se mostra ten que ir á vista. Desde a 6.5, o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), [Tecnoloxías › O arrastre cos grupos en Chrome e en Firefox](../tecnoloxias.md#84-o-arrastre-cos-grupos-en-chrome-e-en-firefox)): unha tab arrastrada entra nos grupos e sae deles coma en Chrome, e a liña e o trazo do seu grupo novo vense no momento; a única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta; e a tab activa dun grupo pregado pode saír del ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). E o botón esquerdo na etiqueta dun grupo arrastra o grupo enteiro, pregado mentres tanto, coas outras tabs no seu ancho, ou prégao ou desprégao se sobe antes do limiar ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Dío tamén agora o comentario do módulo, que ata a 6.4 dicía que unha tab fóra dos grupos ía antes ou despois de cada grupo, e unha dun grupo, entre as súas tabs. E di agora que, mentres hai un botón premido na barra, a roda non fai nada, e, mentres o esquerdo arrastra algo, o punteiro non resalta nada; ata entón, falaba só dunha tab. Desde a 8.3, o tema e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): a barra debuxa coas cores da xanela do tema, e a tab activa, coas do terminal, coma ata entón, salvo o botón de pechar a xanela, que garda as de Windows 11 en todos os temas; as tabs teñen as esquinas de arriba redondeadas, coma no Windows Terminal e en Chrome, e os resaltes dos botóns da barra á esquerda dos da xanela, salvo o × das tabs, coma os controis de WinUI 3; os cadrados dos glifos de maximizar e de restaurar, coma os de Windows 11; o texto mestúrase coma no Windows Terminal, salvo que a configuración diga outra cousa ([A mestura do texto](#a-mestura-do-texto-blending)); e cada botón da barra e da xanela di o que fai, co seu atallo se o ten, nunha descrición emerxente, cando o punteiro queda enriba del o tempo de Windows ([O tema e as descricións emerxentes](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). O comentario do módulo non cambiou; dío o das cores. Desde a subfase 10.1, á dereita, xusto antes dos botóns da xanela, vai unha roda dentada, o botón que abre a páxina de configuración, aceso mentres está aberta, coma di agora o comentario do módulo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 1; [O botón da configuración](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)). Desde a 10.2, á súa esquerda, o botón ◐ pasa do tema escuro ao claro, ou ao revés, coma di agora o comentario do módulo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 3; [`draw_mode`](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)). Desde a 10.3, antes do título dunha tab na que algo traballa vai un anel que xira ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md); [Os aneis](#os-aneis-spin-ring-e-label_ring)). Coma di agora o comentario do módulo, é o único que se move na barra, e xira tamén se Windows ten as animacións apagadas, coma adoita telas por escritorio remoto: coma nun navegador, que xire é o que di que algo traballa.
 
-- **O punteiro**, a frecha, resalta a tab e o botón que ten debaixo; desde a 2.8, tamén os botóns de desprazamento, salvo o que non pode desprazar a franxa cara ao seu lado; e, desde a 2.9, os botóns da xanela, o de pechar en vermello (ADR 0027, decisión 3). Desde a 6.2, tamén a etiqueta dun grupo, que se aclara, e o contador dun grupo pregado ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4 e 6). Desde a 6.4, mentres o botón esquerdo arrastra unha tab, non resalta nada, e, cando a solta, resalta outra vez o que ten debaixo ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Desde a 6.5, tampouco mentres arrastra un grupo ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Desde a 8.3, se queda enriba dun botón da barra ou da xanela o tempo de Windows, móstrase debaixo da barra a descrición emerxente do botón, que se esconde cando sae del ou baixa un botón do rato, e non volta ata que sae del ([`tooltip.rs`](#cratesmeigasrctooltiprs)).
-- **O botón esquerdo** mostra unha tab en canto baixa nela, coma en Chrome. Desde a 3.3, o segundo clic seguido na mesma tab, un dobre clic coma os de Windows, edita o seu nome, e o clic seguinte é outra vez o primeiro ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 6.4, queda premido nela ata que sobe, e arrástraa en canto o punteiro pasa do limiar de Windows desde onde baixou, en calquera dos dous eixes: 5 píxeles co limiar por defecto, de 4. O dobre clic non a arrastra, e o clic despois dun arrastre é outra vez o primeiro, coma en Windows ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 4 e 10). Se a xanela se move ou cambia de escala antes de que o punteiro pase do limiar, o botón xa non arrastra nada ata que sobe (decisión 11). Desde a 6.5, na etiqueta dun grupo queda premido igual, e arrastra o grupo en canto o punteiro pasa do limiar; se sobe antes, na etiqueta, prega ou desprega o grupo, coma ata entón, tamén se a xanela se moveu ou cambiou de escala mentres tanto, que xa non deixan arrastralo; e, despois de Esc, non fai nada ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5 e 8). O contador segue sendo só un botón. O ×, o + e, desde a 2.5, o ▾ e, desde a 2.9, os botóns da xanela e, desde a 5.2, o botón do explorador e, desde a 10.1, o da configuración e, desde a 10.2, o do tema actúan cando o esquerdo sobe enriba do mesmo botón onde baixou: apartar o punteiro antes desfai o clic. **O do medio** pecha a tab onde baixa e sobe. Os outros clics nas tabs non fan nada (decisión 6), como di desde `a08e1bb` o comentario do módulo; ata entón, dicía que os outros clics aínda non facían nada. Desde a 2.9, os das partes libres da barra nin lle chegan: arrastrala move a xanela, e o dobre clic maximízaa ou restáurao, coma fai Windows coa súa barra; o dereito abre o menú da xanela, ao soltalo, que o abre a xanela ([`system_menu`](meiga-win.md#o-menú-da-xanela-system_menu)); e os da banda cambian o alto da xanela, tamén Windows (ADR 0027, decisións 2, 5 e 6); desde a 3.3, antes de que Windows faga o seu, as tabs saben que baixou alí un botón, que remata a edición dun nome ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)). Cun menú de meiga aberto, as partes libres, e desde a 6.3 tamén os botóns da xanela, son área cliente, e un clic neles só pecha o menú (decisión 10); co panel do explorador aberto, desde a 5.2, non: seguen arrastrando a xanela, e o panel queda aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8). Desde a subfase 2.4, **o dereito** abre o menú da tab onde baixa e sobe, no punto onde sobe, sen mostrala: a decisión 5 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md) concreta así a decisión 6. Desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab en canto baixa, e outra vez mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4). Desde a 6.2, o esquerdo na etiqueta dun grupo prégao ou desprégao, e no contador dun grupo pregado desprégao, cando sobe onde baixou, coma nos botóns, e cada clic dun dobre clic conta; o do medio e o dereito non fan nada neles ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 7). Desde a 6.3, o dereito na etiqueta ou no contador dun grupo abre o menú do grupo, no punto onde sobe, se sobe no mesmo grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 2).
-- **A roda**, desde a 2.8, despraza as tabs mentres non caben, unha por paso: a vertical, cara á primeira adiante e cara á última atrás, e a horizontal, cara ao seu lado; e, mentres hai un botón premido na barra, non fai nada (decisión 3 do ADR 0025). Ata a 2.7, non facía nada. Desde a 6.2, a fila ten tamén as etiquetas dos grupos e os contadores, e un paso move un elemento, coma os botóns de desprazamento, como di agora o comentario do módulo: unha etiqueta é un paso, coma unha tab ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Desde a 6.4, o esquerdo nunha tab queda tamén premido, e mentres tanto a roda non fai nada ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10).
-- **Ao pechar unha tab co rato**, desde a 2.8, co × ou co botón do medio, as outras quedan co seu ancho e no seu sitio ata que o punteiro sae da barra, para que o × da seguinte quede debaixo del, coma no Windows Terminal e en Chrome (decisión 6 do ADR 0025). **A tab que se mostra** vai sempre á vista, no fotograma seguinte, salvo mentres as tabs están conxeladas (decisión 5 do ADR 0025). Desde a 6.4, as tabs conxeladas seguen co seu ancho tamén mentres se arrastra unha, e mentres a franxa se despraza soa; e a tab que se mostra non vai á vista mentres se arrastra unha tab, e, se é a que se solta, ou a que volta ao seu sitio con Esc, coa perda do rato ou soltada no mesmo sitio, a franxa desprázase o xusto para que se vexa enteira, se a corta ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 11 e 12). Desde a 6.5, mentres se arrastra un grupo pola súa etiqueta, todas as tabs gardan o seu ancho, conxeladas ou non, ata soltalo ou cancelar, e as conxeladas seguen así despois; e a tab que se mostra vai á vista despois, se é do grupo, tanto se o grupo cae noutro sitio coma se volta ao seu ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 6 e 8).
-- **O arrastre**, desde a 6.4 ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 1, 2, 5, 6, 7, 8 e 10): se a franxa corta a tab cando empeza o arrastre, primeiro desprázase o xusto para mostrala enteira, tamén coas tabs conxeladas, e o punteiro queda no punto da tab que a franxa trouxo onde baixou o botón, ou no máis preto dentro dela. A tab arrastrada segue o punteiro, só en horizontal, aínda que o punteiro saia da barra, e sempre dentro da franxa, nunca enriba dos botóns nin do sitio para arrastrar a xanela; vai por riba das outras tabs e das etiquetas, coas cores da tab activa, ou coma baixo o punteiro se non é a activa. As veciñas saltan ao seu sitio novo, e deixan o oco onde caerá a tab, sen separadores: o sitio cuxo lado esquerdo está máis preto do da tab debuxada. Así, unha veciña salta cando a tab a tapa á metade, e un grupo enteiro cando a tab chega á metade del. Na 6.4, unha tab fóra dos grupos saltaba os grupos enteiros, e unha tab dun grupo só se movía entre as súas tabs. Cando o punteiro empurra a tab contra un lado da franxa, e a franxa esconde por ese lado sitios onde pode ir, a franxa desprázase un elemento de seguido, e outro cada 100 ms, ao ritmo dos botóns dos seus lados cando xa repiten; tocar o lado non abonda. Un Esc novo e a perda do rato voltan a tab ao seu sitio, e despois nada se move ata que o botón sobe; un Esc que xa estaba abaixo antes do arrastre non lle fai nada mentres se repite. Desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 1 a 4 e 7), a tab entra nos grupos e sae deles: o seu oco vai a calquera sitio menos dentro dun grupo pregado, agás o seu, se é a súa tab activa; entre dous elementos dun grupo, a súa etiqueta e as súas tabs, é del, e antes da etiqueta, non; xusto despois da última tab dun grupo despregado, unha tab de fóra entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e unha del segue nel mentres o seu lado esquerdo non pasa o final do grupo; e, ao final da fila, sae del cando o punteiro a quere máis alá. Mentres tanto, a liña do grupo chega ata ela, e, se é a que se mostra, leva o trazo da cor do grupo novo, ou ningún; se non o é, a liña do grupo vai por riba dela. A única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta, sen pregalo, e nunca dentro doutro grupo. A tab activa dun grupo pregado sae del arrastrada soa: o grupo segue pregado, co contador ata soltala, e despois só coa súa etiqueta. Ningún grupo se crea nin se enche pasando por riba del.
-- **O arrastre dun grupo**, desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5, 6 e 8): o esquerdo na etiqueta arrástrao en canto o punteiro pasa do limiar de Windows. A fila móstrao pregado, só coa súa etiqueta, que vai máis clara, por riba do resto, co primeiro indicador das súas tabs ocultas; as súas tabs escóndense, tamén a que se mostra, que segue no terminal; e as outras tabs gardan o seu ancho ata soltalo ou cancelar, coa etiqueta baixo o punteiro no punto onde baixou o botón, na pastilla ou nunha das súas marxes. Se a franxa corta a etiqueta cando empeza o arrastre, primeiro desprázase o xusto para mostrala enteira. O oco vai ao sitio máis preto antes ou despois dos outros grupos, nunca dentro dun, e a franxa desprázase soa mentres o punteiro o empurra contra un dos seus lados. Ao soltalo, as tabs móveno alí; Esc e a perda do rato vóltano ao seu sitio; e, nos dous casos, o grupo móstrase outra vez despregado, se o estaba, e a tab que se mostra vai á vista, se é del.
+Desde a 10.4, as tabs van na barra ou, se o di `[tabs]` de `config.toml`, nunha **columna** á esquerda da xanela, debaixo dela, coma en Warp ([ADR 0069](../adr/0069-as-tabs-en-vertical.md); [As tabs en vertical](../arquitectura.md#as-tabs-en-vertical)). Na columna van unha debaixo da outra, coas súas catro esquinas redondeadas, porque ningunha está unida ao terminal, e co cartafol da súa shell debaixo do título, se tamén o di a configuración. A barra segue enriba, cos seus botóns, e mostra despois do ▾ o título da tab que se mostra ([O título da tab na barra](#o-título-da-tab-na-barra-heading-e-draw_heading)). O rato fai nela o mesmo ca na barra, de arriba a abaixo en vez de aos lados, e o botón esquerdo tamén lle move o bordo, onde o punteiro o di, para darlle outro ancho, ata que Esc lle devolve o que tiña ([O bordo da columna](#o-bordo-da-columna-pull_edge-set_width-e-pull)). Un grupo ten nela a súa liña á esquerda das súas tabs, que empezan máis adentro ca as outras, e a súa tab activa non leva trazo. Así o di agora o comentario do módulo. Todo o demais, desta sección, vale para as dúas: o *layout* é o mesmo, e só cambia o eixe da fila ([`along` e `extent`](meiga-core.md#o-eixe-da-fila-along-e-extent)).
+
+- **O punteiro**, a frecha, resalta a tab e o botón que ten debaixo; desde a 2.8, tamén os botóns de desprazamento, salvo o que non pode desprazar a franxa cara ao seu lado; e, desde a 2.9, os botóns da xanela, o de pechar en vermello (ADR 0027, decisión 3). Desde a 6.2, tamén a etiqueta dun grupo, que se aclara, e o contador dun grupo pregado ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4 e 6). Desde a 6.4, mentres o botón esquerdo arrastra unha tab, non resalta nada, e, cando a solta, resalta outra vez o que ten debaixo ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Desde a 6.5, tampouco mentres arrastra un grupo ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Desde a 8.3, se queda enriba dun botón da barra ou da xanela o tempo de Windows, móstrase debaixo da barra a descrición emerxente do botón, que se esconde cando sae del ou baixa un botón do rato, e non volta ata que sae del ([`tooltip.rs`](#cratesmeigasrctooltiprs)). Desde a 10.4, sobre o bordo da columna das tabs é a frecha dobre ↔, e non resalta nada ([`is_on_edge`](#o-que-di-height-is_pressed-e-contains)).
+- **O botón esquerdo** mostra unha tab en canto baixa nela, coma en Chrome. Desde a 3.3, o segundo clic seguido na mesma tab, un dobre clic coma os de Windows, edita o seu nome, e o clic seguinte é outra vez o primeiro ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Desde a 6.4, queda premido nela ata que sobe, e arrástraa en canto o punteiro pasa do limiar de Windows desde onde baixou, en calquera dos dous eixes: 5 píxeles co limiar por defecto, de 4. O dobre clic non a arrastra, e o clic despois dun arrastre é outra vez o primeiro, coma en Windows ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 4 e 10). Se a xanela se move ou cambia de escala antes de que o punteiro pase do limiar, o botón xa non arrastra nada ata que sobe (decisión 11). Desde a 6.5, na etiqueta dun grupo queda premido igual, e arrastra o grupo en canto o punteiro pasa do limiar; se sobe antes, na etiqueta, prega ou desprega o grupo, coma ata entón, tamén se a xanela se moveu ou cambiou de escala mentres tanto, que xa non deixan arrastralo; e, despois de Esc, non fai nada ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5 e 8). O contador segue sendo só un botón. O ×, o + e, desde a 2.5, o ▾ e, desde a 2.9, os botóns da xanela e, desde a 5.2, o botón do explorador e, desde a 10.1, o da configuración e, desde a 10.2, o do tema actúan cando o esquerdo sobe enriba do mesmo botón onde baixou: apartar o punteiro antes desfai o clic. **O do medio** pecha a tab onde baixa e sobe. Os outros clics nas tabs non fan nada (decisión 6), como di desde `a08e1bb` o comentario do módulo; ata entón, dicía que os outros clics aínda non facían nada. Desde a 2.9, os das partes libres da barra nin lle chegan: arrastrala move a xanela, e o dobre clic maximízaa ou restáurao, coma fai Windows coa súa barra; o dereito abre o menú da xanela, ao soltalo, que o abre a xanela ([`system_menu`](meiga-win.md#o-menú-da-xanela-system_menu)); e os da banda cambian o alto da xanela, tamén Windows (ADR 0027, decisións 2, 5 e 6); desde a 3.3, antes de que Windows faga o seu, as tabs saben que baixou alí un botón, que remata a edición dun nome ([`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down)). Cun menú de meiga aberto, as partes libres, e desde a 6.3 tamén os botóns da xanela, son área cliente, e un clic neles só pecha o menú (decisión 10); co panel do explorador aberto, desde a 5.2, non: seguen arrastrando a xanela, e o panel queda aberto ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 8). Desde a subfase 2.4, **o dereito** abre o menú da tab onde baixa e sobe, no punto onde sobe, sen mostrala: a decisión 5 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md) concreta así a decisión 6. Desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab en canto baixa, e outra vez mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4). Desde a 6.2, o esquerdo na etiqueta dun grupo prégao ou desprégao, e no contador dun grupo pregado desprégao, cando sobe onde baixou, coma nos botóns, e cada clic dun dobre clic conta; o do medio e o dereito non fan nada neles ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 7). Desde a 6.3, o dereito na etiqueta ou no contador dun grupo abre o menú do grupo, no punto onde sobe, se sobe no mesmo grupo ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 2). Desde a 10.4, no bordo da columna, móveo en canto baixa, sen limiar: ao premelo non se fai ningunha outra cousa, coma nos botóns ([O bordo da columna](#o-bordo-da-columna-pull_edge-set_width-e-pull)).
+- **A roda**, desde a 2.8, despraza as tabs mentres non caben, unha por paso: a vertical, cara á primeira adiante e cara á última atrás, e a horizontal, cara ao seu lado; e, mentres hai un botón premido na barra, non fai nada (decisión 3 do ADR 0025). Ata a 2.7, non facía nada. Desde a 6.2, a fila ten tamén as etiquetas dos grupos e os contadores, e un paso move un elemento, coma os botóns de desprazamento, como di agora o comentario do módulo: unha etiqueta é un paso, coma unha tab ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Desde a 6.4, o esquerdo nunha tab queda tamén premido, e mentres tanto a roda non fai nada ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10). Desde a 10.4, coas tabs nunha columna, só a vertical, e só co punteiro na columna: cada paso despraza tantas tabs coma liñas di Windows, tres se non se cambia, ou todas as que se ven, se di unha páxina, coma nos menús e no explorador ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 8).
+- **Ao pechar unha tab co rato**, desde a 2.8, co × ou co botón do medio, as outras quedan co seu ancho e no seu sitio ata que o punteiro sae da barra, para que o × da seguinte quede debaixo del, coma no Windows Terminal e en Chrome (decisión 6 do ADR 0025). **A tab que se mostra** vai sempre á vista, no fotograma seguinte, salvo mentres as tabs están conxeladas (decisión 5 do ADR 0025). Desde a 6.4, as tabs conxeladas seguen co seu ancho tamén mentres se arrastra unha, e mentres a franxa se despraza soa; e a tab que se mostra non vai á vista mentres se arrastra unha tab, e, se é a que se solta, ou a que volta ao seu sitio con Esc, coa perda do rato ou soltada no mesmo sitio, a franxa desprázase o xusto para que se vexa enteira, se a corta ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 11 e 12). Desde a 6.5, mentres se arrastra un grupo pola súa etiqueta, todas as tabs gardan o seu ancho, conxeladas ou non, ata soltalo ou cancelar, e as conxeladas seguen así despois; e a tab que se mostra vai á vista despois, se é do grupo, tanto se o grupo cae noutro sitio coma se volta ao seu ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 6 e 8). Desde a 10.4, na columna, onde todas as tabs teñen sempre o mesmo alto, o que queda quieto é o desprazamento: a seguinte tab queda debaixo do punteiro, tamén a última, ata que sae da barra e da columna.
+- **O arrastre**, desde a 6.4 ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisións 1, 2, 5, 6, 7, 8 e 10): se a franxa corta a tab cando empeza o arrastre, primeiro desprázase o xusto para mostrala enteira, tamén coas tabs conxeladas, e o punteiro queda no punto da tab que a franxa trouxo onde baixou o botón, ou no máis preto dentro dela. A tab arrastrada segue o punteiro, só en horizontal, aínda que o punteiro saia da barra, e sempre dentro da franxa, nunca enriba dos botóns nin do sitio para arrastrar a xanela; vai por riba das outras tabs e das etiquetas, coas cores da tab activa, ou coma baixo o punteiro se non é a activa. As veciñas saltan ao seu sitio novo, e deixan o oco onde caerá a tab, sen separadores: o sitio cuxo lado esquerdo está máis preto do da tab debuxada. Así, unha veciña salta cando a tab a tapa á metade, e un grupo enteiro cando a tab chega á metade del. Na 6.4, unha tab fóra dos grupos saltaba os grupos enteiros, e unha tab dun grupo só se movía entre as súas tabs. Cando o punteiro empurra a tab contra un lado da franxa, e a franxa esconde por ese lado sitios onde pode ir, a franxa desprázase un elemento de seguido, e outro cada 100 ms, ao ritmo dos botóns dos seus lados cando xa repiten; tocar o lado non abonda. Un Esc novo e a perda do rato voltan a tab ao seu sitio, e despois nada se move ata que o botón sobe; un Esc que xa estaba abaixo antes do arrastre non lle fai nada mentres se repite. Desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 1 a 4 e 7), a tab entra nos grupos e sae deles: o seu oco vai a calquera sitio menos dentro dun grupo pregado, agás o seu, se é a súa tab activa; entre dous elementos dun grupo, a súa etiqueta e as súas tabs, é del, e antes da etiqueta, non; xusto despois da última tab dun grupo despregado, unha tab de fóra entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e unha del segue nel mentres o seu lado esquerdo non pasa o final do grupo; e, ao final da fila, sae del cando o punteiro a quere máis alá. Mentres tanto, a liña do grupo chega ata ela, e, se é a que se mostra, leva o trazo da cor do grupo novo, ou ningún; se non o é, a liña do grupo vai por riba dela. A única tab dun grupo arrastra o grupo enteiro, coa súa etiqueta, sen pregalo, e nunca dentro doutro grupo. A tab activa dun grupo pregado sae del arrastrada soa: o grupo segue pregado, co contador ata soltala, e despois só coa súa etiqueta. Ningún grupo se crea nin se enche pasando por riba del. Desde a 10.4, na columna, igual, de arriba a abaixo ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 7).
+- **O arrastre dun grupo**, desde a 6.5 ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisións 5, 6 e 8): o esquerdo na etiqueta arrástrao en canto o punteiro pasa do limiar de Windows. A fila móstrao pregado, só coa súa etiqueta, que vai máis clara, por riba do resto, co primeiro indicador das súas tabs ocultas; as súas tabs escóndense, tamén a que se mostra, que segue no terminal; e as outras tabs gardan o seu ancho ata soltalo ou cancelar, coa etiqueta baixo o punteiro no punto onde baixou o botón, na pastilla ou nunha das súas marxes. Se a franxa corta a etiqueta cando empeza o arrastre, primeiro desprázase o xusto para mostrala enteira. O oco vai ao sitio máis preto antes ou despois dos outros grupos, nunca dentro dun, e a franxa desprázase soa mentres o punteiro o empurra contra un dos seus lados. Ao soltalo, as tabs móveno alí; Esc e a perda do rato vóltano ao seu sitio; e, nos dous casos, o grupo móstrase outra vez despregado, se o estaba, e a tab que se mostra vai á vista, se é del. Desde a 10.4, na columna, tamén.
 - **Os indicadores**, desde a 2.8: antes do título, o fin do programa, se rematou sen un fin limpo, desde a 8.4 sen pechar a súa tab, coma di desde `5f17cf3` o comentario do módulo, ou non se lanzou; ou, mentres a tab está oculta, a campá ou a actividade. Cada un é un símbolo quieto (decisión 7 do ADR 0025), menos, desde a 10.3, o da tab na que algo traballa, un anel que xira, tamén na que se mostra: é a única animación da barra, que ata a 10.2 non tiña ningunha ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisións 1 e 6). Desde a 6.2, a etiqueta dun grupo pregado mostra o primeiro das súas tabs ocultas, en texto escuro, coma o nome (ADR 0045, decisións 3 e 8), ou, desde a 10.2, en branco se o é o nome.
 - **Os botóns da xanela**, desde a 2.9 ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 3, 4 e 8): á dereita da barra, tan altos coma ela, tamén enriba da banda, cos glifos de Windows 11. Actúan coma os outros botóns, e as súas accións, coma as dos clics, fainas `Tabs`. Sen o foco, os seus glifos atenúanse. Sen a barra de título de meiga, o seu sitio queda baleiro. Desde a 8.3, os cadrados de maximizar e de restaurar teñen as esquinas redondeadas, coma en Windows 11; o resalte dos botóns da xanela segue sendo todo o botón, sen esquinas redondeadas, coma en Windows 11.
 - **A banda**, desde a 2.9: coa xanela restaurada, enriba das tabs vai unha banda tan grosa coma o marco, onde Windows cambia o alto da xanela; maximizada, non hai banda (decisión 2 do ADR 0027).
-- **O campo do nome**, desde a 3.3: mentres se edita o nome dunha tab, a barra debuxa no sitio do seu título, despois do indicador, na parte que mostra a franxa, o campo onde se edita, coa letra da barra e as cores da tab activa, a súa selección na cor da selección do terminal, e o seu cursor, unha barra fina da cor do texto (decisión 2 do [ADR 0031](../adr/0031-o-nome-das-tabs.md)). As teclas e o rato do campo dállos `Tabs` á edición ([`rename.rs`](#cratesmeigasrcrenamers)), e non á barra. Desde a 6.3, tamén o do nome dun grupo, na súa etiqueta, que ten mentres tanto o sitio máis ancho, 120 píxeles de texto a escala 100 %: sobre a cor do grupo, co texto en `#202124`, coma o nome, ou, desde a 10.2, en branco se o é o nome, e a súa selección sobre a cor do grupo tres décimos do camiño cara a `#202124` ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 5).
-- **Só debuxa o que cambia**: un título, o resalte dunha tab ou dun botón, e toda ela cando cambia o seu *layout* (decisión 8) ou, desde a 2.8, cando se despraza; e un indicador, só o rectángulo do título da súa tab, o que cae dentro da franxa (decisión 10 do ADR 0025). Desde a 2.9, cando a xanela gaña ou perde o foco, só os botóns da xanela, e, cando se maximiza ou se restaura sen cambiar a banda, só o botón de maximizar. Desde a 3.3, o campo dun nome que se edita, só o rectángulo do título da súa tab, cando cambia o que mostra ou pestanexa o seu cursor. Desde a 6.2, o punteiro nunha etiqueta ou nun contador, só a súa columna da fila; pregar ou despregar un grupo, ou unha fila que cambia, toda ela; un título dunha tab que oculta un grupo pregado, nada; e o primeiro indicador das tabs ocultas dun grupo, que cambia, só a súa etiqueta, se non cambia de ancho (ADR 0045, decisión 10). Desde a 6.3, empezar ou acabar de editar o nome dun grupo, ou cambiar os grupos, toda ela; e o campo do nome dun grupo, só a súa etiqueta (ADR 0046, decisións 10 e 11). Desde a 6.4, mover a tab que se arrastra, onde estaba e onde está, nunha zona se se tocan e en dúas se non; mover o seu oco, as columnas dos elementos que corren, do oco vello ao novo; soltala ou cancelar o arrastre, onde estaba debuxada e o seu sitio, ou do oco ao seu sitio; e a franxa que se despraza soa, ou que volta para mostrar a tab que se mostra, ou para mostrar a tab que se empeza a arrastrar, toda ela (ADR 0047, decisións 10 e 13). Desde a 6.5, unha tab arrastrada que cambia de grupo, tamén o seu oco, onde cambia a liña; empezar e rematar o arrastre dun grupo pola súa etiqueta, que o prega e o desprega, toda ela; e mover a súa etiqueta, onde estaba e onde está, coma unha tab (ADR 0048, decisión 9). Desde a 8.3, outras cores ou outra mestura do texto, toda ela; e a descrición emerxente, só o seu recadro, cando se mostra ou se esconde, e o vello e o novo cando cambia. Desde a 10.3, en cada paso dos aneis, só o oco de cada un, a parte que mostra a franxa (ADR 0068, decisión 4).
+- **A columna**, desde a 10.4 ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 3, 4 e 5): mide 200 píxeles de ancho a escala 100 %, se non di outra cousa `config.toml`, e vai desde a barra ata o bordo de abaixo da xanela. As súas tabs van nunha ou en dúas liñas. Cando non caben todas, a franxa queda entre dous botóns, un enriba e outro debaixo, coas frechas cara a arriba e cara a abaixo. Nunha xanela estreita, a columna tamén o é, para deixarlle sitio ao terminal.
+- **O campo do nome**, desde a 3.3: mentres se edita o nome dunha tab, a barra debuxa no sitio do seu título, despois do indicador, na parte que mostra a franxa, o campo onde se edita, coa letra da barra e as cores da tab activa, a súa selección na cor da selección do terminal, e o seu cursor, unha barra fina da cor do texto (decisión 2 do [ADR 0031](../adr/0031-o-nome-das-tabs.md)). As teclas e o rato do campo dállos `Tabs` á edición ([`rename.rs`](#cratesmeigasrcrenamers)), e non á barra. Desde a 6.3, tamén o do nome dun grupo, na súa etiqueta, que ten mentres tanto o sitio máis ancho, 120 píxeles de texto a escala 100 %: sobre a cor do grupo, co texto en `#202124`, coma o nome, ou, desde a 10.2, en branco se o é o nome, e a súa selección sobre a cor do grupo tres décimos do camiño cara a `#202124` ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 5). Desde a 10.4, na columna, tamén no sitio do título ou no da etiqueta: o cartafol de debaixo non cambia.
+- **Só debuxa o que cambia**: un título, o resalte dunha tab ou dun botón, e toda ela cando cambia o seu *layout* (decisión 8) ou, desde a 2.8, cando se despraza; e un indicador, só o rectángulo do título da súa tab, o que cae dentro da franxa (decisión 10 do ADR 0025). Desde a 2.9, cando a xanela gaña ou perde o foco, só os botóns da xanela, e, cando se maximiza ou se restaura sen cambiar a banda, só o botón de maximizar. Desde a 3.3, o campo dun nome que se edita, só o rectángulo do título da súa tab, cando cambia o que mostra ou pestanexa o seu cursor. Desde a 6.2, o punteiro nunha etiqueta ou nun contador, só a súa columna da fila; pregar ou despregar un grupo, ou unha fila que cambia, toda ela; un título dunha tab que oculta un grupo pregado, nada; e o primeiro indicador das tabs ocultas dun grupo, que cambia, só a súa etiqueta, se non cambia de ancho (ADR 0045, decisión 10). Desde a 6.3, empezar ou acabar de editar o nome dun grupo, ou cambiar os grupos, toda ela; e o campo do nome dun grupo, só a súa etiqueta (ADR 0046, decisións 10 e 11). Desde a 6.4, mover a tab que se arrastra, onde estaba e onde está, nunha zona se se tocan e en dúas se non; mover o seu oco, as columnas dos elementos que corren, do oco vello ao novo; soltala ou cancelar o arrastre, onde estaba debuxada e o seu sitio, ou do oco ao seu sitio; e a franxa que se despraza soa, ou que volta para mostrar a tab que se mostra, ou para mostrar a tab que se empeza a arrastrar, toda ela (ADR 0047, decisións 10 e 13). Desde a 6.5, unha tab arrastrada que cambia de grupo, tamén o seu oco, onde cambia a liña; empezar e rematar o arrastre dun grupo pola súa etiqueta, que o prega e o desprega, toda ela; e mover a súa etiqueta, onde estaba e onde está, coma unha tab (ADR 0048, decisión 9). Desde a 8.3, outras cores ou outra mestura do texto, toda ela; e a descrición emerxente, só o seu recadro, cando se mostra ou se esconde, e o vello e o novo cando cambia. Desde a 10.3, en cada paso dos aneis, só o oco de cada un, a parte que mostra a franxa (ADR 0068, decisión 4). Desde a 10.4, desprazar a columna só a debuxa a ela, sen a barra; un título ou un cartafol, só as súas liñas; e o título da barra, só o seu sitio ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 10).
 
 Onde vai cada cousa, o *layout*, decídeo `meiga-core`, sen Windows, e próbase só ([`ui::tabbar`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): as medidas do Windows Terminal, escaladas co DPI da xanela (decisión 2), e as tabs, todas do mesmo ancho, que se encollen por igual se non caben (decisión 3), desde a 2.8 ata 100 píxeles, e despois van na franxa, co seu desprazamento ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 1 e 2); e, desde a 2.9, os botóns da xanela, o sitio para arrastrar a xanela despois do ▾ e a banda ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 2, 3 e 5). Desde a 6.2, o *layout* garda unha fila de elementos, as tabs que mostra a barra, as etiquetas dos grupos e os contadores, que este módulo colle do modelo antes de cada fotograma; as etiquetas e os contadores teñen o ancho do seu texto, e as tabs, todas o mesmo, o que deixan eles ([A fila](#a-fila-take_row-e-groups_changed); [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Este módulo garda o que fai o rato na barra, di que zonas cambian, e debúxaa; desde a 2.8, decide cando se despraza a franxa e cando quedan as tabs co seu ancho; e, desde a 2.9, garda como a enmarca a xanela e se ten o foco ([O marco, o foco e os clics](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), e dálle o seu *layout* a `Tabs`, para a barra de título da xanela ([`layout`](#para-a-barra-de-título-layout)). Non ten as tabs: recibe as do modelo cada vez (`&model::Window<T>`), e o que pide un clic, unha [`TabAction`](#tabaction), faino [`Tabs`](#os-atallos-e-os-clics-act-select-open-e-close), que tamén lle leva os eventos do rato ([`bar_mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)), o tamaño e a escala ([`resized` e `dpi_changed`](#o-tamaño-e-a-escala-resized-e-dpi_changed)), desde a 2.9 co marco da xanela e o foco ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)), e os títulos novos ([Os títulos](#os-títulos-retitle_active-e-retitle_hidden)), e debúxaa enriba da vista ([`draw`](#scene-e-earliest)). Desde a 2.4, dálle tamén ao menú dunha tab o rectángulo da tab e a súa fonte, e, desde a 2.5, ao menú dos perfís o rectángulo do + e do ▾ ([Para o menú](#para-o-menú-tab-e-font_mut)). Desde a 3.3, dálle á edición do nome dunha tab o sitio do seu título e o tamaño das celas dos títulos ([Para o nome dunha tab](#para-o-nome-dunha-tab-cell-e-text_area)), e debuxa o seu campo ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)). Desde a 6.3, dálle ao menú dun grupo a columna da súa etiqueta, e á edición do nome dun grupo o sitio do nome na etiqueta, e debuxa o seu campo ([Para o menú e o nome dun grupo](#para-o-menú-e-o-nome-dun-grupo-label_column-label_text_area-scroll_to_label-set_editing-keep_label-e-group_label_changed)); e a cor de cada grupo e a frecha dos botóns de desprazamento úsaas tamén o menú, nos seus cadrados e nos seus chevróns ([`menu.rs`](#cratesmeigasrcmenurs)). Desde a 6.4, o *layout* arrastra tamén unha tab: onde se debuxa, o seu oco e o elemento despois do que caería ([`Layout::drag`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)); este módulo garda o que fai o botón esquerdo coa tab, desde o limiar de Windows que lle dá `Tabs` ([`set_drag_threshold`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)), traduce o sitio do oco nunha posición das tabs, e pídelle a `Tabs` que a mova alí ao soltala (`TabAction::Move`, [Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.5, o *layout* arrastra un bloque da fila: unha tab, que leva o grupo do seu oco ([`Layout::dragged_into`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)); a única tab dun grupo, coa súa etiqueta; ou a etiqueta dun grupo, que a barra mostra pregado mentres tanto ([`Layout::drag_group`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e cada etiqueta da fila di se o seu grupo está pregado. Este módulo garda o grupo que se arrastra pola súa etiqueta, traduce o oco dunha tab nunha posición e un grupo, e o dun grupo na posición da súa primeira tab, e pídelle a `Tabs` que os movan ao soltalos (`TabAction::Move` e `TabAction::MoveGroup`, [Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Ten probas unitarias, sen xanela.
 
@@ -7723,9 +7733,11 @@ const CLOSE_HOVERED: Rgb = Rgb::new(0xc4, 0x2b, 0x1c);
 const CLOSE_GLYPH: Rgb = Rgb::WHITE;
 const CLOSE_PRESSED: u8 = 230;
 const CLOSE_PRESSED_GLYPH: u8 = 179;
-/// The glyphs of the buttons of the window without the focus: halfway
-/// between the text and the bar.
+/// The glyphs of the buttons of the window without the focus, and the title
+/// that the bar shows while the tabs are in a column: halfway between the
+/// text and the bar.
 const INACTIVE_GLYPH: u8 = 128;
+const FOLDER: u8 = 85;
 
 /// The dark text of the labels, as in Chrome on all the colours of its dark
 /// palette, and of their indicators, also the red cross and the bell, which
@@ -7769,7 +7781,8 @@ const COUNTER_HOVERED: u8 = 85;
 | `CLOSE_GLYPH` | Desde a 2.9, o glifo do botón de pechar a xanela co punteiro enriba, branco | `#FFFFFF` |
 | `CLOSE_PRESSED` | Desde a 2.9, o resalte do botón de pechar a xanela premido: `CLOSE_HOVERED` ao 90 % sobre a barra. Desde a 8.3, a cantidade, e non a cor, que depende da barra do tema | 230, de 255: `#B22A1C` en fraga, `#B2281B` en lousa e `#C63D2F` en clareira |
 | `CLOSE_PRESSED_GLYPH` | Desde a 2.9, o seu glifo premido: `CLOSE_GLYPH` ao 70 % sobre ese resalte. Desde a 8.3, tamén a cantidade | 179, de 255: `#E8C0BB` en fraga, `#E8BFBB` en lousa e `#EEC5C1` en clareira |
-| `INACTIVE_GLYPH` | Desde a 2.9, os glifos dos botóns da xanela sen o foco, sen o punteiro enriba: a metade do camiño entre `ui.tab_text` e `ui.bar`. Desde a 8.3, tamén a cantidade | 128, de 255: `#505F5E` en fraga, `#54585F` en lousa e `#97A6A3` en clareira |
+| `INACTIVE_GLYPH` | Desde a 2.9, os glifos dos botóns da xanela sen o foco, sen o punteiro enriba: a metade do camiño entre `ui.tab_text` e `ui.bar`. Desde a 8.3, tamén a cantidade | 128, de 255: `#505F5E` en fraga, `#54585F` en lousa e `#97A6A3` en clareira Desde a 10.4, coas tabs nunha columna, tamén o título que mostra a barra, sen o foco |
+| `FOLDER` | Desde a 10.4, o cartafol debaixo do título dunha tab, nunha columna de dúas liñas: a cor do título, un terzo do camiño cara ao que ten detrás ou, se aí non se le ben, a máis próxima que si ([`Rgb::readable_on`](meiga-core.md#rgb)) | 85, de 255 |
 | [`Ui::group`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group) | Ata a 10.1, `group_color`, unha función deste módulo; desde a 10.2, a do tema, porque o claro ten outras cores. Desde a 6.2, a cor de cada grupo, a da paleta escura de Chrome: a etiqueta, a liña, o trazo da tab activa do grupo e o texto do contador; desde a 6.3, tamén o fondo do campo do nome do grupo, e os cadrados dos grupos e das cores nos menús | Nos temas escuros, azul `#A8BCFF`, morado `#CB93FF`, rosa `#FF96DE`, vermello `#FF928B`, laranxa `#FFB379`, amarelo `#FFDD7A`, verde `#87EB84` e cian `#88E3EB`; no claro, azul `#436BD7`, morado `#9D39F3`, rosa `#C809A8`, vermello `#DB1B2B`, laranxa `#FF9436`, amarelo `#EAAB00`, verde `#188129` e cian `#007B83` |
 | `GROUP_TEXT` | Desde a 6.2, o nome dun grupo na súa etiqueta, e o indicador que leva. Desde a 10.2, só onde se le mellor ca o branco (`Rgb::WHITE`): nos temas escuros, en todas as cores, e no claro, na laranxa e na amarela | `#202124` |
 | `LABEL_HOVERED` | Desde a 6.2, a etiqueta co punteiro enriba, ou premida: a cor do grupo, un quinto do camiño cara ao branco, `Rgb::WHITE` (ata a 10.1, `WHITE`, unha constante deste módulo), ou, desde a 10.2, cara ao negro se o seu texto é branco; desde a 6.5, tamén a do grupo que arrastra o punteiro, pola súa etiqueta ou coa súa única tab, como di agora o comentario | 51, de 255 |
@@ -7777,12 +7790,12 @@ const COUNTER_HOVERED: u8 = 85;
 | `COUNTER` | Desde a 6.2, o fondo do contador dun grupo pregado: a cor do grupo a un quinto sobre a barra. O seu texto vai na cor do grupo ou, desde a 10.2, se non se le ben aí, na máis próxima do mesmo ton que si | 51, de 255 |
 | `COUNTER_HOVERED` | Desde a 6.2, o mesmo, co punteiro enriba ou premido: a un terzo | 85, de 255 |
 
-- **A tab activa** ten as cores do terminal, o seu fondo e o seu texto, e debúxase ata o bordo de abaixo da barra: vese unida a el (decisión 8). As outras tabs e a barra son máis escuras: desde a 8.3, nos temas escuros, o fondo do terminal ao 40 % cara ao negro, e a tab co punteiro, a barra ao 60 % cara ao fondo. Desde a 10.2, tamén no claro, onde a barra é o fondo ao 10 % cara ao texto. Se cambian as cores do terminal, a tab activa cámbiaas con el: a vista debuxa entón a xanela enteira ([`update`](#poñer-ao-día-update)), tamén a barra. Desde a 8.3, co degradado, o fondo da tab activa é a cor de arriba del, que dá a vista, para que siga unida ao terminal ([`tab_palette`](#terminalview); [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4).
+- **A tab activa** ten as cores do terminal, o seu fondo e o seu texto, e debúxase ata o bordo de abaixo da barra: vese unida a el (decisión 8). As outras tabs e a barra son máis escuras: desde a 8.3, nos temas escuros, o fondo do terminal ao 40 % cara ao negro, e a tab co punteiro, a barra ao 60 % cara ao fondo. Desde a 10.2, tamén no claro, onde a barra é o fondo ao 10 % cara ao texto. Se cambian as cores do terminal, a tab activa cámbiaas con el: a vista debuxa entón a xanela enteira ([`update`](#poñer-ao-día-update)), tamén a barra. Desde a 8.3, co degradado, o fondo da tab activa é a cor de arriba del, que dá a vista, para que siga unida ao terminal ([`tab_palette`](#terminalview); [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). Desde a 10.4, na columna leva as mesmas cores, pero non chega ao terminal: é un recadro coas catro esquinas redondeadas, coma as outras tabs cando teñen o punteiro enriba.
 - **Os indicadores**, desde a 2.8 ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 7): o fin, nunha cor que se ve en calquera tab, tamén na activa; a campá, noutra; e a actividade, ●, coa cor do título da súa tab, como di o comentario: `ui.tab_text` ou `ui.hovered_text`, porque só a ten unha tab oculta. Desde a 8.3, o fin e a campá levan o vermello e o amarelo da paleta do tema, que se ven sobre as súas barras e sobre o seu terminal. Desde a 10.3, o anel do traballo leva tamén a cor do título da súa tab, que pode ser a que se mostra.
 - **Un botón que non pode desprazar** a franxa leva a frecha en `ui.button_pressed`, máis escura ca o texto, coma os botóns desactivados do Windows Terminal (decisión 2 do ADR 0025): a cor dun botón premido, `#3A3F49` en lousa, que se ve sobre a barra máis ca a dos separadores, `#2B2F37`. Ata a 8.2, `DISABLED_TEXT`, coa mesma cor. No tema claro, desde a 10.2, é máis clara ca o texto, porque a barra tamén o é.
 - **O botón de pechar a xanela**, desde a 2.9 ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 3), é coma o de Windows 11 e o do Windows Terminal, como di o comentario: vermello co punteiro enriba, co glifo branco; e premido, o vermello ao 90 % sobre a barra, co branco ao 70 % sobre ese vermello. Os outros dous resáltanse coma os botóns da barra. [`Rgb::mix`](meiga-core.md#cratesmeiga-coresrccolorrs) dá a cor que está unha parte do camiño dunha cor a outra, de 0 a 255: 230 é o 90 %, e 179, o 70 %. Desde a 8.3, en todos os temas, coma di agora o comentario: o vermello de Windows 11, sen o acento nin o modo claro de Windows ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 7). `CLOSE_PRESSED` e `CLOSE_PRESSED_GLYPH` son agora as cantidades, e [`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight) fai as cores coa barra do tema.
-- **Sen o foco**, desde a 2.9 (decisión 8 do ADR 0027), os glifos dos botóns da xanela que non teñen o punteiro enriba van na metade do camiño entre o texto e a barra (`INACTIVE_GLYPH`, 128), como di o comentario. Só eles: o resto da barra non cambia co foco. Desde a 8.3, `INACTIVE_GLYPH` é a cantidade, e `draw_caption` fai a cor co texto e a barra do tema.
-- **Os grupos**, desde a 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 3): as oito cores da paleta escura de Chrome, a que usa Chrome cos marcos escuros, como di o comentario, claras e ben distintas sobre a barra escura. `group_color` dá a de cada cor do modelo ([`GroupColor`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs)), que só ten o seu nome: o modelo non sabe de píxeles. O texto das etiquetas vai en `#202124` en todas, coma en Chrome, e tamén os seus indicadores, como di o comentario: o vermello da cruz e o ámbar da campá non se verían nalgunhas cores, coma o vermello. A etiqueta co punteiro enriba, ou premida, vai un quinto do camiño cara ao branco, coma se resaltan os botóns da barra (decisión 4), e, desde a 6.5, tamén a do grupo que se arrastra, que vai por riba do resto ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 6); e o contador, unha pastilla da cor do grupo a un quinto sobre a barra, ou a un terzo co punteiro, co texto na cor do grupo (decisión 6). 51 e 85, de 255, son un quinto e un terzo para `Rgb::mix`. Desde a 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 3 e 5), `group_color` é `pub(crate)`, como di agora o comentario: os menús dos grupos mostran tamén a cor de cada grupo e de cada cor, nos seus cadrados ([`open_menu`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), [`colour_entries`](#que-grupo-e-que-cores-group_index-keyboard_group-neighbour_group-color_name-e-colour_entries)). E o campo do nome dun grupo, na súa etiqueta, vai sobre a súa cor, co texto en `GROUP_TEXT`, e o texto seleccionado sobre a cor do grupo tres décimos do camiño cara a `GROUP_TEXT` (`LABEL_SELECTION`, 77 de 255), como di o comentario: o texto escuro lese igual, e a selección vese, en todas as cores ([`draw_label`](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Desde a 8.3, as cores dos grupos son as mesmas en todos os temas: as súas barras son escuras coma a de antes. Desde a 10.2, só nos escuros: o claro leva as da outra paleta de Chrome, a dos marcos claros ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 5), e a cor dun grupo dáa o tema ([`Ui::group`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group)), e non `group_color`. Son máis escuras, e nelas o nome lese mellor en branco, menos na laranxa e na amarela: a etiqueta colle o que mellor se le ([`Rgb::best_of`](meiga-core.md#rgb)). Co punteiro afástase do seu texto: cara ao negro, se é branco. E o texto do contador, que vai sobre a propia cor do grupo, cambia se non se le ben ([`Rgb::readable_on`](meiga-core.md#rgb)).
+- **Sen o foco**, desde a 2.9 (decisión 8 do ADR 0027), os glifos dos botóns da xanela que non teñen o punteiro enriba van na metade do camiño entre o texto e a barra (`INACTIVE_GLYPH`, 128), como di o comentario. Só eles: o resto da barra non cambia co foco. Desde a 8.3, `INACTIVE_GLYPH` é a cantidade, e `draw_caption` fai a cor co texto e a barra do tema. Desde a 10.4, coas tabs nunha columna, tamén o título da barra: é parte da barra de título, coma os botóns, e non das tabs ([O título da tab na barra](#o-título-da-tab-na-barra-heading-e-draw_heading)).
+- **Os grupos**, desde a 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 3): as oito cores da paleta escura de Chrome, a que usa Chrome cos marcos escuros, como di o comentario, claras e ben distintas sobre a barra escura. `group_color` dá a de cada cor do modelo ([`GroupColor`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs)), que só ten o seu nome: o modelo non sabe de píxeles. O texto das etiquetas vai en `#202124` en todas, coma en Chrome, e tamén os seus indicadores, como di o comentario: o vermello da cruz e o ámbar da campá non se verían nalgunhas cores, coma o vermello. A etiqueta co punteiro enriba, ou premida, vai un quinto do camiño cara ao branco, coma se resaltan os botóns da barra (decisión 4), e, desde a 6.5, tamén a do grupo que se arrastra, que vai por riba do resto ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 6); e o contador, unha pastilla da cor do grupo a un quinto sobre a barra, ou a un terzo co punteiro, co texto na cor do grupo (decisión 6). 51 e 85, de 255, son un quinto e un terzo para `Rgb::mix`. Desde a 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 3 e 5), `group_color` é `pub(crate)`, como di agora o comentario: os menús dos grupos mostran tamén a cor de cada grupo e de cada cor, nos seus cadrados ([`open_menu`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), [`colour_entries`](#que-grupo-e-que-cores-group_index-keyboard_group-neighbour_group-color_name-e-colour_entries)). E o campo do nome dun grupo, na súa etiqueta, vai sobre a súa cor, co texto en `GROUP_TEXT`, e o texto seleccionado sobre a cor do grupo tres décimos do camiño cara a `GROUP_TEXT` (`LABEL_SELECTION`, 77 de 255), como di o comentario: o texto escuro lese igual, e a selección vese, en todas as cores ([`draw_label`](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)). Desde a 8.3, as cores dos grupos son as mesmas en todos os temas: as súas barras son escuras coma a de antes. Desde a 10.2, só nos escuros: o claro leva as da outra paleta de Chrome, a dos marcos claros ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 5), e a cor dun grupo dáa o tema ([`Ui::group`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group)), e non `group_color`. Son máis escuras, e nelas o nome lese mellor en branco, menos na laranxa e na amarela: a etiqueta colle o que mellor se le ([`Rgb::best_of`](meiga-core.md#rgb)). Co punteiro afástase do seu texto: cara ao negro, se é branco. E o texto do contador, que vai sobre a propia cor do grupo, cambia se non se le ben ([`Rgb::readable_on`](meiga-core.md#rgb)). Desde a 10.4, na columna, a liña do grupo vai á esquerda das súas tabs, de arriba a abaixo, e a súa tab activa non leva o trazo: o trazo unía a tab co terminal, e na columna ningunha vai unida a el ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 6).
 - `Rgb::new` e `Rgb::mix` son `const fn`: as cores calcúlanse ao compilar. Desde a 6.2, `group_color` tamén é unha `const fn`, cun `match`, sen táboa. Desde a 8.3, as do tema calcúlaas `meiga-core` ao compilar, nas súas constantes; e as que mesturan unha delas cunha cantidade deste módulo, coma o resalte do botón de pechar premido, fanse ao debuxar: unha conta por canle. Desde a 10.2, `group_color` é [`Ui::group`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group), en `meiga-core`, tamén `const fn`.
 
 ### `Label`
@@ -7794,12 +7807,17 @@ pub trait Label {
     fn indicator(&self) -> Option<Indicator> {
         None
     }
+
+    fn folder(&self) -> Option<&str> {
+        None
+    }
 }
 ```
 
 O que mostra a tab dun contido, como di o comentario: desde a 3.3, o nome que lle deu o usuario, se o ten ([`Tab`](#tab)); se non, o título do seu programa ou, sen el, desde a 2.5 o nome do seu perfil, e ata a 2.4 o nome do programa. A barra non distingue o nome do título: mostra o que dá `label`, coma sempre. A barra non sabe que hai dentro de cada tab: só lle pide isto. Impleméntao o contido das tabs de meiga ([`Tab`](#tab)) e, nas probas, `String`, que se mostra a si mesmo: así as probas non necesitan sesións. Só o necesita `draw`; os outros métodos reciben as tabs con calquera contido (`model::Window<T>`), porque só miran cantas son e os seus identificadores. Desde a 6.2, tamén os que fan a fila de tabs, `set_dpi`, `tabs_changed`, `groups_changed`, `tab_closed` e `settle`, porque a etiqueta dun grupo pregado mostra un indicador das súas tabs ocultas ([A fila](#a-fila-take_row-e-groups_changed)). Desde a 6.5, tamén os do rato que poden coller outra vez a fila, ao empezar ou ao rematar o arrastre dun grupo: `moved`, `up`, `capture_lost` e `cancel_drag` ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)).
 
 - **`indicator`**, desde a 2.8: o indicador que a tab mostra antes do título, se ten un ([`Indicator`](#indicator)). Ten un corpo por defecto, sen indicador, coma o dun `String`, que non o implementa: así, as probas que só miran os títulos non cambian. `Tab` implementao co estado do seu programa e o que sabe del mentres está oculta ([`indicator`](#tab)). A barra non garda os indicadores: pídeos ao debuxar cada tab, coma o título, e quen os cambia dillo con [`label_changed`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout). Desde a 6.2, pídeos tamén antes de cada fotograma, os das tabs que oculta un grupo pregado, para a súa etiqueta.
+- **`folder`**, desde a 10.4: o cartafol da súa shell, se se sabe, coma di o seu comentario: a segunda liña da súa tab nunha columna de dúas liñas ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 5). Ten tamén un corpo por defecto, sen ningún. `Tab` dá a súa ruta, con `~` no sitio do cartafol persoal ([`Tab`](#tab)), e a barra só o pide se mostra os cartafoles ([`shows_folders`](#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines)).
 
 ### `Indicator`
 
@@ -7897,10 +7915,12 @@ enum Target {
     New,
     Profiles,
     Explorer,
-    Mode,
+    /// The button that switches between the dark and the light theme.
     Mode,
     Settings,
     Scroll(Side),
+    /// The edge of the column of the tabs, which the left button pulls.
+    Edge,
     /// A button of the window.
     Caption(CaptionButton),
 }
@@ -7918,6 +7938,7 @@ impl Target {
             | Target::Mode
             | Target::Settings
             | Target::Scroll(_)
+            | Target::Edge
             | Target::Caption(_) => None,
         }
     }
@@ -7940,7 +7961,8 @@ impl Target {
             | Target::Close(_)
             | Target::Label(_)
             | Target::Counter(_)
-            | Target::Scroll(_) => None,
+            | Target::Scroll(_)
+            | Target::Edge => None,
         }
     }
 
@@ -7977,11 +7999,17 @@ enum Press {
     Profiles,
     /// The left button, on the button that opens the explorer.
     Explorer,
+    /// The left button, on the button that switches between the dark and the
+    /// light theme.
+    Mode,
     /// The left button, on the button that opens the settings page.
     Settings,
     /// The left button, on a button that scrolls the tabs: they scrolled,
     /// and scroll again while it stays down.
     Scroll(Side),
+    /// The left button, on the edge of the column of the tabs: it pulls the
+    /// edge, or nothing until it goes up, once Esc ended it (ADR 0069).
+    Edge(Option<Pull>),
     /// The left button, on a button of the window.
     Caption(CaptionButton),
     /// The middle button, on a tab.
@@ -7994,14 +8022,21 @@ enum Press {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Pull {
+    grab: i32,
+    before: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Drag {
     /// It went down at this point, and the pointer did not go past the
     /// threshold of Windows from it yet: the tab, or the group, stays.
     Waiting(Point),
-    /// It drags the tab, or the group: the pointer is at `x`, `grab` pixels
-    /// on the right of where it wants the left side of the tab, or of the
-    /// chip of the label, or on its left, in the margin of the label.
-    Moving { grab: i32, x: i32 },
+    /// It drags the tab, or the group: the pointer is at `at` along the row
+    /// of the tabs, or along their column, `grab` pixels after where it
+    /// wants the start of the tab, or of the chip of the label, or before
+    /// it, in the margin of the label.
+    Moving { grab: i32, at: i32 },
     /// The window moved or changed scale before the drag started: nothing
     /// moves until the button goes up, but on the label, it collapses or
     /// expands its group as a click (subphase 6.5).
@@ -8038,11 +8073,12 @@ struct Style<'a> {
 }
 ```
 
-- **`Target`**: o que resalta o punteiro. Unha tab, fóra do seu ×; o × dunha tab; o +; desde a 2.5, o ▾ (`Profiles`); desde a 2.8, un botón de desprazamento, co seu lado (`Scroll`, co [`Side`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Left` ou `Right`); ou, desde a 2.9, un botón da xanela (`Caption`, co [`CaptionButton`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Minimize`, `Maximize` ou `Close`), só coa barra de título de meiga; ou, desde a 5.2, o botón do explorador (`Explorer`), á esquerda das tabs; ou, desde a 10.1, o da configuración (`Settings`), á esquerda dos da xanela, ou, desde a 10.2, o do tema (`Mode`), á esquerda do da configuración. A barra baleira, á dereita do ▾, que desde a 2.9 é o sitio para arrastrar a xanela, os espazos entre as tabs e a barra e, desde a 2.9, a banda non resaltan nada. `tab` dá a tab onde está: a dunha tab ou a do seu ×, e ningunha no +, no ▾, nun botón de desprazamento, desde a 2.9, nun botón da xanela, nin, desde a 5.2, no botón do explorador, nin, desde a 10.1, no da configuración, nin, desde a 10.2, no do tema. Un botón de desprazamento que non pode desprazar a franxa cara ao seu lado non é ningún `Target`: o punteiro enriba del non resalta nada, e un clic nel non fai nada ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.2, tamén a etiqueta dun grupo (`Label`), coas súas marxes, e o contador das tabs que oculta un grupo pregado (`Counter`), co identificador do grupo, como din os seus comentarios; `tab` non dá ningunha tab neles.
-- **`tip`**, desde a subfase 8.3: o que di a descrición emerxente dun `Target`, se ten unha, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8): o que fai o botón, en inglés coma os menús, coma os botóns do Windows Terminal e os da xanela en Windows 11. O + di «New tab»; o ▾, «Profiles»; o do explorador, «Explorer»; e os da xanela, «Minimize», «Maximize» ou, coa xanela maximizada (`maximized`), «Restore down», coma en Windows 11, e «Close». Nin as tabs, nin o seu ×, nin as etiquetas e os contadores dos grupos, nin os botóns de desprazamento teñen ningunha (`None`), coma di o comentario. É `const fn`, e o texto, un `&'static str`: o acorde do atallo engádeo [`tip_content`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending), que fai o texto enteiro. Só ten texto un botón que se pode premer: Desde a 10.2 recibe tamén `scheme`, o esquema do tema da xanela, e o botón do tema di o outro, coma di agora o comentario: «Light theme» no escuro e «Dark theme» no claro. E **`has_tip`** di se un botón ten descrición, diga o que diga: pregúntano `set_hover` e `relayout`, que ata a 10.1 miraban `tip(false)`.
+- **`Target`**: o que resalta o punteiro. Unha tab, fóra do seu ×; o × dunha tab; o +; desde a 2.5, o ▾ (`Profiles`); desde a 2.8, un botón de desprazamento, co seu lado (`Scroll`, co [`Side`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Left` ou `Right`); ou, desde a 2.9, un botón da xanela (`Caption`, co [`CaptionButton`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Minimize`, `Maximize` ou `Close`), só coa barra de título de meiga; ou, desde a 5.2, o botón do explorador (`Explorer`), á esquerda das tabs; ou, desde a 10.1, o da configuración (`Settings`), á esquerda dos da xanela, ou, desde a 10.2, o do tema (`Mode`), á esquerda do da configuración. A barra baleira, á dereita do ▾, que desde a 2.9 é o sitio para arrastrar a xanela, os espazos entre as tabs e a barra e, desde a 2.9, a banda non resaltan nada. `tab` dá a tab onde está: a dunha tab ou a do seu ×, e ningunha no +, no ▾, nun botón de desprazamento, desde a 2.9, nun botón da xanela, nin, desde a 5.2, no botón do explorador, nin, desde a 10.1, no da configuración, nin, desde a 10.2, no do tema. Un botón de desprazamento que non pode desprazar a franxa cara ao seu lado non é ningún `Target`: o punteiro enriba del non resalta nada, e un clic nel non fai nada ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.2, tamén a etiqueta dun grupo (`Label`), coas súas marxes, e o contador das tabs que oculta un grupo pregado (`Counter`), co identificador do grupo, como din os seus comentarios; `tab` non dá ningunha tab neles. Desde a 10.4, tamén o bordo da columna das tabs (`Edge`), que non é de ningunha tab e non se resalta: o punteiro di que se pode mover.
+- **`tip`**, desde a subfase 8.3: o que di a descrición emerxente dun `Target`, se ten unha, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8): o que fai o botón, en inglés coma os menús, coma os botóns do Windows Terminal e os da xanela en Windows 11. O + di «New tab»; o ▾, «Profiles»; o do explorador, «Explorer»; e os da xanela, «Minimize», «Maximize» ou, coa xanela maximizada (`maximized`), «Restore down», coma en Windows 11, e «Close». Nin as tabs, nin o seu ×, nin as etiquetas e os contadores dos grupos, nin os botóns de desprazamento teñen ningunha (`None`), coma di o comentario. É `const fn`, e o texto, un `&'static str`: o acorde do atallo engádeo [`tip_content`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending), que fai o texto enteiro. Só ten texto un botón que se pode premer: Desde a 10.2 recibe tamén `scheme`, o esquema do tema da xanela, e o botón do tema di o outro, coma di agora o comentario: «Light theme» no escuro e «Dark theme» no claro. E **`has_tip`** di se un botón ten descrición, diga o que diga: pregúntano `set_hover` e `relayout`, que ata a 10.1 miraban `tip(false)`. Desde a 10.4, o bordo da columna tampouco ten descrición, coma di agora o comentario: dio o punteiro.
 - **`Chords`**, desde a 8.3: os acordes dos atallos que fan o mesmo ca os botóns da barra, coma di o comentario, que mostran as súas descricións emerxentes: o primeiro de cada acción, cos de `config.toml` ([`set_shortcuts`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). `new_tab` é o de *New tab*, Ctrl+Maiús+T; `profiles`, o do menú dos perfís, Ctrl+Maiús+Espazo; `explorer`, o do explorador, Ctrl+Maiús+E; e, desde a 10.1, `settings`, o da configuración, Ctrl+Coma, e, desde a 10.2, `mode`, o de cambiar de tema, Ctrl+Maiús+L; `None` se ningún atallo fai a acción. Os botóns da xanela non teñen ningún: os seus atallos son de Windows. Deriva `Default`, sen ningún, cos que empeza a barra, e `Copy`, porque un `Chord` é pequeno.
-- **`Press`**: un botón do rato que baixou na barra, e actúa se sobe no mesmo sitio. O esquerdo no × dunha tab, o esquerdo no +, desde a 2.5 o esquerdo no ▾, e o do medio nunha tab, tamén no seu ×; desde a 2.4, o dereito nunha tab, tamén no seu ×; desde a 2.8, o esquerdo nun botón de desprazamento (`Scroll`), que, como di o comentario, xa desprazou a franxa ao baixar, e segue desprazándoa mentres segue premido ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); desde a 2.9, o esquerdo nun botón da xanela (`Caption`); desde a 5.2, o esquerdo no botón do explorador (`Explorer`), coma di o comentario; e, desde a 10.1, o esquerdo no botón da configuración (`Settings`), coma di o seu, e, desde a 10.2, no do tema (`Mode`). O esquerdo nunha tab actúa ao baixar ([`down`](#os-botóns-down-up-e-capture_lost)), e ata a 6.3 non quedaba premido; desde a 6.4, queda premido despois (`Tab`, co identificador da tab e un `Drag`), como di o seu comentario: arrastra a tab en canto o punteiro pasa do limiar de Windows ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén o esquerdo na etiqueta dun grupo (`Label`) e no contador dun grupo pregado (`Counter`), como din os seus comentarios: coma os botóns, agardan a que suba. Desde a 6.3, tamén o dereito na etiqueta ou no contador dun grupo (`RightGroup`), co identificador do grupo, como di o seu comentario: o menú do grupo ábrese cando sobe alí ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, o esquerdo na etiqueta leva tamén un `Drag` (`Label`, co identificador do grupo e un `Drag`), como di agora o seu comentario: arrastra o grupo en canto o punteiro pasa do limiar de Windows, ou prégao ou desprégao se sobe antes ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)).
-- **`Drag`**, desde a 6.4: o que fai o esquerdo coa tab onde baixou, como di o comentario. `Waiting`, co punto onde baixou, mentres o punteiro non pasa do limiar de Windows desde el: a tab queda. `Moving`, mentres arrastra a tab: o punteiro está en `x`, e `grab` píxeles á dereita de onde quere o lado esquerdo da tab, como di o comentario; `grab` é o punto da tab onde baixou o botón, que queda debaixo do punteiro, ou o máis preto, se a tab se moveu antes do arrastre ([`drag_to`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)); se a escala cambia mentres tanto, `set_dpi` pásao á nova ([`rescale`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)). E `Ended`, despois de Esc, cando a barra xa non mostra a tab, ou, como di agora o comentario, cando a xanela se moveu ou cambiou de escala antes de que empezase o arrastre: nada se move ata que o botón sobe. Só garda o `x` do punteiro, porque a tab só se move ao longo da barra ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 6); onde se debuxa a tab e o seu oco gárdaos o *layout* ([`Layout::drag`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 6.5, tamén o que fai o esquerdo coa etiqueta dun grupo, como di agora o comentario do tipo, co grupo en vez da tab: en `Moving`, `grab` vai desde o lado esquerdo da pastilla da etiqueta ata o punto onde baixou o botón, que pode estar nunha das súas marxes, á esquerda, onde `grab` é negativo, ou á dereita, máis alá da pastilla ([`drag_group_to`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). E unha variante nova, `Stopped`: a xanela moveuse ou cambiou de escala antes de que empezase o arrastre, e nada se move ata que o botón sobe, pero na etiqueta, se sobe nela, prega ou desprega o grupo coma un clic, como di o seu comentario ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Ata a 6.4, iso era `Ended`, que agora só di Esc e a tab ou a etiqueta que a barra xa non mostra: nada se move ata que o botón sobe, e, ao subir, non fai nada. Nunha tab, `Stopped` e `Ended` fan o mesmo.
+- **`Press`**: un botón do rato que baixou na barra, e actúa se sobe no mesmo sitio. O esquerdo no × dunha tab, o esquerdo no +, desde a 2.5 o esquerdo no ▾, e o do medio nunha tab, tamén no seu ×; desde a 2.4, o dereito nunha tab, tamén no seu ×; desde a 2.8, o esquerdo nun botón de desprazamento (`Scroll`), que, como di o comentario, xa desprazou a franxa ao baixar, e segue desprazándoa mentres segue premido ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); desde a 2.9, o esquerdo nun botón da xanela (`Caption`); desde a 5.2, o esquerdo no botón do explorador (`Explorer`), coma di o comentario; e, desde a 10.1, o esquerdo no botón da configuración (`Settings`), coma di o seu, e, desde a 10.2, no do tema (`Mode`). O esquerdo nunha tab actúa ao baixar ([`down`](#os-botóns-down-up-e-capture_lost)), e ata a 6.3 non quedaba premido; desde a 6.4, queda premido despois (`Tab`, co identificador da tab e un `Drag`), como di o seu comentario: arrastra a tab en canto o punteiro pasa do limiar de Windows ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén o esquerdo na etiqueta dun grupo (`Label`) e no contador dun grupo pregado (`Counter`), como din os seus comentarios: coma os botóns, agardan a que suba. Desde a 6.3, tamén o dereito na etiqueta ou no contador dun grupo (`RightGroup`), co identificador do grupo, como di o seu comentario: o menú do grupo ábrese cando sobe alí ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, o esquerdo na etiqueta leva tamén un `Drag` (`Label`, co identificador do grupo e un `Drag`), como di agora o seu comentario: arrastra o grupo en canto o punteiro pasa do limiar de Windows, ou prégao ou desprégao se sobe antes ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Desde a 10.4, o esquerdo no bordo da columna (`Edge`), cun `Pull`: móveo mentres segue abaixo, ou xa non fai nada ata que sobe, sen `Pull`, despois de Esc, coma di o seu comentario ([O bordo da columna](#o-bordo-da-columna-pull_edge-set_width-e-pull)).
+- **`Pull`**, desde a 10.4: como move o esquerdo o bordo da columna, coma di o seu comentario ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 4). `grab`, os píxeles que hai do punteiro ao bordo, á súa dereita, que non cambian mentres o arrastra: o bordo non salta ao baixar o botón. E `before`, o ancho de antes tal como o di a configuración, a escala 100 %, que lle devolve Esc.
+- **`Drag`**, desde a 6.4: o que fai o esquerdo coa tab onde baixou, como di o comentario. `Waiting`, co punto onde baixou, mentres o punteiro non pasa do limiar de Windows desde el: a tab queda. `Moving`, mentres arrastra a tab: o punteiro está en `at`, e `grab` píxeles despois de onde quere o principio da tab, como di o comentario: desde a 10.4, contados ao longo da fila, que na barra vai cara á dereita e na columna cara a abaixo; ata a 10.3, `at` era `x`, e o principio, sempre o lado esquerdo; `grab` é o punto da tab onde baixou o botón, que queda debaixo do punteiro, ou o máis preto, se a tab se moveu antes do arrastre ([`drag_to`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)); se a escala cambia mentres tanto, `set_dpi` pásao á nova ([`rescale`](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)). E `Ended`, despois de Esc, cando a barra xa non mostra a tab, ou, como di agora o comentario, cando a xanela se moveu ou cambiou de escala antes de que empezase o arrastre: nada se move ata que o botón sobe. Só garda o `x` do punteiro, porque a tab só se move ao longo da barra ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 6); onde se debuxa a tab e o seu oco gárdaos o *layout* ([`Layout::drag`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 6.5, tamén o que fai o esquerdo coa etiqueta dun grupo, como di agora o comentario do tipo, co grupo en vez da tab: en `Moving`, `grab` vai desde o lado esquerdo da pastilla da etiqueta ata o punto onde baixou o botón, que pode estar nunha das súas marxes, á esquerda, onde `grab` é negativo, ou á dereita, máis alá da pastilla ([`drag_group_to`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). E unha variante nova, `Stopped`: a xanela moveuse ou cambiou de escala antes de que empezase o arrastre, e nada se move ata que o botón sobe, pero na etiqueta, se sobe nela, prega ou desprega o grupo coma un clic, como di o seu comentario ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Ata a 6.4, iso era `Ended`, que agora só di Esc e a tab ou a etiqueta que a barra xa non mostra: nada se move ata que o botón sobe, e, ao subir, non fai nada. Nunha tab, `Stopped` e `Ended` fan o mesmo.
 - **`Edited`**, desde a 6.3: onde se edita un nome, como di o comentario: na tab da posición que leva `Tab`, no sitio do seu título, ou na etiqueta do grupo da posición que leva `Label`, entre os grupos da xanela, no sitio do seu nome. É público: `Tabs` dállo á barra, co campo, para debuxalo ([`draw`](#debuxar-draw-draw_tab-draw_new-e-button_color)), e úsao para saber que se debuxa outra vez cando o campo cambia ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)). Ata a 6.2, `draw` recibía só a posición da tab. Leva posicións, e non identificadores, coma `draw`, que só debuxa: `Tabs` tradúceos co modelo cada vez.
 - **`Look`**: como se ve unha tab. A activa (`Active`), coas cores do terminal; a que ten o punteiro enriba (`Hovered`); e as outras (`Plain`), coa cor da barra.
 - **`Style`**, desde a 3.3: como se debuxa unha tab, como di o seu comentario, o que `draw` lle dá a [`draw_tab`](#debuxar-draw-draw_tab-draw_new-e-button_color): o seu aspecto (`look`); se se debuxa o separador da súa esquerda, entre dúas tabs simples (`separator`); e, se se edita o seu nome, o seu campo (`field`), que vai no sitio do título ([`View`](#place-settings-e-view)). Ata a 3.2, `draw_tab` recibía `look` e `separator` coma dous parámetros; con `field`, tería oito, contando `self`, e Clippy avisa das funcións con máis de sete (`too_many_arguments`). Leva unha referencia ao campo, sen copialo: `'a` é o tempo que vive o `View` de `draw`, e o `View` presta as celas do editor, co mesmo tempo. Non deriva nada: só o fai `draw` e o le `draw_tab`, e o `View` tampouco deriva nada. Desde a 6.2, leva tamén a cor do grupo da tab, se é a tab activa dun grupo (`group`): a do trazo arredor dela, como di o comentario ([`draw_tab`](#debuxar-draw-draw_tab-draw_new-e-button_color)). Desde a 6.5, a tab activa que se arrastra soa leva a cor do grupo do seu oco, ou ningunha, como di agora o comentario ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)).
@@ -8060,6 +8096,11 @@ pub struct TabBar {
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
     layout: Layout,
+    /// Where the tabs go, as the settings say it, with the width that their
+    /// column has while the left button pulls its edge.
+    place: config::Tabs,
+    /// The height of the window, in pixels: the column goes down to there.
+    bottom: u32,
     /// Where the pointer is, while it is over the bar.
     pointer: Option<Point>,
     hover: Option<Target>,
@@ -8074,6 +8115,9 @@ pub struct TabBar {
     /// strip is, in 120ths of a pixel: once something else scrolls the strip
     /// elsewhere, to a whole pixel, nothing is past it.
     wheel: (u32, u32),
+    /// How many tabs of the column scroll for each notch of the wheel, the
+    /// lines that Windows says; `None` for all the ones that it shows.
+    wheel_lines: Option<u32>,
     /// The index of the tab that the close button or the middle button
     /// closes now.
     closing: Option<usize>,
@@ -8140,22 +8184,26 @@ pub struct TabBar {
 pub fn new(
     fonts: &FontSystem,
     dpi: u32,
-    width: u32,
+    client: Size,
     tabs: usize,
     frame: Frame,
+    place: config::Tabs,
 ) -> Result<Self, Error> {
     let font = Font::new(fonts, &FONT_FAMILIES, FONT_POINTS, dpi)?;
-    Ok(Self {
+    let mut bar = Self {
         fonts: fonts.clone(),
         font,
         dpi,
         ui: theme::DEFAULT.ui,
-        layout: Layout::new(dpi, width, tabs, frame.band),
+        layout: Layout::new(dpi, client.width, tabs, frame.band),
+        place,
+        bottom: client.height,
         pointer: None,
         hover: None,
         pressed: None,
         repeat: None,
         wheel: (0, 0),
+        wheel_lines: Some(3),
         closing: None,
         frozen: false,
         reveal: false,
@@ -8180,7 +8228,9 @@ pub fn new(
         tip: Tooltip::new(),
         chords: Chords::default(),
         turn: Turn::default(),
-    })
+    };
+    bar.set_column();
+    Ok(bar)
 }
 ```
 
@@ -8190,17 +8240,20 @@ pub fn new(
 | `font` | A fonte dos títulos, a 9 puntos, ao DPI da xanela. |
 | `dpi` | Os puntos por polgada para os que están feitos a fonte e o *layout*. |
 | `ui` | Desde a 8.3. As cores da xanela, as do seu tema, coma di o comentario ([`Ui`](meiga-core.md#cratesmeiga-coresrcthemers); [A fonte e as cores](#a-fonte-e-as-cores)): empeza coas do tema por defecto, e dállas `Tabs` co tema de `config.toml` ([`set_ui`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). |
-| `layout` | Onde vai cada cousa ([`Layout`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), para o ancho da xanela, o número de tabs e o DPI de agora; desde a 2.8, tamén o desprazamento da franxa; e, desde a 2.9, a banda de enriba das tabs. Desde a 6.2, para a fila de tabs, coas etiquetas dos grupos e os contadores, e non só para o número de tabs: garda onde vai cada elemento, nuns vectores, e xa non é `Copy`. |
-| `pointer` | Onde está o punteiro, mentres está sobre a barra; `None` fóra dela. |
+| `layout` | Onde vai cada cousa ([`Layout`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), para o ancho da xanela, o número de tabs e o DPI de agora; desde a 2.8, tamén o desprazamento da franxa; e, desde a 2.9, a banda de enriba das tabs. Desde a 6.2, para a fila de tabs, coas etiquetas dos grupos e os contadores, e non só para o número de tabs: garda onde vai cada elemento, nuns vectores, e xa non é `Copy`. Desde a 10.4, tamén onde vai a columna das tabs, se van nunha ([`set_column`](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas)). |
+| `place` | Desde a 10.4. Onde van as tabs, tal como o di a configuración ([`Tabs`](meiga-core.md#as-tabs-tablayout-e-tabs)): na barra ou nunha columna, se a columna mostra os cartafoles, e o seu ancho a escala 100 %. Mentres o esquerdo move o bordo da columna, leva o ancho que lle dá, coma di o comentario, e non o de `config.toml`, que só cambia ao soltalo. |
+| `bottom` | Desde a 10.4. O alto da xanela, en píxeles, coma di o comentario: a columna baixa ata alí. Gárdase porque a columna faise outra vez cando cambia a escala ou o que di a configuración, e non só co tamaño da xanela. |
+| `pointer` | Onde está o punteiro, mentres está sobre a barra ou, desde a 10.4, sobre a columna; `None` fóra delas. |
 | `hover` | O que resalta o punteiro (`Target`), ou `None`. |
-| `pressed` | O botón que baixou na barra e aínda non subiu, e onde (`Press`). Mentres tanto, a barra recibe todos os eventos do rato. Desde a 6.4, tamén o esquerdo nunha tab, co que fai con ela: agardar polo limiar, arrastrala ou nada máis (`Drag`). Desde a 6.5, tamén o esquerdo na etiqueta dun grupo, co seu `Drag`. |
+| `pressed` | O botón que baixou na barra e aínda non subiu, e onde (`Press`). Mentres tanto, a barra recibe todos os eventos do rato. Desde a 6.4, tamén o esquerdo nunha tab, co que fai con ela: agardar polo limiar, arrastrala ou nada máis (`Drag`). Desde a 6.5, tamén o esquerdo na etiqueta dun grupo, co seu `Drag`. Desde a 10.4, tamén o esquerdo no bordo da columna ([O bordo da columna](#o-bordo-da-columna-pull_edge-set_width-e-pull)). |
 | `repeat` | Desde a 2.8, mentres o esquerdo segue premido nun botón de desprazamento, cando se despraza outra vez a franxa. Ponno o primeiro fotograma despois de baixar o botón, como di o comentario ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); ata entón, `None`. Desde a 6.4, tamén mentres o punteiro empurra contra un lado da franxa a tab que arrastra o esquerdo, cando se despraza outra vez, como di agora o comentario: ponno o fotograma que empeza a desprazala, e ata entón, `None` ([`push_strip`](#desprazar-as-tabs-wheel-tick-e-scroll)). Mentres está baleiro e o punteiro empurra a tab, a barra quere un fotograma ([`wants_frame`](#as-zonas-que-cambian-set_hover-damage-e-take_damage)). Desde a 6.5, tamén mentres empurra o grupo que arrastra pola súa etiqueta, como di agora o comentario. |
 | `wheel` | Desde a 2.8, o resto dos xiros da roda, para o seguinte ([`wheel`](#desprazar-as-tabs-wheel-tick-e-scroll)). Desde `f753432`, un par, como di o comentario: o desprazamento onde deixaron a franxa os xiros e canto vai ela máis alá del, en 120 avos de píxel. Cando outra cousa despraza a franxa a outro sitio, a un píxel enteiro, non vai nada máis alá; se a leva de volta xusto ao desprazamento que deixou a roda, o resto vello conta outra vez, menos dun píxel. Entre `d28b96b` e `f753432`, só o que ía máis alá, un `u32`; e ata `d28b96b`, o que xirou a roda e aínda non desprazara un píxel enteiro, en píxeles por `WHEEL_STEP`, un `i64` co signo do xiro. |
+| `wheel_lines` | Desde a 10.4. Cantas tabs da columna despraza cada paso da roda, coma di o comentario: as liñas que di Windows, e `None`, todas as que se ven, cando di unha páxina ([`set_wheel`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Ata que `Tabs` llo di, 3, as de Windows por defecto. Na barra, un paso é sempre unha tab. |
 | `closing` | Desde a 2.8, a posición da tab que pecha agora o × ou o botón do medio, desde que o botón sobe ata que `Tabs` di que se pechou ([`tab_closed`](#as-tabs-conxeladas-tab_closed-e-thaw)). |
 | `frozen` | Desde a 2.8, se as tabs están conxeladas: pechouse unha co rato, co punteiro na barra, e as outras quedan co seu ancho e no seu sitio ata que o punteiro sae dela ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6). |
 | `reveal` | Desde a 2.8, se a tab que se mostra ten que ir á vista: o seguinte fotograma despraza a franxa para ela, cando as tabs non están conxeladas ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)). Desde a 6.4, tampouco mentres o esquerdo arrastra unha tab; e ponno tamén soltar a tab que se mostra, ou voltala ao seu sitio ([`drop_tab` e `put_back`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.5, tampouco mentres arrastra un grupo; e ponno tamén soltar o grupo da tab que se mostra, ou voltalo ao seu sitio ([`drop_group` e `end_group_drag`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)), e soltar a tab que se mostra, se é a única do seu grupo e o arrastra. |
 | `frame` | Desde a 2.9, como enmarca a xanela a barra ([`Frame`](#frame)): se ten os botóns da xanela, a banda e se a xanela está maximizada. |
-| `focused` | Desde a 2.9, se a xanela ten o foco: sen el, os glifos dos botóns da xanela atenúanse, como di o comentario ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). |
+| `focused` | Desde a 2.9, se a xanela ten o foco: sen el, os glifos dos botóns da xanela atenúanse, como di o comentario ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 10.4, tamén o título que mostra a barra coas tabs nunha columna ([O título da tab na barra](#o-título-da-tab-na-barra-heading-e-draw_heading)). |
 | `explorer` | Desde a 5.2, se o panel do explorador está aberto: o seu botón queda aceso mentres tanto, como di o comentario ([O botón do explorador](#o-botón-do-explorador-set_explorer-draw_explorer-e-draw_folder)). |
 | `settings` | Desde a 10.1, se a páxina de configuración está aberta: o seu botón queda aceso mentres tanto, como di o comentario ([O botón da configuración](#o-botón-da-configuración-set_settings-draw_settings-draw_gear-e-draw_shape)). |
 | `click_settings` | Desde a 3.3, cando toma Windows dous clics por un dobre clic, como di o comentario: o tempo do dobre clic, e o rectángulo arredor do primeiro clic onde ten que caer o segundo ([`ClickSettings`](meiga-core.md#cratesmeiga-coresrcmousers), [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). Dállos `Tabs` ao crear a barra e cando a xanela recupera o foco ([`set_click_settings`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). |
@@ -8218,7 +8271,7 @@ pub fn new(
 | `tip` e `chords` | Desde a 8.3. A descrición emerxente do botón onde está o punteiro ([`Tooltip`](#cratesmeigasrctooltiprs)), que coñece os botóns polo seu `Target`, e os acordes que mostra ([`Chords`](#target-press-look-e-style)), coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8). |
 | `turn` | Desde a 10.3. A volta dos aneis das tabs nas que algo traballa, coma di o comentario: unha para todos ([`Turn`](meiga-core.md#cratesmeiga-coresrcuispinnerrs)), que leva [`spin`](#os-aneis-spin-ring-e-label_ring). |
 
-**`new`**: a barra de `tabs` tabs nunha xanela de `width` píxeles de ancho, ao DPI `dpi`, cunha fonte das fontes do sistema `fonts`. Chámaa [`Tabs::new`](#tabs-e-new), cunha tab. Se DirectWrite non pode facer a fonte, devolve o erro de `meiga-render`, e meiga non arranca, coma coa fonte do terminal. Empeza sen zonas que cambiaron: o primeiro fotograma compón a xanela enteira ([`Frames::new`](#crear-framesnew)). Desde a 2.8, empeza tamén sen botón que repita, sen resto da roda, sen tab que se peche, sen tabs conxeladas e sen tab que levar á vista: a única tab é a primeira, onde empeza a franxa. Desde a 2.9, recibe tamén como a enmarca a xanela, `frame`, e o *layout* vai coa súa banda ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs), que ten un cuarto parámetro); e empeza sen o foco, como di o comentario do método: a xanela aínda non se mostrou, e o foco chega despois coma un evento ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 3.3, empeza tamén sen ningún clic nas tabs, e cos axustes do dobre clic de Windows por defecto, 500 ms e 4 × 4 píxeles, ata que `Tabs` lle dá os de Windows ([`Tabs::new`](#tabs-e-new)). Desde a 5.2, co botón do explorador apagado: o panel empeza pechado. Desde a 10.1, tamén o da configuración: a páxina empeza pechada. Desde a 6.2, sen fila, sen indicadores das tabs ocultas e sen texto de contador, que non reservan memoria ata que se usan; o *layout* empeza cunha fila de `tabs` tabs fóra dos grupos ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e `tabs_changed` dálle a de verdade cando hai grupos ([`open_groups`](#os-grupos-da-liña-de-comandos-open_groups)). A sinatura vai en varias liñas, coma a deixa rustfmt. Desde a 6.3, sen ningún nome que se edite, nin etiqueta que garde o seu sitio. Desde a 6.4, co limiar do arrastre de Windows por defecto, 4 × 4 píxeles ([`DragThreshold::default`](meiga-core.md#cratesmeiga-coresrcmousers)), ata que `Tabs` lle dá o de Windows ([`Tabs::new`](#tabs-e-new)), e sen a orde das tabs, que non reserva memoria ata o primeiro fotograma. Desde a 6.5, sen ningún grupo arrastrado. Desde a 8.3, coas cores do tema por defecto, coma di agora o comentario do método, ata que `Tabs` lle dá as do seu ([`set_ui`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)); e cunha descrición emerxente que non se mostra, coa pausa de Windows por defecto, 400 ms, e sen acordes (`Chords::default`), ata que `Tabs` lle dá os de agora. Desde a 10.3, sen ningún anel que xire.
+**`new`**: a barra de `tabs` tabs nunha xanela cunha área cliente de `client` píxeles, ao DPI `dpi`, cunha fonte das fontes do sistema `fonts`. Chámaa [`Tabs::new`](#tabs-e-new), cunha tab. Se DirectWrite non pode facer a fonte, devolve o erro de `meiga-render`, e meiga non arranca, coma coa fonte do terminal. Empeza sen zonas que cambiaron: o primeiro fotograma compón a xanela enteira ([`Frames::new`](#crear-framesnew)). Desde a 2.8, empeza tamén sen botón que repita, sen resto da roda, sen tab que se peche, sen tabs conxeladas e sen tab que levar á vista: a única tab é a primeira, onde empeza a franxa. Desde a 2.9, recibe tamén como a enmarca a xanela, `frame`, e o *layout* vai coa súa banda ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs), que ten un cuarto parámetro); e empeza sen o foco, como di o comentario do método: a xanela aínda non se mostrou, e o foco chega despois coma un evento ([`set_focused`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 3.3, empeza tamén sen ningún clic nas tabs, e cos axustes do dobre clic de Windows por defecto, 500 ms e 4 × 4 píxeles, ata que `Tabs` lle dá os de Windows ([`Tabs::new`](#tabs-e-new)). Desde a 5.2, co botón do explorador apagado: o panel empeza pechado. Desde a 10.1, tamén o da configuración: a páxina empeza pechada. Desde a 6.2, sen fila, sen indicadores das tabs ocultas e sen texto de contador, que non reservan memoria ata que se usan; o *layout* empeza cunha fila de `tabs` tabs fóra dos grupos ([`Layout::new`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e `tabs_changed` dálle a de verdade cando hai grupos ([`open_groups`](#os-grupos-da-liña-de-comandos-open_groups)). A sinatura vai en varias liñas, coma a deixa rustfmt. Desde a 6.3, sen ningún nome que se edite, nin etiqueta que garde o seu sitio. Desde a 6.4, co limiar do arrastre de Windows por defecto, 4 × 4 píxeles ([`DragThreshold::default`](meiga-core.md#cratesmeiga-coresrcmousers)), ata que `Tabs` lle dá o de Windows ([`Tabs::new`](#tabs-e-new)), e sen a orde das tabs, que non reserva memoria ata o primeiro fotograma. Desde a 6.5, sen ningún grupo arrastrado. Desde a 8.3, coas cores do tema por defecto, coma di agora o comentario do método, ata que `Tabs` lle dá as do seu ([`set_ui`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)); e cunha descrición emerxente que non se mostra, coa pausa de Windows por defecto, 400 ms, e sen acordes (`Chords::default`), ata que `Tabs` lle dá os de agora. Desde a 10.3, sen ningún anel que xire. Desde a 10.4, recibe o tamaño enteiro da área cliente, e non só o ancho, e onde van as tabs (`place`, o que di `[tabs]`). O *layout* fai sempre a barra primeiro, e `set_column` ponlle despois a columna, se a hai ([As tabs na columna](#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines)): por iso a barra é agora unha variábel (`bar`), que se devolve ao final.
 
 ### O que di: `height`, `is_pressed` e `contains`
 
@@ -8234,19 +8287,34 @@ pub const fn is_pressed(&self) -> bool {
 pub const fn is_dragging(&self) -> bool {
     matches!(
         self.pressed,
-        Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. }))
+        Some(
+            Press::Tab(_, Drag::Moving { .. })
+                | Press::Label(_, Drag::Moving { .. })
+                | Press::Edge(Some(_))
+        )
     )
 }
 
+pub fn is_on_edge(&self) -> bool {
+    match self.pressed {
+        Some(press) => matches!(press, Press::Edge(Some(_))),
+        None => self.hover == Some(Target::Edge),
+    }
+}
+
 pub fn contains(&self, at: Point) -> bool {
-    self.layout.bar().contains_point(at)
+    self.layout
+        .areas()
+        .iter()
+        .any(|area| area.contains_point(at))
 }
 ```
 
-- **`height`**: o alto da barra, en píxeles, que é onde empeza o terminal: 32 a escala 100 %, e 48 ao 150 %; desde a 2.9, coa banda de enriba das tabs, coa xanela restaurada e a barra de título de meiga, 40 a escala 100 % e 59 ao 150 %, coas métricas habituais de Windows. `Tabs` resta este alto da área cliente para darlle á vista o resto ([`below_bar`](#o-tamaño-e-a-escala-resized-e-dpi_changed)), e baixa este alto as zonas da vista e sobe os puntos do rato.
+- **`height`**: o alto da barra, en píxeles, que é onde empeza o terminal: 32 a escala 100 %, e 48 ao 150 %; desde a 2.9, coa banda de enriba das tabs, coa xanela restaurada e a barra de título de meiga, 40 a escala 100 % e 59 ao 150 %, coas métricas habituais de Windows. `Tabs` resta este alto da área cliente para darlle á vista o resto ([`beside_tabs`](#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs)), e baixa este alto as zonas da vista e sobe os puntos do rato. Desde a 10.4, coas tabs nunha columna, resta tamén o ancho da columna ([`column_width`](#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines)), e a barra mide o mesmo ca antes.
 - **`is_pressed`**: se un botón do rato baixou na barra e aínda non subiu. Mentres tanto, `Tabs` dálle á barra todos os eventos do rato, estea onde estea o punteiro ([`mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed)). Desde a 6.4, tamén o esquerdo nunha tab, que a pode arrastrar. Desde a 6.5, o esquerdo na etiqueta dun grupo, que xa quedaba premido desde a 6.2, pode arrastrar o grupo.
-- **`is_dragging`**, desde a 6.4: se o esquerdo arrastra unha tab, como di o comentario: desde que o punteiro pasa do limiar ata que o botón sobe, Esc ou a perda do rato cancelan o arrastre, ou a barra xa non mostra a tab (`Drag::Moving`). Mentres tanto, o punteiro non resalta nada ([`hover_at`](#o-punteiro-moved-left-e-target_at)), e a franxa non leva á vista a tab que se mostra ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)). É pública, coma `is_pressed`, aínda que só a usan a barra e as probas. `matches!` mira só a variante, sen copiar nada; é `const fn`, coma `is_pressed`. Desde a 6.5, tamén se arrastra un grupo pola súa etiqueta (`Press::Label` con `Drag::Moving`), como di agora o comentario: `matches!` leva os dous patróns, unidos con `|`. A única tab dun grupo que arrastra o grupo é un `Press::Tab`, coma calquera tab.
-- **`contains`**: se o punto `at` está na barra ([`Rect::contains_point`](meiga-core.md#cratesmeiga-coresrcgeometryrs)): a fila de píxeles do seu bordo de abaixo xa é do terminal. Úsana `moved`, para saber se o punteiro está na barra, e `Tabs` ao soltar un botón, para pedir outra vez o aviso de saída.
+- **`is_dragging`**, desde a 6.4: se o esquerdo arrastra unha tab, como di o comentario: desde que o punteiro pasa do limiar ata que o botón sobe, Esc ou a perda do rato cancelan o arrastre, ou a barra xa non mostra a tab (`Drag::Moving`). Mentres tanto, o punteiro non resalta nada ([`hover_at`](#o-punteiro-moved-left-e-target_at)), e a franxa non leva á vista a tab que se mostra ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)). É pública, coma `is_pressed`, aínda que só a usan a barra e as probas. `matches!` mira só a variante, sen copiar nada; é `const fn`, coma `is_pressed`. Desde a 6.5, tamén se arrastra un grupo pola súa etiqueta (`Press::Label` con `Drag::Moving`), como di agora o comentario: `matches!` leva os dous patróns, unidos con `|`. A única tab dun grupo que arrastra o grupo é un `Press::Tab`, coma calquera tab. Desde a 10.4, tamén mentres move o bordo da columna (`Press::Edge(Some(_))`), coma di agora o comentario: Esc devólvelle o seu ancho, coma a unha tab o seu sitio.
+- **`is_on_edge`**, desde a 10.4: se o esquerdo move o bordo da columna ou, sen ningún botón premido, se o punteiro está nel, coma di o seu comentario. `Tabs` pon entón a frecha dobre ↔ ([`follow_edge`](#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs)), que di que se pode mover ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 4). Mentres o move, tamén co punteiro fóra del, coma cando a columna xa non pode ser máis ancha; con outro botón premido, non, aínda que o punteiro pase por el; e, despois de Esc, tampouco, ata soltar.
+- **`contains`**: se o punto `at` está na barra ([`Rect::contains_point`](meiga-core.md#cratesmeiga-coresrcgeometryrs)): a fila de píxeles do seu bordo de abaixo xa é do terminal. Úsana `moved`, para saber se o punteiro está na barra, e `Tabs` ao soltar un botón, para pedir outra vez o aviso de saída. Desde a 10.4, tamén se está na columna, coma di o comentario: [`areas`](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas) dá os dous rectángulos, a barra e a columna, que é baleira se non hai, e un rectángulo baleiro non contén ningún punto.
 
 ### Para o menú: `tab` e `font_mut`
 
@@ -8275,7 +8343,7 @@ Desde a subfase 2.4. O que lle dá a barra ao menú dunha tab ([ADR 0021](../adr
 ```rust
 pub fn set_ui(&mut self, ui: Ui) {
     if mem::replace(&mut self.ui, ui) != ui {
-        self.damage(self.layout.bar());
+        self.damage_all();
     }
     self.tip.set_ui(ui);
     self.refresh_tip();
@@ -8299,7 +8367,7 @@ pub const fn set_tip_delay(&mut self, delay: Duration) {
 pub fn set_blending(&mut self, blending: Blending) {
     if self.font.blending() != blending {
         self.font.set_blending(blending);
-        self.damage(self.layout.bar());
+        self.damage_all();
     }
 }
 
@@ -8339,7 +8407,8 @@ fn tip_content(
         | Target::Close(_)
         | Target::Label(_)
         | Target::Counter(_)
-        | Target::Scroll(_) => return None,
+        | Target::Scroll(_)
+        | Target::Edge => return None,
     };
     let text = chord.map_or_else(|| label.to_owned(), |chord| format!("{label} ({chord})"));
     let tip = tooltip::Layout::new(text::width(&text), dpi, cell, part, layout.bar());
@@ -8349,7 +8418,7 @@ fn tip_content(
 
 Desde a subfase 8.3. O que lle dá `Tabs` á barra para o tema e para as descricións emerxentes ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 1, 8 e 11), ao arrancar ([`Tabs::new`](#tabs-e-new)), e a pausa, tamén cada vez que a xanela volta ter o foco ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)); e como fai a barra o texto e o sitio da descrición dun botón. Desde a 8.4, as cores, os atallos e a mestura chegan tamén cando meiga rele un `config.toml` que cambiou ([Reler a configuración](#reler-a-configuración-reload-take_appearance-e-take_session)): a barra non sabe de onde veñen.
 
-- **`set_ui`**: as cores da xanela son `ui` desde agora, coma di o comentario: se son outras, a barra enteira debúxase outra vez (`damage`), e a súa descrición emerxente recibe as mesmas ([`Tooltip::set_ui`](#a-descrición-emerxente-tooltip-new-e-os-axustes)), que a debuxa outra vez se se mostra. `mem::replace` garda as novas e dá as vellas, para comparalas: as mesmas non debuxan nada. Ata a 8.4, só cambiaban ao arrancar, antes do primeiro fotograma; desde a 8.4, tamén cando meiga rele un `config.toml` que cambiou, ao recuperar a xanela o foco ([`take_appearance`](#reler-a-configuración-reload-take_appearance-e-take_session)). Desde a 10.2, tamén a que se mostra di o que toca agora (`refresh_tip`): a do botón do tema di sempre o outro, e, mentres se mostra, o tema pode cambiar co seu atallo ou con Windows.
+- **`set_ui`**: as cores da xanela son `ui` desde agora, coma di o comentario: se son outras, a barra enteira debúxase outra vez (`damage_all`; desde a 10.4, tamén a columna), e a súa descrición emerxente recibe as mesmas ([`Tooltip::set_ui`](#a-descrición-emerxente-tooltip-new-e-os-axustes)), que a debuxa outra vez se se mostra. `mem::replace` garda as novas e dá as vellas, para comparalas: as mesmas non debuxan nada. Ata a 8.4, só cambiaban ao arrancar, antes do primeiro fotograma; desde a 8.4, tamén cando meiga rele un `config.toml` que cambiou, ao recuperar a xanela o foco ([`take_appearance`](#reler-a-configuración-reload-take_appearance-e-take_session)). Desde a 10.2, tamén a que se mostra di o que toca agora (`refresh_tip`): a do botón do tema di sempre o outro, e, mentres se mostra, o tema pode cambiar co seu atallo ou con Windows.
 - **`set_shortcuts`**: as descricións emerxentes mostran os acordes dos atallos que fan o mesmo ca os botóns, coma di o comentario: os de *New tab* (`NewTab`), o menú dos perfís (`ProfileMenu`), o explorador (`Explorer`) e, desde a 10.1, a configuración (`Settings`), e, desde a 10.2, cambiar de tema (`SwitchMode`), o primeiro de cada un na táboa da vista, cos de `config.toml` ([`Shortcuts::chord_of`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). A barra garda os cinco acordes, na 10.1 catro e ata o M10 tres, e non a táboa, que é da vista; e a descrición que se mostre colle o seu texto novo no momento (`refresh_tip`).
 - **`set_tip_delay`**: canto queda o punteiro nun botón antes da súa descrición, coma di o comentario: o tempo de Windows, `SPI_GETMOUSEHOVERTIME`, que le `meiga-win` ([`hover_time`](meiga-win.md#cratesmeiga-winsrcwindowrs)), 400 ms por defecto. Pódese cambiar no Panel de control, e `Tabs` le outra vez o de Windows cada vez que a xanela volta ter o foco. `const fn`, coma a de `Tooltip`.
 - **`set_blending`**: o texto da barra, e o dos menús, mestúrase co seu fondo coma di `blending` desde agora, coma di o comentario, tamén coa fonte doutra escala: a gamma e o contraste de `config.toml` ([`Font::set_blending`](meiga-render.md#cratesmeiga-rendersrctextrs), [`blending`](#a-mestura-do-texto-blending)). Unha mestura nova baleira as táboas dos tons da fonte, e a barra enteira debúxase outra vez; a mesma non fai nada. A fonte doutra escala garda a mestura: `set_dpi` dálle a da vella ([O *layout*](#o-layout-resize-set_dpi-tabs_changed-label_changed-e-relayout)).
@@ -8373,8 +8442,8 @@ pub const fn cell(&self) -> Size {
     self.font.cell()
 }
 
-pub fn text_area(&self, index: usize, indicator: Option<Indicator>) -> Rect {
-    self.title(index, indicator)
+pub fn text_area(&self, index: usize, content: &impl Label) -> Rect {
+    self.title(index, content)
         .0
         .intersection(self.layout.strip())
 }
@@ -8383,8 +8452,8 @@ pub fn text_area(&self, index: usize, indicator: Option<Indicator>) -> Rect {
 Desde a subfase 3.3. O que lle dá a barra á edición do nome dunha tab ([O nome dunha tab](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)), para que o seu campo vaia onde vai o título da tab, e coa súa letra ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 2). En `tabbar.rs` van despois de `font_mut`.
 
 - **`cell`**: o tamaño das celas da fonte dos títulos, a 9 puntos, á escala da xanela, como di o comentario. O campo conta con el as súas columnas e a cela que ten debaixo o punteiro ([`columns` e `column_at`](#as-celas-do-campo-columns-e-column_at)). Ata a 3.2, a fonte só saía da barra para debuxar (`font_mut`). É `const fn`, coma `height`.
-- **`text_area`**: onde vai o título da tab da posición `index`, despois do seu indicador, `indicator`, se a tab ten un, tal como o mostra a franxa: alí vai o campo, como di o comentario. O sitio do título e o do indicador dío [`title`](#debuxar-draw-draw_tab-draw_new-e-button_color), o mesmo que usa `draw_tab` para debuxalos, así que o campo vai sempre onde iría o título; `.0` colle o primeiro do par que devolve, o rectángulo do título, sen o oco do indicador. Coma `tab`, só a parte que cae na franxa ([`Rect::intersection`](meiga-core.md#cratesmeiga-coresrcgeometryrs)), e un rectángulo baleiro se a franxa non mostra a tab: o rato só chega á parte que se ve. `draw_tab` debuxa o campo na mesma parte, desde o seu lado esquerdo, así que a primeira cela que se ve é a primeira do campo, e os clics caen nas celas que se ven ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)).
-- **O indicador recíbeo**, e non o busca: a barra non ten as tabs, e `Tabs` dálle o da tab ([`Label::indicator`](#label)). Un indicador que aparece mentres se edita o nome, coma o do fin do programa, move o campo no seguinte fotograma ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)).
+- **`text_area`**: onde vai o título da tab da posición `index`, despois do seu indicador, `indicator`, se a tab ten un, tal como o mostra a franxa: alí vai o campo, como di o comentario. O sitio do título e o do indicador dío [`title`](#debuxar-draw-draw_tab-draw_new-e-button_color), o mesmo que usa `draw_tab` para debuxalos, así que o campo vai sempre onde iría o título; `.0` colle o primeiro do par que devolve, o rectángulo do título, sen o oco do indicador. Coma `tab`, só a parte que cae na franxa ([`Rect::intersection`](meiga-core.md#cratesmeiga-coresrcgeometryrs)), e un rectángulo baleiro se a franxa non mostra a tab: o rato só chega á parte que se ve. `draw_tab` debuxa o campo na mesma parte, desde o seu lado esquerdo, así que a primeira cela que se ve é a primeira do campo, e os clics caen nas celas que se ven ([Debuxar](#debuxar-draw-draw_tab-draw_new-e-button_color)). Desde a 10.4, recibe o que mostra a tab (`content`, un `Label`), e non só o seu indicador: nunha columna que mostra os cartafoles, o título vai na liña de enriba se a tab ten un, e no medio das dúas se non ([`title`](#debuxar-draw-draw_tab-draw_new-e-button_color)). Así o campo do nome queda sempre no sitio do título.
+- **O indicador recíbeo**, e non o busca: a barra non ten as tabs, e `Tabs` dálle o da tab ([`Label::indicator`](#label)). Un indicador que aparece mentres se edita o nome, coma o do fin do programa, move o campo no seguinte fotograma ([`update_editor`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)). Desde a 10.4, o mesmo co cartafol: `Tabs` dálle o contido enteiro da tab.
 - **Como se comproba.** As probas `the_field_of_a_name_goes_where_the_title_goes` e `the_field_of_a_tab_that_the_strip_cuts_starts_where_the_strip_does`, máis abaixo.
 
 ### Para o menú e o nome dun grupo: `label_column`, `label_text_area`, `scroll_to_label`, `set_editing`, `keep_label` e `group_label_changed`
@@ -8411,7 +8480,7 @@ pub fn label_text_area(&self, group: usize) -> Rect {
 
 pub fn scroll_to_label<T>(&mut self, tabs: &model::Window<T>, group: usize) {
     if self.layout.reveal_label(group) {
-        self.relayout(tabs);
+        self.scrolled(tabs);
     }
 }
 
@@ -8440,9 +8509,9 @@ pub fn group_label_changed(&mut self, group: usize) {
 
 Desde a subfase 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 5, 7 e 10). O que lle dá a barra ao menú dun grupo, que se abre debaixo da súa etiqueta, e á edición do seu nome, que vai na etiqueta ([O menú dun grupo](#o-menú-dun-grupo-open_group_menu-regrouped-e-forget_closed_menu), [O nome dun grupo](#o-nome-dun-grupo-rename_group)), coma `tab`, `cell` e `text_area` cunha tab; e o que lle di `Tabs` mentres se edita. Reciben a posición do grupo entre os grupos da xanela, na orde da barra, coa que o coñece o *layout* ([`group_index`](#que-grupo-e-que-cores-group_index-keyboard_group-neighbour_group-color_name-e-colour_entries)), salvo `set_editing` e `keep_label`, que levan o seu identificador. En `tabbar.rs` van despois de `text_area`.
 
-- **`label_column`**: a etiqueta do grupo, a súa pastilla, desde a banda de enriba das tabs ata o fondo da barra, coma a columna da etiqueta na fila, tal como a mostra a franxa, como di o comentario: o menú do grupo ábrese debaixo dela, coma o dunha tab debaixo da tab. Os lados son os da pastilla ([`Layout::label`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), sen as marxes, e o alto, o da columna ([`Layout::label_area`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), que empeza debaixo da banda, se a hai, e chega ao fondo da barra. Sen esa etiqueta, un rectángulo baleiro (`Rect::EMPTY`). `..column` colle os outros campos do rectángulo da columna.
+- **`label_column`**: a etiqueta do grupo, a súa pastilla, desde a banda de enriba das tabs ata o fondo da barra, coma a columna da etiqueta na fila, tal como a mostra a franxa, como di o comentario: o menú do grupo ábrese debaixo dela, coma o dunha tab debaixo da tab. Os lados son os da pastilla ([`Layout::label`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), sen as marxes, e o alto, o da columna ([`Layout::label_area`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), que empeza debaixo da banda, se a hai, e chega ao fondo da barra. Sen esa etiqueta, un rectángulo baleiro (`Rect::EMPTY`). `..column` colle os outros campos do rectángulo da columna. Desde a 10.4, nunha columna, a etiqueta tal como se ve, co alto do seu sitio: o menú do grupo ábrese debaixo dela.
 - **`label_text_area`**: onde vai o nome do grupo na súa etiqueta, tal como o mostra a franxa: alí vai o campo onde se edita, como di o comentario. É o sitio do texto da pastilla, dentro das súas beiras ([`Layout::label_text`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): mentres se edita, 120 píxeles a escala 100 %. Coma `text_area`, só a parte que cae na franxa, e un rectángulo baleiro sen etiqueta: o rato só chega á parte que se ve, e `draw_label` debuxa o campo nela, desde o seu lado esquerdo ([Os grupos](#os-grupos-draw_group-draw_label-draw_counter-e-hidden_indicator)).
-- **`scroll_to_label`**: despraza a franxa no momento, se as tabs non caben, para que a etiqueta do grupo estea enteira nela, como di o comentario: un menú ábrese debaixo dela, ou o seu nome edítase nela ([`Layout::reveal_label`](meiga-core.md#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to); decisión 10). Coma [`scroll_to_tab`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab) cunha tab: se se desprazou, a barra enteira debúxase outra vez (`relayout`).
+- **`scroll_to_label`**: despraza a franxa no momento, se as tabs non caben, para que a etiqueta do grupo estea enteira nela, como di o comentario: un menú ábrese debaixo dela, ou o seu nome edítase nela ([`Layout::reveal_label`](meiga-core.md#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to); decisión 10). Coma [`scroll_to_tab`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab) cunha tab: se se desprazou, debúxase outra vez o que se moveu ([`scrolled`](#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines); ata a 10.3, sempre a barra enteira, con `relayout`).
 - **`set_editing`**: o nome do grupo `group` edítase desde agora na súa etiqueta, ou, con `None`, o de ningún, como di o comentario: a etiqueta ten mentres tanto o sitio máis ancho para o nome, e a barra enteira debúxase outra vez, co seu desprazamento ([`groups_changed`](#a-fila-take_row-e-groups_changed); decisións 5 e 10). Só se cambia: `mem::replace` garda o novo e devolve o de antes. Chámana [`rename_group`](#o-nome-dun-grupo-rename_group), ao abrir a edición, e [`finish`](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor), ao rematala. `T: Label`, coma `groups_changed`.
 - **`keep_label`**, desde `51db667`: un botón baixou na barra, e remata a edición do nome dun grupo, se se edita na súa etiqueta, como di o comentario: a etiqueta garda o sitio máis ancho ata que o punteiro sae da barra (`kept`), para que o botón faga o que había debaixo do punteiro, coma despois de pechar unha tab co rato ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6); e debúxase outra vez, só ela, xa sen o campo (`group_label_changed`). `take` deixa `editing` baleiro, así que o `set_editing` con `None` de `finish`, que vén despois, non cambia nada. Sen nome que se edite, nada. Chámaa [`edit_mouse`](#o-rato-mentres-se-edita-un-nome-edit_mouse), antes de rematar a edición, cando o botón baixa na barra. A etiqueta recupera o ancho do seu nome en [`left`](#o-punteiro-moved-left-e-target_at), cando o punteiro sae da barra, ou cando a barra o perde porque se abre un menú ([`leave_bar`](#o-menú-dos-perfís-open_profile_menu-e-show_menu)); mentres tanto, segue co sitio máis ancho tamén se cambian as tabs ou os grupos. Desde a 6.5, tamén mentres o esquerdo arrastra unha tab ou un grupo, aínda que o punteiro saia da xanela ([`left`](#o-punteiro-moved-left-e-target_at)). É xenérica (`T`): só busca a posición do grupo.
 - **`group_label_changed`**: o campo da etiqueta do grupo cambiou, e a etiqueta debúxase outra vez, como di o comentario: a súa columna da fila, coas súas marxes, a parte que cae na franxa ([`Layout::label_area`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coma `label_changed` co título dunha tab. Chámana `update_editor`, cando o campo cambia ou pestanexa o seu cursor, e `keep_label`. Sen etiqueta, nada.
@@ -8451,11 +8520,14 @@ Desde a subfase 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións
 ### O *layout*: `resize`, `set_dpi`, `tabs_changed`, `label_changed` e `relayout`
 
 ```rust
-pub fn resize<T>(&mut self, width: u32, tabs: &model::Window<T>) {
-    if width != self.layout.width() {
+pub fn resize<T>(&mut self, client: Size, tabs: &model::Window<T>) {
+    let old = mem::replace(&mut self.bottom, client.height);
+    let taller = old != client.height && self.layout.column().is_some();
+    if taller || client.width != self.layout.width() {
         self.frozen = false;
         self.reveal = true;
-        self.layout.resize(width);
+        self.layout.resize(client.width);
+        self.set_column();
         self.relayout(tabs);
     }
 }
@@ -8473,25 +8545,30 @@ pub fn set_dpi<T: Label>(&mut self, dpi: u32, tabs: &model::Window<T>) {
     self.reveal = true;
     self.wheel = (0, 0);
     self.layout = Layout::new(dpi, self.layout.width(), 0, self.layout.band());
+    self.set_column();
     // The labels, with the cells of the new font.
     self.take_row(tabs);
     self.layout.set_row(self.row.iter().copied());
     self.stop_waiting();
     self.pressed = match self.pressed {
-        Some(Press::Tab(id, Drag::Moving { grab, x })) => Some(Press::Tab(
+        Some(Press::Tab(id, Drag::Moving { grab, at })) => Some(Press::Tab(
             id,
             Drag::Moving {
                 grab: rescale(grab, old, dpi),
-                x,
+                at,
             },
         )),
-        Some(Press::Label(id, Drag::Moving { grab, x })) => Some(Press::Label(
+        Some(Press::Label(id, Drag::Moving { grab, at })) => Some(Press::Label(
             id,
             Drag::Moving {
                 grab: rescale(grab, old, dpi),
-                x,
+                at,
             },
         )),
+        Some(Press::Edge(Some(pull))) => Some(Press::Edge(Some(Pull {
+            grab: rescale(pull.grab, old, dpi),
+            ..pull
+        }))),
         pressed => pressed,
     };
     self.redrag(tabs);
@@ -8507,16 +8584,19 @@ pub fn tabs_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
     self.relayout(tabs);
 }
 
-pub fn label_changed(&mut self, index: usize) {
+pub fn label_changed(&mut self, index: usize, shown: bool) {
     if self.layout.shows(index) {
-        self.damage(self.layout.title(index).intersection(self.layout.strip()));
+        self.damage(self.lines(index).intersection(self.layout.strip()));
+    }
+    if shown {
+        self.damage(self.heading().unwrap_or(Rect::EMPTY));
     }
 }
 
 fn relayout<T>(&mut self, tabs: &model::Window<T>) {
-    self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
     self.damage.clear();
-    self.damage(self.layout.bar());
+    self.damage_all();
+    self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
     self.tip.hover(self.hover.filter(|target| target.has_tip()));
     self.refresh_tip();
 }
@@ -8530,13 +8610,77 @@ fn rescale(pixels: i32, from: u32, to: u32) -> i32 {
 
 O que cambia o *layout* da barra, e o que cambia nunha tab sen movela:
 
-- **`resize`**: a xanela ten agora `width` píxeles de ancho ([`Tabs::resized`](#o-tamaño-e-a-escala-resized-e-dpi_changed)). Só cambia algo se o ancho é outro: o alto da xanela non move nada na barra. Coa xanela máis estreita, as tabs que non caben encóllense todas por igual, e coa máis ancha voltan medrar ata 240 píxeles a escala 100 % ([`Layout::resize`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 2.5, o ancho que se reparte entre as tabs desconta tamén o ▾, 24 píxeles a escala 100 %, ademais do +. Desde a 2.8, encóllense só ata 100 píxeles, e as que nin así caben van na franxa, que garda o seu desprazamento, ata onde pode ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 1 e 2). Desde a 2.9, desconta tamén os tres botóns da xanela, 46 píxeles cada un, e o sitio para arrastrar a xanela, polo menos 45, a escala 100 % ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 3 e 5), tamén sen a barra de título de meiga, cando o sitio dos botóns queda baleiro. Como di o comentario, as tabs conxeladas recolócanse tamén (`frozen`), e a tab que se mostra ten que ir á vista (`reveal`), no seguinte fotograma (decisións 5 e 6). Desde a 6.2, o *layout* xa ten a fila, e só recibe o ancho ([`Layout::resize`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): as etiquetas e os contadores quedan co seu ancho, e o que deixan repártese entre as tabs que mostra a barra ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Desde a 6.4, unha tab que se arrastra queda onde a quere o punteiro, e o seu oco no sitio máis preto: o *layout* arrástraa outra vez el mesmo, cos anchos novos. Desde a 6.5, tamén a etiqueta dun grupo que se arrastra, ou a única tab dun grupo, coa súa etiqueta; e as tabs collen o seu ancho, tamén mentres se arrastra un grupo.
-- **`set_dpi`**: a xanela pasou a un monitor con outro DPI, ou cambiou a escala do seu ([`Tabs::dpi_changed`](#o-tamaño-e-a-escala-resized-e-dpi_changed)). A barra fai a fonte e o *layout* para el: as medidas de `meiga-core` escálanse co DPI novo, e o alto da barra pode cambiar. Se DirectWrite non pode facer a fonte, queda a vella, coma na vista ([`new_font`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font)): os títulos quedan co tamaño doutro DPI, pero meiga segue. O ancho é o de antes: o tamaño novo da xanela, se cambia, chega despois, e `resize` dállo. Desde a 2.8, o *layout* novo empeza co desprazamento a 0, e por iso, como di o comentario, a súa franxa mostra a tab que se mostra (`reveal`), no seguinte fotograma; as tabs conxeladas recolócanse, e o resto da roda esquécese, porque era en píxeles da escala de antes. Desde a 2.9, o *layout* novo leva a banda de antes (`band`), que `Tabs` cambia despois coa do DPI novo ([`set_frame`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 6.2, o *layout* novo empeza sen tabs, e despois recibe a fila, que `take_row` fai outra vez coa fonte nova, como di o comentario: o ancho do texto das etiquetas e dos contadores vai en píxeles, en celas da fonte da barra, que cambian coa escala ([A fila](#a-fila-take_row-e-groups_changed)). Por iso `T` ten que ser `Label`: a fila mira os indicadores das tabs ocultas. Desde a 6.4, unha tab que se arrastra segue arrastrándose no *layout* novo, coa tab onde a quere o punteiro (`redrag`, [Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)), e o punteiro sobre o mesmo punto da tab, como di agora o comentario: `grab`, en píxeles da escala de antes, pasa á nova (`rescale`, máis abaixo), porque a tab é agora máis ancha ou máis estreita ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 11). `mem::replace` garda o DPI novo e devolve o vello. Ao 150 %, o punto que estaba a 64 píxeles do lado esquerdo da tab está a 96. E un esquerdo premido nunha tab que aínda agarda polo limiar xa non arrastra nada ata que sobe (`stop_waiting`), como di tamén o comentario: o punto onde baixou está en píxeles da escala de antes, coma cando se move a xanela ([`window_moved`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.5, como di agora o comentario, tamén un grupo que se arrastra pola súa etiqueta segue arrastrándose, pregado, coa fila que fai `take_row` mentres `dragged_group` o ten, e o punteiro sobre o mesmo punto da etiqueta, á escala nova: o `match` pasa a ela o `grab` dos dous, o da tab e o da etiqueta, e deixa os outros botóns coma estaban. As tabs collen o seu ancho na escala nova (`set_row`), tamén mentres se arrastra un grupo. E un esquerdo premido na etiqueta dun grupo que agarda polo limiar xa non arrastra nada, pero, se sobe na etiqueta, prega ou desprega o grupo (`Drag::Stopped`, [ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Desde a 8.3, a fonte nova mestura o texto coma a vella (`set_blending`, coa de `blending`): a gamma e o contraste de `config.toml` non se perden coa escala ([`set_blending`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). Compróbao `the_text_keeps_its_blending_at_another_scale`.
+- **`resize`**: a xanela ten agora unha área cliente de `client` píxeles ([`Tabs::resized`](#o-tamaño-e-a-escala-resized-e-dpi_changed)). Só cambia algo se o ancho é outro: o alto da xanela non move nada na barra. Coa xanela máis estreita, as tabs que non caben encóllense todas por igual, e coa máis ancha voltan medrar ata 240 píxeles a escala 100 % ([`Layout::resize`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). Desde a 2.5, o ancho que se reparte entre as tabs desconta tamén o ▾, 24 píxeles a escala 100 %, ademais do +. Desde a 2.8, encóllense só ata 100 píxeles, e as que nin así caben van na franxa, que garda o seu desprazamento, ata onde pode ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 1 e 2). Desde a 2.9, desconta tamén os tres botóns da xanela, 46 píxeles cada un, e o sitio para arrastrar a xanela, polo menos 45, a escala 100 % ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 3 e 5), tamén sen a barra de título de meiga, cando o sitio dos botóns queda baleiro. Como di o comentario, as tabs conxeladas recolócanse tamén (`frozen`), e a tab que se mostra ten que ir á vista (`reveal`), no seguinte fotograma (decisións 5 e 6). Desde a 6.2, o *layout* xa ten a fila, e só recibe o ancho ([`Layout::resize`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): as etiquetas e os contadores quedan co seu ancho, e o que deixan repártese entre as tabs que mostra a barra ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Desde a 6.4, unha tab que se arrastra queda onde a quere o punteiro, e o seu oco no sitio máis preto: o *layout* arrástraa outra vez el mesmo, cos anchos novos. Desde a 6.5, tamén a etiqueta dun grupo que se arrastra, ou a única tab dun grupo, coa súa etiqueta; e as tabs collen o seu ancho, tamén mentres se arrastra un grupo. Desde a 10.4, recibe tamén o alto, que só cambia algo coas tabs nunha columna (`taller`): caben máis tabs, ou menos, e a que se mostra ten que ir á vista. Nunha xanela máis estreita, a columna tamén pode ter que selo, e `set_column` faina outra vez ([`shown_width`](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas)).
+- **`set_dpi`**: a xanela pasou a un monitor con outro DPI, ou cambiou a escala do seu ([`Tabs::dpi_changed`](#o-tamaño-e-a-escala-resized-e-dpi_changed)). A barra fai a fonte e o *layout* para el: as medidas de `meiga-core` escálanse co DPI novo, e o alto da barra pode cambiar. Se DirectWrite non pode facer a fonte, queda a vella, coma na vista ([`new_font`](#o-zoom-e-a-escala-zoom-set_points-dpi_changed-e-new_font)): os títulos quedan co tamaño doutro DPI, pero meiga segue. O ancho é o de antes: o tamaño novo da xanela, se cambia, chega despois, e `resize` dállo. Desde a 2.8, o *layout* novo empeza co desprazamento a 0, e por iso, como di o comentario, a súa franxa mostra a tab que se mostra (`reveal`), no seguinte fotograma; as tabs conxeladas recolócanse, e o resto da roda esquécese, porque era en píxeles da escala de antes. Desde a 2.9, o *layout* novo leva a banda de antes (`band`), que `Tabs` cambia despois coa do DPI novo ([`set_frame`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 6.2, o *layout* novo empeza sen tabs, e despois recibe a fila, que `take_row` fai outra vez coa fonte nova, como di o comentario: o ancho do texto das etiquetas e dos contadores vai en píxeles, en celas da fonte da barra, que cambian coa escala ([A fila](#a-fila-take_row-e-groups_changed)). Por iso `T` ten que ser `Label`: a fila mira os indicadores das tabs ocultas. Desde a 6.4, unha tab que se arrastra segue arrastrándose no *layout* novo, coa tab onde a quere o punteiro (`redrag`, [Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)), e o punteiro sobre o mesmo punto da tab, como di agora o comentario: `grab`, en píxeles da escala de antes, pasa á nova (`rescale`, máis abaixo), porque a tab é agora máis ancha ou máis estreita ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 11). `mem::replace` garda o DPI novo e devolve o vello. Ao 150 %, o punto que estaba a 64 píxeles do lado esquerdo da tab está a 96. E un esquerdo premido nunha tab que aínda agarda polo limiar xa non arrastra nada ata que sobe (`stop_waiting`), como di tamén o comentario: o punto onde baixou está en píxeles da escala de antes, coma cando se move a xanela ([`window_moved`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.5, como di agora o comentario, tamén un grupo que se arrastra pola súa etiqueta segue arrastrándose, pregado, coa fila que fai `take_row` mentres `dragged_group` o ten, e o punteiro sobre o mesmo punto da etiqueta, á escala nova: o `match` pasa a ela o `grab` dos dous, o da tab e o da etiqueta, e deixa os outros botóns coma estaban. As tabs collen o seu ancho na escala nova (`set_row`), tamén mentres se arrastra un grupo. E un esquerdo premido na etiqueta dun grupo que agarda polo limiar xa non arrastra nada, pero, se sobe na etiqueta, prega ou desprega o grupo (`Drag::Stopped`, [ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 8). Desde a 8.3, a fonte nova mestura o texto coma a vella (`set_blending`, coa de `blending`): a gamma e o contraste de `config.toml` non se perden coa escala ([`set_blending`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). Compróbao `the_text_keeps_its_blending_at_another_scale`. Desde a 10.4, a columna faise outra vez na escala nova (`set_column`), e o esquerdo que move o seu bordo segue movéndoo, co `grab` na escala nova: `before` non cambia, porque vai a escala 100 %.
 - **`tabs_changed`**: abriuse ou pechouse unha tab ([`open` e `close`](#os-atallos-e-os-clics-act-select-open-e-close)), e, desde a 2.8, non unha soa pechada, que di [`tab_closed`](#as-tabs-conxeladas-tab_closed-e-thaw), como di o comentario: varias pechadas dunha vez, ou unha aberta. O *layout* faise para as tabs de agora, no mesmo ancho: as tabs máis estreitas, se xa non caben, ou máis anchas. Desde a 2.8, tamén se recolocan as tabs conxeladas, a tab que se mostra ten que ir á vista, e esquécese a tab que pechaba o rato (`closing`), se aínda a había: as posicións xa son outras ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 5 e 6). Desde a 6.2, o *layout* recibe a fila que din as tabs agora (`take_row` e [`Layout::set_row`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), coas etiquetas e os contadores dos grupos, e non só o número de tabs; e chámaa tamén [`open_groups`](#os-grupos-da-liña-de-comandos-open_groups), despois de abrir os grupos da liña de comandos. Desde a 6.3, chámana tamén [`open_in_group`](#unha-tab-nova-nun-grupo-open_in_group), despois de abrir unha tab nun grupo, e [`close_group`](#pechar-un-grupo-close_group_asking-group_close_question-e-close_group), despois de pechar as tabs dun grupo. `T` é `Label`, coma en `set_dpi`. Desde a 6.4, unha tab que arrastra o esquerdo segue arrastrándose na fila nova, se a barra aínda a mostra, como di agora o comentario: a fila nova remata o arrastre no *layout* ([`Layout::set_row`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e `redrag` empézao outra vez, coa tab onde a quere o punteiro; se a barra xa non a mostra, o arrastre remata ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index); [ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 11). Chámaa tamén [`act`](#os-atallos-e-os-clics-act-select-open-e-close), se o modelo non pode mover a tab que soltou o esquerdo. Desde a 6.5, tamén un grupo que se arrastra pola súa etiqueta segue arrastrándose na fila nova, se a fila ten a súa etiqueta, e a fila nova móstrao pregado; e, como di agora o comentario, as tabs gardan o seu ancho ata que o esquerdo o solta (`take_new_row`, [`keeps_widths`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)), para que a etiqueta siga baixo o punteiro; despois, collen o seu. Se o grupo xa non está, o arrastre remata, e nada se move ata que o botón sobe ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Chámaa tamén `act`, se o modelo non pode mover o grupo que soltou o esquerdo.
-- **`relayout`**: as partes da barra movéronse. O punteiro pode estar agora noutra, así que o resalte se busca outra vez no sitio onde está o punteiro (`pointer`), se está na barra; e a barra enteira debúxase outra vez. As zonas que xa cambiaran esquécense: a barra enteira cóbreas todas. O botón premido, se o hai, segue premido: só actúa se sobe no mesmo sitio, e o sitio é o da tab do seu identificador, estea onde estea agora ([`Target`, `Press`, `Look` e `Style`](#target-press-look-e-style)). Desde a 2.8, chámano tamén os desprazamentos da franxa e as tabs que se conxelan ou se recolocan; e, desde a 2.9, o marco que cambia de banda, ou de botóns da xanela ([`set_frame`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 6.2, tamén unha fila nova, cando se prega ou se desprega un grupo, ou cando a colle `settle` ([A fila](#a-fila-take_row-e-groups_changed)). Desde a 6.4, o resalte búscao `hover_at`, que non resalta nada mentres se arrastra unha tab ([O punteiro](#o-punteiro-moved-left-e-target_at)). Desde a 8.3, a descrición emerxente sabe en que botón está agora o punteiro, coma en `set_hover`, desde a 10.2 con `has_tip`, e a que se mostra vai onde está agora o seu botón, cos acordes de agora (`refresh_tip`, [O tema e as descricións emerxentes](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)): se o botón segue debaixo do punteiro, coma cando aparece a banda de enriba das tabs ao restaurar a xanela, a súa descrición baixa con el; e, se o punteiro queda noutra parte, escóndese.
-- **`label_changed`**: o título da tab na posición `index` cambiou, desde a 4.5 tamén co cartafol da súa shell, e, desde `603f266`, só cando a etiqueta mostra outra cousa ([Os títulos](#os-títulos-retitle_active-e-retitle_hidden)), ou, desde a 2.8, o seu indicador, como di o comentario ([`Indicator`](#indicator)), ou, desde a 3.3, o seu nome, ou o campo onde se edita ([O nome dunha tab](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)): só se debuxa outra vez o seu rectángulo, desde o espazo á esquerda do título ata o × ([`Layout::title`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), co indicador, que vai dentro del. Desde a 2.8, só a parte que cae na franxa, e nada se a tab está fóra dela, tamén debaixo dos botóns da súa dereita ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 10). Non cambia o *layout*: as tabs teñen o mesmo ancho teña o título que teña, e un título longo córtase ([`draw_tab`](#debuxar-draw-draw_tab-draw_new-e-button_color)). Desde a 6.2, como di agora o comentario, unha tab que a barra non mostra, porque a oculta un grupo pregado, non debuxa nada, tampouco cando o seu programa cambia o título, que non se ve en ningures ([`Layout::shows`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): o seguinte fotograma colle outra vez a fila, e debuxa outra vez a etiqueta do seu grupo se cambia o indicador que mostra, ou a barra enteira, se a etiqueta cambia de ancho ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)). Así, un programa que cambia o título sen parar nunha tab dun grupo pregado non debuxa nada na barra (ADR 0045, decisión 10); ata `2537949`, `label_changed` debuxaba entón a franxa enteira, en cada fotograma. Unha tab que a barra mostra, aínda que estea fóra da franxa, segue coma antes: o seu título, ou nada.
-- **`rescale`**, desde a 6.4: `pixels` a `from` puntos por polgada, pasados a `to`, redondeados ao píxel máis preto, como di o comentario. Chámaa `set_dpi`, co `grab` da tab que se arrastra, e, desde a 6.5, co da etiqueta do grupo que se arrastra, que pode ser negativo, na marxe da esquerda da etiqueta. Multiplica antes de dividir, en `i64`, onde non desborda; `from / 2` redondea, e `div_euclid` divide cara a abaixo tamén cos negativos, así que unha metade vai sempre cara a arriba. `max(1)` evita dividir por cero, e un resultado que non cabe nun `i32` deixa `pixels` coma estaba. É unha función libre, coma [`drop_index`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index).
+- **`relayout`**: as partes da barra movéronse. O punteiro pode estar agora noutra, así que o resalte se busca outra vez no sitio onde está o punteiro (`pointer`), se está na barra; e a barra enteira debúxase outra vez. As zonas que xa cambiaran esquécense: a barra enteira cóbreas todas. O botón premido, se o hai, segue premido: só actúa se sobe no mesmo sitio, e o sitio é o da tab do seu identificador, estea onde estea agora ([`Target`, `Press`, `Look` e `Style`](#target-press-look-e-style)). Desde a 2.8, chámano tamén os desprazamentos da franxa e as tabs que se conxelan ou se recolocan; e, desde a 2.9, o marco que cambia de banda, ou de botóns da xanela ([`set_frame`](#o-marco-o-foco-e-os-clics-set_frame-set_focused-set_click_settings-e-forget_clicks)). Desde a 6.2, tamén unha fila nova, cando se prega ou se desprega un grupo, ou cando a colle `settle` ([A fila](#a-fila-take_row-e-groups_changed)). Desde a 6.4, o resalte búscao `hover_at`, que non resalta nada mentres se arrastra unha tab ([O punteiro](#o-punteiro-moved-left-e-target_at)). Desde a 8.3, a descrición emerxente sabe en que botón está agora o punteiro, coma en `set_hover`, desde a 10.2 con `has_tip`, e a que se mostra vai onde está agora o seu botón, cos acordes de agora (`refresh_tip`, [O tema e as descricións emerxentes](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)): se o botón segue debaixo do punteiro, coma cando aparece a banda de enriba das tabs ao restaurar a xanela, a súa descrición baixa con el; e, se o punteiro queda noutra parte, escóndese. Desde a 10.4, esquece as zonas que xa estaban apuntadas e apunta a barra enteira e a columna (`damage_all`), que as teñen todas.
+- **`label_changed`**: o título da tab na posición `index` cambiou, desde a 4.5 tamén co cartafol da súa shell, e, desde `603f266`, só cando a etiqueta mostra outra cousa ([Os títulos](#os-títulos-retitle_active-e-retitle_hidden)), ou, desde a 2.8, o seu indicador, como di o comentario ([`Indicator`](#indicator)), ou, desde a 3.3, o seu nome, ou o campo onde se edita ([O nome dunha tab](#o-nome-dunha-tab-rename-commit-finish-forget_closed_editor-e-update_editor)): só se debuxa outra vez o seu rectángulo, desde o espazo á esquerda do título ata o × ([`Layout::title`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), co indicador, que vai dentro del. Desde a 2.8, só a parte que cae na franxa, e nada se a tab está fóra dela, tamén debaixo dos botóns da súa dereita ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 10). Non cambia o *layout*: as tabs teñen o mesmo ancho teña o título que teña, e un título longo córtase ([`draw_tab`](#debuxar-draw-draw_tab-draw_new-e-button_color)). Desde a 6.2, como di agora o comentario, unha tab que a barra non mostra, porque a oculta un grupo pregado, non debuxa nada, tampouco cando o seu programa cambia o título, que non se ve en ningures ([`Layout::shows`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)): o seguinte fotograma colle outra vez a fila, e debuxa outra vez a etiqueta do seu grupo se cambia o indicador que mostra, ou a barra enteira, se a etiqueta cambia de ancho ([`settle`](#a-tab-que-se-mostra-á-vista-shown-settle-e-scroll_to_tab)). Así, un programa que cambia o título sen parar nunha tab dun grupo pregado non debuxa nada na barra (ADR 0045, decisión 10); ata `2537949`, `label_changed` debuxaba entón a franxa enteira, en cada fotograma. Unha tab que a barra mostra, aínda que estea fóra da franxa, segue coma antes: o seu título, ou nada. Desde a 10.4, debuxa as liñas da tab ([`lines`](#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines)): tamén a do cartafol, nunha columna que os mostra. E, se é a tab que se mostra (`shown`), tamén o título da barra, se a barra o ten ([O título da tab na barra](#o-título-da-tab-na-barra-heading-e-draw_heading)).
+- **`rescale`**, desde a 6.4: `pixels` a `from` puntos por polgada, pasados a `to`, redondeados ao píxel máis preto, como di o comentario. Chámaa `set_dpi`, co `grab` da tab que se arrastra, e, desde a 6.5, co da etiqueta do grupo que se arrastra, que pode ser negativo, na marxe da esquerda da etiqueta. Multiplica antes de dividir, en `i64`, onde non desborda; `from / 2` redondea, e `div_euclid` divide cara a abaixo tamén cos negativos, así que unha metade vai sempre cara a arriba. `max(1)` evita dividir por cero, e un resultado que non cabe nun `i32` deixa `pixels` coma estaba. É unha función libre, coma [`drop_index`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index). Desde a 10.4, tamén o `grab` do bordo da columna.
 - **Os xenéricos.** Estes métodos, e os do rato, reciben as tabs con calquera contido (`model::Window<T>`): só miran cantas son (`tab_count`), e os seus identificadores e posicións. Así, as probas usan tabs que só teñen un `String`. Desde a 6.2, os que fan a fila, `set_dpi`, `tabs_changed`, `groups_changed`, `tab_closed` e `settle`, piden `T: Label`, porque a fila mira os indicadores das tabs ocultas; `String` implementao, sen indicador ([`Label`](#label)). Desde a 6.4, tamén `tab_moved`, que chama a `settle`; os do arrastre, en cambio, non miran os contidos. Desde a 6.5, si os miran os do arrastre que poden coller outra vez a fila, porque empezar e rematar o arrastre dun grupo a collen: `moved`, `cancel_drag`, `up` e `capture_lost`, e os privados `drag_to`, `drag_group_to`, `redrag`, `end_group_drag`, `take_new_row` e `drop_group`. `put_back` e `drop_tab` seguen sen pedilo.
+
+### As tabs na columna: `set_place`, `column_width`, `shows_folders` e `lines`
+
+```rust
+fn set_column(&mut self) {
+    let column = Column::of(self.place, self.dpi, self.bottom);
+    self.layout.set_column(column);
+}
+
+pub fn set_place<T: Label>(&mut self, tabs: &model::Window<T>, place: config::Tabs) {
+    if place == self.place {
+        return;
+    }
+    self.cancel_drag(tabs);
+    self.stop_waiting();
+    self.place = place;
+    self.frozen = false;
+    self.reveal = true;
+    self.set_column();
+    self.pointer = self.pointer.filter(|&at| self.contains(at));
+    self.relayout(tabs);
+}
+
+pub fn column_width(&self) -> u32 {
+    self.layout.column().map_or(0, Rect::width)
+}
+
+pub fn shows_folders(&self) -> bool {
+    self.place.folders && self.layout.column().is_some()
+}
+```
+
+Desde a 10.4 ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)). Onde van as tabs, na barra ou nunha columna, e o que sabe da columna o resto do programa:
+
+- **`set_column`**: a columna que di a configuración (`place`), ou ningunha, no *layout*, coma di o seu comentario. [`Column::of`](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas) lévaa á escala `dpi`, ata o alto da xanela (`bottom`), e o *layout* decide canto mide de verdade, segundo o ancho da xanela. Chámana os que cambian algunha desas cousas: `new`, `resize`, `set_dpi`, `set_place` e, mentres se move o bordo, [`set_width`](#o-bordo-da-columna-pull_edge-set_width-e-pull).
+- **`set_place`**: as tabs van agora onde di `place`, o que di `[tabs]`, porque alguén cambiou `config.toml`, ou un control da páxina de configuración, que o escribe ([`refresh`](#o-que-corre-cada-tab-refresh-profiles-launch-default_launch-e-environment)). Se é o de antes, nada.
+  1. **O que se arrastraba volta ao seu sitio**, coma con Esc (`cancel_drag`), e un botón que agardaba polo limiar xa non arrastra nada (`stop_waiting`): os puntos onde baixou o botón eran os do sitio de antes.
+  2. **As tabs van ao seu sitio novo** (`set_column`), sen quedar conxeladas, e a que se mostra irá á vista no seguinte fotograma (`reveal`).
+  3. **O punteiro** pode quedar agora fóra: se estaba na columna, e a columna xa non está, o seu sitio é do terminal. A barra esquéceo, coma cando sae dela, e por iso non resalta nada.
+  4. **Debúxase todo** (`relayout`). O terminal, que empeza agora noutro sitio, debúxao `Tabs` ([`place_tabs`](#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs)).
+- **`column_width`**: canto mide de ancho a columna, en píxeles da xanela, ou 0 se as tabs van na barra. É o que lle toca menos ao terminal ([`beside_tabs`](#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs)), e de onde parte o panel do explorador.
+- **`shows_folders`**: se as tabs mostran o seu cartafol debaixo do título: só nunha columna, e se o di a configuración (`folders`). Na barra non hai sitio para dúas liñas, e a configuración non conta. Pregúntao `Tabs` cando unha shell cambia de cartafol, para saber se a súa tab mostra agora outra cousa ([`set_folder`](#o-cartafol-de-cada-tab-take_folder_now-set_folder-e-launch_here)).
+
+```rust
+fn lines(&self, index: usize) -> Rect {
+    let title = self.layout.title(index);
+    self.layout
+        .subtitle(index)
+        .map_or(title, |folder| title.union(folder))
+}
+
+fn scrolled<T>(&mut self, tabs: &model::Window<T>) {
+    match self.layout.column() {
+        Some(column) => {
+            self.damage(column);
+            self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
+        }
+        None => self.relayout(tabs),
+    }
+}
+```
+
+- **`lines`**: as liñas de texto da tab da posición `index`: a do título e, na columna que os mostra, a do cartafol ([`subtitle`](meiga-core.md#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)), xuntas nun rectángulo (`union`). É o que debuxa `label_changed` cando unha tab mostra outra cousa, e o que pinta `draw_tab` cando só cambia iso.
+- **`scrolled`**: a franxa desprazouse. Na barra, todo se move (`relayout`): as tabs collen o seu sitio entre os botóns, e a barra é pequena. Na columna, só a columna: a barra non mostra ningunha tab, e debuxala outra vez en cada paso da roda sería traballo de balde ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 10). O resalte búscase outra vez nos dous casos, porque debaixo do punteiro hai agora outra tab. Chámana os que desprazan: a roda e os botóns ([`scroll`](#desprazar-as-tabs-wheel-tick-e-scroll)), o arrastre contra un lado ([`push`](#desprazar-as-tabs-wheel-tick-e-scroll)), `settle`, `scroll_to_tab` e `scroll_to_label`. Compróbao `a_scroll_of_the_column_does_not_draw_the_bar`.
 
 ### A fila: `take_row` e `groups_changed`
 
@@ -8653,6 +8797,7 @@ pub fn set_frame<T>(&mut self, frame: Frame, tabs: &model::Window<T>) {
 pub fn set_focused(&mut self, focused: bool) {
     if mem::replace(&mut self.focused, focused) != focused && self.frame.buttons {
         self.damage(self.layout.captions());
+        self.damage(self.heading().unwrap_or(Rect::EMPTY));
     }
 }
 
@@ -8667,6 +8812,10 @@ pub const fn set_drag_threshold(&mut self, threshold: DragThreshold) {
 pub fn forget_clicks(&mut self) {
     self.clicks.reset();
 }
+
+pub const fn set_wheel(&mut self, lines: Option<u32>) {
+    self.wheel_lines = lines;
+}
 ```
 
 Desde a subfase 2.9 ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)). O que a barra sabe da xanela, que lle dá `Tabs`: como a enmarca ([`Frame`](#frame)), e se ten o foco; e, desde a 3.3, cando dous clics son un dobre clic, e os botóns que baixan onde a barra non os recibe; e, desde a 6.4, canto vai o punteiro antes de arrastrar unha tab. `mem::replace` garda o valor novo e devolve o vello, para comparalos.
@@ -8676,11 +8825,45 @@ Desde a subfase 2.9 ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo
   2. **Con ou sen os botóns da xanela**, o mesmo: as partes non se moven, porque o *layout* sempre lles deixa o seu sitio, pero a barra enteira debúxase outra vez, cos botóns ou co seu sitio baleiro, e o resalte búscase outra vez, porque o punteiro só resalta os botóns coa barra de título de meiga ([`target_at`](#o-punteiro-moved-left-e-target_at)). Na xanela non pasa: ten ou non ten a barra de título de meiga desde que se crea; pásalle a unha das probas.
   3. **Só maximizada ou restaurada**, coa mesma banda, debúxase outra vez só o botón de maximizar, que cambia de glifo ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)), e só se a barra ten os botóns, como di o comentario. Coa barra de título de meiga, a banda cambia sempre con iso, coma di unha proba; pero o glifo non depende diso. Desde a 8.3, a súa descrición emerxente, se se mostra, di no momento o que fai agora, «Maximize» ou «Restore down», coma di o comentario novo (`refresh_tip`); nos pasos 1 e 2 faino `relayout`.
   4. **O mesmo marco**, nada: `Tabs::resized` chámaa con cada tamaño, tamén co mesmo.
-- **`set_focused`**: a xanela gañou ou perdeu o foco ([`Tabs::focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Se cambiou, e a barra ten os botóns da xanela, debúxanse outra vez os tres, nunha soa zona ([`captions`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e nada máis da barra (decisión 8): os seus glifos atenúanse sen o foco ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)). O cursor do terminal, que tamén cambia, debúxao a vista. Sen os botóns, nada: o resto da barra non cambia co foco.
+- **`set_focused`**: a xanela gañou ou perdeu o foco ([`Tabs::focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu)). Se cambiou, e a barra ten os botóns da xanela, debúxanse outra vez os tres, nunha soa zona ([`captions`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)), e nada máis da barra (decisión 8): os seus glifos atenúanse sen o foco ([`draw_caption`](#os-botóns-da-xanela-draw_caption-e-highlight)). O cursor do terminal, que tamén cambia, debúxao a vista. Sen os botóns, nada: o resto da barra non cambia co foco. Desde a 10.4, coas tabs nunha columna, tamén se debuxa outra vez o título da barra, que se atenúa coma os glifos ([O título da tab na barra](#o-título-da-tab-na-barra-heading-e-draw_heading)).
 - **`set_click_settings`**, desde a 3.3: Windows toma dous clics por un dobre clic como din os axustes `settings`, como di o comentario: o tempo do dobre clic e o rectángulo arredor do primeiro clic ([`ClickSettings`](meiga-core.md#cratesmeiga-coresrcmousers)), que lle dá `Tabs` ao crear a barra, e cada vez que a xanela recupera o foco despois de non telo, porque poden cambiar mentres meiga corre, coma ao conectarse por Escritorio remoto ([`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu), [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows)). Non debuxa nada: só conta para os clics seguintes ([`click_tab`](#os-botóns-down-up-e-capture_lost)). É `const fn`: só garda un campo. Vai despois de `set_focused`, que lle dá tamén o foco.
 - **`set_drag_threshold`**, desde a 6.4: o punteiro vai tan lonxe como di `threshold` desde onde baixou o esquerdo nunha tab antes de arrastrala, como di o comentario: o que di Windows para a escala da xanela, `SM_CXDRAG` e `SM_CYDRAG` ([`drag_threshold`](meiga-win.md#cratesmeiga-winsrcwindowrs), [`DragThreshold`](meiga-core.md#cratesmeiga-coresrcmousers)). Dállo `Tabs` ao crear a barra, ao cambiar de escala e cando a xanela recupera o foco despois de non telo, porque pode cambiar mentres meiga corre ([`Tabs::new`](#tabs-e-new), [`dpi_changed`](#o-tamaño-e-a-escala-resized-e-dpi_changed), [`focus`](#o-menú-da-tab-open_menu-key-focus-e-close_menu); [ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 4). Non debuxa nada: só conta para o seguinte movemento co botón premido nunha tab ([`drag_to`](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.5, tamén na etiqueta dun grupo ([`drag_group_to`](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)), como di agora o comentario. É `const fn`, coma `set_click_settings`.
 - **`forget_clicks`**, desde a 3.3: un botón baixou onde a barra non o recibe, e a barra esquece os seus clics, como di o comentario: coma en Windows, un clic nunha tab antes del e outro despois non son un dobre clic ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1). Windows conta os clics de toda a xanela, e a barra só ve os seus: chámana [`Tabs::mouse`](#o-rato-da-barra-ou-do-terminal-mouse-bar_mouse-e-dialog_closed), cando un botón baixa no terminal; [`edit_mouse`](#o-rato-mentres-se-edita-un-nome-edit_mouse), cando baixa no campo dun nome; [`menu_mouse`](#o-rato-co-menú-aberto-menu_mouse), cando baixa co menú aberto, dentro ou fóra del; e [`frame_mouse_down`](#os-botóns-no-marco-da-xanela-frame_mouse_down), cando baixa onde a xanela o deixa a Windows; e, desde a 5.2, [`explorer_mouse`](#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto), cando baixa co panel do explorador aberto, dentro ou fóra del. Os outros botóns que baixan na barra esquéceos `down` mesmo ([Os botóns](#os-botóns-down-up-e-capture_lost)). Non debuxa nada.
 - **Como se comproba.** Catro copias do código, cun erro feito a propósito cada unha, fallan as probas unitarias: a que fai outra vez o *layout* só cando cambian os botóns, e non a banda, `a_band_above_the_tabs_moves_them_down_but_not_the_buttons_of_the_window`, coa barra de 32 píxeles tamén coa banda; a que non debuxa o botón de maximizar cando a xanela se maximiza ou se restaura coa mesma banda, `the_pointer_and_the_press_draw_again_only_the_button_of_the_window`; e a que non debuxa nada co foco e a que só debuxa o botón de pechar, `without_the_focus_the_glyphs_of_the_buttons_of_the_window_are_dimmer`. `check-titlebar.ps1` detecta tamén a primeira, no paso 7, porque maximizada a barra segue coa banda; e, no paso 12, as dúas do foco, e outra que debuxa a barra enteira co foco ([Comprobacións feitas](#comprobacións-feitas)).
+
+### O título da tab na barra: `heading` e `draw_heading`
+
+```rust
+fn heading(&self) -> Option<Rect> {
+    self.layout.heading().filter(|_| self.frame.buttons)
+}
+
+fn draw_heading(&mut self, canvas: &mut Canvas<'_>, title: &str, area: Rect) {
+    let cell = self.font.cell();
+    // A cell is a few dozen pixels.
+    let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
+    let color = if self.focused {
+        self.ui.tab_text
+    } else {
+        self.ui.tab_text.mix(self.ui.bar, INACTIVE_GLYPH)
+    };
+    text::fit(title, columns(area, width), &mut self.cells);
+    self.font.draw(
+        &mut canvas.clipped(area),
+        Point::new(area.left, centred(area, height)),
+        &self.cells,
+        FontStyle::REGULAR,
+        color,
+        self.ui.bar,
+    );
+}
+```
+
+Desde a 10.4 ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 2). Coas tabs nunha columna, a barra queda baleira entre o ▾ e os botóns da dereita: mostra alí, pegado ao ▾, o título da tab que se mostra, o mesmo ca na súa tab, coma a barra de título de calquera programa.
+
+- **`heading`**: onde vai ([`Layout::heading`](meiga-core.md#o-bordo-da-columna-e-o-título-da-barra-edge-column_width-e-heading)), ou `None`: coas tabs na barra, que xa o mostran; ou sen a barra de título de meiga (`buttons`), porque a de Windows, enriba, xa o di, e diría dúas veces o mesmo.
+- **`draw_heading`**: escríbeo na cor do texto das tabs, `ui.tab_text`, sen nada detrás: non é un botón, e arrastrar por el move a xanela, coma polo resto da barra. Sen o foco, atenuado coma os glifos dos botóns (`INACTIVE_GLYPH`). Se non cabe, [`fit`](meiga-core.md#cratesmeiga-coresrctextrs) córtao cunha elipse, e `centred` pon a liña no medio do alto da barra. `draw` só a chama se o anaco que se debuxa toca o seu sitio, coma con cada parte da barra.
+- **Cambia** co título da tab que se mostra (`label_changed`), con outra tab, que debuxa a xanela enteira, e co foco (`set_focused`): cada vez, só o seu sitio. Compróbao `the_bar_shows_the_title_of_the_tab_that_is_shown_above_the_column`.
 
 ### As tabs conxeladas: `tab_closed` e `thaw`
 
@@ -8754,14 +8937,14 @@ pub fn settle<T: Label>(&mut self, tabs: &model::Window<T>) {
     if self.reveal && !self.frozen && !self.is_dragging() {
         self.reveal = false;
         if self.layout.reveal(tabs.active_index()) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
     }
 }
 
 pub fn scroll_to_tab<T>(&mut self, tabs: &model::Window<T>, index: usize) {
     if self.layout.reveal(index) {
-        self.relayout(tabs);
+        self.scrolled(tabs);
     }
 }
 ```
@@ -8809,11 +8992,11 @@ pub fn spin<T: Label>(&mut self, tabs: &model::Window<T>, now: Instant) -> Optio
 }
 
 fn ring<T: Label>(&self, tabs: &model::Window<T>, index: usize) -> Option<Rect> {
-    let indicator = tabs.tabs().get(index)?.content().indicator();
-    if indicator != Some(Indicator::Working) || !self.layout.shows(index) {
+    let content = tabs.tabs().get(index)?.content();
+    if content.indicator() != Some(Indicator::Working) || !self.layout.shows(index) {
         return None;
     }
-    self.title(index, indicator).1.map(|(_, slot)| slot)
+    self.title(index, content).1.map(|(_, slot)| slot)
 }
 
 fn label_ring<T>(&self, tabs: &model::Window<T>, index: usize) -> Option<Rect> {
@@ -8847,6 +9030,10 @@ O anel que acaba de saír non o apunta `spin`: xa o fixo [`label_changed`](#o-la
 
 ```rust
 pub fn moved<T: Label>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
+    // First, since the column may reach the pointer then.
+    if let Some(Press::Edge(Some(pull))) = self.pressed {
+        self.pull_edge(tabs, pull, at);
+    }
     let inside = self.contains(at);
     let entered = inside && self.pointer.is_none();
     // Windows also sends moves to where the pointer already is.
@@ -8906,6 +9093,7 @@ fn target_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
         // Without the title bar of meiga, the window has its own buttons,
         // and the bar keeps their room empty.
         Part::Caption(button) => self.frame.buttons.then_some(Target::Caption(button)),
+        Part::Edge => Some(Target::Edge),
         Part::Empty => None,
     }
 }
@@ -8968,6 +9156,7 @@ pub fn down<T>(
             self.repeat = None;
             Press::Scroll(side)
         }
+        (Button::Left, Target::Edge) => Press::Edge(self.pull()),
         (Button::Middle, Target::Tab(id) | Target::Close(id)) => Press::Middle(id),
         (Button::Right, Target::Tab(id) | Target::Close(id)) => Press::Right(id),
         (Button::Right, Target::Label(id) | Target::Counter(id)) => Press::RightGroup(id),
@@ -8976,6 +9165,14 @@ pub fn down<T>(
     self.pressed = Some(press);
     self.damage_press(tabs, press);
     None
+}
+
+fn pull(&self) -> Option<Pull> {
+    let (column, at) = (self.layout.column()?, self.pointer?);
+    Some(Pull {
+        grab: column.right.saturating_sub(at.x),
+        before: self.place.width,
+    })
 }
 
 fn click_tab(&mut self, id: TabId, now: Instant) -> TabAction {
@@ -9027,6 +9224,15 @@ pub fn up<T: Label>(&mut self, tabs: &model::Window<T>, button: Button) -> Optio
             Drag::Moving { .. } => self.drop_group(tabs, id),
             Drag::Ended => None,
         };
+    }
+    if let (Press::Edge(pull), Button::Left) = (press, button) {
+        self.pressed = None;
+        let hover = self.pointer.and_then(|at| self.target_at(tabs, at));
+        self.set_hover(tabs, hover);
+        let width = self.place.width;
+        return pull
+            .filter(|pull| pull.before != width)
+            .map(|_| TabAction::ColumnWidth(width));
     }
     let on_tab = |id| self.hover.is_some_and(|hover| hover.tab() == Some(id));
     let on_group =
@@ -9088,6 +9294,7 @@ pub fn capture_lost<T: Label>(&mut self, tabs: &model::Window<T>) {
         match press {
             Press::Tab(id, _) => self.put_back(tabs, id),
             Press::Label(..) => self.end_group_drag(tabs),
+            Press::Edge(Some(pull)) => self.set_width(tabs, pull.before),
             _ => {}
         }
     }
@@ -9155,26 +9362,29 @@ fn drag_to<T: Label>(&mut self, tabs: &model::Window<T>, id: TabId, drag: Drag, 
             self.clicks.reset();
             let tab = tabs.index_of(id).map_or(Rect::EMPTY, |index| {
                 if self.layout.reveal(index) {
-                    self.relayout(tabs);
+                    self.scrolled(tabs);
                 }
                 self.layout.tab(index)
             });
-            let last = (tab.right - tab.left - 1).max(0);
-            from.x.saturating_sub(tab.left).clamp(0, last)
+            let tab = self.layout.extent(tab);
+            let last = (tab.end - tab.start - 1).max(0);
+            let from = self.layout.along(from);
+            from.saturating_sub(tab.start).clamp(0, last)
         }
         Drag::Moving { grab, .. } => grab,
         Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
     };
-    self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x: at.x }));
+    let at = self.layout.along(at);
+    self.pressed = Some(Press::Tab(id, Drag::Moving { grab, at }));
     self.redrag(tabs);
 }
 
 fn redrag<T: Label>(&mut self, tabs: &model::Window<T>) {
     match self.pressed {
-        Some(Press::Tab(id, Drag::Moving { grab, x })) => {
+        Some(Press::Tab(id, Drag::Moving { grab, at })) => {
             match tabs.index_of(id).filter(|&index| self.layout.shows(index)) {
                 Some(index) => {
-                    for area in self.layout.drag(index, x.saturating_sub(grab)) {
+                    for area in self.layout.drag(index, at.saturating_sub(grab)) {
                         self.damage(area);
                     }
                 }
@@ -9184,7 +9394,7 @@ fn redrag<T: Label>(&mut self, tabs: &model::Window<T>) {
                 }
             }
         }
-        Some(Press::Label(id, Drag::Moving { grab, x })) => {
+        Some(Press::Label(id, Drag::Moving { grab, at })) => {
             let group = tabs
                 .groups()
                 .iter()
@@ -9192,7 +9402,7 @@ fn redrag<T: Label>(&mut self, tabs: &model::Window<T>) {
                 .filter(|&group| self.layout.label(group).is_some());
             match group {
                 Some(group) => {
-                    for area in self.layout.drag_group(group, x.saturating_sub(grab)) {
+                    for area in self.layout.drag_group(group, at.saturating_sub(grab)) {
                         self.damage(area);
                     }
                 }
@@ -9216,6 +9426,11 @@ pub fn cancel_drag<T: Label>(&mut self, tabs: &model::Window<T>) -> bool {
         Some(Press::Label(id, Drag::Moving { .. })) => {
             self.pressed = Some(Press::Label(id, Drag::Ended));
             self.end_group_drag(tabs);
+            true
+        }
+        Some(Press::Edge(Some(pull))) => {
+            self.pressed = Some(Press::Edge(None));
+            self.set_width(tabs, pull.before);
             true
         }
         _ => false,
@@ -9369,10 +9584,13 @@ fn drag_group_to<T: Label>(
             self.take_new_row(tabs);
             self.relayout(tabs);
             // The point of the label, on its chip or in a margin around
-            // it, where the button went down, from the left of the chip.
+            // it, where the button went down, from the start of the chip.
             match (self.layout.label(group), self.layout.label_area(group)) {
                 (Some(chip), Some(area)) => {
-                    from.x.clamp(area.left, (area.right - 1).max(area.left)) - chip.left
+                    let chip = self.layout.extent(chip);
+                    let area = self.layout.extent(area);
+                    let last = (area.end - 1).max(area.start);
+                    self.layout.along(from).clamp(area.start, last) - chip.start
                 }
                 _ => 0,
             }
@@ -9380,8 +9598,22 @@ fn drag_group_to<T: Label>(
         Drag::Moving { grab, .. } => grab,
         Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
     };
-    self.pressed = Some(Press::Label(id, Drag::Moving { grab, x: at.x }));
+    let at = self.layout.along(at);
+    self.pressed = Some(Press::Label(id, Drag::Moving { grab, at }));
     self.redrag(tabs);
+}
+
+fn pull_edge<T>(&mut self, tabs: &model::Window<T>, pull: Pull, at: Point) {
+    let right = at.x.saturating_add(pull.grab);
+    if let Some(width) = self.layout.column_width(right, self.dpi) {
+        self.set_width(tabs, width);
+    }
+}
+
+fn set_width<T>(&mut self, tabs: &model::Window<T>, width: u16) {
+    self.place.width = width;
+    self.set_column();
+    self.relayout(tabs);
 }
 
 fn end_group_drag<T: Label>(&mut self, tabs: &model::Window<T>) {
@@ -9493,11 +9725,25 @@ pub fn wheel<T>(&mut self, tabs: &model::Window<T>, delta: i16, horizontal: bool
         self.wheel = (0, 0);
         return;
     }
-    let towards_last = if horizontal {
-        i64::from(delta)
-    } else {
-        -i64::from(delta)
+    let items = match self.layout.column() {
+        None => 1,
+        Some(column) => {
+            let on_it = self.pointer.is_some_and(|at| column.contains_point(at));
+            if horizontal || !on_it {
+                return;
+            }
+            self.wheel_lines.unwrap_or_else(|| {
+                let page = self.layout.strip().height() / self.layout.tab_width().max(1);
+                page.max(1)
+            })
+        }
     };
+    let towards_last = i64::from(items)
+        * if horizontal {
+            i64::from(delta)
+        } else {
+            -i64::from(delta)
+        };
     let side = match towards_last.cmp(&0) {
         Ordering::Less => Side::Left,
         Ordering::Greater => Side::Right,
@@ -9576,7 +9822,7 @@ fn push_strip<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Ins
     // towards it.
     self.reveal = false;
     if self.layout.step(side) {
-        self.relayout(tabs);
+        self.scrolled(tabs);
     }
     self.repeat = now
         .checked_add(REPEAT)
@@ -9597,7 +9843,7 @@ fn scroll<T>(
     self.reveal = false;
     let scrolled = scroll(&mut self.layout);
     if scrolled {
-        self.relayout(tabs);
+        self.scrolled(tabs);
     }
     scrolled
 }
@@ -9687,7 +9933,7 @@ fn set_hover<T>(&mut self, tabs: &model::Window<T>, hover: Option<Target>) {
             Target::Settings => self.damage(self.layout.settings()),
             Target::Scroll(side) => self.damage_scroll(side),
             Target::Caption(button) => self.damage(self.layout.caption(button)),
-            Target::Tab(_) => {}
+            Target::Tab(_) | Target::Edge => {}
         }
     }
 }
@@ -9704,7 +9950,11 @@ fn damage_press<T>(&mut self, tabs: &model::Window<T>, press: Press) {
         Press::Settings => self.damage(self.layout.settings()),
         Press::Scroll(side) => self.damage_scroll(side),
         Press::Caption(button) => self.damage(self.layout.caption(button)),
-        Press::Tab(..) | Press::Middle(_) | Press::Right(_) | Press::RightGroup(_) => {}
+        Press::Tab(..)
+        | Press::Middle(_)
+        | Press::Right(_)
+        | Press::RightGroup(_)
+        | Press::Edge(_) => {}
     }
 }
 
@@ -9735,12 +9985,25 @@ fn damage_scroll(&mut self, side: Side) {
     }
 }
 
-fn damage(&mut self, area: Rect) {
-    let area = area.intersection(self.layout.bar());
-    if !area.is_empty() && !self.damage.iter().any(|damage| damage.contains(area)) {
-        self.damage.push(area);
+fn damage_all(&mut self) {
+    for area in self.layout.areas() {
+        self.damage(area);
     }
 }
+
+fn damage(&mut self, area: Rect) {
+    for part in self.layout.areas() {
+        let area = area.intersection(part);
+        if !area.is_empty() && !self.damage.iter().any(|damage| damage.contains(area)) {
+            self.damage.push(area);
+        }
+    }
+}
+
+
+const fn centred(area: Rect, height: i32) -> i32 {
+// An area is a few dozen pixels high.
+area.top + (area.height() as i32 - height) / 2
 ```
 
 A barra só debuxa o que cambia ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 8, desde a 2.8, [ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 10, e, desde a 2.9, [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 3 e 8, e, desde a 6.4, [ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 13, e, desde a 6.5, [ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 9). Garda as zonas que cambiaron desde o último fotograma, e `Tabs` dállas ao fotograma na posta ao día da escena ([`Scene` e `earliest`](#scene-e-earliest)), coma a vista as súas:
@@ -9798,10 +10061,18 @@ pub fn draw<T: Label>(
     editing: Option<(Edited, View<'_>)>,
 ) {
     let clip = canvas.clip();
-    if !clip.intersects(self.layout.bar()) {
+    let areas = self.layout.areas();
+    if !areas.iter().any(|&area| clip.intersects(area)) {
         return;
     }
-    canvas.fill(self.layout.bar(), self.ui.bar);
+    for area in areas {
+        canvas.fill(area, self.ui.bar);
+    }
+    if let Some(area) = self.heading()
+        && clip.intersects(area)
+    {
+        self.draw_heading(canvas, tabs.active().content().label(), area);
+    }
     let active = tabs.active_index();
     let dragged = self.layout.dragged();
     let dragged_group = self.layout.dragged_group();
@@ -9814,8 +10085,9 @@ pub fn draw<T: Label>(
             .group()
             .and_then(|id| tabs.groups().iter().position(|group| group.id() == id))
     };
-    // Its colour, for its stroke.
+    // Its colour, for its stroke, which a column does not have.
     let active_color = active_group
+        .filter(|_| self.layout.column().is_none())
         .and_then(|group| tabs.groups().get(group))
         .map(|group| self.ui.group(group.color()));
     let field_of = |index| {
@@ -9984,7 +10256,12 @@ fn draw_tab<T: Label>(
         };
         canvas.fill_rounded_top(inside, radius.saturating_sub(stroke), background, group);
     } else if style.look != Look::Plain {
-        canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
+        if self.layout.column().is_none() {
+            canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
+        } else {
+            // Apart from the terminal, also the one that is shown.
+            canvas.fill_rounded(rect, radius, background, self.ui.bar);
+        }
     }
     if style.separator
         && let Some(line) = self.layout.separator(index)
@@ -9995,8 +10272,9 @@ fn draw_tab<T: Label>(
     let cell = self.font.cell();
     // A cell is a few dozen pixels.
     let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-    let top = rect.top + (rect.height() as i32 - height) / 2;
-    let (title, indicator) = self.title(index, tab.content().indicator());
+    let content = tab.content();
+    let (title, indicator) = self.title(index, content);
+    let top = centred(title, height);
     if let Some((indicator, slot)) = indicator {
         let ink = indicator.ink(color, &self.ui);
         self.draw_indicator(canvas, indicator, slot, top, ink, background);
@@ -10011,17 +10289,24 @@ fn draw_tab<T: Label>(
         let at = Point::new(area.left, top);
         self.draw_field(canvas, at, field, color, background, selection);
     } else {
-        text::fit(
-            tab.content().label(),
-            columns(title, width),
-            &mut self.cells,
-        );
+        text::fit(content.label(), columns(title, width), &mut self.cells);
         self.font.draw(
             &mut canvas.clipped(title),
             at,
             &self.cells,
             FontStyle::REGULAR,
             color,
+            background,
+        );
+    }
+    if let (Some(area), Some(folder)) = (self.layout.subtitle(index), content.folder()) {
+        text::fit_path(folder, columns(area, width), &mut self.cells);
+        self.font.draw(
+            &mut canvas.clipped(area),
+            Point::new(area.left, centred(area, height)),
+            &self.cells,
+            FontStyle::REGULAR,
+            color.mix(background, FOLDER).readable_on(background),
             background,
         );
     }
@@ -10037,14 +10322,14 @@ fn draw_tab<T: Label>(
     }
 }
 
-fn title(
-    &self,
-    index: usize,
-    indicator: Option<Indicator>,
-) -> (Rect, Option<(Indicator, Rect)>) {
+fn title(&self, index: usize, content: &impl Label) -> (Rect, Option<(Indicator, Rect)>) {
+    let title = match content.folder() {
+        Some(_) => self.layout.title(index),
+        None => self.lines(index),
+    };
     // A cell is a few dozen pixels.
     let width = self.font.cell().width.max(1) as i32;
-    split_title(self.layout.title(index), width, indicator)
+    split_title(title, width, content.indicator())
 }
 
 fn draw_field(
@@ -10144,7 +10429,14 @@ fn draw_scroll(&self, canvas: &mut Canvas<'_>, side: Side) {
             self.ui.tab_text
         }
     };
-    draw_side_chevron(canvas, chevron, self.layout.stroke(), color, side);
+    let stroke = self.layout.stroke();
+    match side {
+        _ if self.layout.column().is_none() => {
+            draw_side_chevron(canvas, chevron, stroke, color, side);
+        }
+        Side::Left => draw_chevron_up(canvas, chevron, stroke, color),
+        Side::Right => draw_diagonals(canvas, chevron, stroke, color),
+    }
 }
 
 fn draw_new(&self, canvas: &mut Canvas<'_>) {
@@ -10330,7 +10622,7 @@ fn draw_label<T: Label>(
         // of the field go: see `label_text_area`.
         let area = text.intersection(self.layout.strip());
         // A cell is a few dozen pixels.
-        let top = chip.top + (chip.height() as i32 - self.font.cell().height as i32) / 2;
+        let top = centred(chip, self.font.cell().height as i32);
         let selection = fill.mix(GROUP_TEXT, LABEL_SELECTION);
         let canvas = &mut canvas.clipped(area);
         let at = Point::new(area.left, top);
@@ -10347,7 +10639,7 @@ fn draw_label<T: Label>(
     let cell = self.font.cell();
     // A cell is a few dozen pixels.
     let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-    let top = chip.top + (chip.height() as i32 - height) / 2;
+    let top = centred(chip, height);
     if let Some((indicator, slot)) = slot {
         self.draw_indicator(canvas, indicator, slot, top, ink, fill);
     }
@@ -10396,7 +10688,7 @@ fn draw_counter<T>(
     let cell = self.font.cell();
     // A cell is a few dozen pixels.
     let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-    let top = chip.top + (chip.height() as i32 - height) / 2;
+    let top = centred(chip, height);
     text::fit(&self.counter, columns(text, width), &mut self.cells);
     self.font.draw(
         &mut canvas.clipped(text),
@@ -10833,6 +11125,20 @@ pub(crate) fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, c
             ),
             color,
         );
+    }
+}
+
+fn draw_chevron_up(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+    // A chevron is a few pixels.
+    let (height, stroke) = (rect.height() as i32, stroke as i32);
+    for step in 0..=height - stroke {
+        let bottom = rect.bottom - step;
+        for left in [rect.left + step, rect.right - step - stroke] {
+            canvas.fill(
+                Rect::new(left, bottom - stroke, left + stroke, bottom),
+                color,
+            );
+        }
     }
 }
 
@@ -20705,9 +21011,8 @@ Antes de cada fotograma, `Frames` pon ao día a escena ([`Scene`](#scene)), e, d
 
 ```rust
 /// Takes the rows of the screen that moved, in a window where the view
-/// starts at the row of pixels `top`, and what changed with them, for the
-/// frame to move them ([`TerminalView::take_moved`]). Returns whether some
-/// did.
+/// starts at `origin`, and what changed with them, for the frame to move
+/// them ([`TerminalView::take_moved`]). Returns whether some did.
 fn note_moved(&mut self, origin: Point) -> bool {
     let Some(moves) = self.screen.moves() else {
         return false;

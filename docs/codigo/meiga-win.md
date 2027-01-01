@@ -1267,7 +1267,6 @@ pub struct WindowOptions<'a> {
     /// rectangle while it is not maximized, and whether it is maximized. With
     /// `None`, Windows chooses the place and the size.
     pub placement: Option<Placement>,
-    Resize,
 }
 
 pub struct Window {
