@@ -1923,7 +1923,7 @@ pub(super) static JOIN_RULES: [[u32; 16]; 2] = [
 
 ## `crates/meiga-core/src/text.rs`
 
-O texto como celas dunha grella: que grafemas ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width), [› Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs. Desde a 5.3, tamén onde está no texto o carácter de cada cela: o panel do explorador sabe así que celas son das letras que casan co filtro. Desde a 5.4, tamén como cortalo polo principio, co «…» diante: o cartafol dunha entrada que atopa a busca do explorador por debaixo do seu cartafol. Desde a 8.1, todo por grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 7, 8 e 10): unha cela mostra un grafema enteiro, coma `é` escrito coma `e` e un acento, 👍🏽 ou 👨‍👩‍👧, e nomea o seu cun [`Grapheme`](#o-grafema-dunha-cela-grapheme), o carácter mesmo ou o número dun grafema de varios caracteres na táboa do seu fío; o texto da interface pártese en grafemas de UAX #29, e cada un ocupa as celas que lle daría o terminal ([`grapheme::cluster_width`](#o-ancho-width-cluster_width-e-added_width)); e `elide` corta un texto nun número de grafemas. Ata a 7.3, unha cela mostraba un carácter, cos anchos de `unicode-width`, e os caracteres sen ancho non se mostraban: o campo de texto mostraba `cafe` sen o acento que se combinaba co `e`, e o título dun grupo sen nome nos menús, cortado aos 30 caracteres, podía partir un acento ou un emoji composto. Desde a 8.5, tamén como cortalo polo principio nun texto, e non en celas: o servidor ao que vai unha ligazón, na súa descrición emerxente ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 2; [`elide_start`](#cortar-un-texto-polo-principio-elide_start)). Como van os grafemas desde a saída ata os píxeles, en [Arquitectura › Texto: da cela aos píxeles](../arquitectura.md#texto-da-cela-aos-píxeles).
+O texto como celas dunha grella: que grafemas ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width), [› Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs. Desde a 5.3, tamén onde está no texto o carácter de cada cela: o panel do explorador sabe así que celas son das letras que casan co filtro. Desde a 5.4, tamén como cortalo polo principio, co «…» diante: o cartafol dunha entrada que atopa a busca do explorador por debaixo do seu cartafol. Desde a 8.1, todo por grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 7, 8 e 10): unha cela mostra un grafema enteiro, coma `é` escrito coma `e` e un acento, 👍🏽 ou 👨‍👩‍👧, e nomea o seu cun [`Grapheme`](#o-grafema-dunha-cela-grapheme), o carácter mesmo ou o número dun grafema de varios caracteres na táboa do seu fío; o texto da interface pártese en grafemas de UAX #29, e cada un ocupa as celas que lle daría o terminal ([`grapheme::cluster_width`](#o-ancho-width-cluster_width-e-added_width)); e `elide` corta un texto nun número de grafemas. Ata a 7.3, unha cela mostraba un carácter, cos anchos de `unicode-width`, e os caracteres sen ancho non se mostraban: o campo de texto mostraba `cafe` sen o acento que se combinaba co `e`, e o título dun grupo sen nome nos menús, cortado aos 30 caracteres, podía partir un acento ou un emoji composto. Desde a 8.5, tamén como cortalo polo principio nun texto, e non en celas: o servidor ao que vai unha ligazón, na súa descrición emerxente ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 2; [`elide_start`](#cortar-un-texto-polo-principio-elide_start)). Como van os grafemas desde a saída ata os píxeles, en [Arquitectura › Texto: da cela aos píxeles](../arquitectura.md#texto-da-cela-aos-píxeles). E, desde a 10.4, como cortar unha ruta por partes enteiras ([`fit_path`](#cortar-unha-ruta-fit_path)): o cartafol dunha tab da columna, debaixo do seu título ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 5).
 
 ```rust
 //! Text as cells of a grid: which grapheme clusters take one cell, which
@@ -2332,6 +2332,60 @@ pub fn elide(text: &str, limit: usize) -> String {
 - **En grafemas, e non en celas**, coma Chrome conta os caracteres, e non o ancho: un título de ideogramas ocupa o dobre de celas ca un de letras (decisión 7).
 - Por exemplo: `abcd` en 3 é `ab…`; `ñandús` en 5, `ñand…`; tres 👍🏽 en 2, `👍🏽…`; e `a`, a familia 👨‍👩‍👧 e 👍🏽 caben enteiros en 3, aínda que sexan oito caracteres.
 
+### Cortar unha ruta: `fit_path`
+
+```rust
+pub fn fit_path(path: &str, columns: usize, out: &mut Vec<CellChar>) {
+    if width(path) <= columns {
+        fit(path, columns, out);
+        return;
+    }
+    let mut left = columns.saturating_sub(1);
+    let mut whole = None;
+    for (at, cluster) in path.grapheme_indices(true).rev() {
+        let Some(rest) = left.checked_sub(cluster_cells(cluster).into()) else {
+            break;
+        };
+        left = rest;
+        if matches!(cluster, "\\" | "/") {
+            whole = Some(&path[at..]);
+        }
+    }
+    match whole {
+        Some(parts) => {
+            out.clear();
+            out.push(CellChar::Narrow(ELLIPSIS));
+            out.extend(cells(parts));
+        }
+        None => fit(
+            path.rsplit(['\\', '/']).next().unwrap_or(path),
+            columns,
+            out,
+        ),
+    }
+}
+```
+
+Desde a subfase 10.4: pon en `out` as celas de `path` que caben en `columns` columnas, coma di o seu comentario: todas, se caben; se non, unha elipse (`…`) e as últimas partes da ruta que caben enteiras, coma `…\src\meiga`. O cartafol dunha tab da columna recoñécese así polo final, que é o que o distingue dos outros ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 5; [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Paso a paso:
+
+1. Se cabe enteira, [`fit`](#cortar-un-texto-fit-fit_end-e-elide) pona como está.
+2. Queda un sitio menos, o da elipse. Desde o final, vai grafema a grafema, e quítalle as celas do seu ancho, ata que un non cabe (`checked_sub` dá `None`).
+3. En cada separador, `\` ou `/`, as partes que o seguen caben enteiras: `whole` lembra a ruta desde el, a máis longa ata agora. Os separadores van cos dous nomes porque a mesma columna mostra rutas de Windows e de Linux.
+4. Se hai algunha, a elipse e esas celas.
+5. Se non, a última parte tampouco cabe con «…\» diante: vai só ela, que cabe soa ou que `fit` corta polo final, `crat…`.
+
+| Columnas | `C:\src\meiga\crates` |
+|---|---|
+| 19 ou máis | `C:\src\meiga\crates` |
+| 18 | `…\src\meiga\crates` |
+| De 14 a 17 | `…\meiga\crates` |
+| De 8 a 13 | `…\crates` |
+| 6 e 7 | `crates` |
+| 5 | `crat…` |
+
+- **Por que non `fit_end`.** `…eiga\crates` obriga a adiviñar o nome da primeira parte; coas partes enteiras, cada unha lese coma é. Entre dúas tabs co mesmo nome de cartafol, a parte de antes é a que as distingue.
+- **Sen reservar memoria**, coma `fit`: `out` é o `Vec` que garda quen chama, e `whole` é un anaco da ruta.
+
 ### Cortar un texto polo principio: `elide_start`
 
 ```rust
@@ -2384,6 +2438,7 @@ pub fn elide_start(text: &str, columns: usize) -> String {
 | `longer_text_ends_with_an_ellipsis_in_its_last_cell` | `meiga-tabs` en 5 columnas é `meig…`; `ab` en 1, `…`, e en 0, nada; e un carácter ancho que perdería a súa metade dereita queda fóra: `a中文` en 4 columnas é `a中…`, e en 3, `a…`. Desde a 8.1, coma di o comentario, un grafema córtase enteiro: `a`, `e` con dous acentos e `b`, en 2 columnas, é `a…`, e `a👍🏽b`, en 3, tamén. |
 | `text_longer_than_the_limit_ends_in_an_ellipsis` | Desde a 8.1, cos casos da proba de `elide` que tiña `tabs.rs` de `meiga`, `titles_longer_than_the_limit_end_in_an_ellipsis`: `abc` en 3, enteiro, e `abcd`, `ab…`; `ñandú` en 5, enteiro, e `ñandús`, `ñand…`; e un texto baleiro, baleiro. E `ab` en 0, `…`; e, coma di o comentario, por grafemas, e non por caracteres: `a`, a familia e 👍🏽 caben en 3; tres 👍🏽 en 2 dan `👍🏽…`; e tres `é`, escritos coma `e` e un acento, `é…`. |
 | `longer_text_keeps_its_end_after_an_ellipsis_in_its_first_cell` | Desde a 5.4: `src\explorer` en 12 columnas e en 20 queda enteiro; en 9, `…explorer`; `ab` en 1, `…`, e en 0, nada; un texto baleiro, nada; e un carácter ancho que perdería a súa metade esquerda queda fóra, coma di o comentario: `中文a` en 4 columnas é `…文a`, e en 3, `…a`. |
+| `a_path_that_does_not_fit_keeps_its_last_parts_whole` | Desde a 10.4. Os casos da táboa de [`fit_path`](#cortar-unha-ruta-fit_path), co `Vec` xa con algo dentro; nunha columna, `…`, e en ningunha, nada; `meiga`, sen separadores, en 3, `me…`; e, coma di o outro comentario, unha ruta de Linux, `…/meiga/docs`, e letras de dúas celas: `~/src/日本/中文` en 11 é `…/日本/中文`, en 10, `…/中文`, en 5, `中文`, e en 3, `中…`. |
 | `a_text_cut_from_its_start_keeps_its_end_as_fit_end_does` | Desde a 8.5. `example.com` en 11 columnas e en 30 queda enteiro; `a.b.evil.example` en 8 é `…example`; `ab` en 1, `…`, e en 0, nada; e un texto baleiro, nada. Coma di o comentario, un grafema ancho que non cabe despois da elipse queda fóra: `中文a` en 4 é `…文a`, e en 3, `…a`; e `日本.jp` en 5, `….jp`. E `src\explorer` en 9, e `中文a` en 4 e en 3, dan as mesmas celas ca `fit_end`. |
 
 ## `crates/meiga-core/src/shell.rs`
@@ -9511,16 +9566,23 @@ Cada fila **leva xa os seus cambios**, coma [`Edit`](#o-que-cambia-place-edit-e-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
     Appearance,
+    Tabs,
     Terminal,
     Shortcuts,
 }
 
 impl Section {
-    pub const ALL: [Self; 3] = [Self::Appearance, Self::Terminal, Self::Shortcuts];
+    pub const ALL: [Self; 4] = [
+        Self::Appearance,
+        Self::Tabs,
+        Self::Terminal,
+        Self::Shortcuts,
+    ];
 
     pub const fn title(self) -> &'static str {
         match self {
             Self::Appearance => "Appearance",
+            Self::Tabs => "Tabs",
             Self::Terminal => "Terminal",
             Self::Shortcuts => "Shortcuts",
         }
@@ -9528,7 +9590,7 @@ impl Section {
 
     pub const fn note(self) -> &'static str {
         match self {
-            Self::Appearance | Self::Terminal => "",
+            Self::Appearance | Self::Tabs | Self::Terminal => "",
             Self::Shortcuts => {
                 "Click a shortcut to press another one in its place, its \u{d7} to take it \
                  away, or + to add one. A key without a shortcut goes to the program."
@@ -9538,7 +9600,7 @@ impl Section {
 }
 ```
 
-Tres, na orde da páxina. `note` é o texto que vai enriba das súas filas, se non se ve só como funcionan: só o ten a dos atallos.
+Catro, na orde da páxina; tres ata a 10.3, sen `Tabs`, a das tabs ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), que vai despois da aparencia porque tamén di como se ve meiga. `note` é o texto que vai enriba das súas filas, se non se ve só como funcionan: só o ten a dos atallos.
 
 ### As filas: `Row`, `Control`, `Card`, `List`, `Choice`, `row`, `set` e `switch`
 
@@ -9587,6 +9649,7 @@ pub struct Card {
 pub enum List {
     Mode,
     Font,
+    TabLayout,
     DefaultProfile,
     CloseOnExit,
     HistorySize,
@@ -9635,7 +9698,7 @@ Unha fila é un axuste, ou unha acción cos seus atallos: o seu nome, unha nota 
 
 `row`, `set` e `switch` son os tres axudantes que as fan: `switch` escribe o contrario do que hai.
 
-### Os axustes: `Settings`, `rows`, `appearance` e `terminal`
+### Os axustes: `Settings`, `rows`, `appearance`, `tabs` e `terminal`
 
 ```rust
 #[derive(Clone, Copy, Debug)]
@@ -9651,6 +9714,7 @@ pub struct Settings<'a> {
 pub fn rows(&self, section: Section) -> Vec<Row> {
     match section {
         Section::Appearance => self.appearance(),
+        Section::Tabs => self.tabs(),
         Section::Terminal => self.terminal(),
         Section::Shortcuts => self.shortcuts(),
     }
@@ -9717,6 +9781,42 @@ fn appearance(&self) -> Vec<Row> {
     ]
 }
 
+fn tabs(&self) -> Vec<Row> {
+    let tabs = self.config.tabs;
+    let place = |key| Place::In("tabs", key);
+    // To the next width of the page, from any other one of the file.
+    let width = |next: u16| {
+        let next = next.clamp(*Tabs::WIDTH.start(), *Tabs::WIDTH.end());
+        (next != tabs.width).then(|| with_width(next))
+    };
+    vec![
+        row(
+            "Layout",
+            "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+            self.list(List::TabLayout),
+        ),
+        row(
+            "Show the folder of each tab",
+            "In a second line, below its title. For vertical tabs.",
+            switch(place("folders"), tabs.folders),
+        ),
+        row(
+            "Width of the column",
+            "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+            Control::Number {
+                text: format!("{} px", tabs.width),
+                less: width((tabs.width - 1) / WIDTH_STEP * WIDTH_STEP),
+                more: width((tabs.width / WIDTH_STEP + 1) * WIDTH_STEP),
+            },
+        ),
+        row(
+            "Show the tabs that are working",
+            "A ring turns in them while a command runs, or their program says that it works.",
+            switch(Place::Root("spinner"), self.config.spinner),
+        ),
+    ]
+}
+
 fn terminal(&self) -> Vec<Row> {
     let config = self.config;
     let bell = config.bell;
@@ -9744,11 +9844,6 @@ fn terminal(&self) -> Vec<Row> {
             "Close a tab when its program ends",
             "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
             self.list(List::CloseOnExit),
-        ),
-        row(
-            "Show the tabs that are working",
-            "A ring turns in them while a command runs, or their program says that it works.",
-            switch(Place::Root("spinner"), config.spinner),
         ),
         row(
             "Bell: sound",
@@ -9800,7 +9895,9 @@ fn terminal(&self) -> Vec<Row> {
 **`Settings`** é o que mostra a páxina agora: a configuración, os perfís do menú e a familia da fonte da terminal. Non garda nada: faise cada vez que hai que facer as filas.
 
 - **Appearance**: desde a 10.2, o modo, o tema escuro e o claro ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), onde ata a 10.1 só había o tema; o degradado, a fonte e o seu tamaño, o gamma e o contraste do texto, e se meiga debuxa as caixas. O tamaño vai de punto en punto, e nos finais do seu rango (`Appearance::SIZE`) falta un dos dous cambios. A nota do modo di que o botón que está xunto á roda tamén o cambia, e a do tema claro, cando é claro un tema propio.
-- **Terminal**: o perfil por defecto, restaurar as tabs, a integración coa shell, cando pechar unha tab, desde a 10.3 o anel das tabs que traballan ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5), as tres partes da campá, o historial e os fotogramas por segundo. O arquivo di a campá nunha soa clave, `bell`: cada unha das súas filas escríbea enteira, coa súa parte cambiada e as outras coma estean.
+- **Tabs**, desde a 10.4: se van na barra ou nunha columna; se cada unha ten o seu cartafol nunha segunda liña; o ancho da columna; e o anel das tabs que traballan, que na 10.3 ía en Terminal ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md), decisión 5). O cartafol e o ancho só cambian algo coas tabs na columna, coma din as súas notas, pero as súas filas están sempre: así pódense deixar ben antes de pasar a ela.
+  - **O ancho vai de 20 en 20** (`WIDTH_STEP`). Como o arquivo, ou o bordo da columna, poden dicir calquera, os botóns van ao múltiplo de 20 que toca, coma di o comentario: desde 239, a 220 ou a 240. `(width - 1) / 20 * 20` é o maior múltiplo que é menor ca `width`, e `(width / 20 + 1) * 20`, o menor que é maior. `clamp` déixao no rango, e no seu final non hai cambio (`then`): desde 120 non se pode baixar, nin desde 480 subir.
+- **Terminal**: o perfil por defecto, restaurar as tabs, a integración coa shell, cando pechar unha tab, as tres partes da campá, o historial e os fotogramas por segundo. O arquivo di a campá nunha soa clave, `bell`: cada unha das súas filas escríbea enteira, coa súa parte cambiada e as outras coma estean.
 
 ### Os números e a campá: `tenths`, `bell_value` e `grouped`
 
@@ -9863,6 +9960,8 @@ fn grouped(number: usize) -> String {
 ```rust
 const HISTORY_SIZES: [usize; 5] = [1_000, 5_000, 10_000, 50_000, 100_000];
 
+const WIDTH_STEP: u16 = 20;
+
 fn themes(&self, scheme: Scheme) -> Vec<Card> {
     let look = &self.config.appearance;
     let (key, chosen) = match scheme {
@@ -9908,6 +10007,16 @@ pub fn choices(&self, list: List) -> Vec<Choice> {
         })
         .to_vec(),
         List::Font => Vec::new(),
+        List::TabLayout => [
+            ("Horizontal", TabLayout::Horizontal, "\"horizontal\""),
+            ("Vertical", TabLayout::Vertical, "\"vertical\""),
+        ]
+        .map(|(label, value, written)| Choice {
+            label: label.to_owned(),
+            chosen: config.tabs.layout == value,
+            change: set(Place::In("tabs", "layout"), written),
+        })
+        .to_vec(),
         List::DefaultProfile => {
             let default = self.profiles.default_index();
             let profiles = self.profiles.list().iter().enumerate();
@@ -10000,7 +10109,7 @@ pub fn fonts(&self, installed: &[String], default: &str) -> Vec<Choice> {
 
 - **`themes`**: os catro de meiga e, detrás, os propios do arquivo ([Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)), cun `Card` cada un. Desde a 10.2, só os dun esquema ([`Config::themes_of`](#profileentry-e-config)), e cada clic escribe na clave dese esquema, `theme` ou `light_theme`. Escoller un non cambia o modo, coma di o seu comentario: co tema escuro á vista, escoller un claro non se ve ata que se pasa ao claro.
 - **`list`**: o control dunha lista, co texto do valor de agora: o da opción escollida ou, na fonte, a familia en uso.
-- **`choices`**: as opcións dunha lista, na súa orde. O historial ofrece cinco tamaños (`HISTORY_SIZES`); se o arquivo di outro, vai no seu sitio entre eles, porque a lista sempre ten que mostrar o de agora. A lista da fonte non está eiquí, porque depende do ordenador. Desde a 10.2, tamén os tres modos, `Dark`, `Light` e `As Windows`.
+- **`choices`**: as opcións dunha lista, na súa orde. O historial ofrece cinco tamaños (`HISTORY_SIZES`); se o arquivo di outro, vai no seu sitio entre eles, porque a lista sempre ten que mostrar o de agora. A lista da fonte non está eiquí, porque depende do ordenador. Desde a 10.2, tamén os tres modos, `Dark`, `Light` e `As Windows`. E, desde a 10.4, os dous sitios das tabs, `Horizontal` e `Vertical`.
 - **`fonts`**: as fontes de ancho fixo do ordenador (`installed`; búscaas [`dwrite.rs`](meiga-render.md#cratesmeiga-rendersrcdwriters)), pola orde do nome, sen contar maiúsculas; e a da terminal, aínda que non sexa unha delas, porque o arquivo pode dicir calquera. A que colle meiga se o arquivo non di ningunha leva `(default)`, e escollela quita a clave `font` do arquivo.
 
 ```rust
@@ -10011,6 +10120,14 @@ pub fn in_mode(mode: Mode) -> Edit {
 ```
 
 **`in_mode`**, desde a 10.2: o que hai que escribir para que meiga teña un modo, `mode = "light"`, en `[appearance]`. Ponno a lista da páxina e tamén, coma di o seu comentario, o botón ◐ da barra e o seu atallo ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)): así, os dous escriben o mesmo, e os comentarios do arquivo quedan.
+
+```rust
+pub fn with_width(width: u16) -> Edit {
+    set(Place::In("tabs", "width"), width.to_string())
+}
+```
+
+**`with_width`**, desde a 10.4: o que hai que escribir para que a columna das tabs teña un ancho, `width = 240`, en `[tabs]`. Ponno a páxina e tamén, coma di o seu comentario, o bordo da columna, ao soltalo ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), coma `in_mode` co botón ◐.
 
 ### As filas dos atallos: `shortcuts` e `chords_of`
 
@@ -10223,10 +10340,11 @@ fn table(lines: &str, change: impl Fn(&[Entry]) -> Change) -> (String, Vec<(Chor
 
 | Proba | Que comproba |
 |---|---|
-| `without_a_file_the_page_shows_the_values_of_meiga` | Os títulos das tres seccións; e, sen arquivo, cada fila de Appearance e Terminal, coas súas palabras e o seu valor, desde a 10.2 «Mode: Dark», «Dark theme: fraga» e «Light theme: clareira» no sitio de «Theme: fraga»; e unha fila por acción nos atallos, tamén as que non teñen ningún. Desde a 10.3, tamén a do anel, «Show the tabs that are working: true», entre a do fin e as da campá. |
-| `a_change_is_what_the_page_shows_after_it` | **Todos os cambios** das filas de Appearance e Terminal, tamén os de cada opción das súas listas (agás a da fonte, que ten a súa proba) e os de cada tema, un a un, sobre o exemplo de meiga: o arquivo queda ben, a páxina mostra o valor escollido nesa fila, e as outras non cambian. |
+| `without_a_file_the_page_shows_the_values_of_meiga` | Os títulos das catro seccións; e, sen arquivo, cada fila de Appearance, Tabs e Terminal, coas súas palabras e o seu valor, desde a 10.2 «Mode: Dark», «Dark theme: fraga» e «Light theme: clareira» no sitio de «Theme: fraga»; e unha fila por acción nos atallos, tamén as que non teñen ningún. Desde a 10.3, tamén a do anel, «Show the tabs that are working: true»; desde a 10.4, na sección Tabs, a última, despois de «Layout: Horizontal», «Show the folder of each tab: false» e «Width of the column: 200 px». |
+| `a_change_is_what_the_page_shows_after_it` | **Todos os cambios** das filas de Appearance, Tabs e Terminal, tamén os de cada opción das súas listas (agás a da fonte, que ten a súa proba) e os de cada tema, un a un, sobre o exemplo de meiga: o arquivo queda ben, a páxina mostra o valor escollido nesa fila, e as outras non cambian. |
 | `each_part_of_the_bell_is_on_its_own` | As tres filas da campá, desde `"all"`, `"none"`, unha lista e un nome só: o que escribe cada unha deixa as outras dúas coma estaban. |
 | `numbers_go_from_tenth_to_tenth_and_stop_at_the_ends` | O gamma, o contraste e o tamaño: nos finais do rango falta un dos cambios, e desde un valor entre dúas décimas vaise á décima que toca. |
+| `the_width_of_the_column_goes_from_one_of_the_page_to_the_next` | Desde a 10.4. O ancho da columna: desde 200, a 180 ou a 220; desde un que non é da páxina, 121, 239, 241 ou 479, ao múltiplo de 20 que hai a cada lado; e en 120 e en 480, os finais do rango, falta un dos dous cambios. |
 | `a_history_that_only_the_file_says_is_in_its_place_in_the_list` | Un historial que só di o arquivo, 20 500 ou 0 liñas, está na lista, na súa orde e escollido. |
 | `the_default_profile_is_the_one_that_meiga_opens` | O perfil por defecto é o que abre meiga, tamén se o arquivo non o di ou o agocha. |
 | `each_scheme_has_its_themes_and_the_own_ones_go_last` | Desde a 10.2; ata a 10.1, `own_themes_go_after_the_ones_of_meiga`, cunha soa fila. Coma di o comentario, cada tema está na fila do seu esquema: sen arquivo, os catro escuros nunha, e clareira na outra; e os propios, un claro, `Paper`, e un escuro, `Mine`, van detrás dos de meiga, cada un na súa. En cada fila hai un só escollido, o propio, coas súas cores, aínda que o arquivo escriba o nome con outras maiúsculas; e o seu cambio vai a `theme` ou a `light_theme`. |
@@ -18674,31 +18792,16 @@ Desde a subfase 5.5. **`IntegratedShell`**: a shell cuxa integración de meiga e
 ```rust
 impl Folder {
     pub fn name<'a>(&'a self, home: Option<&str>) -> &'a str {
+        if home.and_then(|home| self.after(home)) == Some("") {
+            return "~";
+        }
+        let path = self.trimmed();
         match self {
-            Self::Windows(path) => {
-                let trimmed = path.trim_end_matches(['\\', '/']);
-                if home.is_some_and(|home| {
-                    home.trim_end_matches(['\\', '/'])
-                        .eq_ignore_ascii_case(trimmed)
-                }) {
-                    return "~";
-                }
-                // A drive, as C: or C:\, also as \\?\C:\.
-                if trimmed.is_empty() || trimmed.ends_with(':') {
-                    return path;
-                }
-                trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed)
-            }
-            Self::Url { path, .. } => {
-                let trimmed = path.trim_end_matches('/');
-                if home.is_some_and(|home| home.trim_end_matches('/') == trimmed) {
-                    return "~";
-                }
-                if trimmed.is_empty() {
-                    return "/";
-                }
-                trimmed.rsplit('/').next().unwrap_or(trimmed)
-            }
+            // A root.
+            Self::Windows(_) if path.ends_with(['\\', '/', ':']) => path,
+            Self::Windows(_) => path.rsplit(['\\', '/']).next().unwrap_or(path),
+            Self::Url { .. } if path == "/" => path,
+            Self::Url { .. } => path.rsplit('/').next().unwrap_or(path),
         }
     }
 }
@@ -18721,10 +18824,74 @@ impl Folder {
 | `/home/ana` e `/home/ana/` | `~` |
 | `/home/Ana` | `Ana` |
 
-- **Unha ruta de Windows**, sen os separadores do final, `\` ou `/`, que non contan, coma di o comentario. É o persoal se é coma `home`, tamén sen os seus, sen distinguir maiúsculas, coma Windows, pero só nas letras de ASCII (debaixo): `c:\users\ANA\` é `C:\Users\ana`. A raíz dunha unidade, coma di o outro comentario, dá a ruta enteira: o que queda dela, baleiro ou rematado en `:`, coma `C:` en `C:\` e en `C:`, ou `\\?\C:` en `\\?\C:\`, a forma longa dunha ruta, non sería un nome. Ata `ff7fa7b`, mirábase tamén que tivese dous caracteres, e `\\?\C:\` daba `C:`; a proba de mutación atopou esa lonxitude sen probar, e ningunha shell dá outra cousa rematada en `:`, así que desde entón conta calquera, e a proba ten tamén `\\?\C:\`. E calquera outra, o anaco despois do último separador: dun cartafol de rede, `\\server\share`, a carpeta compartida.
-- **Unha URL**, cunha ruta de Linux, sen as `/` do final. É o persoal só se é coma `home`, distinguindo maiúsculas, coma Linux. A raíz, que queda baleira, dá `/`. E calquera outra, o anaco despois da última `/`. O equipo non conta: as tabs só gardan os cartafoles deste equipo ([`local_folder`](#o-que-dixo-a-shell-shellstate)).
+- **Unha ruta de Windows**, sen os separadores do final, `\` ou `/`, que non contan, coma di o comentario. É o persoal se é coma `home`, tamén sen os seus, sen distinguir maiúsculas, coma Windows, pero só nas letras de ASCII (debaixo): `c:\users\ANA\` é `C:\Users\ana`. A raíz dunha unidade, coma di o outro comentario, dá a ruta enteira: o que queda dela, baleiro ou rematado en `:`, coma `C:` en `C:\` e en `C:`, ou `\\?\C:` en `\\?\C:\`, a forma longa dunha ruta, non sería un nome. Ata `ff7fa7b`, mirábase tamén que tivese dous caracteres, e `\\?\C:\` daba `C:`; a proba de mutación atopou esa lonxitude sen probar, e ningunha shell dá outra cousa rematada en `:`, así que desde entón conta calquera, e a proba ten tamén `\\?\C:\`. Desde a 10.4, quítaos [`trimmed`](#a-ruta-dun-cartafol-path-trimmed-e-after), que deixa enteira unha raíz, e se é o persoal dío [`after`](#a-ruta-dun-cartafol-path-trimmed-e-after), que dá o que hai despois del: nada. A ruta que aínda remata nun separador, ou en `:`, é unha raíz, coma di o comentario. E calquera outra, o anaco despois do último separador: dun cartafol de rede, `\\server\share`, a carpeta compartida.
+- **Unha URL**, cunha ruta de Linux, sen as `/` do final. É o persoal só se é coma `home`, distinguindo maiúsculas, coma Linux. A raíz, que queda baleira, dá `/`, desde a 10.4 en `trimmed`. E calquera outra, o anaco despois da última `/`. O equipo non conta: as tabs só gardan os cartafoles deste equipo ([`local_folder`](#o-que-dixo-a-shell-shellstate)).
 - **As maiúsculas, só as de ASCII**, como di agora o comentario: `eq_ignore_ascii_case` compara sen copiar nada, e iguala as maiúsculas e as minúsculas só nas letras de ASCII. Windows tampouco distingue as outras, coma `Á` e `á`: un persoal con elas, nunha ruta que as leve coa outra forma, non se mostra coma `~`, senón co último anaco da ruta, coma `ÁNXELA` en `C:\USERS\ÁNXELA`, co persoal `C:\Users\ánxela`. Pasa pouco, e só cambia o nome que mostra a tab. Desde `1a7d5a5`, `to_lowercase` pasaba as dúas rutas a minúsculas, tamén nesas letras; pero traía a `meiga.exe` táboas de Unicode, 7 680 bytes, os 7,5 KB que di o comentario, máis ca todo o resto das correccións da 4.5, e desde `ec4d65c` compárase outra vez en ASCII.
 - **Sen copiar nada:** devolve un anaco do cartafol, ou un dos textos fixos, `~` e `/`, que viven sempre: `&'a str`, co tempo de vida do cartafol. `rsplit` dá os anacos desde o final, e `next`, o último; `unwrap_or` non chega a usarse, porque `rsplit` dá sempre polo menos un.
+
+### A ruta dun cartafol: `path`, `trimmed` e `after`
+
+```rust
+pub fn path(&self, home: Option<&str>) -> String {
+    match home.and_then(|home| self.after(home)) {
+        Some(rest) => format!("~{rest}"),
+        None => self.trimmed().to_owned(),
+    }
+}
+
+fn trimmed(&self) -> &str {
+    match self {
+        Self::Windows(path) => match path.trim_end_matches(['\\', '/']) {
+            trimmed if trimmed.is_empty() || trimmed.ends_with(':') => path,
+            trimmed => trimmed,
+        },
+        Self::Url { path, .. } => match path.trim_end_matches('/') {
+            "" => "/",
+            trimmed => trimmed,
+        },
+    }
+}
+
+fn after(&self, home: &str) -> Option<&str> {
+    let rest = match self {
+        Self::Windows(path) => {
+            let path = path.trim_end_matches(['\\', '/']);
+            let home = home.trim_end_matches(['\\', '/']);
+            let start = path.get(..home.len())?;
+            if !start.eq_ignore_ascii_case(home) {
+                return None;
+            }
+            &path[home.len()..]
+        }
+        Self::Url { path, .. } => path
+            .trim_end_matches('/')
+            .strip_prefix(home.trim_end_matches('/'))?,
+    };
+    (rest.is_empty() || rest.starts_with(['\\', '/'])).then_some(rest)
+}
+
+```
+
+**`path`**, desde a subfase 10.4: a ruta enteira do cartafol, coma a mostra unha tab da columna debaixo do seu título ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 5), coma di o seu comentario: desde `~`, se é o persoal ou está dentro del, e enteira se non. Co persoal `C:\Users\ana` nas rutas de Windows e `/home/ana` nas URL, coma na proba `the_path_of_a_folder_starts_at_the_home_folder_if_it_is_in_it`:
+
+| Cartafol | Ruta |
+|---|---|
+| `C:\Users\ana\source\meiga` | `~\source\meiga` |
+| `c:\users\ANA\source\` | `~\source` |
+| `C:\Users\ana\` | `~` |
+| `C:\Users\anabel` e `C:\Users` | As mesmas: non están no persoal. |
+| `C:\` e `\\?\C:\` | As mesmas: son raíces. |
+| `\\server\share\docs` | A mesma. |
+| `/home/ana/src/` e `/home/ana` | `~/src` e `~` |
+| `/home/Ana/src` | A mesma: Linux distingue as maiúsculas. |
+| `//` | `/` |
+
+- É un `String`, ao contrario ca `name`: con `~` diante, non é un anaco do cartafol. Faise cada vez que a shell muda de cartafol, e non cada vez que se debuxa: a tab gárdao ([Código › meiga › `tabs.rs`](meiga.md#o-cartafol-de-cada-tab-take_folder_now-set_folder-e-launch_here)). Se non cabe, córtao [`fit_path`](#cortar-unha-ruta-fit_path).
+- **`trimmed`**: a ruta sen os separadores do final; ou enteira, se é unha raíz, coma di o seu comentario: unha unidade, `C:` ou `C:\`, tamén na forma longa, ou `/`. Ata a 10.3, facíao `name`.
+- **`after`**: o que hai na ruta despois de `home`, co seu separador diante, `\source`; nada, `""`, se é o persoal; ou `None`, se non está nel. Di o mesmo para `name` e para `path`, así que os dous coinciden sempre en cal é o persoal.
+  - **En Windows**, o principio da ruta compárase coas mesmas maiúsculas de ASCII ca antes. `get` dá `None` se a ruta é máis curta, ou se o corte cae no medio dunha letra de varios bytes, coma en `C:\Users\añá`: `path[..n]` pararía o programa. Despois dunha comparación que dá iguais, `path[home.len()..]` empeza nunha letra enteira.
+  - **En Linux**, `strip_prefix` quita o persoal do principio, ou dá `None`.
+  - **O separador.** O que queda ten que empezar por un, ou non haber nada: `C:\Users\anabel` empeza coma `C:\Users\ana`, e non está nel.
 
 ### O que dixo a shell: `ShellState`
 
@@ -19202,6 +19369,7 @@ As cento quince probas do terminal, cento dez ata a 10.2, cento seis ata a 10.1,
 | `a_bash_of_wsl_says_its_distribution_at_each_prompt` | Desde a 5.6. Nun terminal de 20 × 4, despois do OSC 7 de `/home/ana`, un *prompt* de bash cuxo B di `wsl=Ubuntu;mnt=/mnt/`: coma di o primeiro comentario, a súa ruta de Linux xa está nela, un cambio do cartafol (`folder_changed`), e a distribución é Ubuntu, coas unidades en `/mnt/`. Coma di o segundo, o mesmo *prompt* outra vez non o é, só da shell (`shell_changed`), coa mesma distribución; e, coma di o terceiro, as outras marcas, C, D e A, non din ningunha, e queda. Coma di o cuarto, un B doutra shell, coma a PowerShell onde rematou o bash, non di ningunha, e é un cambio do cartafol; e un B de bash que non a di, tampouco. E, coma di o último, un programa novo (`restart`) esquéceo. |
 | `moving_the_cursor_or_the_rows_touches_the_command_line` | Desde a 5.5. Despois de `PROMPT`, o cursor movido unha columna á esquerda (`CSI D`) toca a liña; e, coma di o primeiro comentario, as filas que soben ao historial sen un salto de liña (`CSI S`), tamén. Coma di o segundo, un tamaño novo, un reinicio (`ESC c`) e un programa novo (`restart`), despois de cadanseu `PROMPT`, tamén. E, coma di o último, un `PROMPT` dentro dunha actualización sincronizada non deixa a liña sen tocar, nin cando `end_sync` a mostra: o seguinte `PROMPT`, fóra dela, si. |
 | `the_name_of_a_folder_is_the_last_part_of_its_path` | Desde a 4.5. Os nomes da táboa de [`Folder::name`](#o-nome-dun-cartafol-foldername): co persoal `C:\Users\ana`, os das rutas de Windows, desde `ff7fa7b` tamén `\\?\C:\`, que queda enteira, e o persoal noutras maiúsculas e cun separador, coma di o comentario, e `C:\Users\ana\x`, que non o é; sen persoal, `C:\Users\ana` é `ana`. Co persoal `/home/ana`, os das URL, tamén `/home/Ana`, porque Linux distingue maiúsculas, coma di o outro comentario; e sen el, `/home/ana` é `ana`. |
+| `the_path_of_a_folder_starts_at_the_home_folder_if_it_is_in_it` | Desde a 10.4. As rutas da táboa de [`path`](#a-ruta-dun-cartafol-path-trimmed-e-after), co persoal escrito cun `\` ao final; e, coma din os comentarios, `C:\Users\anabel`, que empeza coma o persoal, e `C:\Users\añá`, máis curta ca el, que se cortaría no medio dunha letra, quedan enteiras. Sen persoal, `C:\Users\ana\` é `C:\Users\ana`, e `/home/ana`, ela mesma. |
 | `colours_and_styles_reach_the_cells` | As cores de 16, de 256 e *truecolor*, do texto e do fondo, e todos os estilos, tamén os cinco subliñados. |
 | `the_colour_of_the_underlines_reaches_the_cells` | Desde a 8.1. Coma di o comentario, a cor dos subliñados chega ás celas: da paleta, `58:5:196`; *truecolor*, con dous puntos, `58:2::1:2:3`, e con punto e coma, `58;2;4;5;6`; `SGR 59` volta á do texto (`Default`); outro estilo, a negra, consérvaa; e `SGR 0` quítaa. |
 | `a_link_has_a_dotted_underline_unless_it_has_one_of_its_own` | Desde a 8.5. Nun terminal de 12 × 1, `a` e unha ligazón a `https://example.com`, `link`: `l` e `i` levan un subliñado de puntos; `n`, o simple que lle dá o programa (`SGR 4`), e `k`, o ondulado (`SGR 4:3`). Desde `33bde77`, tamén `s`, co raiado (`SGR 4:5`). E, coma di o comentario, `!`, en negra, vai en negra e de puntos, e o `b`, despois do fin da ligazón rematado en BEL, só en negra. O texto da fila é `alinks!b`. Despois, co punteiro na ligazón, e coma di o comentario, as súas celas levan o subliñado liso no sitio do seu, e gardan os seus outros estilos: `!` vai en negra e liso. |
