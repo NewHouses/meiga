@@ -5116,9 +5116,9 @@ mod tests {
         let middle = start + (due - start) / 2;
         feed(&tab, b"\x1b]0;npm run dev\x07");
         tab.learn(middle, &mut answers);
-        assert_eq!(tab.update_work(true, true, middle).1, Some(due));
+        assert_eq!(tab.update_work(true, true, middle), (false, Some(due)));
         assert!(!tab.spinner.shows());
-        assert_eq!(tab.update_work(true, true, due).1, None);
+        assert_eq!(tab.update_work(true, true, due), (false, None));
         assert!(tab.spinner.shows());
         // The end of the command hides it at the next frame.
         feed(&tab, prompt);
