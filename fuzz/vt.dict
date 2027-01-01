@@ -38,6 +38,16 @@ shell_bash=";meiga=bash"
 mark_wsl=";wsl="
 mark_mnt=";mnt="
 
+# What a program says of its work (subphase 10.3, ADR 0068): its
+# status, the question for it, and its progress.
+osc7501="\x1b]7501;"
+osc7501_ask="\x1b]7501;?"
+state_working="state=working"
+state_idle="state=idle"
+state_clear="state=clear"
+record_id=":id=a"
+osc9_4="\x1b]9;4;"
+
 # The title, the clipboard, the links and the colours.
 title="\x1b]0;"
 title2="\x1b]2;"
