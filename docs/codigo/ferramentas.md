@@ -47607,12 +47607,12 @@ Comproba, paso a paso:
 2. **As tabs** (decisións 2, 7 e 10): o botón +, que na barra vai agora ao lado do do explorador, abre cada tab debaixo da última. Co punteiro nunha tab só se debuxa a súa fila, e un clic móstraa.
 3. **O arrastre dunha tab** (decisións 7 e 10): a primeira, arrastrada por riba da segunda, queda no seu sitio cando sobe o botón. Mentres, só se debuxa a columna.
 4. **O bordo** (decisión 4): enriba del, o punteiro é unha frecha dobre, ↔; nunha tab é a frecha de sempre, e no terminal, o do texto. O bordo, arrastrado cara á esquerda, estreita a columna, e o terminal queda con máis columnas de celas. O ancho novo escríbese en `config.toml` cando sobe o botón, e non antes. Con Esc, o bordo volta onde estaba, e non se escribe nada.
-5. **Os cartafoles** (decisión 5): o interruptor *Show the folder of each tab*, na páxina de configuración, dálle a cada tab unha segunda liña, e escribe `folders = true`. Se o programa dunha tab oculta di un cartafol novo, só se debuxa a fila desa tab.
+5. **Os cartafoles** (decisión 5): o interruptor *Show the folder of each tab*, na páxina de configuración, dálle a cada tab unha segunda liña, e escribe `folders = true`. Dous clics seguidos no mesmo punto do + de *Width of the column* cambian dúas veces o ancho da columna, aínda que a columna é a que lle dá o sitio á páxina. Se o programa dunha tab oculta di un cartafol novo, só se debuxa a fila desa tab.
 6. **A roda e os botóns** (decisión 8): nunha xanela tan baixa que só caben unha tab e media, a roda leva as tabs dun extremo ao outro, e o botón de arriba, unha tab. Só se debuxa a columna.
 7. **Da columna á barra, e ao revés** (decisión 1): a fila *Layout* da páxina cambia as tabs de sitio no momento, sen pechar nada. No arquivo só cambia ese valor, e o programa do terminal ve cada vez as columnas que caben.
 8. **O fin**: pechar a xanela remata os programas das tres tabs, e meiga, co código 0.
 
-O código que comproba explícase en Código › meiga-core › `ui/tabbar.rs`, [a columna](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas) e [o seu bordo](meiga-core.md#o-bordo-da-columna-e-o-título-da-barra-edge-column_width-e-heading); e en Código › meiga › [`tabbar.rs`](meiga.md#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines), o que fai o rato nela, [`tabs.rs`](meiga.md#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs), onde queda o terminal, e [`view.rs`](meiga.md#cratesmeigasrcviewrs), o que se debuxa. As filas da páxina están en [Código › meiga-core › `settings.rs`](meiga-core.md#cratesmeiga-coresrcsettingsrs).
+O código que comproba explícase en Código › meiga-core › `ui/tabbar.rs`, [a columna](meiga-core.md#a-columna-column-set_column-column-shown_width-e-areas) e [o seu bordo](meiga-core.md#o-bordo-da-columna-e-o-título-da-barra-edge-column_width-e-heading); e en Código › meiga › [`tabbar.rs`](meiga.md#as-tabs-na-columna-set_place-column_width-shows_folders-e-lines), o que fai o rato nela, [`settings.rs`](meiga.md#por-que-a-páxina-agarda-polo-punteiro), por que a páxina non se move entre dous clics, [`tabs.rs`](meiga.md#o-sitio-do-terminal-ao-lado-das-tabs-take_area-follow_edge-place_tabs-e-beside_tabs), onde queda o terminal, e [`view.rs`](meiga.md#cratesmeigasrcviewrs), o que se debuxa. As filas da páxina están en [Código › meiga-core › `settings.rs`](meiga-core.md#cratesmeiga-coresrcsettingsrs).
 
 ```powershell
 .\tools\check-verticaltabs.ps1                                 # comproba target\release\meiga.exe
@@ -47631,16 +47631,16 @@ OK: with layout = "vertical" in config.toml, the window opens with its tab in a 
 OK: the button + opens each tab below the last one; the pointer on a tab draws only its row of the column, and a click on a tab shows it.
 OK: a tab dragged over the next one takes its place when the button goes up, and its 4 frames draw only the column.
 OK: on the edge of the column, the pointer is a double arrow; the edge, dragged 40 pixels to the left, gives the terminal 191 columns instead of 187; config.toml gets width = 160 when the button goes up, and not before; and Esc puts the edge back, and writes nothing.
-OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; the folder that the program of a hidden tab says draws nothing out of the row of the tab.
+OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; two clicks at the same point of its button + make the column 40 pixels wider; the folder that the program of a hidden tab says draws nothing out of the row of the tab.
 OK: in a window too low for the tabs, the wheel scrolls them from one end to the other, with the pointer on the column, and the button above them, a tab; only the column is drawn.
-OK: the settings page puts the tabs in the bar, where the terminal has 209 columns, and in the column again, where it has 191; only that value changes in config.toml.
+OK: the settings page puts the tabs in the bar, where the terminal has 209 columns, and in the column again, where it has 187; only that value changes in config.toml.
 OK: closing the window ends the programs of its tabs, and meiga.exe with exit code 0.
 ```
 
 - **Oito liñas `OK:`**: unha por paso.
 - **Os números** dependen da escala. As columnas do terminal dependen tamén da fonte que atopa meiga e do ancho da xanela, que elixe Windows. Alí eran 187 coa columna de 200 píxeles, 191 coa de 160, e 209 coas tabs na barra.
 
-Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1. Os seus erros son coma os de `check-settings.ps1`, e estes outros: que o terminal non ten as columnas que caben no seu sitio; que o punteiro non é o que tiña que ser, cos números dos dous; que unha tab non está onde tiña que estar, co título que ten a xanela despois do clic; que a columna, unha tab ou a marxe do terminal son doutra cor; ou que a xanela non colleu o alto que se lle pediu. Entón, o rexistro dos fotogramas e o que dixo o script da primeira tab quedan no cartafol temporal, e o script di onde: `Kept …\meiga-check-verticaltabs-<PID>.csv` e `Kept …\meiga-check-verticaltabs-<PID>.txt`. Pase o que pase, o resto queda recollido coma en `check-settings.ps1`.
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1. Os seus erros son coma os de `check-settings.ps1`, e estes outros: que o terminal non ten as columnas que caben no seu sitio; que o punteiro non é o que tiña que ser, cos números dos dous; que unha tab non está onde tiña que estar, co título que ten a xanela despois do clic; que a columna, unha tab ou a marxe do terminal son doutra cor; que a páxina non debuxou a liña arredor do número; ou que a xanela non colleu o alto que se lle pediu. Entón, o rexistro dos fotogramas e o que dixo o script da primeira tab quedan no cartafol temporal, e o script di onde: `Kept …\meiga-check-verticaltabs-<PID>.csv` e `Kept …\meiga-check-verticaltabs-<PID>.txt`. Pase o que pase, o resto queda recollido coma en `check-settings.ps1`.
 
 Esta comprobación non mira o que miran as probas sen xanela:
 
@@ -47683,8 +47683,10 @@ window has, as check-config.ps1 does. It checks that (subphase 10.4):
   button goes up, the width goes to config.toml, at a scale of 100 %, and not
   before; Esc puts it back, and writes nothing;
 - the settings page gives each tab a second line, for its folder, and writes
-  it in config.toml; the folder that the program of a hidden tab says draws
-  nothing out of the row of that tab;
+  it in config.toml; two clicks at the same point of the button + of the width
+  of the column change it twice, although the column moves the page; the
+  folder that the program of a hidden tab says draws nothing out of the row of
+  that tab;
 - in a window too low for the tabs, the wheel scrolls them from one end to
   the other, with the pointer on the column, and the button above them, a tab;
   only the column is drawn;
@@ -48501,14 +48503,14 @@ function Send-Mouse([long[]]$Messages) {
     $api::PostAll($window, $thread, $Messages, $null)
 }
 
-# A click at $Point: the pointer moves there, and the left button goes down
-# and up.
-function Send-Click($Point) {
-    Send-Mouse @(
-        Get-Mouse $WM_MOUSEMOVE 0 $Point
-        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
-        Get-Mouse $WM_LBUTTONUP 0 $Point
-    )
+# A click at $Point, or $Times at once: the pointer moves there, and the left
+# button goes down and up.
+function Send-Click($Point, [int]$Times = 1) {
+    Send-Mouse @(foreach ($click in 1..$Times) {
+            Get-Mouse $WM_MOUSEMOVE 0 $Point
+            Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
+            Get-Mouse $WM_LBUTTONUP 0 $Point
+        })
 }
 
 # The left button goes down at $Point, and stays down.
@@ -48540,9 +48542,10 @@ function Send-Wheel([int]$Notches, $Point) {
 }
 ```
 
-**O rato.** `Get-Middle`, `Get-Mouse`, `Get-Wheel`, `Send-Mouse` e `Send-Click`, letra por letra as de `check-settings.ps1`. As outras:
+**O rato.** `Get-Middle`, `Get-Mouse`, `Get-Wheel` e `Send-Mouse`, letra por letra as de `check-settings.ps1`. As outras:
 
 - **`Get-TabPoint`**: un punto do título dunha tab, lonxe do seu botón de pechar.
+- **`Send-Click`**: un clic, coma a de `check-settings.ps1`, ou `$Times` seguidos, nunha soa tanda de mensaxes: meiga recíbeos xuntos.
 - **`Send-Down`, `Send-Drag` e `Send-Up`**: un arrastre, por partes. O botón esquerdo baixa, o punteiro móvese con el abaixo, e o botón sobe. As dúas primeiras agardan a que meiga remate de debuxar, así que cada movemento ten o seu fotograma.
 - **`Send-Wheel`**: a roda, co punteiro nun punto.
 
@@ -48629,9 +48632,40 @@ function Open-Tabs($Area) {
         })
     Wait-Quiet 400
 }
+
+# The middle of the button + of the number below the row of the settings page
+# where the keyboard is, which goes to that number. Where it is depends on the
+# lines that the text of the rows needs, but the page draws a line around the
+# number when the keyboard comes to it, at 3 pixels from it, and the button,
+# 26 pixels wide, is at its right end (see
+# crates/meiga-core/src/ui/settings.rs). The first time, the rows may scroll
+# too.
+function Get-More {
+    Send-Press $VK_DOWN
+    Wait-Quiet 400
+    $from = @(Get-Log).Count
+    Send-Press $VK_UP, $VK_DOWN
+    Wait-Quiet 400
+    $frames = @(Get-Frames $from)
+    $around = Get-Areas $frames | Sort-Object Top | Select-Object -Last 1
+    $line = Get-Scaled 3
+    $side = Get-Scaled 26
+    if (-not $around -or $around.Right - $around.Left -ne (Get-Scaled 116) + 2 * $line -or
+        $around.Bottom - $around.Top -ne $side + 2 * $line) {
+        Show-Lines $frames
+        throw 'The settings page did not draw the line around a number when the keyboard came to it.'
+    }
+    [pscustomobject]@{ X = $around.Right - $line - [Math]::Floor($side / 2); Y = (Get-Middle $around).Y }
+}
 ```
 
 **A sección *Tabs* da páxina: `Open-Tabs`.** Un clic na roda dentada abre a páxina, que empeza onde remata a columna. Outro, na segunda sección.
+
+**O botón + do número: `Get-More`.** O alto de cada fila da páxina depende das liñas que ocupa o seu texto, e esas, da fonte: a comprobación non as calcula. Mira onde debuxa a páxina cando o teclado chega ao número, que é a liña que lle pon arredor:
+
+1. **↓** leva o teclado á fila do número. Se hai que desprazar as filas, desprázanse agora, e debúxase a páxina enteira.
+2. **↑ e ↓** lévano á fila de antes, e outra vez ao número. Agora só se debuxan as dúas liñas: a de máis abaixo é a do número.
+3. A liña vai a 3 píxeles do número, que mide 116 por 26 ao 100 %. Se a zona non ten esas medidas, a comprobación falla, e escribe o rexistro. O + é un cadrado de 26 píxeles no seu extremo dereito.
 
 ```powershell
 # The colour $Amount of the way from $From to $To, out of 255, rounded, as
@@ -48926,13 +48960,21 @@ try {
 ```powershell
     # 5. In the section "Tabs" of the settings page, Right goes to the first
     # row, the layout; Down, to the next one, the second line of the tabs,
-    # which the space bar turns on. The page closes, and the tabs are higher.
-    # The folder that the program of the first tab says, which is the second
-    # one and hidden, draws nothing out of its row.
+    # which the space bar turns on. The next one is the width of the column,
+    # which moves the page: its button + stays under the pointer, so two
+    # clicks at the same point change it twice. They go at once, since after
+    # them Windows tells the window that the pointer, which is not there, left
+    # it. The page closes, and the tabs are higher. The folder that the
+    # program of the first tab says, which is the second one and hidden, draws
+    # nothing out of its row.
     Open-Tabs $column.Terminal
     Send-Press $VK_RIGHT, $VK_DOWN, $VK_SPACE
     $changed = $changed.Replace("width = $columnWidth`n", "width = $columnWidth`nfolders = true`n")
     Assert-Config $changed 'The switch of the folders, on the settings page,'
+    Send-Click (Get-More) 2
+    $changed = $changed.Replace("width = $columnWidth`n", "width = $($columnWidth + 40)`n")
+    $columnWidth += 40
+    Assert-Config $changed 'Two clicks on the button + of the width of the column, on the settings page,'
     Send-Press $VK_ESCAPE
     Wait-Quiet 400
     $folders = $true
@@ -48942,10 +48984,14 @@ try {
     $start = @(Get-Log).Count
     $null = Invoke-Step 'tell its folder'
     $null = Assert-Inside $start $column.Rows[1] 'The folder of a hidden tab'
-    Write-Host 'OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; the folder that the program of a hidden tab says draws nothing out of the row of the tab.'
+    Write-Host 'OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; two clicks at the same point of its button + make the column 40 pixels wider; the folder that the program of a hidden tab says draws nothing out of the row of the tab.'
 ```
 
-**5. Os cartafoles.** Na páxina, → pasa das seccións ás filas, ↓ vai á segunda, e o espazo cambia o seu interruptor. Coas filas de dúas liñas, as tabs seguen na mesma orde. Queda á vista a terceira, e o programa da primeira, que está oculta na segunda fila, di o seu cartafol: o que se debuxa queda dentro desa fila.
+**5. Os cartafoles.** Na páxina, → pasa das seccións ás filas, ↓ vai á segunda, e o espazo cambia o seu interruptor.
+
+Despois, dous clics no + do ancho, que é a fila seguinte. Co primeiro, a columna medra 20 píxeles. Se a páxina se movese tamén no momento, o segundo xa non caería no botón, senón no número, que non fai nada, e o ancho só tería 20 píxeles de máis, e non 40. Van xuntos, nunha soa tanda de mensaxes: o rato de verdade está fóra da xanela, así que, despois deles, Windows dille a meiga que o punteiro marchou, e a páxina vai ao seu sitio.
+
+Coas filas de dúas liñas, as tabs seguen na mesma orde. Queda á vista a terceira, e o programa da primeira, que está oculta na segunda fila, di o seu cartafol: o que se debuxa queda dentro desa fila.
 
 ```powershell
     # 6. In a window where a tab and a half fit, between the buttons that

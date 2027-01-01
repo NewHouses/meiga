@@ -24,6 +24,7 @@ Pedíchelo ti, o 2026-12-31: «quero que se poda elexir que as tabs esten en mod
 4. **O ancho cámbiase arrastrando o bordo dereito da columna** (decidido contigo). Son 200 píxeles ao 100 %, e pode ir de 120 a 480.
    - O bordo son os últimos 6 píxeles da columna. Non se ve: nótase porque o punteiro cambia a ↔.
    - Mentres o arrastras, o terminal vai detrás. Ao soltalo, o ancho gárdase en `config.toml`, en `width`. Con Esc volta o de antes.
+   - Na páxina de configuración cámbiase cun número, de 20 en 20 píxeles. A páxina empeza onde remata a columna, pero non se move mentres o punteiro segue enriba dese número: así, os seus botóns quedan debaixo del, e pódense premer varias veces seguidas. Mentres, se a columna medra, tapa a beira da páxina.
    - Se a xanela é estreita, a columna tamén, ata 120, para deixarlle 200 píxeles ao terminal. O ancho que pediches non se perde. O ancho mínimo da xanela non cambia.
 5. **Cada tab é unha fila dunha liña ou de dúas** (decidido contigo): só o título ou, con `folders = true`, tamén o cartafol debaixo, máis apagado. As filas miden 28 ou 44 píxeles, con 4 entre elas. O cartafol escríbese con `~`, e se non cabe córtase polo principio: `…\src\meiga`. Se meiga non a sabe, o título vai no medio.
 6. **Os grupos son coma na barra** (decidido contigo). A etiqueta ten unha fila para ela soa. As tabs van debaixo, 10 píxeles máis adentro, coa liña do grupo á súa esquerda. A tab que se mostra non leva arredor o trazo do grupo, porque eiquí non corta a liña.
@@ -48,6 +49,7 @@ E hai dúas cousas que cambian sempre, tamén en horizontal: a páxina de config
 | Quitar a barra de arriba | É a barra de título. Habería que buscarlles outro sitio aos botóns da xanela, e outro desde onde arrastrala. |
 | Gardar o ancho en `session.toml` | Se hai varias meigas abertas, só unha garda a sesión; con `session = false`, ningunha. |
 | Gardar o ancho mentres se arrastra | Escribiría o ficheiro moitas veces por segundo. |
+| Mover a páxina de configuración co primeiro clic no seu número | Os botóns − e + marcharían de debaixo do punteiro: o segundo clic no + caería no número, e para cada un habería que buscar o botón. |
 | Pregar a columna ata deixar só as iconas, coma Chrome | As tabs de meiga non teñen iconas. |
 | Sempre unha liña, ou sempre dúas | Pediches que se puidese elixir. |
 | `lines = 1` ou `lines = 2`, en vez de `folders` | `folders` di o que se ve. |
