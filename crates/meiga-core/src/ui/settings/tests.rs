@@ -325,6 +325,32 @@ fn the_shortcuts_of_an_action_take_the_lines_that_they_need() {
 }
 
 #[test]
+fn a_shortcut_goes_to_the_next_line_only_if_it_does_not_fit() {
+    let rows = rows("", Section::Shortcuts);
+    let Control::Keys { chords, .. } = &rows[action(&rows, "New tab")].control else {
+        panic!("{:?}", rows[0]);
+    };
+    let at = Scale {
+        dpi: 96,
+        cell: CELL,
+    };
+    // «Ctrl+Shift+T», of 114 pixels, and the +, of 22, with 6 between them.
+    for (room, expected) in [
+        (142, [Rect::new(0, 0, 114, 22), Rect::new(120, 0, 142, 22)]),
+        (141, [Rect::new(0, 0, 114, 22), Rect::new(0, 28, 22, 50)]),
+        // The first one has nothing to gain in the next line: it loses what
+        // does not fit.
+        (113, [Rect::new(0, 0, 113, 22), Rect::new(0, 28, 22, 50)]),
+    ] {
+        let items = chips(at, chords, false, None, (0, room), 0);
+        let [(Item::Chord(0), chord), _, (Item::Add, add)] = items[..] else {
+            panic!("{items:?}");
+        };
+        assert_eq!([chord, add], expected, "{room}");
+    }
+}
+
+#[test]
 fn the_shortcut_that_waits_for_its_keys_says_so() {
     let rows = rows("", Section::Shortcuts);
     let row = action(&rows, "New tab");
