@@ -4459,10 +4459,17 @@ mod tests {
         assert!(area(7).is_empty());
     }
 
-    /// Draws the whole bar of `tabs` on a canvas of its size, and returns
-    /// its pixels.
+    /// The part of the window where the bar draws, as wide as the window:
+    /// down to its bottom if the tabs are in a column.
+    fn drawn(bar: &TabBar) -> Size {
+        let [whole, column] = bar.layout().areas();
+        Size::new(whole.width(), whole.bottom.max(column.bottom) as u32)
+    }
+
+    /// Draws the whole bar of `tabs`, with their column, if they are in one,
+    /// and returns its pixels.
     fn draw<T: Label>(bar: &mut TabBar, tabs: &model::Window<T>) -> Vec<u32> {
-        let size = Size::new(1079, bar.height());
+        let size = drawn(bar);
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1079).unwrap();
         bar.draw(&mut canvas, tabs, &Palette::default(), None);
@@ -6315,7 +6322,7 @@ mod tests {
         background: Rgb,
         draw: impl FnOnce(&mut TabBar, &mut Canvas<'_>),
     ) -> bool {
-        let size = Size::new(1079, bar.height());
+        let size = drawn(bar);
         let mut expected = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut expected, size, 1079).unwrap();
         canvas.fill(area, background);
@@ -8046,5 +8053,540 @@ mod tests {
         assert!(bar.cancel_drag(&tabs));
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
         assert_eq!(bar.hidden[0], None);
+    }
+
+    // The tabs in a column (subphase 10.4, ADR 0069).
+
+    /// The column of the tests: 200 pixels wide, from the bar, which ends at
+    /// 32, to the bottom of the window.
+    const COLUMN: Rect = Rect::new(0, 32, 200, 600);
+
+    /// The tabs go in that column, with their folders below their titles if
+    /// `folders`.
+    const fn in_column(folders: bool) -> config::Tabs {
+        config::Tabs {
+            layout: config::TabLayout::Vertical,
+            folders,
+            width: 200,
+        }
+    }
+
+    /// The tabs of [`bar`], in the column: the one at `n`, 28 pixels high,
+    /// from 36 + 32 `n`.
+    fn column(programs: &[&str]) -> (TabBar, model::Window<String>) {
+        let (_, tabs) = bar(programs);
+        (bar_with(&tabs, in_column(false)), tabs)
+    }
+
+    /// The tabs of [`groups`], in the column: tab 0 from 36, the label
+    /// "build" from 72, tabs 1 and 2 from 100 and from 132, 10 pixels
+    /// further in, tab 3 from 164, the red label from 200, and tab 4 from
+    /// 228.
+    fn column_of_groups() -> (TabBar, model::Window<String>, GroupId) {
+        let (_, tabs, build) = groups();
+        let mut bar = bar_with(&tabs, in_column(false));
+        bar.tabs_changed(&tabs);
+        (bar, tabs, build)
+    }
+
+    #[test]
+    fn a_column_shows_its_tabs_with_their_four_corners_round() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let palette = Palette::default();
+        bar.moved(&tabs, Point::new(20, 80));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
+        let pixels = draw(&mut bar, &tabs);
+        // The one that is shown, the one under the pointer, and another one:
+        // with nothing else around them, as the separators of the bar.
+        for (index, name, background, color) in [
+            (0, "pwsh", palette.background, palette.foreground),
+            (1, "cmd", HOVERED_TAB, HOVERED_TEXT),
+            (2, "wsl", BAR, TEXT),
+        ] {
+            let tab = bar.layout().tab(index);
+            let top = 36 + 32 * index as i32;
+            assert_eq!(tab, Rect::new(4, top, 196, top + 28));
+            let title = Rect::new(12, top, 168, top + 28);
+            let cross = bar.layout().cross(index).unwrap();
+            let place = Rect::new(0, top - 2, 200, top + 30);
+            assert!(
+                shows(&mut bar, &pixels, place, BAR, |bar, canvas| {
+                    canvas.fill_rounded(tab, 6, background, BAR);
+                    write(bar, canvas, name, (title, tab), color, background);
+                    draw_diagonals(canvas, cross, 1, color);
+                }),
+                "{name}"
+            );
+        }
+        // The rest of the column is empty, and the terminal is not the bar's.
+        assert!((132..600).all(|y| at(&pixels, 100, y) == pixel(BAR)));
+        assert!((32..600).all(|y| at(&pixels, 200, y) == 0));
+        assert!(bar.contains(Point::new(199, 599)));
+        assert!(!bar.contains(Point::new(200, 300)));
+    }
+
+    #[test]
+    fn the_mouse_does_the_same_with_the_tabs_of_the_column() {
+        let (mut bar, mut tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let second = id(&tabs, 1);
+        // The whole row is its tab, also on its sides.
+        assert!(bar.moved(&tabs, Point::new(1, 80)));
+        assert_eq!(damage(&mut bar), [Rect::new(0, 66, 200, 98)]);
+        assert_eq!(
+            down(&mut bar, &tabs, Button::Left),
+            Some(TabAction::Activate(second))
+        );
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(
+            bar.up(&tabs, Button::Right),
+            Some(TabAction::Menu(second, Point::new(1, 80)))
+        );
+        bar.moved(&tabs, Point::new(180, 82));
+        close_with_mouse(&mut bar, &mut tabs, 1);
+        // The next one goes where it was, under the pointer.
+        assert_eq!(bar.hover, Some(Target::Close(id(&tabs, 1))));
+        // Below the last one there is nothing: no button, nor the window,
+        // which the bar drags.
+        bar.moved(&tabs, Point::new(100, 300));
+        assert_eq!(bar.hover, None);
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+    }
+
+    #[test]
+    fn the_bar_shows_the_title_of_the_tab_that_is_shown_above_the_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        let title = Rect::new(96, 4, 873, 32);
+        let around = Rect::new(88, 0, 877, 32);
+        // Without the focus, as dim as the glyphs of the buttons of the
+        // window.
+        for (focused, color) in [(false, INACTIVE_GLYPH), (true, TEXT)] {
+            bar.set_focused(focused);
+            let pixels = draw(&mut bar, &tabs);
+            assert!(shows(&mut bar, &pixels, around, BAR, |bar, canvas| {
+                write(bar, canvas, "pwsh", (title, title), color, BAR);
+            }));
+        }
+        damage(&mut bar);
+        bar.set_focused(false);
+        assert_eq!(damage(&mut bar), [Rect::new(941, 0, 1079, 32), title]);
+        // Its own title draws it again, and the one of another tab does not.
+        bar.label_changed(0, true);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 36, 168, 64), title]);
+        bar.label_changed(1, false);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 68, 168, 96)]);
+        // The title bar of Windows has the title already.
+        let system = Frame {
+            buttons: false,
+            ..MAXIMIZED
+        };
+        bar.set_frame(system, &tabs);
+        let pixels = draw(&mut bar, &tabs);
+        assert!(shows(&mut bar, &pixels, around, BAR, |_, _| {}));
+        damage(&mut bar);
+        bar.label_changed(0, true);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 36, 168, 64)]);
+    }
+
+    /// A tab with its title, its indicator and the folder of its shell.
+    struct Placed(&'static str, Option<Indicator>, Option<&'static str>);
+
+    impl Label for Placed {
+        fn label(&self) -> &str {
+            self.0
+        }
+
+        fn indicator(&self) -> Option<Indicator> {
+            self.1
+        }
+
+        fn folder(&self) -> Option<&str> {
+            self.2
+        }
+    }
+
+    /// Three tabs in the column with their folders: the one at `n`, 44
+    /// pixels high, from 36 + 48 `n`. The folder of the second one is longer
+    /// than its room, and the third one does not know its own.
+    fn folders() -> (TabBar, model::Window<Placed>) {
+        let mut tabs = model::Window::new(Placed("vim", None, Some(r"~\src")));
+        let long = r"C:\Users\ana\source\repos\meiga";
+        tabs.open(Placed("cargo", Some(Indicator::Activity), Some(long)));
+        tabs.open(Placed("ssh", None, None));
+        (bar_with(&tabs, in_column(true)), tabs)
+    }
+
+    #[test]
+    fn the_tabs_of_a_column_show_their_folders_below_their_titles() {
+        let (mut bar, tabs) = folders();
+        assert!(bar.shows_folders());
+        for (_, theme) in theme::THEMES {
+            let (ui, palette) = (theme.ui, &theme.palette);
+            bar.set_ui(ui);
+            let size = drawn(&bar);
+            let mut pixels = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, size, 1079).unwrap();
+            bar.draw(&mut canvas, &tabs, palette, None);
+            for (top, title, folder, background, color) in [
+                (36, "vim", r"~\src", palette.background, palette.foreground),
+                (84, "cargo", r"…\source\repos\meiga", ui.bar, ui.tab_text),
+            ] {
+                // Dimmer than the title, but it still reads well.
+                let ink = color.mix(background, FOLDER).readable_on(background);
+                assert!(ink != color && ink.reads_on(background));
+                let above = Rect::new(12, top + 4, 168, top + 22);
+                let below = Rect::new(12, top + 22, 168, top + 40);
+                assert!(
+                    shows(&mut bar, &pixels, below, background, |bar, canvas| {
+                        write(bar, canvas, folder, (below, below), ink, background);
+                    }),
+                    "{title}"
+                );
+                // After the indicator, if it has one, two cells in.
+                let indicator = if title == "cargo" { 14 } else { 0 };
+                let above = Rect {
+                    left: above.left + indicator,
+                    ..above
+                };
+                assert!(
+                    shows(&mut bar, &pixels, above, background, |bar, canvas| {
+                        write(bar, canvas, title, (above, above), color, background);
+                    }),
+                    "{title}"
+                );
+            }
+            // Without a folder, its title is in the middle of both lines.
+            let middle = Rect::new(12, 136, 168, 172);
+            assert!(shows(&mut bar, &pixels, middle, ui.bar, |bar, canvas| {
+                write(bar, canvas, "ssh", (middle, middle), ui.tab_text, ui.bar);
+            }));
+        }
+        // Both lines are drawn again, as either may have changed.
+        damage(&mut bar);
+        bar.label_changed(1, false);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 88, 168, 124)]);
+        // The name is edited in the line of the title.
+        let text = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(text(0), Rect::new(12, 40, 168, 58));
+        assert_eq!(text(1), Rect::new(26, 88, 168, 106));
+        // In the bar, the tabs have only their titles, whatever they say.
+        bar.set_place(
+            &tabs,
+            config::Tabs {
+                layout: config::TabLayout::Horizontal,
+                ..in_column(true)
+            },
+        );
+        assert!(!bar.shows_folders());
+    }
+
+    #[test]
+    fn a_column_without_room_for_its_tabs_scrolls_them_between_two_buttons() {
+        let (_, tabs) = many(30);
+        let mut bar = bar_with(&tabs, in_column(false));
+        // At the first tab: the button at the top, which points up, is dim;
+        // the one at the bottom points down, and the pointer is on it.
+        bar.moved(&tabs, Point::new(100, 590));
+        let pixels = draw(&mut bar, &tabs);
+        let (up, down_) = ((96, 42), (96, 586));
+        let ink = |(x, y): (usize, usize), color: Rgb, points: [(usize, usize); 4]| {
+            points
+                .iter()
+                .all(|&(right, below)| at(&pixels, x + right, y + below) == pixel(color))
+        };
+        let (wide, narrow) = ([(0, 3), (7, 3)], [(3, 0), (4, 0)]);
+        assert!(ink(
+            up,
+            DISABLED_TEXT,
+            [wide[0], wide[1], narrow[0], narrow[1]]
+        ));
+        assert!(ink(up, BAR, [(0, 0), (7, 0), (3, 3), (4, 3)]));
+        assert!(ink(down_, HOVERED_TEXT, [(0, 0), (7, 0), (3, 3), (4, 3)]));
+        assert!(ink(
+            down_,
+            BUTTON_HOVERED,
+            [wide[0], wide[1], narrow[0], narrow[1]]
+        ));
+        // A click brings the whole next tab, which the strip, from 56 to 576,
+        // cut; and then the other button takes them back.
+        assert_eq!(bar.layout().tab(16), Rect::new(4, 570, 196, 598));
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.layout().tab(16), Rect::new(4, 546, 196, 574));
+        // The tabs that the strip cuts are not drawn on the buttons.
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 34, 196, 62));
+        let pixels = draw(&mut bar, &tabs);
+        let background = pixel(Palette::default().background);
+        assert!((32..56).all(|y| at(&pixels, 20, y) == pixel(BAR)));
+        assert!((56..62).all(|y| at(&pixels, 20, y) == background));
+        bar.moved(&tabs, Point::new(100, 40));
+        down(&mut bar, &tabs, Button::Left);
+        bar.up(&tabs, Button::Left);
+        assert_eq!(bar.layout().scroll(), 0);
+    }
+
+    #[test]
+    fn a_group_of_the_column_has_its_line_on_the_left_of_its_tabs() {
+        let (mut bar, mut tabs, _) = column_of_groups();
+        let palette = Palette::default();
+        // Also beside the one that is shown, without a stroke around it.
+        tabs.activate(id(&tabs, 1)).unwrap();
+        bar.tabs_changed(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let tab = Rect::new(14, 100, 196, 128);
+        assert_eq!(bar.layout().tab(1), tab);
+        let cross = bar.layout().cross(1).unwrap();
+        let title = Rect::new(22, 100, 168, 128);
+        let (ink, background) = (palette.foreground, palette.background);
+        let place = Rect::new(0, 98, 200, 130);
+        assert!(shows(&mut bar, &pixels, place, BAR, |bar, canvas| {
+            let blue = group_color(GroupColor::Blue);
+            canvas.fill(Rect::new(8, 100, 10, 130), blue);
+            canvas.fill_rounded(tab, 6, background, BAR);
+            write(bar, canvas, "cmd", (title, tab), ink, background);
+            draw_diagonals(canvas, cross, 1, ink);
+        }));
+        // The menu of the group opens below its row.
+        assert_eq!(bar.label_column(0), Rect::new(4, 66, 51, 98));
+    }
+
+    #[test]
+    fn the_left_button_drags_a_tab_along_the_column() {
+        let (mut bar, mut tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let first = id(&tabs, 0);
+        press(&mut bar, &tabs, Point::new(50, 50));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(50, 54));
+        assert!(!bar.is_dragging());
+        // Past the threshold, it goes up and down with the pointer, and not
+        // to the sides.
+        bar.moved(&tabs, Point::new(55, 55));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 41, 196, 69));
+        bar.moved(&tabs, Point::new(150, 80));
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 66, 196, 94));
+        assert_eq!(order(&bar), [1, 0, 2]);
+        assert_eq!(bar.layout().tab(1), Rect::new(4, 36, 196, 64));
+        // Over the terminal too, and it goes where its gap is.
+        bar.moved(&tabs, Point::new(700, 90));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(first, 1, None))
+        );
+        tabs.move_tab_into(first, 1, None).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().tab(1), Rect::new(4, 68, 196, 96));
+        // Esc puts it back.
+        press(&mut bar, &tabs, Point::new(50, 50));
+        bar.moved(&tabs, Point::new(50, 120));
+        assert_eq!(order(&bar), [1, 2, 0]);
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(order(&bar), [0, 1, 2]);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn the_left_button_drags_a_group_along_the_column_by_its_label() {
+        let (mut bar, tabs, build) = column_of_groups();
+        // 3 pixels below the top of its label, from 72 to 92: collapsed while
+        // it is dragged, it keeps that point under the pointer.
+        press(&mut bar, &tabs, Point::new(20, 75));
+        bar.moved(&tabs, Point::new(20, 80));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().label(0), Some(Rect::new(4, 77, 51, 97)));
+        assert_eq!(order(&bar), [0, 3, 4]);
+        // Past tab 3, from 100 to 128 now, which goes up.
+        bar.moved(&tabs, Point::new(20, 110));
+        assert_eq!(bar.layout().tab(3), Rect::new(4, 68, 196, 96));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(build, 2))
+        );
+    }
+
+    #[test]
+    fn the_left_button_pulls_the_edge_of_the_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        // The pointer says where: on the last 6 pixels of the column, also
+        // beside its tabs, which it does not highlight then.
+        bar.moved(&tabs, Point::new(193, 50));
+        assert!(!bar.is_on_edge());
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(197, 300));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(197, 50));
+        assert!(bar.is_on_edge() && !bar.has_damage());
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert!(bar.is_pressed() && bar.is_dragging() && !bar.has_damage());
+        // At once, at the same distance of the pointer, which may leave the
+        // column and go up and down.
+        bar.moved(&tabs, Point::new(257, 50));
+        assert_eq!(bar.column_width(), 260);
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 36, 256, 64));
+        assert_eq!(
+            damage(&mut bar),
+            [WHOLE, Rect::new(0, 32, 260, 600)],
+            "it covers the old one"
+        );
+        bar.moved(&tabs, Point::new(257, 400));
+        assert!(bar.is_on_edge() && !bar.has_damage());
+        // From 120 to 480, which the settings take.
+        bar.moved(&tabs, Point::new(-20, 400));
+        assert_eq!(bar.column_width(), 120);
+        bar.moved(&tabs, Point::new(1000, 400));
+        assert_eq!(bar.column_width(), 480);
+        bar.moved(&tabs, Point::new(297, 400));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ColumnWidth(300))
+        );
+        assert!(!bar.is_pressed());
+        // The pointer stays on it, and a click moves nothing.
+        assert!(bar.is_on_edge());
+        down(&mut bar, &tabs, Button::Left);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.column_width(), 300);
+        // Nor do the other buttons.
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
+        assert!(!bar.is_pressed());
+    }
+
+    #[test]
+    fn the_edge_of_the_column_goes_back_with_esc_and_without_the_mouse() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        press(&mut bar, &tabs, Point::new(197, 300));
+        bar.moved(&tabs, Point::new(297, 300));
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(bar.column_width(), 200);
+        // Nothing moves until the button goes up, which saves nothing.
+        assert!(bar.is_pressed() && !bar.is_dragging() && !bar.is_on_edge());
+        bar.moved(&tabs, Point::new(350, 300));
+        assert_eq!(bar.column_width(), 200);
+        assert!(!bar.cancel_drag(&tabs));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+        // The mouse goes to another window.
+        press(&mut bar, &tabs, Point::new(197, 300));
+        bar.moved(&tabs, Point::new(297, 300));
+        damage(&mut bar);
+        bar.capture_lost(&tabs);
+        assert_eq!(bar.column_width(), 200);
+        assert!(!bar.is_pressed());
+        assert_eq!(damage(&mut bar), [WHOLE, COLUMN]);
+    }
+
+    #[test]
+    fn the_width_of_the_column_is_the_one_at_a_scale_of_100() {
+        // At 150 %, 200 pixels are 300; in a window of 1079, the terminal
+        // keeps its 200, which are 300 too.
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        bar.set_dpi(144, &tabs);
+        assert_eq!(bar.column_width(), 300);
+        press(&mut bar, &tabs, Point::new(296, 300));
+        bar.moved(&tabs, Point::new(326, 300));
+        assert_eq!(bar.column_width(), 330);
+        // The window goes to another monitor meanwhile: the pointer keeps its
+        // distance to the edge, 4 pixels at 150 %, and 3 at 100 %.
+        bar.set_dpi(96, &tabs);
+        assert_eq!(bar.column_width(), 220);
+        bar.moved(&tabs, Point::new(237, 300));
+        assert_eq!(bar.column_width(), 240);
+        bar.set_dpi(144, &tabs);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ColumnWidth(240))
+        );
+    }
+
+    #[test]
+    fn a_narrow_window_shows_a_narrower_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        bar.resize(Size::new(350, 600), &tabs);
+        assert_eq!(bar.column_width(), 150);
+        // A click on its edge does not save that width.
+        press(&mut bar, &tabs, Point::new(147, 300));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.resize(Size::new(1079, 600), &tabs);
+        assert_eq!(bar.column_width(), 200);
+    }
+
+    #[test]
+    fn the_tabs_go_to_the_column_and_back_to_the_bar() {
+        let (mut bar, tabs) = three();
+        assert_eq!(bar.column_width(), 0);
+        assert!(!bar.contains(Point::new(50, 100)));
+        // The same place again draws nothing.
+        bar.set_place(&tabs, config::Tabs::default());
+        assert!(!bar.has_damage());
+        // A tab that the left button drags goes back first, and the pointer
+        // highlights what it is on now: the title, which is nothing.
+        press(&mut bar, &tabs, Point::new(332, 20));
+        bar.moved(&tabs, Point::new(560, 20));
+        assert!(bar.is_dragging());
+        bar.set_place(&tabs, in_column(false));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.hover, None);
+        assert_eq!(bar.column_width(), 200);
+        assert_eq!(bar.layout().tab(2), Rect::new(4, 100, 196, 128));
+        assert_eq!(damage(&mut bar), [WHOLE, COLUMN]);
+        // With the pointer in the column, which the terminal gets back.
+        assert!(!bar.moved(&tabs, Point::new(50, 80)));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
+        damage(&mut bar);
+        bar.set_place(&tabs, config::Tabs::default());
+        assert_eq!((bar.hover, bar.column_width()), (None, 0));
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert!(bar.moved(&tabs, Point::new(50, 20)));
+    }
+
+    #[test]
+    fn the_column_goes_down_to_the_bottom_of_the_window() {
+        // In the bar, the tabs do not see the height of the window.
+        let (mut bar, mut tabs) = many(20);
+        bar.resize(Size::new(1079, 300), &tabs);
+        assert!(!bar.has_damage());
+        // In the column, the last of 20 tabs needs a scroll in a low window,
+        // and the one that is shown stays in view.
+        bar.set_place(&tabs, in_column(false));
+        tabs.activate(id(&tabs, 19)).unwrap();
+        bar.tabs_changed(&tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().strip(), Rect::new(0, 56, 200, 276));
+        assert!(bar.layout().tab(19).bottom <= 276);
+        damage(&mut bar);
+        bar.resize(Size::new(1079, 200), &tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().strip(), Rect::new(0, 56, 200, 176));
+        assert!(bar.layout().tab(19).bottom <= 176);
+        assert_eq!(damage(&mut bar), [WHOLE, Rect::new(0, 32, 200, 200)]);
+        // In a high one, all of them fit.
+        bar.resize(Size::new(1079, 800), &tabs);
+        assert!(!bar.layout().overflows());
+        assert_eq!(bar.layout().tab(19), Rect::new(4, 644, 196, 672));
+    }
+
+    #[test]
+    fn the_wheel_scrolls_the_column_as_the_other_lists() {
+        let (_, tabs) = many(30);
+        let mut bar = bar_with(&tabs, in_column(false));
+        bar.moved(&tabs, Point::new(100, 300));
+        // The lines that Windows says for each step, three by default; and a
+        // page, the 16 whole tabs of the strip, from 56 to 576.
+        for (lines, scroll) in [(None, 440), (Some(1), 32), (Some(3), 96)] {
+            bar.set_wheel(lines);
+            bar.wheel(&tabs, -120, false);
+            assert_eq!(bar.layout().scroll(), scroll, "{lines:?}");
+            bar.wheel(&tabs, 120, false);
+            assert_eq!(bar.layout().scroll(), 0);
+        }
+        // Not to the sides, nor with the pointer on the bar above it.
+        bar.wheel(&tabs, 120, true);
+        assert_eq!(bar.layout().scroll(), 0);
+        bar.moved(&tabs, Point::new(300, 20));
+        bar.wheel(&tabs, -120, false);
+        assert_eq!(bar.layout().scroll(), 0);
     }
 }

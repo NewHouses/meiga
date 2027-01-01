@@ -4530,6 +4530,8 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::config;
+    use meiga_core::mouse::Modifiers;
     use meiga_core::profile::{self, Profile};
     use meiga_core::shell::Integration;
     use meiga_core::theme;
@@ -4609,6 +4611,38 @@ mod tests {
                 contrast: 0.0
             }
         );
+    }
+
+    #[test]
+    fn the_terminal_goes_below_the_bar_and_beside_the_column_of_the_tabs() {
+        let fonts = FontSystem::new().unwrap();
+        let client = Size::new(1079, 600);
+        let (tabs, _) = titled(&["pwsh", "cmd"]);
+        let frame = Frame {
+            buttons: true,
+            band: 0,
+            maximized: true,
+        };
+        let place = config::Tabs::default();
+        let mut bar = TabBar::new(&fonts, 96, client, 2, frame, place).unwrap();
+        assert_eq!(beside_tabs(client, &bar), Rect::new(0, 32, 1079, 600));
+        let place = config::Tabs {
+            layout: config::TabLayout::Vertical,
+            ..place
+        };
+        bar.set_place(&tabs, place);
+        let area = beside_tabs(client, &bar);
+        assert_eq!(area, Rect::new(200, 32, 1079, 600));
+        // What the mouse does there goes to it from its own corner; the rest
+        // of the events have no place.
+        let at = |x: i32, y: i32| Event::MouseMoved {
+            at: Point::new(x, y),
+            button: None,
+            modifiers: Modifiers::default(),
+        };
+        assert_eq!(within(&at(250, 50), area), at(50, 18));
+        assert_eq!(within(&at(190, 20), area), at(-10, -12));
+        assert_eq!(within(&Event::CaptureLost, area), Event::CaptureLost);
     }
 
     #[test]

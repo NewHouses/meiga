@@ -2090,6 +2090,21 @@ mod tests {
         assert_eq!(view.moved.stale.rects(), [rows(0..1, 20), strip]);
         assert_eq!(view.moved.scroll, Some((rows(0..5, 5), h)));
         assert_eq!(view.moved.unscrolled.rects(), [rows(0..1, 5)]);
+        view.screen.clear_changes();
+
+        // Beside a column of tabs of 200 pixels, which the rows take with
+        // them, as they move from one side of the window to the other: what
+        // is beside them there is drawn again.
+        lock(&view.shared).terminal.scroll(Scroll::Rows(-1));
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(view.note_moved(Point::new(200, 30)));
+        let beside = |area: Rect| area.offset(Point::new(200, 0));
+        let column = Rect::new(0, 38, 200, 38 + 5 * h);
+        assert_eq!(
+            view.moved.stale.rects(),
+            [beside(rows(4..5, 20)), beside(strip), column]
+        );
+        assert_eq!(view.moved.scroll, Some((beside(rows(0..5, 5)), -h)));
     }
 
     #[test]
