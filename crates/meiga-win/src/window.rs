@@ -756,39 +756,33 @@ impl Window {
     /// While the box is open, the window keeps receiving messages, but its
     /// events do not reach the handler, which is waiting for this call: a
     /// [`Event::Wake`] is lost, for example, or a new size or scale of the
-    /// window.
+    /// window. [`Event::MouseLeft`] comes once the box closes, if the
+    /// pointer is not over the window then.
     pub fn confirm(&self, title: &str, text: &str) -> bool {
-        let title = wide(title);
-        let text = wide(text);
-        // SAFETY: the window is of this thread, and both strings are
-        // null-terminated and outlive the call.
-        let chosen = unsafe {
-            MessageBoxW(
-                self.handle,
-                text.as_ptr(),
-                title.as_ptr(),
-                MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
-            )
-        };
-        chosen == IDOK
+        self.message_box(title, text, MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) == IDOK
     }
 
     /// Shows `text` in a message box with OK, in front of the window, and
     /// waits until the user closes it. As with [`Window::confirm`], the
     /// events of the window do not reach the handler meanwhile.
     pub fn alert(&self, title: &str, text: &str) {
+        self.message_box(title, text, MB_OK | MB_ICONWARNING);
+    }
+
+    /// Shows `text` in a message box of `style`, in front of the window, and
+    /// waits until the user closes it. Returns the button that closed it.
+    fn message_box(&self, title: &str, text: &str, style: u32) -> i32 {
         let title = wide(title);
         let text = wide(text);
         // SAFETY: the window is of this thread, and both strings are
         // null-terminated and outlive the call.
-        unsafe {
-            MessageBoxW(
-                self.handle,
-                text.as_ptr(),
-                title.as_ptr(),
-                MB_OK | MB_ICONWARNING,
-            )
-        };
+        let button = unsafe { MessageBoxW(self.handle, text.as_ptr(), title.as_ptr(), style) };
+        // The pointer may have left the window while the box was open, and
+        // the handler did not learn it: the button that it was over would
+        // stay lit until it came back. If it is elsewhere, Windows tells it
+        // now.
+        self.track_mouse_leave();
+        button
     }
 
     /// What wakes this window up from another thread.
