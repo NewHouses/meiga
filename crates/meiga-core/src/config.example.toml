@@ -71,6 +71,16 @@
 # or the font does.
 #builtin_glyphs = true
 
+[tabs]
+# Where the tabs go: "horizontal", in the bar at the top of the window, or
+# "vertical", in a column on its left.
+#layout = "horizontal"
+# Whether each tab of the column has its folder in a second line.
+#folders = false
+# The width of the column, from 120 to 480 pixels at a scale of 100 %. The
+# mouse changes it too, by the right edge of the column.
+#width = 200
+
 [shortcuts]
 # A chord and its action, or "none", which gives the chord to the program,
 # as
