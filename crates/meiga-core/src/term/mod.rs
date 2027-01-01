@@ -53,6 +53,7 @@ pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 use crate::color::{Palette, Rgb};
 use crate::geometry::{GridPoint, GridSize, Size};
 use crate::text::{self, CellChar, Grapheme};
+use crate::theme::Scheme;
 use handler::Hooked;
 use keyboard::Keyboard;
 use title::Titles;
@@ -90,6 +91,8 @@ const RESTART: &[u8] = concat!(
     // of the mouse, the focus events, the bracketed paste, the
     // win32-input-mode and the wheel on the alternate screen.
     "\x1b[?1l\x1b>\x1b[?1000;1002;1003;1005;1006l\x1b[?1004l\x1b[?2004l\x1b[?9001l\x1b[?1007h",
+    // The reports of the theme.
+    "\x1b[?2031l",
     // The characters: the four sets, ASCII, and the first one in use.
     "\x1b(B\x1b)B\x1b*B\x1b+B\x0f",
     // The cursor, with its default style and shown; no hyperlink.
@@ -291,6 +294,8 @@ pub struct Terminal {
     /// What the program asked for with the kitty keyboard protocol
     /// ([`Hooked`]).
     keyboard: Keyboard,
+    /// The program wants to know when the theme changes ([`Hooked`]).
+    scheme_reports: bool,
     parser: Processor,
     /// Finds what the shell says in the output, before the parser.
     scanner: Scanner,
@@ -359,6 +364,7 @@ impl Terminal {
             region_below_top: false,
             win32_input: false,
             keyboard: Keyboard::default(),
+            scheme_reports: false,
             parser: Processor::new(),
             scanner: Scanner::new(),
             intake: Intake::new(),
@@ -412,9 +418,17 @@ impl Terminal {
     }
 
     /// Changes the colours of the theme. The ones that the program changed
-    /// keep its colour.
-    pub fn set_theme(&mut self, theme: Palette) {
+    /// keep its colour. If they are others, and the program wants to know
+    /// (`?2031`), there is an answer for it, which says whether the theme is
+    /// dark or light (ADR 0067): from it, the program knows that it has to
+    /// ask for the colours that it uses again.
+    pub fn set_theme(&mut self, theme: Palette) -> Changes {
+        let other = theme != self.theme;
         self.theme = theme;
+        if other && self.scheme_reports {
+            lock(&self.pending).respond(scheme_report(&self.theme));
+        }
+        self.take_changes()
     }
 
     /// Gives the size of a cell in pixels, with which the terminal answers
@@ -451,7 +465,8 @@ impl Terminal {
     /// read ends the run of characters before it, as in Windows Terminal.
     /// The bytes of an OSC beyond [`MAX_OSC`] do not reach the parser, nor
     /// the end of a character that the read leaves incomplete, which goes
-    /// with the next read ([`Intake`]).
+    /// with the next read, and the question of whether the theme is dark or
+    /// light reaches it also in another way ([`Intake`]).
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
         self.run.end();
         let shell = &mut self.shell;
@@ -470,6 +485,8 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             keyboard: &mut self.keyboard,
+            scheme_reports: &mut self.scheme_reports,
+            theme: &self.theme,
             pending: &self.pending,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
@@ -651,6 +668,8 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             keyboard: &mut self.keyboard,
+            scheme_reports: &mut self.scheme_reports,
+            theme: &self.theme,
             pending: &self.pending,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
@@ -914,6 +933,16 @@ impl Terminal {
 
 fn rgb(color: ansi::Rgb) -> Rgb {
     Rgb::new(color.r, color.g, color.b)
+}
+
+/// What tells a program whether `theme` is dark or light: `CSI ? 997 ; 1 n`
+/// or `CSI ? 997 ; 2 n`. It is the theme's, also if the program changed the
+/// background: one that has its own colours asks it to choose them.
+fn scheme_report(theme: &Palette) -> &'static str {
+    match Scheme::of(theme.background, theme.foreground) {
+        Scheme::Dark => "\x1b[?997;1n",
+        Scheme::Light => "\x1b[?997;2n",
+    }
 }
 
 fn lock(pending: &Mutex<Pending>) -> MutexGuard<'_, Pending> {

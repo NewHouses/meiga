@@ -70,6 +70,14 @@
 //! waits a second at most for the threads that still read or search (ADR
 //! 0036).
 //!
+//! Its colours are the ones of the menus, in the window of the theme
+//! ([`Ui`]), with icons in the yellow of the palette for the folders, as in
+//! the Explorer of Windows, and in the grey of the titles of the tabs for
+//! the files, and the letters that match the filter in the accent. The
+//! hidden entries, the folders of the entries found below, what the panel
+//! says instead of the entries, and how many entries match the filter, are
+//! dimmer ([`Ui::dim`]).
+//!
 //! It only draws what changed: all of it when it opens, closes, or shows
 //! other entries; the rows whose selection or highlight changes, This PC or
 //! the part of the path that the pointer highlights, and the row of the
@@ -117,25 +125,6 @@ const READING: Duration = Duration::from_millis(300);
 /// search: one that waits for a folder of the network that does not answer
 /// can take longer.
 const FINISH: Duration = Duration::from_secs(1);
-
-/// The colours are the ones of the window of the theme ([`Ui`]): the ones
-/// of the menus, with icons in the yellow of the palette for the folders, as
-/// in the Explorer of Windows, and in the grey of the titles of the tabs for
-/// the files, and the letters that match the filter in the accent. The
-/// hidden entries, the folders of the entries found below, what the panel
-/// says instead of the entries, and how many entries match the filter, are
-/// dimmer: their colour this much of the way to the background, out of 255.
-const DIM: u8 = 112;
-
-/// The colour of the dimmer text, with the colours `ui`.
-pub(crate) const fn dim_text(ui: &Ui) -> Rgb {
-    ui.text.mix(ui.surface, DIM)
-}
-
-/// The colour of the letters that match the filter in the hidden entries.
-const fn dim_match(ui: &Ui) -> Rgb {
-    ui.matched.mix(ui.surface, DIM)
-}
 
 /// What the panel says instead of the entries.
 const READING_TEXT: &str = "Reading…";
@@ -1310,7 +1299,7 @@ impl ExplorerView {
                     );
                 }
                 let (color, highlight) = if entry.kind.hidden {
-                    (dim_text(ui), dim_match(ui))
+                    (ui.dim(ui.text), ui.dim(ui.matched))
                 } else {
                     (ui.text, ui.matched)
                 };
@@ -1333,7 +1322,8 @@ impl ExplorerView {
                         left: i32::try_from(left).unwrap_or(room.right),
                         ..room
                     };
-                    draw_text(&mut canvas, font, folder, cells, dim_text(ui), background);
+                    let color = ui.dim(ui.text);
+                    draw_text(&mut canvas, font, folder, cells, color, background);
                 }
             }
         }
@@ -1983,7 +1973,7 @@ fn draw_message(
         }
         cells.clear();
         cells.extend(text::cells(line));
-        draw_text(canvas, font, room, cells, dim_text(ui), ui.surface);
+        draw_text(canvas, font, room, cells, ui.dim(ui.text), ui.surface);
     }
 }
 
@@ -2109,7 +2099,7 @@ fn draw_filter(
             left: i32::try_from(left).unwrap_or(room.left),
             ..room
         };
-        draw_text(canvas, font, count, cells, dim_text(ui), ui.surface);
+        draw_text(canvas, font, count, cells, ui.dim(ui.text), ui.surface);
     }
 }
 

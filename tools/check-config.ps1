@@ -503,13 +503,14 @@ function Get-BlockHeight([int]$Text) {
 }
 
 # What is wrong with the colours of $Theme in the last capture, or nothing:
-# the bar, between its buttons and the one of the settings, the colour that
-# meiga derives from the background, as Ui::derive does; the margin on the
-# left of the grid, the background; and the block, the text.
+# the bar, between its buttons and the one of the mode, the colour that meiga
+# derives from the background, as Ui::derive does; the margin on the left of
+# the grid, the background; and the block, the text.
 function Get-ThemeProblem($Theme, [string]$Name) {
     $bar = Get-Mix $Theme.Background 0 102
-    # The buttons of the window, the one of the settings and its gap.
-    $x = $client.Right - 3 * (Get-Scaled 46) - (Get-Scaled 28) - (Get-Scaled 4) - (Get-Scaled 20)
+    # The buttons of the window, and the ones of the settings and of the
+    # mode, with their gaps.
+    $x = $client.Right - 3 * (Get-Scaled 46) - 2 * ((Get-Scaled 28) + (Get-Scaled 4)) - (Get-Scaled 20)
     $y = [Math]::Floor($barHeight / 2)
     $pixel = Get-Pixel $x $y
     if ($pixel -ne $bar) {

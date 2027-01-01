@@ -43,9 +43,15 @@
 #   hidden = false
 
 [appearance]
-# The theme: "fraga", "noite", "queimada", "lousa", or the name of one of
-# [[themes]].
+# Whether meiga has its dark theme, "dark", or its light one, "light"; with
+# "system", the one of the mode that the apps have in Windows. The disc on the
+# left of the gear, on the tab bar, changes it too.
+#mode = "dark"
+# The theme for the dark mode: "fraga", "noite", "queimada", "lousa", or the
+# name of a dark one of [[themes]].
 #theme = "fraga"
+# The light theme: "clareira", or the name of a light one of [[themes]].
+#light_theme = "clareira"
 # Whether the background of the terminal is the gradient of the theme.
 #gradient = false
 # How the text mixes with its background: its gamma, from 1.0 to 2.2, and its
@@ -72,8 +78,8 @@
 #ignore = [".git", ".hg", ".jj", ".svn", ".vs", "bin", "node_modules", "obj", "target"]
 
 # A theme of your own, with the names of the colours of the schemes of
-# Windows Terminal; only name, background and foreground are needed, and it
-# has to be dark, as
+# Windows Terminal; only name, background and foreground are needed. It is a
+# light one if its background is lighter than its text. As
 #   [[themes]]
 #   name = "Campbell"
 #   background = "#0C0C0C"

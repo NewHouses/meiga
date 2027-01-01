@@ -92,10 +92,10 @@ fn the_rows_go_after_the_column_up_to_their_widest() {
     let layout = page("", Section::Appearance);
     assert_eq!(layout.view(), Rect::new(143, 36, 1000, 700));
     assert_eq!(layout.strip(), Rect::new(988, 36, 1000, 700));
-    assert_eq!(layout.rows(), 0..7);
+    assert_eq!(layout.rows(), 0..9);
     // From 16 after the line, and 640 wide.
-    assert_eq!(layout.row(0), Rect::new(159, 38, 799, 154));
-    for index in 1..7 {
+    assert_eq!(layout.row(0), Rect::new(159, 38, 799, 90));
+    for index in 1..9 {
         let (above, room) = (layout.row(index - 1), layout.row(index));
         assert_eq!(room.top, above.bottom);
         assert_eq!((room.left, room.right), (159, 799));
@@ -129,28 +129,36 @@ fn the_rows_go_after_the_column_up_to_their_widest() {
 #[test]
 fn the_themes_go_below_their_text_in_cards() {
     let layout = page("", Section::Appearance);
-    let (label, note, at) = layout.text(0);
-    assert_eq!(label, ["Theme"]);
+    let (label, note, at) = layout.text(1);
+    assert_eq!(label, ["Dark theme"]);
     assert_eq!(
         note,
         ["The ones of your own go in config.toml, as [[themes]]."]
     );
-    assert_eq!(at, Rect::new(159, 48, 799, 80));
-    let card = |index, left| {
-        let room = Rect::new(left, 88, left + 154, 144);
+    assert_eq!(at, Rect::new(159, 101, 799, 133));
+    let card = |index, left, top| {
+        let room = Rect::new(left, top, left + 154, top + 56);
         (Item::Card(index), room)
     };
     assert_eq!(
-        items(&layout, 0),
-        [card(0, 159), card(1, 321), card(2, 483), card(3, 645)]
+        items(&layout, 1),
+        [
+            card(0, 159, 141),
+            card(1, 321, 141),
+            card(2, 483, 141),
+            card(3, 645, 141)
+        ]
     );
+    // The ones of the light mode are as wide, though there is only one.
+    assert_eq!(layout.text(2).0, ["Light theme"]);
+    assert_eq!(items(&layout, 2), [card(0, 159, 258)]);
 
-    let room = Rect::new(159, 88, 313, 144);
-    assert_eq!(layout.card_name(room), Rect::new(169, 96, 303, 112));
+    let room = Rect::new(159, 141, 313, 197);
+    assert_eq!(layout.card_name(room), Rect::new(169, 149, 303, 165));
     let swatches = layout.swatches(room);
-    assert_eq!(swatches[0], Rect::new(169, 124, 179, 134));
-    assert_eq!(swatches[1], Rect::new(185, 124, 195, 134));
-    assert_eq!(swatches[5], Rect::new(249, 124, 259, 134));
+    assert_eq!(swatches[0], Rect::new(169, 177, 179, 187));
+    assert_eq!(swatches[1], Rect::new(185, 177, 195, 187));
+    assert_eq!(swatches[5], Rect::new(249, 177, 259, 187));
 }
 
 #[test]
@@ -163,7 +171,7 @@ fn the_cards_take_the_lines_that_they_need() {
     let text = [own("one"), own("two")].concat();
     let rows = rows(&text, Section::Appearance);
     let layout = page_of(PAGE, Section::Appearance, &rows);
-    let at = |item| layout.item(0, item).unwrap();
+    let at = |item| layout.item(1, item).unwrap();
     // The fifth and the sixth ones go below the first two, 8 from them.
     assert_eq!(
         at(Item::Card(4)),
@@ -173,8 +181,8 @@ fn the_cards_take_the_lines_that_they_need() {
         at(Item::Card(5)),
         at(Item::Card(1)).offset(Point::new(0, 64))
     );
-    assert_eq!(layout.item(0, Item::Card(6)), None);
-    assert_eq!(layout.row(0).bottom, at(Item::Card(5)).bottom + 10);
+    assert_eq!(layout.item(1, Item::Card(6)), None);
+    assert_eq!(layout.row(1).bottom, at(Item::Card(5)).bottom + 10);
 
     // They are never wider than 160, nor narrower than 136 if there is room
     // for one.
@@ -189,9 +197,9 @@ fn the_cards_take_the_lines_that_they_need() {
     ] {
         let window = Rect::new(0, 36, width, 700);
         let layout = page_of(window, Section::Appearance, &rows);
-        let first = layout.item(0, Item::Card(0)).unwrap();
+        let first = layout.item(1, Item::Card(0)).unwrap();
         let in_line = layout
-            .items(0)
+            .items(1)
             .filter(|(_, room)| room.top == first.top)
             .count();
         assert_eq!((in_line, first.width()), (columns, card), "{width}");
@@ -202,26 +210,26 @@ fn the_cards_take_the_lines_that_they_need() {
 fn a_control_goes_on_the_right_in_the_middle_of_its_row() {
     let layout = page("", Section::Appearance);
     // A switch, next to two lines of text.
-    let (label, note, at) = layout.text(1);
+    let (label, note, at) = layout.text(3);
     assert_eq!((label.len(), note.len()), (1, 1));
-    assert_eq!(layout.row(1), Rect::new(159, 154, 799, 207));
-    assert_eq!(at, Rect::new(159, 165, 743, 197));
-    let switch = Rect::new(759, 171, 799, 191);
-    assert_eq!(items(&layout, 1), [(Item::Switch, switch)]);
-    assert_eq!(layout.knob(switch, false), Rect::new(763, 175, 775, 187));
-    assert_eq!(layout.knob(switch, true), Rect::new(783, 175, 795, 187));
+    assert_eq!(layout.row(3), Rect::new(159, 324, 799, 377));
+    assert_eq!(at, Rect::new(159, 335, 743, 367));
+    let switch = Rect::new(759, 341, 799, 361);
+    assert_eq!(items(&layout, 3), [(Item::Switch, switch)]);
+    assert_eq!(layout.knob(switch, false), Rect::new(763, 345, 775, 357));
+    assert_eq!(layout.knob(switch, true), Rect::new(783, 345, 795, 357));
 
     // A list.
-    let list = Rect::new(599, 221, 799, 247);
-    assert_eq!(items(&layout, 2), [(Item::List, list)]);
-    assert_eq!(layout.chevron(list), Rect::new(783, 232, 791, 236));
-    assert_eq!(layout.list_text(list), Rect::new(607, 221, 775, 247));
+    let list = Rect::new(599, 391, 799, 417);
+    assert_eq!(items(&layout, 4), [(Item::List, list)]);
+    assert_eq!(layout.chevron(list), Rect::new(783, 402, 791, 406));
+    assert_eq!(layout.list_text(list), Rect::new(607, 391, 775, 417));
 
     // A number, between its two buttons.
-    let (less, more) = (Rect::new(683, 274, 709, 300), Rect::new(773, 274, 799, 300));
-    assert_eq!(items(&layout, 3), [(Item::Less, less), (Item::More, more)]);
-    assert_eq!(layout.number(3), Rect::new(683, 274, 799, 300));
-    assert_eq!(layout.glyph(less), Rect::new(691, 282, 700, 291));
+    let (less, more) = (Rect::new(683, 444, 709, 470), Rect::new(773, 444, 799, 470));
+    assert_eq!(items(&layout, 5), [(Item::Less, less), (Item::More, more)]);
+    assert_eq!(layout.number(5), Rect::new(683, 444, 799, 470));
+    assert_eq!(layout.glyph(less), Rect::new(691, 452, 700, 461));
 }
 
 #[test]
@@ -525,28 +533,28 @@ fn a_row_shows_whole_when_the_keyboard_goes_to_it() {
     let window = Rect::new(0, 36, 1000, 76);
     let rows = super::tests::rows("", Section::Appearance);
     let mut layout = page_of(window, Section::Appearance, &rows);
-    assert!(layout.reveal(0, Item::Card(2)));
-    let card = layout.item(0, Item::Card(2)).unwrap();
+    assert!(layout.reveal(1, Item::Card(2)));
+    let card = layout.item(1, Item::Card(2)).unwrap();
     assert_eq!(card.top, layout.view().top);
-    assert!(layout.reveal(1, Item::Switch));
-    let switch = layout.item(1, Item::Switch).unwrap();
+    assert!(layout.reveal(3, Item::Switch));
+    let switch = layout.item(3, Item::Switch).unwrap();
     assert!(layout.view().contains(switch));
     // The part that it says: in a narrow page, the last card goes below the
     // first ones.
     let window = Rect::new(0, 36, 500, 112);
     let mut layout = page_of(window, Section::Appearance, &rows);
-    assert!(layout.reveal(0, Item::Card(3)));
-    let [first, last] = [0, 3].map(|card| layout.item(0, Item::Card(card)).unwrap());
+    assert!(layout.reveal(1, Item::Card(3)));
+    let [first, last] = [0, 3].map(|card| layout.item(1, Item::Card(card)).unwrap());
     assert!(last.top >= first.bottom);
     assert!(layout.view().contains(last));
 
     // One that is just as high as the view shows whole.
-    let height = layout.row(4).height() as i32;
+    let height = layout.row(6).height() as i32;
     let window = Rect::new(0, 36, 500, 36 + height);
     let mut layout = page_of(window, Section::Appearance, &rows);
-    assert!(layout.reveal(4, Item::Less));
-    assert_eq!(layout.row(4).top, layout.view().top);
-    assert_eq!(layout.row(4).bottom, layout.view().bottom);
+    assert!(layout.reveal(6, Item::Less));
+    assert_eq!(layout.row(6).top, layout.view().top);
+    assert_eq!(layout.row(6).bottom, layout.view().bottom);
 }
 
 #[test]

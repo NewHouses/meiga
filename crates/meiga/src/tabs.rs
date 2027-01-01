@@ -71,6 +71,10 @@
 //! what the file says then, as when it changes in an editor (subphase 8.4).
 //! The programs go on below it, and nothing of theirs is drawn.
 //!
+//! Ctrl+Shift+L, or the disc on the left of the gear, goes from the dark
+//! theme to the light one, or back, in the same way, and the settings page
+//! stays open if it is (subphase 10.2, ADR 0067).
+//!
 //! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
 //! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
 //! that takes it to a folder, or a path, written as a paste; or a tab right
@@ -131,7 +135,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Palette;
-use meiga_core::config::{Appearance, Bell, CloseOnExit, Problem, edit};
+use meiga_core::config::{Appearance, Bell, CloseOnExit, Mode, Problem, edit};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -141,14 +145,17 @@ use meiga_core::model::{
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
 use meiga_core::saved::{self, Session};
+use meiga_core::settings::in_mode;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
 use meiga_core::text;
+use meiga_core::theme::Ui;
 use meiga_core::ui::menu::{Anchor, Entry, Menu, Neighbour};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
+use meiga_win::colors;
 use meiga_win::conpty::{Priority, Pty};
 use meiga_win::event::{Event, HandlerError};
 use meiga_win::time;
@@ -167,7 +174,7 @@ use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, BELL_INTERVAL, End, NewFolder, Shared, lock};
 use crate::settings::{Asked, Now, SettingsView};
 use crate::shells::{Reload, Report, Shells};
-use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
+use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar};
 use crate::view::{self, FontChoice, TabTerminal, TerminalView};
 
 /// Alt: when it goes up, it brings the character of the code typed with it
@@ -303,6 +310,9 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Go from the dark theme to the light one, or back: its shortcut, or
+    /// its button on the tab bar (subphase 10.2).
+    SwitchMode,
     /// Open the settings page, or close it: its shortcut, or its button on
     /// the tab bar (subphase 10.1).
     Settings,
@@ -365,6 +375,7 @@ impl TabAction {
             | Self::CloseToTheRight(_)
             | Self::CloseRightOfActive
             | Self::CloseGroup(_)
+            | Self::SwitchMode
             | Self::Settings
             | Self::OpenConfig
             | Self::Minimize
@@ -842,13 +853,24 @@ impl Tab {
     /// keep the ones that its program changed, and keeps `history_size`
     /// lines of history (subphase 8.6); and its program, when it ends,
     /// closes it as `close_on_exit` says: `config.toml` changed (subphase
-    /// 8.4).
+    /// 8.4). If the colours are others, and the program wants to know, it
+    /// gets whether the theme is dark or light (ADR 0067).
     fn configure(&self, palette: &Palette, close_on_exit: CloseOnExit, history_size: usize) {
-        if let Some(shared) = &self.shared {
+        let Some(shared) = &self.shared else {
+            return;
+        };
+        let mut answers = Vec::new();
+        {
             let mut shared = lock(shared);
-            shared.terminal.set_theme(palette.clone());
+            shared.set_theme(palette, &mut answers);
             shared.terminal.set_history_size(history_size);
             shared.close_on_exit = close_on_exit;
+        }
+        // Outside the lock, as the reader thread does.
+        if let Some(session) = &self.session
+            && !answers.is_empty()
+        {
+            session.write(&answers);
         }
     }
 
@@ -1184,9 +1206,11 @@ impl Tabs {
     ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
-        // The look that the configuration says (ADR 0054 and ADR 0055).
+        // The look that the configuration says (ADR 0054 and ADR 0055), dark
+        // or light (ADR 0067).
         let appearance = shells.appearance().clone();
-        let ui = appearance.theme.ui;
+        let theme = shells.theme().clone();
+        let ui = theme.ui;
         let blending = blending(&appearance);
         let choice = font_choice(&appearance);
         let mut font = Font::new(&fonts, &choice.families(), f32::from(choice.size), dpi)?;
@@ -1211,7 +1235,7 @@ impl Tabs {
         let new = NewTerminal {
             grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
             cell,
-            palette: &appearance.theme.palette,
+            palette: &theme.palette,
             close_on_exit: shells.close_on_exit(),
             history_size: shells.history_size(),
         };
@@ -1261,13 +1285,7 @@ impl Tabs {
         let shortcuts = shells.shortcuts();
         bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, area, shortcuts);
-        view.set_ui(ui);
-        let theme = &appearance.theme;
-        view.set_gradient(
-            appearance
-                .gradient
-                .then_some((theme.gradient, theme.palette.background)),
-        );
+        view.set_theme(&theme, appearance.gradient);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
@@ -1594,15 +1612,16 @@ impl Tabs {
         (report, trouble)
     }
 
-    /// Writes `edits`, what the settings page asked for, in `config.toml`,
-    /// and takes what the file says then at once, in all the tabs, as when it
-    /// changes in an editor (subphase 10.1). If meiga cannot write it, the
-    /// page tells why, and all stays as it was. The file may have changed
-    /// since meiga last read it, as when a program writes it while this
-    /// window has the focus: a message box tells the problems of that
-    /// version first, as [`Self::focus`] does, and why meiga did not
-    /// restore the file of the session, if it took it now. Returns whether
-    /// there was one.
+    /// Writes `edits`, what the settings page or the button of the theme
+    /// asked for, in `config.toml`, and takes what the file says then at
+    /// once, in all the tabs, as when it changes in an editor (subphase
+    /// 10.1). If meiga cannot write it, all stays as it was, and the page
+    /// tells why, or a message box if it is not open. The file may have
+    /// changed since meiga last read it, as when a program writes it while
+    /// this window has the focus: a message box tells the problems of that
+    /// version first, as [`Self::focus`] does, and why meiga did not restore
+    /// the file of the session, if it took it now. Returns whether there was
+    /// one.
     fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         let report = self.reload();
         let before = self.shells.appearance().clone();
@@ -1611,9 +1630,13 @@ impl Tabs {
             // What else is wrong in the file was told when meiga read it.
             Ok(()) => self.take_config(&before, saved, None).1,
             Err(problem) => {
-                self.settings
-                    .say(format!("config.toml did not change: {problem}."));
-                None
+                let text = format!("config.toml did not change: {problem}.");
+                if self.settings.is_open() {
+                    self.settings.say(text);
+                    None
+                } else {
+                    Some(text)
+                }
             }
         };
         let Some(text) = app::one_message(report, trouble) else {
@@ -1623,36 +1646,50 @@ impl Tabs {
         true
     }
 
-    /// Takes the look of the configuration, which was `before`, in the bar,
-    /// the menus, the explorer, the settings page, the view and the terminals
-    /// of all the tabs, which keep the colours that their programs changed;
-    /// the ends that close the tabs; and the lines of history that they keep.
-    /// Returns `report`, the problems of the configuration, with a font that
-    /// is not installed.
-    fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
-        let appearance = self.shells.appearance().clone();
-        let theme = &appearance.theme;
+    /// The colours of Windows changed: if meiga follows it, and its apps are
+    /// dark now and were light, or the other way round, the window takes its
+    /// other theme (subphase 10.2). Returns whether a frame has to show it.
+    pub fn colors_changed(&mut self) -> bool {
+        let changed = self.shells.take_windows(colors::app_scheme());
+        if changed {
+            self.take_theme();
+        }
+        changed
+    }
+
+    /// Takes the theme that meiga has now, the dark one or the light one, in
+    /// the bar, the menus, the explorer, the settings page, the view and the
+    /// terminals of all the tabs, which keep the colours that their programs
+    /// changed; and with it, the ends that close the tabs, and the lines of
+    /// history that they keep, which may be others too.
+    fn take_theme(&mut self) {
+        let theme = self.shells.theme();
         let ui = theme.ui;
         self.bar.set_ui(ui);
         self.menu.set_ui(ui);
-        self.view.set_ui(ui);
+        self.view
+            .set_theme(theme, self.shells.appearance().gradient);
         self.explorer.set_ui(ui);
         self.settings.set_ui(ui);
         self.link_tip.set_ui(ui);
-        let blending = blending(&appearance);
-        self.bar.set_blending(blending);
-        self.view.set_blending(blending);
-        self.view.set_builtin_glyphs(appearance.builtin_glyphs);
-        self.view.set_gradient(
-            appearance
-                .gradient
-                .then_some((theme.gradient, theme.palette.background)),
-        );
         let close_on_exit = self.shells.close_on_exit();
         let history_size = self.shells.history_size();
         for (_, tab) in self.tabs.contents_mut() {
             tab.configure(&theme.palette, close_on_exit, history_size);
         }
+    }
+
+    /// Takes the look of the configuration, which was `before`: the theme,
+    /// with what goes with it ([`Self::take_theme`]), how the text mixes with
+    /// its background, and the font. Returns `report`, the problems of the
+    /// configuration, with a font that is not installed.
+    fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
+        self.take_theme();
+        let appearance = self.shells.appearance().clone();
+        let blending = blending(&appearance);
+        self.bar.set_blending(blending);
+        self.view.set_blending(blending);
+        self.view.set_builtin_glyphs(appearance.builtin_glyphs);
         // Another font, or the same one that was not installed, which may
         // be now: DirectWrite looks for the fonts installed meanwhile, which
         // takes 20 ms. Another size does not need it, and the settings page
@@ -1904,6 +1941,14 @@ impl Tabs {
             profiles: self.shells.profiles().clone(),
             font: self.view.family().to_owned(),
         }
+    }
+
+    /// What goes to the other theme, the light one or the dark one, as the
+    /// settings page asks for it: meiga has that mode from now on, also if it
+    /// followed Windows (subphase 10.2).
+    fn other_mode(&self) -> Asked {
+        let other = self.shells.scheme().other();
+        Asked::Change(vec![in_mode(Mode::of(other))])
     }
 
     /// Does what the settings page `asked` the window for, if it asked for
@@ -2185,8 +2230,9 @@ impl Tabs {
     /// A key that goes down while the settings page is open: as with the
     /// menu, it is for the page, and the program does not get it, nor when it
     /// goes up, and one that was down before does nothing while it repeats.
-    /// The shortcut of the page closes it, unless the page waits for the keys
-    /// of a shortcut, which may be those too; and the other ones do nothing.
+    /// Unless the page waits for the keys of a shortcut, which may be those
+    /// too, its own shortcut closes it, and the one of the theme switches it,
+    /// as its button does, which is there too; the other ones do nothing.
     fn settings_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
             return Response::default();
@@ -2194,16 +2240,19 @@ impl Tabs {
         let repeats = self.view.keys_down().any(|down| down == event.key);
         self.view.take_key(event);
         let pressed = self.settings.is_pressed();
-        let mut asked = None;
-        if self.view.action(event) == Some(Action::Settings) && !self.settings.is_waiting() {
+        let action = self.view.action(event);
+        let asked = match action.filter(|_| !self.settings.is_waiting()) {
             // The keys that the page just took for its shortcut do not close
             // it while they repeat.
-            if !repeats {
-                self.settings.close();
+            Some(Action::Settings) => {
+                if !repeats {
+                    self.settings.close();
+                }
+                None
             }
-        } else {
-            asked = self.settings.key(event, repeats);
-        }
+            Some(Action::SwitchMode) => (!repeats).then(|| self.other_mode()),
+            _ => self.settings.key(event, repeats),
+        };
         // Closed with a button down in it: the window lets the mouse go.
         if pressed && !self.settings.is_pressed() {
             window.release_mouse();
@@ -2734,6 +2783,10 @@ impl Tabs {
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
+            TabAction::SwitchMode => {
+                let other = self.other_mode();
+                return self.answer_settings(window, Some(other));
+            }
             TabAction::Settings => return redraw(self.toggle_settings(window)),
             TabAction::OpenConfig => {
                 return Response {
@@ -2851,7 +2904,7 @@ impl Tabs {
         NewTerminal {
             grid: view.window_grid(),
             cell: view.cell(),
-            palette: &shells.appearance().theme.palette,
+            palette: &shells.theme().palette,
             close_on_exit: shells.close_on_exit(),
             history_size: shells.history_size(),
         }
@@ -3101,6 +3154,7 @@ impl Tabs {
         let ended = self.tabs.get(id).is_some_and(Tab::stopped);
         let group = self.tabs.tabs()[index].group();
         // The other groups, in the order of the bar, each with its colour.
+        let ui = self.shells.theme().ui;
         let others: Vec<_> = self
             .tabs
             .groups()
@@ -3109,7 +3163,7 @@ impl Tabs {
             .map(|other| {
                 let action = TabAction::AddToGroup(id, other.id());
                 Entry::item(group_title(&self.tabs, other), action, true)
-                    .swatch(group_color(other.color()))
+                    .swatch(ui.group(other.color()))
             })
             .collect();
         let any = !others.is_empty();
@@ -3170,7 +3224,7 @@ impl Tabs {
         let Some(model) = self.tabs.group(group) else {
             return false;
         };
-        let colours = colour_entries(group, model.color());
+        let colours = colour_entries(group, model.color(), &self.shells.theme().ui);
         let toggle = if model.is_collapsed() {
             "Expand group"
         } else {
@@ -4175,9 +4229,9 @@ fn color_name(color: GroupColor) -> String {
 }
 
 /// The colours of the submenu "Colour" of the group `group`, in the order
-/// of Chrome, each one with its square, and `current`, the colour of the
-/// group, in bold (ADR 0046).
-fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> {
+/// of Chrome, each one with its square, as `ui`, the colours of the window,
+/// shows it, and `current`, the colour of the group, in bold (ADR 0046).
+fn colour_entries(group: GroupId, current: GroupColor, ui: &Ui) -> Vec<Entry<TabAction>> {
     GroupColor::ALL
         .into_iter()
         .map(|color| {
@@ -4186,7 +4240,7 @@ fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> 
                 TabAction::RecolorGroup(group, color),
                 true,
             )
-            .swatch(group_color(color));
+            .swatch(ui.group(color));
             if color == current { item.bold() } else { item }
         })
         .collect()
@@ -4320,6 +4374,7 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 mod tests {
     use meiga_core::profile::{self, Profile};
     use meiga_core::shell::Integration;
+    use meiga_core::theme;
 
     use super::*;
 
@@ -4431,7 +4486,7 @@ mod tests {
 
     #[test]
     fn a_tab_takes_the_colours_the_ends_and_the_history_of_a_new_configuration() {
-        let noite = &meiga_core::theme::NOITE.palette;
+        let noite = &theme::NOITE.palette;
         let waiting = Tab::waiting(launch("PowerShell", PWSH));
         // A tab that waits has no terminal yet: it takes them when it starts.
         waiting.configure(noite, CloseOnExit::Never, 1);
@@ -5059,6 +5114,7 @@ mod tests {
             TabAction::Move(tab, 0, None),
             TabAction::CloseTab(tab),
             TabAction::Menu(tab, Point::new(0, 0)),
+            TabAction::SwitchMode,
             TabAction::Settings,
             TabAction::OpenConfig,
             TabAction::ToggleMaximize,
@@ -5213,10 +5269,9 @@ mod tests {
         let (mut tabs, ids) = titled(&["a"]);
         let group = tabs.new_group(ids[0]).unwrap();
         for current in GroupColor::ALL {
-            let entries = colour_entries(group, current);
+            let entries = colour_entries(group, current, &theme::DEFAULT.ui);
             assert_eq!(entries.len(), GroupColor::ALL.len());
             for (entry, color) in entries.iter().zip(GroupColor::ALL) {
-                assert_eq!(entry.color(), Some(group_color(color)));
                 assert!(
                     matches!(
                         entry,
@@ -5226,6 +5281,12 @@ mod tests {
                     "{color:?} with {current:?}"
                 );
             }
+        }
+        // Their squares have the colours that the bar has, dark or light.
+        for ui in [theme::DEFAULT.ui, theme::DEFAULT_LIGHT.ui] {
+            let entries = colour_entries(group, GroupColor::Blue, &ui);
+            let squares: Vec<_> = entries.iter().map(Entry::color).collect();
+            assert_eq!(squares, GroupColor::ALL.map(|color| Some(ui.group(color))));
         }
     }
 

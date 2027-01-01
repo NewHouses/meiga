@@ -469,7 +469,7 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 # it is maximized, and the dots per inch of its monitor, if the session has
 # them (subphase 7.3). The windows of this check are at least 900 pixels wide
 # at the dots per inch of the monitor: wider than the narrowest window of
-# meiga up to a scale of 175 %, of 827, so that Windows keeps their size; and,
+# meiga up to a scale of 175 %, of 883, so that Windows keeps their size; and,
 # from their corners, they fit in the screen of the CI, of 1024 × 768. The
 # first one is wider at a larger scale (Get-FirstWidth).
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {

@@ -342,7 +342,7 @@ fn string_value(root: HKEY, path: &str, value: &str) -> Option<String> {
 
 /// The number of the value `value` of the key `path` under `root`, if it is
 /// a `REG_DWORD`.
-fn dword_value(root: HKEY, path: &str, value: &str) -> Option<u32> {
+pub(crate) fn dword_value(root: HKEY, path: &str, value: &str) -> Option<u32> {
     let (path, value) = (wide(path), wide(value));
     let mut data = 0_u32;
     let mut size = size_of::<u32>() as u32;

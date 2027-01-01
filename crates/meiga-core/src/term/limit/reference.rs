@@ -5,7 +5,7 @@
 
 use alacritty_terminal::vte::{Params, Parser, Perform};
 
-use super::{BEL, CAN, ESC, Intake, POISON, SUB, stays_in_the_escape};
+use super::{BEL, CAN, ESC, Intake, PASSED_ON, POISON, QUESTION, SUB, stays_in_the_escape};
 
 /// Where `vte` is, for the model.
 #[derive(Clone, Copy)]
@@ -15,11 +15,13 @@ enum State {
     Osc { len: usize },
 }
 
-/// What `vte` gets of `output` with the limit `max`, read byte by byte.
+/// What `vte` gets of `output` with the limit `max`, read byte by byte, with
+/// each question of the colour scheme twice, the second time as `vte`
+/// passes it on.
 fn model(output: &[u8], max: usize) -> Vec<u8> {
     let mut kept = Vec::with_capacity(output.len());
     let mut state = State::Other;
-    for &byte in output {
+    for (at, &byte) in output.iter().enumerate() {
         state = match state {
             State::Other => {
                 kept.push(byte);
@@ -40,7 +42,7 @@ fn model(output: &[u8], max: usize) -> Vec<u8> {
             State::Osc { len } => match byte {
                 BEL | CAN | SUB | ESC => {
                     if len > max {
-                        kept.push(POISON);
+                        kept.extend_from_slice(POISON);
                     }
                     kept.push(byte);
                     if byte == ESC {
@@ -57,6 +59,9 @@ fn model(output: &[u8], max: usize) -> Vec<u8> {
                 }
             },
         };
+        if output[..=at].ends_with(QUESTION) {
+            kept.extend_from_slice(PASSED_ON);
+        }
     }
     kept
 }

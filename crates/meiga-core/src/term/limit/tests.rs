@@ -94,20 +94,20 @@ fn an_osc_that_does_not_end_does_not_reach_vte_beyond_the_limit() {
     limit.cut(b"6789", &mut cuts);
     assert_eq!(
         cuts,
-        [Cut {
+        [Patch {
             start: 1,
             end: 4,
-            ends: false
+            with: b""
         }]
     );
     for _ in 0..3 {
         limit.cut(b"abcd", &mut cuts);
         assert_eq!(
             cuts,
-            [Cut {
+            [Patch {
                 start: 0,
                 end: 4,
-                ends: false
+                with: b""
             }]
         );
     }
@@ -115,10 +115,10 @@ fn an_osc_that_does_not_end_does_not_reach_vte_beyond_the_limit() {
     limit.cut(b"\x07\x1b]0;x\x07", &mut cuts);
     assert_eq!(
         cuts,
-        [Cut {
+        [Patch {
             start: 0,
             end: 0,
-            ends: true
+            with: b"!"
         }]
     );
 }
@@ -134,23 +134,31 @@ fn a_read_longer_than_the_limit_has_each_osc_cut() {
 
 #[test]
 fn where_a_byte_is_in_what_vte_gets() {
-    let cuts = [
-        Cut {
+    let patches = [
+        Patch {
             start: 2,
             end: 5,
-            ends: true,
+            with: b"!",
         },
-        Cut {
+        Patch {
             start: 9,
             end: 12,
-            ends: false,
+            with: b"",
+        },
+        // A question, which vte gets twice.
+        Patch {
+            start: 20,
+            end: 20,
+            with: PASSED_ON,
         },
     ];
-    assert_eq!(kept_at(&cuts, 0), 0);
+    assert_eq!(kept_at(&patches, 0), 0);
     // The `!` goes before the end of the OSC, at 5.
-    assert_eq!(kept_at(&cuts, 5), 3);
-    assert_eq!(kept_at(&cuts, 8), 6);
-    assert_eq!(kept_at(&cuts, 12), 7);
+    assert_eq!(kept_at(&patches, 5), 3);
+    assert_eq!(kept_at(&patches, 8), 6);
+    assert_eq!(kept_at(&patches, 12), 7);
+    assert_eq!(kept_at(&patches, 19), 14);
+    assert_eq!(kept_at(&patches, 20), 21);
 }
 
 #[test]
@@ -182,9 +190,90 @@ fn vte_reads_in_parts_as_at_once() {
     assert_eq!(check_limit("á é".as_bytes(), &[1, 64], 8), Ok(()));
 }
 
+#[test]
+fn the_question_of_the_scheme_also_reaches_vte_as_it_passes_it_on() {
+    assert_eq!(
+        through(8, &[b"a\x1b[?996nb\x1b[?996n\x1b[?996n\x1b[c"]),
+        b"a\x1b[?996n\x1b[996nb\x1b[?996n\x1b[996n\x1b[?996n\x1b[996n\x1b[c"
+    );
+    // Not what is like it.
+    for other in [
+        &b"\x1b[996n"[..],
+        b"\x1b[?997n",
+        b"\x1b[?9966n",
+        b"\x1b[?996h",
+        b"[?996n",
+        b"\x1b]?996n\x07",
+        b"?",
+    ] {
+        assert_eq!(through(8, &[other]), other, "{other:?}");
+    }
+}
+
+#[test]
+fn a_question_of_the_scheme_split_between_reads_is_one_too() {
+    let output = b"ab\x1b[?996ncd";
+    let expected = b"ab\x1b[?996n\x1b[996ncd";
+    for first in 0..=output.len() {
+        for second in first..=output.len() {
+            let parts = [&output[..first], &output[first..second], &output[second..]];
+            assert_eq!(through(8, &parts), expected, "{parts:?}");
+        }
+    }
+    let bytes: Vec<&[u8]> = output.chunks(1).collect();
+    assert_eq!(through(8, &bytes), expected);
+    // One that the next read does not go on with, and another one that the
+    // same read starts.
+    for (parts, expected) in [
+        (
+            [&b"\x1b[?99"[..], b"7n\x1b[?996n"],
+            &b"\x1b[?997n\x1b[?996n\x1b[996n"[..],
+        ),
+        ([b"\x1b[?99", b"\x1b[?996n"], b"\x1b[?99\x1b[?996n\x1b[996n"),
+        (
+            [b"\x1b[?99", b"6n\x1b[?996n"],
+            b"\x1b[?996n\x1b[996n\x1b[?996n\x1b[996n",
+        ),
+    ] {
+        assert_eq!(through(8, &parts), expected, "{parts:?}");
+    }
+}
+
+#[test]
+fn a_question_of_the_scheme_after_many_marks_is_found_too() {
+    for marks in [OTHER_MARKS - 1, OTHER_MARKS, OTHER_MARKS + 1] {
+        let others = "?".repeat(marks);
+        let output = format!("\x1b[?996n{others}\x1b[?996n{others}\x1b[?996n");
+        let twice = "\x1b[?996n\x1b[996n";
+        assert_eq!(
+            through(8, &[output.as_bytes()]),
+            format!("{twice}{others}{twice}{others}{twice}").as_bytes(),
+            "{marks}"
+        );
+    }
+}
+
+#[test]
+fn a_question_of_the_scheme_goes_in_its_place_among_the_oscs_that_are_cut() {
+    assert_eq!(
+        through(
+            8,
+            &[b"\x1b]0;123456789\x1b[?996n\x1b]0;123456789\x07\x1b[?996n\x1b]0;123456789"]
+        ),
+        b"\x1b]0;123456!\x1b[?996n\x1b[996n\x1b]0;123456!\x07\x1b[?996n\x1b[996n\x1b]0;123456"
+    );
+    // And where the OSC of a mark ends moves with it.
+    let output = b"\x1b[?996n\x1b]133;B\x07$ ";
+    let mut intake = Intake::with_max(8);
+    let (input, at) = intake.take(output, Some(14));
+    assert_eq!(input, b"\x1b[?996n\x1b[996n\x1b]133;B\x07$ ");
+    assert_eq!(at, Some(20));
+    assert_eq!(&input[20..], b"\x07$ ");
+}
+
 /// Pieces of output: OSCs, their starts, their ends and what does not end
-/// the escape, the other sequences, text, characters of UTF-8 and their
-/// pieces, and any byte.
+/// the escape, the other sequences, the question of the scheme and its
+/// pieces, text, characters of UTF-8 and their pieces, and any byte.
 fn part() -> impl Strategy<Value = Vec<u8>> {
     let pieces: &[&[u8]] = &[
         b"\x1b",
@@ -198,6 +287,10 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         b"\x1a",
         b"\x1b\\",
         b"\x1b[",
+        b"\x1b[?996n",
+        b"\x1b[?99",
+        b"6n",
+        b"?",
         b"\x1bP",
         b"\x00",
         b"\x7f",

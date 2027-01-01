@@ -765,10 +765,10 @@ function Get-Band {
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
 # above the row of tabs, the tabs a gap below it, after the button of the
-# explorer, and on the right of the bar the buttons of the window, the one
-# of the settings before them, and the room to drag it. Each tab with its
-# area, from the band to the bottom of the bar, and one pixel more on its
-# right, where a change of the tab draws (see Layout::tab_area).
+# explorer, and on the right of the bar the buttons of the window, the ones
+# of the mode and of the settings before them, and the room to drag it. Each
+# tab with its area, from the band to the bottom of the bar, and one pixel
+# more on its right, where a change of the tab draws (see Layout::tab_area).
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -782,9 +782,9 @@ function Get-Bar([int]$Count) {
     $profilesSide = Get-Scaled 24
     # The button of the explorer, with a gap on each side, before the tabs.
     $lead = 2 * $gap + (Get-Scaled 28)
-    # The button of the settings, with a gap on its right, before the buttons
-    # of the window.
-    $settings = (Get-Scaled 28) + $gap
+    # The buttons of the mode and of the settings, each with a gap on its
+    # right, before the buttons of the window.
+    $settings = 2 * ((Get-Scaled 28) + $gap)
     $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + $settings + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
@@ -833,7 +833,7 @@ function Get-FrameMouse([int]$Message, [int]$Hit, $Point) {
 }
 
 # A point of the room to drag the window of $Bar, on the left of the button
-# of the settings, in the middle of the row of tabs: the bar leaves it free.
+# of the mode, in the middle of the row of tabs: the bar leaves it free.
 function Get-DragPoint($Bar) {
     [pscustomobject]@{
         X = $Bar.DragRight - (Get-Scaled 20)

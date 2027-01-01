@@ -4,7 +4,8 @@
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
 //! (ADR 0035). And the rest of the configuration: the shortcuts (ADR 0023),
 //! the folders that the search of the explorer skips (ADR 0040), the look
-//! (ADR 0054 and ADR 0055), the frames, the end of the programs and the bell.
+//! (ADR 0054 and ADR 0055), with the dark theme or the light one (ADR 0067),
+//! the frames, the end of the programs and the bell.
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` when it starts, and again when
 //! its window gets the focus back, if the file changed (ADR 0055). It finds
@@ -35,7 +36,8 @@ use meiga_core::profile::{Launch, Profiles};
 use meiga_core::saved::Program;
 use meiga_core::shell::{self, Integration};
 use meiga_core::shortcut::Shortcuts;
-use meiga_win::profiles;
+use meiga_core::theme::{Scheme, Theme};
+use meiga_win::{colors, profiles};
 
 use crate::integration;
 use crate::saver;
@@ -46,6 +48,9 @@ const MAX_PROBLEMS: usize = 20;
 
 pub struct Shells {
     config: Config,
+    /// Whether the apps are dark or light in Windows, which meiga follows
+    /// with `mode = "system"` (subphase 10.2).
+    windows: Scheme,
     /// The configuration file, and what meiga read of it last.
     file: ConfigFile,
     /// The environment of meiga, which the configuration and the folders of
@@ -101,6 +106,7 @@ impl Shells {
         let report = file.report(problems, outcome);
         let shells = Self {
             config,
+            windows: colors::app_scheme(),
             file,
             block: taken.block,
             home: environment.get("USERPROFILE"),
@@ -315,6 +321,28 @@ impl Shells {
     /// 0055).
     pub const fn appearance(&self) -> &Appearance {
         &self.config.appearance
+    }
+
+    /// Whether meiga is dark or light now: what the configuration says, or
+    /// what Windows says for its apps, if meiga follows it (subphase 10.2,
+    /// ADR 0067).
+    pub const fn scheme(&self) -> Scheme {
+        self.config.appearance.mode.scheme(self.windows)
+    }
+
+    /// The theme of meiga now: the dark one of the configuration, or the
+    /// light one.
+    pub const fn theme(&self) -> &Theme {
+        self.config.appearance.theme_of(self.scheme())
+    }
+
+    /// The apps are `windows`, dark or light, in Windows from now on. Returns
+    /// whether the theme of meiga is another one then, because it follows
+    /// Windows.
+    pub fn take_windows(&mut self, windows: Scheme) -> bool {
+        let before = self.scheme();
+        self.windows = windows;
+        self.scheme() != before
     }
 
     /// The names of the folders that the search of the explorer skips: the
@@ -661,9 +689,10 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 mod tests {
     use std::os::windows::fs::OpenOptionsExt;
 
-    use meiga_core::config::Position;
     use meiga_core::config::edit::Place;
+    use meiga_core::config::{Mode, Position};
     use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
+    use meiga_core::theme;
 
     use super::*;
 
@@ -700,6 +729,7 @@ mod tests {
         let shells = Shells {
             profiles: Profiles::merge(detected, &config, &environment).0,
             config,
+            windows: Scheme::Dark,
             file: ConfigFile::new(None),
             environment,
             block: Vec::new(),
@@ -757,6 +787,7 @@ mod tests {
         let shells = Shells {
             profiles: Profiles::merge(detected, &config, &environment).0,
             config,
+            windows: Scheme::Dark,
             file: ConfigFile::new(None),
             environment,
             block: Vec::new(),
@@ -791,6 +822,7 @@ mod tests {
             Shells {
                 profiles: Profiles::merge(Vec::new(), &config, &environment).0,
                 config,
+                windows: Scheme::Dark,
                 file: ConfigFile::new(None),
                 environment,
                 block: Vec::new(),
@@ -806,6 +838,52 @@ mod tests {
             ..Config::default()
         };
         assert_eq!(shells(config).ignored(), ["dist"]);
+    }
+
+    #[test]
+    fn the_theme_is_the_one_of_the_mode_or_follows_windows() {
+        let shells = |mode| {
+            let config = Config {
+                appearance: Appearance {
+                    mode,
+                    theme: theme::NOITE,
+                    ..Appearance::default()
+                },
+                ..Config::default()
+            };
+            let environment = Environment::default();
+            Shells {
+                profiles: Profiles::merge(Vec::new(), &config, &environment).0,
+                config,
+                windows: Scheme::Dark,
+                file: ConfigFile::new(None),
+                environment,
+                block: Vec::new(),
+                home: None,
+                system: String::new(),
+                script: None,
+                prompt: None,
+            }
+        };
+        let (dark, light) = (&theme::NOITE, &theme::CLAREIRA);
+        // Dark or light, whatever Windows says.
+        for (mode, theme) in [(Mode::Dark, dark), (Mode::Light, light)] {
+            let mut shells = shells(mode);
+            for windows in [Scheme::Dark, Scheme::Light, Scheme::Dark] {
+                assert!(!shells.take_windows(windows), "{mode:?} {windows:?}");
+                assert_eq!(shells.theme(), theme, "{mode:?} {windows:?}");
+            }
+            assert_eq!(shells.scheme(), theme.scheme());
+        }
+        // As Windows: the theme changes with it, and only then.
+        let mut shells = shells(Mode::System);
+        assert_eq!((shells.scheme(), shells.theme()), (Scheme::Dark, dark));
+        assert!(!shells.take_windows(Scheme::Dark));
+        assert!(shells.take_windows(Scheme::Light));
+        assert_eq!((shells.scheme(), shells.theme()), (Scheme::Light, light));
+        assert!(!shells.take_windows(Scheme::Light));
+        assert!(shells.take_windows(Scheme::Dark));
+        assert_eq!(shells.theme(), dark);
     }
 
     #[test]
@@ -909,6 +987,7 @@ mod tests {
         let shells = Shells {
             profiles: Profiles::merge(Vec::new(), &Config::default(), &Environment::default()).0,
             config: Config::default(),
+            windows: Scheme::Dark,
             file: ConfigFile::new(Some(path.to_owned())),
             environment: Environment::default(),
             block: Vec::new(),
@@ -1011,6 +1090,7 @@ mod tests {
         Shells {
             profiles: Profiles::merge(Vec::new(), &config, &environment).0,
             config,
+            windows: Scheme::Dark,
             file: ConfigFile::new(Some(path.to_str().unwrap().to_owned())),
             environment,
             block: Vec::new(),

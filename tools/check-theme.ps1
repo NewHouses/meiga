@@ -5,12 +5,13 @@ gradient that its config.toml chooses, and draws its menus and its tooltips
 in their colours.
 
 .DESCRIPTION
-For each theme of meiga, fraga, noite, queimada and lousa, and for fraga
-with its gradient, starts meiga.exe with a folder of its own as its
-%APPDATA%, with a config.toml that chooses them in its table [appearance]
-(ADR 0054), and a program that writes nothing. Then it reads the pixels that
-the window has (from its device context: with PrintWindow, meiga would paint
-them again), and checks that:
+For each theme of meiga, the dark ones, fraga, noite, queimada and lousa,
+and the light one, clareira, and for fraga with its gradient, starts
+meiga.exe with a folder of its own as its %APPDATA%, with a config.toml that
+chooses them in its table [appearance] (ADR 0054, ADR 0067), and a program
+that writes nothing. Then it reads the pixels that the window has (from its
+device context: with PrintWindow, meiga would paint them again), and checks
+that:
 
 - the bar has the colour of the window of the theme, darker than its
   background; the margin on the left of the grid, from the top of the
@@ -222,8 +223,9 @@ $SWP_NOMOVE = 0x0002
 $SWP_NOACTIVATE = 0x0010
 
 # The colours of the themes, as crates/meiga-core/src/theme.rs has them: the
-# background, the text, and the top and the bottom of the gradient; and
-# the colours of the window of lousa, which are written, not derived.
+# background, the text, and the top and the bottom of the gradient; whether
+# it is light; and the colours of the window of lousa, which are written, not
+# derived.
 $themes = [ordered]@{
     fraga = @{ Background = 0x0f2f2d; Text = 0xeef5f3; Top = 0x174a4a; Bottom = 0x072823 }
     noite = @{ Background = 0x111317; Text = 0xf2f3f5; Top = 0x20232b; Bottom = 0x080c11 }
@@ -232,6 +234,7 @@ $themes = [ordered]@{
         Background = 0x16181d; Text = 0xd4d7dd; Top = 0x252831; Bottom = 0x0c1118
         Bar = 0x0e1014; Surface = 0x1c1f25; Border = 0x3a3f49; Line = 0x2b2f37
     }
+    clareira = @{ Background = 0xf2f8f5; Text = 0x17312f; Top = 0xffffff; Bottom = 0xe5f6ec; Light = $true }
 }
 # What the check runs: each theme, and the first one with its gradient.
 $runs = @($themes.Keys | ForEach-Object { [pscustomobject]@{ Theme = $_; Gradient = $false } })
@@ -249,13 +252,21 @@ function Get-Mix([int]$From, [int]$To, [int]$Amount) {
     $color
 }
 
-# The colours of the window of $Theme, as Ui::derive gives them, or as lousa
-# has them.
+# The colours of the window of $Theme, as Ui::derive and Ui::derive_light
+# give them, or as lousa has them.
 function Get-Ui($Theme) {
     $background = $Theme.Background
     $text = $Theme.Text
+    $dimmer = 89
     if ($Theme.ContainsKey('Bar')) {
         $bar, $surface, $border, $line = $Theme.Bar, $Theme.Surface, $Theme.Border, $Theme.Line
+    }
+    elseif ($Theme.ContainsKey('Light')) {
+        $bar = Get-Mix $background $text 26
+        $surface = Get-Mix $background 0xffffff 140
+        $border = Get-Mix $background $text 56
+        $line = Get-Mix $surface $text 20
+        $dimmer = 77
     }
     else {
         $bar = Get-Mix $background 0 102
@@ -265,7 +276,7 @@ function Get-Ui($Theme) {
     }
     [pscustomobject]@{
         Bar = $bar; Surface = $surface; Border = $border; Line = $line; Text = $text
-        Shortcut = Get-Mix $text $surface 89
+        Shortcut = Get-Mix $text $surface $dimmer
     }
 }
 
@@ -289,6 +300,13 @@ function Format-Colour([int]$Pixel) { '#{0:x6}' -f $Pixel }
 # The sum of the channels of $Pixel: how bright it is.
 function Get-Brightness([int]$Pixel) {
     (($Pixel -shr 16) -band 0xFF) + (($Pixel -shr 8) -band 0xFF) + ($Pixel -band 0xFF)
+}
+
+# How much $Pixel stands out on the background $Ground: how far its
+# brightness is from the one of it, as the text of a dark theme is brighter
+# than what is behind it, and the one of a light theme, darker.
+function Get-Strength([int]$Pixel, [int]$Ground) {
+    [Math]::Abs((Get-Brightness $Pixel) - (Get-Brightness $Ground))
 }
 
 # `$Pixels` at a scale of 100 %, at the scale of the window, as meiga does:
@@ -318,20 +336,21 @@ function Get-Pixel([int]$X, [int]$Y) {
     $shot[$Y * $shotWidth + $X]
 }
 
-# The brightest pixel of the area from ($Left, $Top) to ($Right, $Bottom)
-# of the last capture, and how many pixels there are not $Not.
-function Measure-Area([int]$Left, [int]$Top, [int]$Right, [int]$Bottom, [int]$Not) {
-    $brightest = 0
+# How much the pixel that stands out the most on the background $Ground does
+# (Get-Strength), in the area from ($Left, $Top) to ($Right, $Bottom) of the
+# last capture, and how many pixels there are not $Ground.
+function Measure-Area([int]$Left, [int]$Top, [int]$Right, [int]$Bottom, [int]$Ground) {
+    $strongest = 0
     $ink = 0
     for ($y = $Top; $y -lt $Bottom; $y++) {
         for ($x = $Left; $x -lt $Right; $x++) {
             $pixel = Get-Pixel $x $y
-            if ($pixel -eq $Not) { continue }
+            if ($pixel -eq $Ground) { continue }
             $ink++
-            $brightest = [Math]::Max($brightest, (Get-Brightness $pixel))
+            $strongest = [Math]::Max($strongest, (Get-Strength $pixel $Ground))
         }
     }
-    [pscustomobject]@{ Brightest = $brightest; Ink = $ink }
+    [pscustomobject]@{ Strongest = $strongest; Ink = $ink }
 }
 
 # Captures the window until $Problem gives nothing for the capture, and
@@ -427,8 +446,9 @@ function Move-Out {
 # active tab in the last capture, or nothing.
 function Get-WindowProblem {
     # The room to drag the window, between the buttons of the bar and the
-    # one of the settings, which goes before the ones of the window.
-    $x = $client.Right - 3 * (Get-Scaled 46) - (Get-Scaled 28) - (Get-Scaled 4) - (Get-Scaled 20)
+    # ones of the mode and of the settings, which go before the ones of the
+    # window.
+    $x = $client.Right - 3 * (Get-Scaled 46) - 2 * ((Get-Scaled 28) + (Get-Scaled 4)) - (Get-Scaled 20)
     $pixel = Get-Pixel $x ([Math]::Floor($barHeight / 2))
     if ($pixel -ne $ui.Bar) {
         return "The bar is $(Format-Colour $pixel) at ($x, $([Math]::Floor($barHeight / 2))), instead of $(Format-Colour $ui.Bar)."
@@ -487,7 +507,7 @@ function Get-MenuProblem {
     $right = $x + $border
     # The first item, Rename tab: its text on the left half of the menu, and
     # its shortcut on the right half, before the room of the chevrons, dimmer
-    # than the text, without a pixel brighter than its colour.
+    # than the text, without a pixel that stands out more than its colour.
     $top = $first + (Get-Scaled 2)
     $bottom = $top + (Get-Scaled 28)
     $middle = [Math]::Floor(($menuLeft + $right) / 2)
@@ -495,13 +515,13 @@ function Get-MenuProblem {
     $chordRight = $right - $border - (Get-Scaled 4) - (Get-Scaled 11) - (Get-Scaled 16)
     $label = Measure-Area $textLeft $top $middle $bottom $ui.Surface
     $chord = Measure-Area $middle $top $chordRight $bottom $ui.Surface
-    $dim = Get-Brightness $ui.Shortcut
+    $dim = Get-Strength $ui.Shortcut $ui.Surface
     if ($chord.Ink -eq 0) { return 'The first item of the menu, Rename tab, shows no shortcut on its right.' }
-    if ($chord.Brightest -gt $dim + 3) {
-        return "The shortcut of Rename tab is brighter ($($chord.Brightest)) than the colour of the shortcuts, $(Format-Colour $ui.Shortcut) ($dim)."
+    if ($chord.Strongest -gt $dim + 3) {
+        return "The shortcut of Rename tab stands out more ($($chord.Strongest)) than the colour of the shortcuts, $(Format-Colour $ui.Shortcut) ($dim)."
     }
-    if ($label.Brightest -le $dim + 20) {
-        return "The text of Rename tab ($($label.Brightest)) is not brighter than its shortcut ($dim)."
+    if ($label.Strongest -le $dim + 20) {
+        return "The text of Rename tab ($($label.Strongest)) does not stand out more than its shortcut ($dim)."
     }
     $null
 }
@@ -517,12 +537,12 @@ function Get-TipProblem {
     if ($pixel -ne $ui.Surface) {
         return "The tooltip is $(Format-Colour $pixel) inside its border, instead of $(Format-Colour $ui.Surface)."
     }
-    # Its text, New tab (Ctrl+Shift+T), in the colour of the text: brighter
-    # than the shortcuts of the menus.
+    # Its text, New tab (Ctrl+Shift+T), in the colour of the text: it stands
+    # out more than the shortcuts of the menus.
     $top = $tipTop + (Get-Scaled 5)
     $text = Measure-Area ($newX - (Get-Scaled 40)) $top ($newX + (Get-Scaled 40)) ($top + (Get-Scaled 12)) $ui.Surface
-    if ($text.Brightest -le (Get-Brightness $ui.Shortcut)) {
-        return "The tooltip has no text in the colour of the text ($($text.Brightest))."
+    if ($text.Strongest -le (Get-Strength $ui.Shortcut $ui.Surface)) {
+        return "The tooltip has no text in the colour of the text ($($text.Strongest))."
     }
     $null
 }
@@ -564,7 +584,8 @@ try {
         $gradient = $run.Gradient
         $ui = Get-Ui $theme
         $label = if ($gradient) { "$($run.Theme) with its gradient" } else { $run.Theme }
-        $config = "[appearance]`ntheme = `"$($run.Theme)`"`ngradient = $($gradient.ToString().ToLowerInvariant())`n"
+        $mode, $key = if ($theme.ContainsKey('Light')) { 'light', 'light_theme' } else { 'dark', 'theme' }
+        $config = "[appearance]`nmode = `"$mode`"`n$key = `"$($run.Theme)`"`ngradient = $($gradient.ToString().ToLowerInvariant())`n"
         [IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), $config)
         # Without the session that the meiga before saved, which this one
         # would restore.

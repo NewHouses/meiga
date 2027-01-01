@@ -6,10 +6,11 @@
 //! the bell of a tab warns, how many lines of history each tab keeps, the
 //! entries that change, hide or add to the profiles that meiga finds, the
 //! shortcuts that change the ones of meiga (ADR 0023), the folders that the
-//! search of the explorer skips (ADR 0040), the look of meiga: its theme,
-//! whether the background of the terminal is a gradient, the gamma and the
-//! contrast of its text (ADR 0054), and its font; and the own themes, with
-//! the names of the colours of the schemes of Windows Terminal.
+//! search of the explorer skips (ADR 0040), the look of meiga: its dark
+//! theme and its light one, and which of them it has (ADR 0067), whether the
+//! background of the terminal is a gradient, the gamma and the contrast of
+//! its text (ADR 0054), and its font; and the own themes, with the names of
+//! the colours of the schemes of Windows Terminal.
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -37,7 +38,9 @@
 //! ignore = [".git", "node_modules", "target", "dist"]
 //!
 //! [appearance]
+//! mode = "system"
 //! theme = "Campbell"
+//! light_theme = "clareira"
 //! gradient = true
 //! gamma = 1.8
 //! contrast = 0.5
@@ -57,11 +60,11 @@
 //! is not UTF-8 text, or that has more than 1 MiB, is ignored whole; a value
 //! that is wrong, or a key that meiga does not know, only itself; a profile
 //! without a name, or with the name of another one, all of it; an own theme
-//! without a name, without its background or its text, that is not dark, or
-//! with the name of another one, all of it; a shortcut that is wrong, or
-//! whose chord an earlier one has, only itself; and a name of a folder to
-//! skip that is wrong, only itself. Each of them is a [`Problem`], with its
-//! line and its column, which the window shows.
+//! without a name, without its background or its text, or with the name of
+//! another one, all of it; a shortcut that is wrong, or whose chord an
+//! earlier one has, only itself; and a name of a folder to skip that is
+//! wrong, only itself. Each of them is a [`Problem`], with its line and its
+//! column, which the window shows.
 //!
 //! The file is read without serde: the parser of the `toml` crate gives each
 //! key and each value with its place in the file, and this module takes the
@@ -80,7 +83,7 @@ use crate::color::Rgb;
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
 use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};
-use crate::theme::{self, Colors, Gradient, Theme};
+use crate::theme::{self, Colors, Gradient, Scheme, Theme};
 
 /// The largest file that meiga reads: a configuration has a few hundred
 /// bytes.
@@ -203,14 +206,21 @@ impl Config {
     /// The lines of history that `history_size` can say.
     pub const HISTORY_SIZE: RangeInclusive<usize> = 0..=MAX_SCROLLBACK_LINES;
 
-    /// The themes that `theme` can name, each with its name: the ones of
-    /// meiga, and then the own ones.
+    /// All the themes, each with its name: the ones of meiga, and then the
+    /// own ones.
     pub fn themes(&self) -> impl Iterator<Item = (&str, &Theme)> {
         let own = self.own_themes.iter();
         theme::THEMES
             .iter()
             .map(|&(name, theme)| (name, theme))
             .chain(own.map(|(name, theme)| (name.as_str(), theme)))
+    }
+
+    /// The ones of `scheme`: the ones that `theme` can name, if it is dark,
+    /// and `light_theme`, if it is light.
+    pub fn themes_of(&self, scheme: Scheme) -> impl Iterator<Item = (&str, &Theme)> {
+        self.themes()
+            .filter(move |(_, theme)| theme.scheme() == scheme)
     }
 }
 
@@ -307,17 +317,66 @@ impl Bell {
     };
 }
 
-/// The look of meiga, from `[appearance]` (ADR 0054 and ADR 0055): its
-/// theme, whether the background of the terminal is the gradient of the
+/// Which of its two themes meiga has, from `mode` in `[appearance]` (ADR
+/// 0067).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    /// The dark one.
+    #[default]
+    Dark,
+    /// The light one.
+    Light,
+    /// The one of the mode that the apps have in Windows.
+    System,
+}
+
+impl Mode {
+    /// The one that always has the theme of `scheme`.
+    pub const fn of(scheme: Scheme) -> Self {
+        match scheme {
+            Scheme::Dark => Self::Dark,
+            Scheme::Light => Self::Light,
+        }
+    }
+
+    /// Whether meiga has its dark theme or its light one, if the apps have
+    /// `windows` in Windows.
+    pub const fn scheme(self, windows: Scheme) -> Scheme {
+        match self {
+            Self::Dark => Scheme::Dark,
+            Self::Light => Scheme::Light,
+            Self::System => windows,
+        }
+    }
+
+    /// What the file says for it.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::Light => "light",
+            Self::System => "system",
+        }
+    }
+}
+
+/// The look of meiga, from `[appearance]` (ADR 0054, ADR 0055 and ADR 0067):
+/// its themes, whether the background of the terminal is the gradient of its
 /// theme, how its text mixes with its background, and its font.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
-    /// The theme: the default one, `fraga`, unless the file names another
-    /// one of meiga, or an own one of `[[themes]]`.
+    /// Which of the two themes meiga has: the dark one, unless the file says
+    /// another thing.
+    pub mode: Mode,
+    /// The dark theme: the default one, `fraga`, unless the file names
+    /// another one of meiga, or an own one of `[[themes]]`.
     pub theme: Theme,
     /// Its name, as meiga or `[[themes]]` writes it, which may not have the
     /// same capital letters as `theme`.
     pub theme_name: String,
+    /// The light theme, from `light_theme`: the one of meiga, `clareira`,
+    /// unless the file names an own one; and its name.
+    pub light_theme: Theme,
+    pub light_theme_name: String,
     /// Whether the background of the terminal is the gradient of its theme:
     /// no, unless the file says `gradient = true`.
     pub gradient: bool,
@@ -351,13 +410,24 @@ impl Appearance {
     /// The sizes of the font that the file can ask for, in whole points:
     /// the ones of the zoom.
     pub const SIZE: RangeInclusive<u16> = 6..=72;
+
+    /// The theme of `scheme`: the dark one, or the light one.
+    pub const fn theme_of(&self, scheme: Scheme) -> &Theme {
+        match scheme {
+            Scheme::Dark => &self.theme,
+            Scheme::Light => &self.light_theme,
+        }
+    }
 }
 
 impl Default for Appearance {
     fn default() -> Self {
         Self {
+            mode: Mode::default(),
             theme: theme::DEFAULT,
             theme_name: theme::DEFAULT_NAME.to_owned(),
+            light_theme: theme::DEFAULT_LIGHT,
+            light_theme_name: theme::DEFAULT_LIGHT_NAME.to_owned(),
             gradient: false,
             gamma: 1.5,
             contrast: 0.5,
@@ -427,13 +497,21 @@ struct Reader<'a> {
 type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
 type Value<'i> = Spanned<DeValue<'i>>;
 
+/// The themes that `[appearance]` names, and where it does: the dark one,
+/// and the light one.
+#[derive(Default)]
+struct Named {
+    dark: Option<(String, Range<usize>)>,
+    light: Option<(String, Range<usize>)>,
+}
+
 impl Reader<'_> {
     fn config(&mut self, table: &DeTable<'_>) -> Config {
         let mut config = Config::default();
         // The table gives its keys in the order of their text, and
-        // `[appearance]` may name an own theme of `[[themes]]`, which comes
-        // after it: the name waits until all the themes are read.
-        let mut chosen = None;
+        // `[appearance]` may name own themes of `[[themes]]`, which comes
+        // after it: the names wait until all the themes are read.
+        let mut named = Named::default();
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "default_profile" => {
@@ -468,45 +546,62 @@ impl Reader<'_> {
                         config.explorer_ignore = Some(ignore);
                     }
                 }
-                "appearance" => chosen = self.appearance(key, value, &mut config.appearance),
+                "appearance" => named = self.appearance(key, value, &mut config.appearance),
                 "themes" => config.own_themes = self.themes(key, value),
                 _ => self.unknown(key),
             }
         }
-        if let Some((name, span)) = chosen {
-            let theme = config
-                .themes()
-                .find(|(known, _)| known.eq_ignore_ascii_case(&name))
-                .map(|(name, theme)| (name.to_owned(), theme.clone()));
-            match theme {
-                Some((name, theme)) => {
-                    config.appearance.theme = theme;
-                    config.appearance.theme_name = name;
-                }
-                None => {
-                    let names: Vec<&str> = config.themes().map(|(name, _)| name).collect();
-                    let message = match names.split_last() {
-                        Some((last, rest)) => {
-                            format!("`{name}` is not a theme: {} or {last}", rest.join(", "))
-                        }
-                        None => format!("`{name}` is not a theme"),
-                    };
-                    self.problem(span, message);
-                }
-            }
+        if let Some((name, theme)) = self.theme(&config, Scheme::Dark, named.dark) {
+            config.appearance.theme = theme;
+            config.appearance.theme_name = name;
+        }
+        if let Some((name, theme)) = self.theme(&config, Scheme::Light, named.light) {
+            config.appearance.light_theme = theme;
+            config.appearance.light_theme_name = name;
         }
         config
     }
 
+    /// The theme that `[appearance]` names for `scheme`, and its name as
+    /// meiga or `[[themes]]` writes it. One of the other scheme goes in the
+    /// other key.
+    fn theme(
+        &mut self,
+        config: &Config,
+        scheme: Scheme,
+        named: Option<(String, Range<usize>)>,
+    ) -> Option<(String, Theme)> {
+        let (name, span) = named?;
+        let message = match config
+            .themes()
+            .find(|(known, _)| known.eq_ignore_ascii_case(&name))
+        {
+            Some((name, theme)) if theme.scheme() == scheme => {
+                return Some((name.to_owned(), theme.clone()));
+            }
+            Some((name, _)) => match scheme {
+                Scheme::Dark => format!("`{name}` is a light theme, which goes in `light_theme`"),
+                Scheme::Light => format!("`{name}` is a dark theme, which goes in `theme`"),
+            },
+            None => {
+                let names: Vec<&str> = config.themes_of(scheme).map(|(name, _)| name).collect();
+                format!("`{name}` is not a theme: {}", either(&names))
+            }
+        };
+        self.problem(span, message);
+        None
+    }
+
     /// The table `[appearance]`: what it says of the look of meiga goes over
-    /// `appearance`. Returns the name of the theme that it chooses, and
-    /// where it is, which may be an own one.
+    /// `appearance`. Returns the names of the themes that it chooses, which
+    /// may be own ones.
     fn appearance(
         &mut self,
         key: &Key<'_>,
         value: &Value<'_>,
         appearance: &mut Appearance,
-    ) -> Option<(String, Range<usize>)> {
+    ) -> Named {
+        let mut named = Named::default();
         let DeValue::Table(table) = value.get_ref() else {
             self.problem(
                 value.span(),
@@ -516,13 +611,16 @@ impl Reader<'_> {
                     kind(value.get_ref())
                 ),
             );
-            return None;
+            return named;
         };
-        let mut chosen = None;
         for (key, value) in table {
             match key.get_ref().as_ref() {
+                "mode" => appearance.mode = self.mode(key, value).unwrap_or(appearance.mode),
                 "theme" => {
-                    chosen = self.string(key, value).map(|name| (name, value.span()));
+                    named.dark = self.string(key, value).map(|name| (name, value.span()));
+                }
+                "light_theme" => {
+                    named.light = self.string(key, value).map(|name| (name, value.span()));
                 }
                 "gradient" => {
                     appearance.gradient = self.boolean(key, value).unwrap_or(appearance.gradient);
@@ -558,7 +656,28 @@ impl Reader<'_> {
                 _ => self.unknown(key),
             }
         }
-        chosen
+        named
+    }
+
+    /// `mode`: `"dark"`, `"light"` or `"system"`, in any case.
+    fn mode(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Mode> {
+        let mode = match value.get_ref() {
+            DeValue::String(text) => [Mode::Dark, Mode::Light, Mode::System]
+                .into_iter()
+                .find(|mode| text.eq_ignore_ascii_case(mode.name())),
+            _ => None,
+        };
+        if mode.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be \"dark\", \"light\" or \"system\", not {}",
+                    key.get_ref(),
+                    shown(value.get_ref())
+                ),
+            );
+        }
+        mode
     }
 
     /// The whole number of `value`, if it is an integer in `range`.
@@ -705,8 +824,7 @@ impl Reader<'_> {
 
     /// The entries of `[[themes]]`, the own themes, with their names, in the
     /// order of the file. One without a name, without a background or a
-    /// text, that is not dark, or whose name another theme has, is left out
-    /// with its problem.
+    /// text, or whose name another theme has, is left out with its problem.
     fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
@@ -820,16 +938,8 @@ impl Reader<'_> {
                 format!("the theme `{name}` needs {}", missing.join(" and ")),
             );
         }
-        let (background, foreground) = (background?, foreground?);
-        if !theme::is_dark(background, foreground) {
-            self.problem(
-                at,
-                format!("the theme `{name}` is not dark: its background is lighter than its text"),
-            );
-            return None;
-        }
-        colors.background = background;
-        colors.foreground = foreground;
+        colors.background = background?;
+        colors.foreground = foreground?;
         Some((name, at, colors))
     }
 
@@ -1195,6 +1305,15 @@ fn shown(value: &DeValue<'_>) -> String {
     }
 }
 
+/// The names of `names`, as the problems list them: "a, b or c".
+fn either(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [only] => (*only).to_owned(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
 /// The colour of `text`, as `#rrggbb` or `#rgb` in any case: as the schemes
 /// of Windows Terminal write them.
 fn parse_color(text: &str) -> Option<Rgb> {
@@ -1301,7 +1420,7 @@ mod tests {
             .lines()
             .filter(|line| line.contains(" = ") && !line.starts_with('#'))
             .count();
-        assert_eq!(keys, 13, "{settings}");
+        assert_eq!(keys, 15, "{settings}");
         // And its examples, after a # and three blanks, are right.
         let (config, problems) = read(&uncomment("#   "));
         assert_eq!(problems, Vec::<String>::new());
@@ -1315,9 +1434,18 @@ mod tests {
             config.appearance.font.map(|setting| setting.value),
             Some("Fira Code".to_owned())
         );
-        // It names every theme of meiga.
-        for (name, _) in theme::THEMES {
-            assert!(EXAMPLE.contains(&format!("\"{name}\"")), "{name}");
+        // It names every theme of meiga, in the key that can have it.
+        for (name, theme) in theme::THEMES {
+            let key = match theme.scheme() {
+                Scheme::Dark => "# The theme",
+                Scheme::Light => "# The light theme",
+            };
+            let about: String = EXAMPLE
+                .lines()
+                .skip_while(|line| !line.starts_with(key))
+                .take_while(|line| line.starts_with("# "))
+                .collect();
+            assert!(about.contains(&format!("\"{name}\"")), "{name}: {about}");
         }
     }
 
@@ -1429,7 +1557,9 @@ mod tests {
     #[test]
     fn the_appearance_is_fraga_unless_the_file_says_another_one() {
         let appearance = Config::default().appearance;
+        assert_eq!(appearance.mode, Mode::Dark);
         assert_eq!(appearance.theme, theme::FRAGA);
+        assert_eq!(appearance.light_theme, theme::CLAREIRA);
         assert!(!appearance.gradient);
         assert_eq!((appearance.gamma, appearance.contrast), (1.5, 0.5));
         assert_eq!(
@@ -1450,8 +1580,11 @@ mod tests {
         assert_eq!(
             config.appearance,
             Appearance {
+                mode: Mode::Dark,
                 theme: theme::NOITE,
                 theme_name: "noite".to_owned(),
+                light_theme: theme::CLAREIRA,
+                light_theme_name: "clareira".to_owned(),
                 gradient: true,
                 gamma: 1.8,
                 contrast: 0.25,
@@ -1498,6 +1631,59 @@ mod tests {
             ),
             (2.2, 0.0, 16)
         );
+    }
+
+    #[test]
+    fn the_mode_is_dark_unless_the_file_says_another_one() {
+        for (text, mode) in [
+            ("[appearance]", Mode::Dark),
+            ("[appearance]\nmode = \"dark\"", Mode::Dark),
+            ("[appearance]\nmode = \"light\"", Mode::Light),
+            ("[appearance]\nmode = \"system\"", Mode::System),
+            ("appearance = { mode = \"Light\" }", Mode::Light),
+        ] {
+            let (config, problems) = read(text);
+            assert_eq!(problems, Vec::<String>::new(), "{text}");
+            assert_eq!(config.appearance.mode, mode, "{text}");
+            // And nothing else changes.
+            let appearance = Appearance {
+                mode,
+                ..Appearance::default()
+            };
+            assert_eq!(config.appearance, appearance, "{text}");
+        }
+        // A wrong one leaves the dark one, and what is right stays.
+        let (config, problems) = read("[appearance]\nmode = \"auto\"\ntheme = \"noite\"");
+        assert_eq!(
+            problems,
+            ["Line 2, column 8: `mode` has to be \"dark\", \"light\" or \"system\", not \"auto\""]
+        );
+        assert_eq!(config.appearance.mode, Mode::Dark);
+        assert_eq!(config.appearance.theme, theme::NOITE);
+        let (_, problems) = read("[appearance]\nmode = true");
+        assert_eq!(
+            problems,
+            ["Line 2, column 8: `mode` has to be \"dark\", \"light\" or \"system\", not a boolean"]
+        );
+    }
+
+    #[test]
+    fn the_mode_chooses_the_theme_and_only_system_follows_windows() {
+        use Scheme::{Dark, Light};
+        for (mode, windows, scheme) in [
+            (Mode::Dark, Dark, Dark),
+            (Mode::Dark, Light, Dark),
+            (Mode::Light, Dark, Light),
+            (Mode::Light, Light, Light),
+            (Mode::System, Dark, Dark),
+            (Mode::System, Light, Light),
+        ] {
+            assert_eq!(mode.scheme(windows), scheme, "{mode:?} {windows:?}");
+        }
+        assert_eq!((Mode::of(Dark), Mode::of(Light)), (Mode::Dark, Mode::Light));
+        let (config, _) = read("[appearance]\ntheme = \"lousa\"");
+        assert_eq!(config.appearance.theme_of(Dark), &theme::LOUSA);
+        assert_eq!(config.appearance.theme_of(Light), &theme::CLAREIRA);
     }
 
     #[test]
@@ -1683,16 +1869,23 @@ mod tests {
 
     #[test]
     fn the_themes_to_choose_from_are_the_ones_of_meiga_and_the_own_ones() {
-        let names = |config: &Config| -> Vec<String> {
-            config.themes().map(|(name, _)| name.to_owned()).collect()
-        };
+        fn names(config: &Config, scheme: Scheme) -> Vec<&str> {
+            config.themes_of(scheme).map(|(name, _)| name).collect()
+        }
         let config = Config::default();
-        assert_eq!(names(&config), ["fraga", "noite", "queimada", "lousa"]);
-        assert_eq!(config.appearance.theme_name, theme::DEFAULT_NAME);
+        assert_eq!(
+            names(&config, Scheme::Dark),
+            ["fraga", "noite", "queimada", "lousa"]
+        );
+        assert_eq!(names(&config, Scheme::Light), ["clareira"]);
+        let appearance = &config.appearance;
+        assert_eq!(appearance.theme_name, theme::DEFAULT_NAME);
+        assert_eq!(appearance.light_theme_name, theme::DEFAULT_LIGHT_NAME);
         // The own ones after them, in their order and as the file writes
-        // them; the wrong ones are not there.
+        // them, each in the list of its scheme; the wrong ones are not
+        // there.
         let (config, problems) = read(
-            "appearance = { theme = \"PEZ\" }\n\
+            "appearance = { theme = \"PEZ\", light_theme = \"branco\" }\n\
              [[themes]]\n\
              name = \"Pez\"\n\
              background = \"#001020\"\n\
@@ -1702,13 +1895,16 @@ mod tests {
              background = \"#ffffff\"\n\
              foreground = \"#000000\"\n\
              [[themes]]\n\
+             name = \"Sen texto\"\n\
+             background = \"#000\"\n\
+             [[themes]]\n\
              name = \"A noite de San Xo\u{e1}n\"\n\
              background = \"#000\"\n\
              foreground = \"#fff\"\n",
         );
         assert_eq!(problems.len(), 1);
         assert_eq!(
-            names(&config),
+            names(&config, Scheme::Dark),
             [
                 "fraga",
                 "noite",
@@ -1718,13 +1914,66 @@ mod tests {
                 "A noite de San Xo\u{e1}n"
             ]
         );
-        assert_eq!(config.appearance.theme_name, "Pez");
-        let pez = config.themes().find(|(name, _)| *name == "Pez");
-        assert_eq!(pez.map(|(_, theme)| theme), Some(&config.appearance.theme));
+        assert_eq!(names(&config, Scheme::Light), ["clareira", "Branco"]);
+        let appearance = &config.appearance;
+        assert_eq!(appearance.theme_name, "Pez");
+        assert_eq!(appearance.light_theme_name, "Branco");
+        let named = |name: &str| {
+            let theme = config.themes().find(|&(known, _)| known == name);
+            theme.map(|(_, theme)| theme)
+        };
+        assert_eq!(named("Pez"), Some(&appearance.theme));
+        assert_eq!(named("Branco"), Some(&appearance.light_theme));
         // An unknown one leaves the one by default, also its name.
-        let (config, problems) = read("appearance = { theme = \"nada\" }");
-        assert_eq!(problems.len(), 1);
-        assert_eq!(config.appearance.theme_name, "fraga");
+        let (config, problems) =
+            read("appearance = { theme = \"nada\", light_theme = \"ningures\" }");
+        assert_eq!(
+            problems,
+            [
+                "Line 1, column 24: `nada` is not a theme: fraga, noite, queimada or lousa",
+                "Line 1, column 46: `ningures` is not a theme: clareira",
+            ]
+        );
+        assert_eq!(config.appearance, Appearance::default());
+    }
+
+    #[test]
+    fn a_theme_of_the_other_scheme_goes_in_the_other_key() {
+        // The names as the themes write them, not as the file chooses them.
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = \"CLAREIRA\"\n\
+             light_theme = \"pez\"\n\
+             [[themes]]\n\
+             name = \"Pez\"\n\
+             background = \"#001020\"\n\
+             foreground = \"#e0e0e0\"\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 9: `clareira` is a light theme, which goes in `light_theme`",
+                "Line 3, column 15: `Pez` is a dark theme, which goes in `theme`",
+            ]
+        );
+        assert_eq!(config.appearance, Appearance::default());
+        // One with the same light in its background and its text is light.
+        let (config, problems) = read(
+            "appearance = { light_theme = \"Nada\" }\n\
+             [[themes]]\n\
+             name = \"Nada\"\n\
+             background = \"#777\"\n\
+             foreground = \"#777\"\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+        assert_eq!(config.appearance.light_theme_name, "Nada");
+        // And a wrong kind of value says so, as in the other key.
+        let (config, problems) = read("[appearance]\nlight_theme = 1");
+        assert_eq!(
+            problems,
+            ["Line 2, column 15: `light_theme` has to be a string, not an integer"]
+        );
+        assert_eq!(config.appearance, Appearance::default());
     }
 
     #[test]
@@ -1767,7 +2016,6 @@ mod tests {
                 "Line 2, column 9: `Nada` is not a theme: fraga, noite, queimada, lousa or Bo",
                 "Line 3, column 1: a theme needs a `name`",
                 "Line 7, column 8: `Fraga` is a theme of meiga: an own theme needs another name",
-                "Line 11, column 8: the theme `Branco` is not dark: its background is lighter than its text",
                 "Line 14, column 1: the theme `Medio` needs `background`",
                 "Line 21, column 7: `red` has to be a colour, as \"#rrggbb\", not \"red\"",
                 "Line 22, column 8: `blue` has to be a colour, as \"#rrggbb\", not \"#12345\"",
@@ -1777,8 +2025,11 @@ mod tests {
                 "Line 28, column 8: another theme is already named `bo`",
             ]
         );
-        // The theme stays the one by default; `Bo` keeps what is right.
+        // The theme stays the one by default; `Bo` keeps what is right, and
+        // `Branco`, which is light, is right too.
         assert_eq!(config.appearance.theme, theme::FRAGA);
+        let own: Vec<&str> = config.own_themes.iter().map(|(name, _)| &**name).collect();
+        assert_eq!(own, ["Branco", "Bo"]);
         let (config, problems) = read(
             "appearance = { theme = \"bo\" }\n\
              [[themes]]\n\

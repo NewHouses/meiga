@@ -7,21 +7,26 @@
 //! window; and a vertical gradient, which the background of the terminal
 //! has instead of its colour when `config.toml` asks for it. The colours of
 //! the window, from the tab bar to the menus, come from the ones of the
-//! terminal ([`Ui::derive`]), except in `lousa`, which keeps the ones that
-//! meiga had before it had themes.
+//! terminal ([`Ui::derive`], [`Ui::derive_light`]), except in `lousa`, which
+//! keeps the ones that meiga had before it had themes.
 //!
-//! There are four, by their name in `config.toml`: `fraga`, the one by
-//! default, of a dark green with an accent of coral; `noite`, nearly black,
-//! with a blue one; `queimada`, of a dark indigo, with a lavender one; and
-//! `lousa`, the colours of meiga until subphase 8.3, with the palette of
-//! Windows Terminal. The first three share [`PASTEL`].
+//! There are five, by their name in `config.toml`. Four are dark: `fraga`,
+//! the one by default, of a dark green with an accent of coral; `noite`,
+//! nearly black, with a blue one; `queimada`, of a dark indigo, with a
+//! lavender one; and `lousa`, the colours of meiga until subphase 8.3, with
+//! the palette of Windows Terminal. The first three share [`PASTEL`]. And
+//! one is light (ADR 0067): `clareira`, the glade of that wood, of a green
+//! that is nearly white, with an accent of terracotta and the colours of
+//! [`INK`]. meiga has a dark theme and a light one at once, and shows one of
+//! them ([`Scheme`]).
 //!
 //! And the own ones of the user, from `[[themes]]` in `config.toml` (ADR
-//! 0055): a dark background and its text, and whatever else of a scheme of
-//! Windows Terminal it says; the rest comes as in the themes of meiga
-//! ([`Theme::own`]).
+//! 0055): a background and its text, and whatever else of a scheme of
+//! Windows Terminal it says; the rest comes as in the themes of meiga, the
+//! dark ones or the light one ([`Theme::own`]).
 
 use crate::color::{CAMPBELL, Palette, Rgb};
+use crate::model::GroupColor;
 
 /// The 16 colours of `fraga`, `noite` and `queimada`: pastel, as the ones of
 /// Warp, but their own. On the backgrounds of those themes, all of them but
@@ -45,6 +50,60 @@ pub const PASTEL: [Rgb; 16] = [
     Rgb::new(0xb5, 0xee, 0xe7),
     Rgb::new(0xff, 0xff, 0xff),
 ];
+
+/// The 16 colours of `clareira`: the hues of [`PASTEL`], as dark as ink on
+/// paper. On the background of that theme, all of them but the two whites,
+/// which the programs use as backgrounds, have a contrast of at least 4.7:1,
+/// and of 4.6:1 on the bottom of its gradient.
+pub const INK: [Rgb; 16] = [
+    Rgb::new(0x24, 0x40, 0x3d),
+    Rgb::new(0xb8, 0x32, 0x21),
+    Rgb::new(0x33, 0x71, 0x18),
+    Rgb::new(0x82, 0x5d, 0x00),
+    Rgb::new(0x1d, 0x63, 0xb3),
+    Rgb::new(0x9e, 0x39, 0x9d),
+    Rgb::new(0x0a, 0x70, 0x66),
+    Rgb::new(0xc9, 0xd5, 0xd2),
+    Rgb::new(0x5b, 0x70, 0x6d),
+    Rgb::new(0xc9, 0x37, 0x23),
+    Rgb::new(0x38, 0x7c, 0x1a),
+    Rgb::new(0x8f, 0x66, 0x00),
+    Rgb::new(0x20, 0x6d, 0xc6),
+    Rgb::new(0xad, 0x3e, 0xab),
+    Rgb::new(0x0b, 0x7a, 0x6f),
+    Rgb::new(0xff, 0xff, 0xff),
+];
+
+/// Whether a theme is dark or light: what the web, Windows and the programs
+/// of a terminal call its colour scheme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Scheme {
+    /// Light text on a dark background.
+    #[default]
+    Dark,
+    /// Dark text on a light background.
+    Light,
+}
+
+impl Scheme {
+    /// The one of text of `foreground` on `background`: dark if the
+    /// background is darker than the text.
+    pub fn of(background: Rgb, foreground: Rgb) -> Self {
+        if background.luminance() < foreground.luminance() {
+            Self::Dark
+        } else {
+            Self::Light
+        }
+    }
+
+    /// The other one.
+    pub const fn other(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+}
 
 /// A vertical gradient: the colour of its top row of pixels, and the one of
 /// its bottom row.
@@ -85,6 +144,10 @@ impl Gradient {
 /// The colours of the window around the terminal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ui {
+    /// Whether they are dark or light, as their theme: what follows it are
+    /// the colours that do not come from the ones of the terminal
+    /// ([`Ui::group`]).
+    pub scheme: Scheme,
     /// The tab bar, behind its tabs and buttons. The active tab has the
     /// background of the terminal, so that it looks joined to it.
     pub bar: Rgb,
@@ -149,6 +212,7 @@ impl Ui {
         let highlight = background.mix(foreground, 26);
         let border = background.mix(foreground, 41);
         Self {
+            scheme: Scheme::Dark,
             bar,
             hovered_tab: bar.mix(background, 153),
             tab_text,
@@ -174,6 +238,85 @@ impl Ui {
             wide_thumb: background.mix(foreground, 89),
             dragged_thumb: background.mix(foreground, 128),
         }
+    }
+
+    /// The colours of the window of a light theme, from the same ones as
+    /// [`Ui::derive`]: the bar is darker than the terminal here too, now
+    /// towards the text, and the menus are lighter, towards white, with what
+    /// stands out in them darker. The main texts are readable too, at least
+    /// 4.5:1, so some of the steps are others: text in between two light
+    /// colours has less room than between two dark ones (ADR 0067).
+    pub const fn derive_light(
+        background: Rgb,
+        foreground: Rgb,
+        accent: Rgb,
+        colors: &[Rgb; 16],
+    ) -> Self {
+        let bar = background.mix(foreground, 26);
+        let surface = background.mix(Rgb::WHITE, 140);
+        let tab_text = foreground.mix(bar, 77);
+        let highlight = surface.mix(foreground, 20);
+        Self {
+            scheme: Scheme::Light,
+            bar,
+            hovered_tab: bar.mix(background, 153),
+            tab_text,
+            hovered_text: foreground.mix(bar, 38),
+            separator: bar.mix(foreground, 31),
+            button_hovered: bar.mix(foreground, 26),
+            button_pressed: bar.mix(foreground, 41),
+            ended: colors[1],
+            bell: colors[3],
+            surface,
+            border: background.mix(foreground, 56),
+            highlight,
+            line: highlight,
+            selected: surface.mix(foreground, 33),
+            pressed: surface.mix(foreground, 41),
+            text: foreground,
+            disabled: foreground.mix(surface, 140),
+            shortcut: foreground.mix(surface, 77),
+            folder: colors[3],
+            file: tab_text,
+            matched: accent,
+            thumb: background.mix(foreground, 64),
+            wide_thumb: background.mix(foreground, 89),
+            dragged_thumb: background.mix(foreground, 128),
+        }
+    }
+
+    /// `color`, of a text on the surface of the menus, dimmer: what says
+    /// less than the text next to it, as the folder of an entry of the
+    /// explorer or the note of a setting. In a light theme it goes less of
+    /// the way to the surface, to be as easy to read as in a dark one.
+    pub const fn dim(&self, color: Rgb) -> Rgb {
+        let amount = match self.scheme {
+            Scheme::Dark => 112,
+            Scheme::Light => 85,
+        };
+        color.mix(self.surface, amount)
+    }
+
+    /// The colour of the groups of tabs of `color`: the one that it has in
+    /// Chrome, which has a palette for its dark frames (ADR 0045) and
+    /// another one for the light ones (ADR 0067). Its light yellow can hardly
+    /// be told from a light bar: this one is the one of its outlines.
+    pub const fn group(&self, color: GroupColor) -> Rgb {
+        let [dark, light] = match color {
+            GroupColor::Blue => [0xa8_bc_ff, 0x43_6b_d7],
+            GroupColor::Purple => [0xcb_93_ff, 0x9d_39_f3],
+            GroupColor::Pink => [0xff_96_de, 0xc8_09_a8],
+            GroupColor::Red => [0xff_92_8b, 0xdb_1b_2b],
+            GroupColor::Orange => [0xff_b3_79, 0xff_94_36],
+            GroupColor::Yellow => [0xff_dd_7a, 0xea_ab_00],
+            GroupColor::Green => [0x87_eb_84, 0x18_81_29],
+            GroupColor::Cyan => [0x88_e3_eb, 0x00_7b_83],
+        };
+        let [_, r, g, b] = match self.scheme {
+            Scheme::Dark => u32::to_be_bytes(dark),
+            Scheme::Light => u32::to_be_bytes(light),
+        };
+        Rgb::new(r, g, b)
     }
 }
 
@@ -212,17 +355,44 @@ impl Theme {
         }
     }
 
-    /// An own theme of the user, with `colors`: what they do not
-    /// say comes as in the dark themes of meiga. The 16 colours, from
-    /// [`PASTEL`]; the accent, the blue of the palette; the cursor, the
-    /// accent; the selection, a fifth of the way from the background to the
-    /// text; and the gradient, from the background, as the ones of the
-    /// themes of meiga come from theirs ([`gradient_of`]). The colours of
-    /// the window come from the ones of the terminal ([`Ui::derive`]), which
-    /// is for dark themes ([`is_dark`]).
+    /// A light theme, with [`INK`] in the place of the pastel palette; the
+    /// rest, as in the dark ones.
+    const fn light(background: Rgb, foreground: Rgb, accent: Rgb, gradient: Gradient) -> Self {
+        Self {
+            palette: Palette::new(
+                INK,
+                foreground,
+                background,
+                accent,
+                background.mix(foreground, 51),
+            ),
+            accent,
+            gradient,
+            ui: Ui::derive_light(background, foreground, accent, &INK),
+        }
+    }
+
+    /// Whether it is dark or light.
+    pub const fn scheme(&self) -> Scheme {
+        self.ui.scheme
+    }
+
+    /// An own theme of the user, with `colors`: what they do not say comes
+    /// as in the themes of meiga, the dark ones or the light one, as its
+    /// background and its text are ([`Scheme::of`]). The 16 colours, from
+    /// [`PASTEL`] or from [`INK`]; the accent, the blue of the palette; the
+    /// cursor, the accent; the selection, a fifth of the way from the
+    /// background to the text; and the gradient, from the background, as the
+    /// ones of the themes of meiga come from theirs ([`gradient_of`]). The
+    /// colours of the window come from the ones of the terminal
+    /// ([`Ui::derive`], [`Ui::derive_light`]).
     pub fn own(colors: &Colors) -> Self {
         let (background, foreground) = (colors.background, colors.foreground);
-        let mut named = PASTEL;
+        let scheme = Scheme::of(background, foreground);
+        let mut named = match scheme {
+            Scheme::Dark => PASTEL,
+            Scheme::Light => INK,
+        };
         for (color, own) in named.iter_mut().zip(colors.named) {
             if let Some(own) = own {
                 *color = own;
@@ -241,7 +411,10 @@ impl Theme {
             ),
             accent,
             gradient: colors.gradient.unwrap_or_else(|| gradient_of(background)),
-            ui: Ui::derive(background, foreground, accent, &named),
+            ui: match scheme {
+                Scheme::Dark => Ui::derive(background, foreground, accent, &named),
+                Scheme::Light => Ui::derive_light(background, foreground, accent, &named),
+            },
         }
     }
 }
@@ -325,8 +498,8 @@ impl Colors {
 
 /// The gradient of a theme of `background`: lighter at the top and darker
 /// at the bottom, as the one of `fraga` from its background, by the same
-/// steps of hue, lightness and saturation; the ones of `noite`, `queimada`
-/// and `lousa` came from theirs so.
+/// steps of hue, lightness and saturation; the ones of `noite`, `queimada`,
+/// `lousa` and `clareira` came from theirs so.
 pub fn gradient_of(background: Rgb) -> Gradient {
     let base = hls(FRAGA.palette.background);
     let (hue, lightness, saturation) = hls(background);
@@ -403,27 +576,6 @@ fn from_hls(hue: f64, lightness: f64, saturation: f64) -> Rgb {
     )
 }
 
-/// How light `color` looks, as the Web Content Accessibility Guidelines
-/// measure it: from 0, black, to 1, white.
-pub fn luminance(color: Rgb) -> f64 {
-    let linear = |value: u8| {
-        let value = f64::from(value) / 255.0;
-        if value <= 0.040_45 {
-            value / 12.92
-        } else {
-            ((value + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
-}
-
-/// Whether a theme of text `foreground` on `background` is dark: its
-/// background is darker than its text, as the colours of the window that
-/// meiga derives need ([`Ui::derive`]).
-pub fn is_dark(background: Rgb, foreground: Rgb) -> bool {
-    luminance(background) < luminance(foreground)
-}
-
 /// The theme by default: a dark green, as the forests of Galicia, which
 /// recalls Willow Dream of Warp without its gradient, and an accent of coral.
 pub const FRAGA: Theme = Theme::dark(
@@ -483,6 +635,7 @@ pub const LOUSA: Theme = {
             bottom: Rgb::new(0x0c, 0x11, 0x18),
         },
         ui: Ui {
+            scheme: Scheme::Dark,
             bar: Rgb::new(0x0e, 0x10, 0x14),
             hovered_tab: surface,
             tab_text: Rgb::new(0x9a, 0xa0, 0xaa),
@@ -511,17 +664,35 @@ pub const LOUSA: Theme = {
     }
 };
 
+/// The light theme: the green of `fraga` nearly white, as a glade of that
+/// wood in the sun, with its dark green as the text, and an accent of
+/// terracotta, its coral as dark as paper needs.
+pub const CLAREIRA: Theme = Theme::light(
+    Rgb::new(0xf2, 0xf8, 0xf5),
+    Rgb::new(0x17, 0x31, 0x2f),
+    Rgb::new(0xaf, 0x3d, 0x28),
+    Gradient {
+        top: Rgb::WHITE,
+        bottom: Rgb::new(0xe5, 0xf6, 0xec),
+    },
+);
+
 /// The themes, by their name in `config.toml`, the one by default first.
-pub static THEMES: [(&str, &Theme); 4] = [
+pub static THEMES: [(&str, &Theme); 5] = [
     ("fraga", &FRAGA),
     ("noite", &NOITE),
     ("queimada", &QUEIMADA),
     ("lousa", &LOUSA),
+    ("clareira", &CLAREIRA),
 ];
 
 /// The theme by default, and its name.
 pub const DEFAULT: Theme = FRAGA;
 pub const DEFAULT_NAME: &str = "fraga";
+
+/// The light theme by default, and its name.
+pub const DEFAULT_LIGHT: Theme = CLAREIRA;
+pub const DEFAULT_LIGHT_NAME: &str = "clareira";
 
 /// The theme of meiga called `name`, with its letters in any case.
 pub fn named(name: &str) -> Option<&'static Theme> {
@@ -538,7 +709,7 @@ mod tests {
     /// The contrast between two colours, as the Web Content Accessibility
     /// Guidelines measure it: from 1:1 to 21:1.
     fn contrast(a: Rgb, b: Rgb) -> f64 {
-        let (a, b) = (luminance(a), luminance(b));
+        let [a, b] = [a, b].map(|color| f64::from(color.luminance()) / 65_535.0);
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
@@ -677,24 +848,56 @@ mod tests {
     }
 
     #[test]
+    fn an_own_light_theme_takes_it_from_the_light_theme_of_meiga() {
+        // The background and the text of Solarized Light, and its red.
+        let (background, foreground) = (rgb(0xfdf6e3), rgb(0x657b83));
+        let mut colors = Colors::new(background, foreground);
+        colors.named[1] = Some(rgb(0xdc322f));
+        let theme = Theme::own(&colors);
+        let mut named = INK;
+        named[1] = rgb(0xdc322f);
+        let palette = &theme.palette;
+        assert_eq!(palette.colors[..16], named);
+        assert_eq!([theme.accent, palette.cursor], [INK[BLUE]; 2]);
+        assert_eq!(palette.selection, background.mix(foreground, 51));
+        assert_eq!(theme.gradient, gradient_of(background));
+        assert_eq!(
+            theme.ui,
+            Ui::derive_light(background, foreground, INK[BLUE], &named)
+        );
+        assert_eq!(theme.ui.ended, rgb(0xdc322f));
+    }
+
+    #[test]
     fn a_theme_is_dark_when_its_background_is_darker_than_its_text() {
         for (name, theme) in THEMES {
-            assert!(
-                is_dark(theme.palette.background, theme.palette.foreground),
-                "{name}"
-            );
+            let palette = &theme.palette;
+            let scheme = Scheme::of(palette.background, palette.foreground);
+            assert_eq!(theme.scheme(), scheme, "{name}");
+            assert_eq!(scheme == Scheme::Light, name == "clareira");
         }
-        assert!(!is_dark(rgb(0xfdf6e3), rgb(0x657b83)));
-        assert!(!is_dark(rgb(0x808080), rgb(0x808080)));
-        // Green looks lighter than blue of the same value.
-        assert!(is_dark(rgb(0x0000ff), rgb(0x00ff00)));
-        assert!(!is_dark(rgb(0x00ff00), rgb(0x0000ff)));
-        assert_eq!(luminance(rgb(0x000000)), 0.0);
-        assert!((luminance(rgb(0xffffff)) - 1.0).abs() < 1e-12);
-        // The darkest values of a channel are linear, and the others follow
-        // the curve of sRGB.
-        assert!((luminance(rgb(0x0a0a0a)) - 0.003_035_27).abs() < 1e-8);
-        assert!((luminance(rgb(0x808080)) - 0.215_860_50).abs() < 1e-8);
+        for (background, foreground, scheme) in [
+            (0xfdf6e3, 0x657b83, Scheme::Light),
+            (0x002b36, 0x839496, Scheme::Dark),
+            // Green looks lighter than blue of the same value.
+            (0x0000ff, 0x00ff00, Scheme::Dark),
+            (0x00ff00, 0x0000ff, Scheme::Light),
+            (0x808080, 0x808080, Scheme::Light),
+        ] {
+            let (background, foreground) = (rgb(background), rgb(foreground));
+            assert_eq!(
+                Scheme::of(background, foreground),
+                scheme,
+                "{foreground:?} on {background:?}"
+            );
+            let theme = Theme::own(&Colors::new(background, foreground));
+            assert_eq!(theme.scheme(), scheme);
+        }
+        assert_eq!(Scheme::default(), Scheme::Dark);
+        assert_eq!(
+            [Scheme::Dark, Scheme::Light].map(Scheme::other),
+            [Scheme::Light, Scheme::Dark]
+        );
     }
 
     #[test]
@@ -703,11 +906,13 @@ mod tests {
         assert_eq!(named("NOITE"), Some(&NOITE));
         assert_eq!(named("Queimada"), Some(&QUEIMADA));
         assert_eq!(named("lousa"), Some(&LOUSA));
+        assert_eq!(named("Clareira"), Some(&CLAREIRA));
         assert_eq!(named("willow_dream"), None);
         assert_eq!(named(""), None);
         assert_eq!(named(" fraga"), None);
-        assert_eq!(DEFAULT, FRAGA);
         assert_eq!(THEMES[0], (DEFAULT_NAME, &DEFAULT));
+        assert_eq!(THEMES[4], (DEFAULT_LIGHT_NAME, &DEFAULT_LIGHT));
+        assert_eq!((DEFAULT, DEFAULT_LIGHT), (FRAGA, CLAREIRA));
     }
 
     #[test]
@@ -765,6 +970,70 @@ mod tests {
             (ui.ended, ui.bell, ui.folder),
             (PASTEL[1], PASTEL[3], PASTEL[3])
         );
+        assert_eq!(ui.dim(ui.text), Rgb::new(0x91, 0xa2, 0xa0));
+        assert_eq!(ui.dim(ui.matched), Rgb::new(0x92, 0x6a, 0x5f));
+    }
+
+    #[test]
+    fn the_window_of_the_light_theme_comes_from_its_terminal() {
+        let (theme, ui) = (&CLAREIRA, &CLAREIRA.ui);
+        let (background, foreground) = (rgb(0xf2f8f5), rgb(0x17312f));
+        let accent = rgb(0xaf3d28);
+        let palette = &theme.palette;
+        assert_eq!(palette.colors[..16], INK);
+        assert_eq!(
+            [palette.background, palette.foreground, palette.cursor],
+            [background, foreground, accent]
+        );
+        assert_eq!(palette.selection, rgb(0xc6d0cd));
+        assert_eq!(theme.accent, accent);
+        assert_eq!(*ui, Ui::derive_light(background, foreground, accent, &INK));
+        for (what, color, expected) in [
+            ("bar", ui.bar, 0xdce4e1),
+            ("hovered tab", ui.hovered_tab, 0xe9f0ed),
+            ("title", ui.tab_text, 0x526765),
+            ("hovered title", ui.hovered_text, 0x344c4a),
+            ("separator", ui.separator, 0xc4cecb),
+            ("hovered button", ui.button_hovered, 0xc8d2cf),
+            ("pressed button", ui.button_pressed, 0xbcc7c4),
+            ("surface", ui.surface, 0xf9fcfa),
+            ("border", ui.border, 0xc2ccca),
+            ("highlight", ui.highlight, 0xe7ecea),
+            ("selected", ui.selected, 0xdce2e0),
+            ("pressed", ui.pressed, 0xd5dbd9),
+            ("disabled", ui.disabled, 0x93a09e),
+            ("shortcut", ui.shortcut, 0x5b6e6c),
+            ("thumb", ui.thumb, 0xbbc6c3),
+            ("wide thumb", ui.wide_thumb, 0xa6b3b0),
+            ("dragged thumb", ui.dragged_thumb, 0x849492),
+        ] {
+            assert_eq!(color, rgb(expected), "{what}");
+        }
+        // The same colour in several places.
+        assert_eq!(
+            [ui.line, ui.file, ui.text, ui.matched],
+            [ui.highlight, ui.tab_text, foreground, accent]
+        );
+        assert_eq!([ui.ended, ui.bell, ui.folder], [INK[1], INK[3], INK[3]]);
+        assert_eq!(
+            [ui.text, ui.matched].map(|color| ui.dim(color)),
+            [rgb(0x627573), rgb(0xc87d6e)]
+        );
+    }
+
+    #[test]
+    fn the_groups_have_the_colours_of_chrome_for_its_dark_and_light_frames() {
+        let colors = |ui: Ui| GroupColor::ALL.map(|color| ui.group(color));
+        let dark = [
+            0xa8bcff, 0xcb93ff, 0xff96de, 0xff928b, 0xffb379, 0xffdd7a, 0x87eb84, 0x88e3eb,
+        ];
+        let light = [
+            0x436bd7, 0x9d39f3, 0xc809a8, 0xdb1b2b, 0xff9436, 0xeaab00, 0x188129, 0x007b83,
+        ];
+        for (name, theme) in &THEMES[..4] {
+            assert_eq!(colors(theme.ui), dark.map(rgb), "{name}");
+        }
+        assert_eq!(colors(CLAREIRA.ui), light.map(rgb));
     }
 
     #[test]
@@ -848,6 +1117,9 @@ mod tests {
                 ("shortcut", ui.shortcut, ui.surface),
                 ("highlighted shortcut", ui.shortcut, ui.highlight),
                 ("file", ui.file, ui.surface),
+                ("match", ui.matched, ui.surface),
+                ("highlighted match", ui.matched, ui.highlight),
+                ("dim text", ui.dim(ui.text), ui.surface),
             ] {
                 let contrast = contrast(text, background);
                 assert!(contrast >= 4.5, "{name} {what}: {contrast:.2}");
@@ -861,6 +1133,19 @@ mod tests {
                 assert!(
                     index % 8 == 0 || contrast >= 6.0,
                     "{name} {index}: {contrast:.2}"
+                );
+            }
+        }
+        // And the ones of the light theme, but the two whites, also where
+        // its gradient is the darkest: none of them needs to change to be
+        // read on it.
+        let bottom = CLAREIRA.gradient.bottom;
+        for background in [CLAREIRA.palette.background, bottom] {
+            for (index, &color) in INK.iter().enumerate() {
+                let contrast = contrast(color, background);
+                assert!(
+                    index % 8 == 7 || contrast >= 4.5 && color.reads_on(background),
+                    "{index}: {contrast:.2}"
                 );
             }
         }
