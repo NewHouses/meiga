@@ -50,7 +50,8 @@ color_ask="\x1b]10;?"
 notify="\x1b]9;"
 
 # Modes: the alternate screen, bracketed paste, synchronized updates,
-# the mouse, win32-input-mode, the wrap and the origin.
+# the mouse, win32-input-mode, the reports of the theme, the wrap and the
+# origin.
 alt_on="\x1b[?1049h"
 alt_off="\x1b[?1049l"
 paste_on="\x1b[?2004h"
@@ -61,6 +62,8 @@ mouse="\x1b[?1000h"
 sgr_mouse="\x1b[?1006h"
 win32="\x1b[?9001h"
 focus="\x1b[?1004h"
+scheme_on="\x1b[?2031h"
+scheme_off="\x1b[?2031l"
 wrap_off="\x1b[?7l"
 origin="\x1b[?6h"
 cursor_off="\x1b[?25l"
@@ -89,6 +92,8 @@ reset="\x1bc"
 soft_reset="\x1b[!p"
 device="\x1b[c"
 status="\x1b[6n"
+scheme="\x1b[?996n"
+mode_ask="\x1b[?2031$p"
 pixels="\x1b[14t"
 title_push="\x1b[22t"
 title_pop="\x1b[23t"

@@ -164,6 +164,106 @@ fn questions_about_colours_are_answered_with_the_palette() {
     );
 }
 
+/// The theme is the light one, and then the dark one again.
+fn light_and_dark() -> [Palette; 2] {
+    [
+        crate::theme::CLAREIRA.palette.clone(),
+        crate::theme::FRAGA.palette.clone(),
+    ]
+}
+
+#[test]
+fn a_program_can_ask_whether_the_theme_is_dark_or_light() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let answers = Changes {
+        responses: true,
+        ..Changes::default()
+    };
+    assert_eq!(terminal.feed(b"\x1b[?996n"), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;1n");
+    let [light, dark] = light_and_dark();
+    terminal.set_theme(light);
+    // In the order of the questions, and also split between two reads. The
+    // background that the program chose does not change what the theme is.
+    terminal.feed(b"\x1b]11;#000000\x07\x1b[c\x1b[?996n\x1b]11;?\x07\x1b[?99");
+    terminal.feed(b"6n\x1b[c");
+    assert_eq!(
+        String::from_utf8(responses(&mut terminal)).unwrap(),
+        "\x1b[?6c\x1b[?997;2n\x1b]11;rgb:0000/0000/0000\x07\x1b[?997;2n\x1b[?6c"
+    );
+    terminal.set_theme(dark);
+    terminal.feed(b"\x1b[?996n");
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;1n");
+    // The status and the place of the cursor are still answered, and the
+    // question leaves nothing on the screen.
+    terminal.feed(b"ab\x1b[5n\x1b[6n");
+    assert_eq!(responses(&mut terminal), b"\x1b[0n\x1b[1;3R");
+    assert_eq!(texts(&mut terminal), ["ab", "", ""]);
+}
+
+#[test]
+fn a_program_that_wants_to_know_learns_that_the_theme_changed() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let [light, dark] = light_and_dark();
+    let answers = Changes {
+        responses: true,
+        ..Changes::default()
+    };
+    // Not if it did not say so.
+    assert_eq!(terminal.set_theme(light.clone()), Changes::default());
+    assert_eq!(terminal.feed(b"\x1b[?2031h"), Changes::default());
+    assert_eq!(terminal.set_theme(dark.clone()), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;1n");
+    assert_eq!(terminal.set_theme(light.clone()), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;2n");
+    // The same colours are not a change; others of a light theme are.
+    assert_eq!(terminal.set_theme(light.clone()), Changes::default());
+    let mut other = light;
+    other.colors[1] = Rgb::new(1, 2, 3);
+    assert_eq!(terminal.set_theme(other), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;2n");
+    // Until it does not want to.
+    terminal.feed(b"\x1b[?2031l");
+    assert_eq!(terminal.set_theme(dark), Changes::default());
+    assert_eq!(responses(&mut terminal), b"");
+}
+
+#[test]
+fn the_reports_of_the_theme_are_a_mode_that_a_program_can_ask_for() {
+    let asked = |terminal: &mut Terminal, output: &[u8]| {
+        terminal.feed(output);
+        terminal.feed(b"\x1b[?2031$p");
+        String::from_utf8(responses(terminal)).unwrap()
+    };
+    let (on, off) = ("\x1b[?2031;1$y", "\x1b[?2031;2$y");
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert_eq!(asked(&mut terminal, b""), off);
+    assert_eq!(asked(&mut terminal, b"\x1b[?2031h"), on);
+    // The other modes do not touch it, and have their answers.
+    assert_eq!(asked(&mut terminal, b"\x1b[?9001h\x1b[?9001l"), on);
+    assert_eq!(
+        asked(&mut terminal, b"\x1b[?2004h\x1b[?2004$p\x1b[?2030$p"),
+        format!("\x1b[?2004;1$y\x1b[?2030;0$y{on}")
+    );
+    assert_eq!(asked(&mut terminal, b"\x1b[?2031l"), off);
+    // A reset, and another program in the same tab, start without it.
+    assert_eq!(asked(&mut terminal, b"\x1b[?2031h\x1bc"), off);
+    assert_eq!(asked(&mut terminal, b"\x1b[?2031h"), on);
+    terminal.restart();
+    assert_eq!(asked(&mut terminal, b""), off);
+}
+
+#[test]
+fn in_a_synchronized_update_the_scheme_is_answered_when_the_update_is_shown() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let asked = b"\x1b[?2026h\x1b[?2031h\x1b[?996n\x1b[c";
+    assert_eq!(terminal.feed(asked), Changes::default());
+    let [light, _] = light_and_dark();
+    assert_eq!(terminal.set_theme(light), Changes::default());
+    terminal.end_sync();
+    assert_eq!(responses(&mut terminal), b"\x1b[?997;2n\x1b[?6c");
+}
+
 #[test]
 fn a_change_of_the_palette_changes_every_cell() {
     let mut terminal = Terminal::new(GridSize::new(4, 2));

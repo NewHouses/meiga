@@ -853,13 +853,24 @@ impl Tab {
     /// keep the ones that its program changed, and keeps `history_size`
     /// lines of history (subphase 8.6); and its program, when it ends,
     /// closes it as `close_on_exit` says: `config.toml` changed (subphase
-    /// 8.4).
+    /// 8.4). If the colours are others, and the program wants to know, it
+    /// gets whether the theme is dark or light (ADR 0067).
     fn configure(&self, palette: &Palette, close_on_exit: CloseOnExit, history_size: usize) {
-        if let Some(shared) = &self.shared {
+        let Some(shared) = &self.shared else {
+            return;
+        };
+        let mut answers = Vec::new();
+        {
             let mut shared = lock(shared);
-            shared.terminal.set_theme(palette.clone());
+            shared.set_theme(palette, &mut answers);
             shared.terminal.set_history_size(history_size);
             shared.close_on_exit = close_on_exit;
+        }
+        // Outside the lock, as the reader thread does.
+        if let Some(session) = &self.session
+            && !answers.is_empty()
+        {
+            session.write(&answers);
         }
     }
 

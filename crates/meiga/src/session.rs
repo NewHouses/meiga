@@ -11,6 +11,7 @@ use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use meiga_core::color::Palette;
 use meiga_core::config::CloseOnExit;
 use meiga_core::environment::Environment;
 use meiga_core::geometry::GridSize;
@@ -287,6 +288,16 @@ impl Shared {
             self.note_others(changes);
         }
         self.sync_noted = false;
+    }
+
+    /// The terminal takes the colours of `theme`, and keeps the ones that
+    /// its program changed (subphase 8.4). If they are others, and the
+    /// program wants to know whether the theme is dark or light, that goes
+    /// to `answers` (ADR 0067).
+    pub fn set_theme(&mut self, theme: &Palette, answers: &mut Vec<u8>) {
+        if self.terminal.set_theme(theme.clone()).responses {
+            self.terminal.take_responses(answers);
+        }
     }
 
     /// Takes the title of the terminal into `title`, if it changed since the
@@ -696,6 +707,7 @@ mod tests {
     use meiga_core::geometry::GridPoint;
     use meiga_core::shell::Integration;
     use meiga_core::term::{CursorShape, Screen, Scroll};
+    use meiga_core::theme;
 
     use super::*;
 
@@ -1046,6 +1058,26 @@ mod tests {
         // The next update wakes the window up again.
         let changes = shared.terminal.feed(b"\x1b[?2026h");
         assert!(shared.note(changes));
+    }
+
+    #[test]
+    fn a_program_learns_whether_a_new_theme_is_light_if_it_wants_to_know() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(10, 2)));
+        let (light, dark) = (&theme::CLAREIRA.palette, &theme::NOITE.palette);
+        let mut answers = Vec::new();
+        shared.set_theme(light, &mut answers);
+        assert_eq!(shared.terminal.palette().background, light.background);
+        assert!(answers.is_empty());
+        let changes = shared.terminal.feed(b"\x1b[?2031h");
+        assert!(!changes.responses);
+        shared.set_theme(dark, &mut answers);
+        assert_eq!(answers, b"\x1b[?997;1n");
+        // With the colours that it has, there is nothing to tell.
+        answers.clear();
+        shared.set_theme(dark, &mut answers);
+        assert!(answers.is_empty());
+        shared.set_theme(light, &mut answers);
+        assert_eq!(answers, b"\x1b[?997;2n");
     }
 
     #[test]

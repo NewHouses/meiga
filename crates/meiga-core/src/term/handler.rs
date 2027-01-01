@@ -22,6 +22,11 @@
 //! it. `vte` gives it here in its order, with the other modes and the reset
 //! (ADR 0032). So are the flags of the kitty keyboard protocol, which the
 //! programs ask for ([`super::keyboard`]).
+//!
+//! And so is what the programs ask about the theme, which only meiga knows
+//! (subphase 10.2, ADR 0067): whether it is dark or light (`CSI ? 996 n`),
+//! and that it tells them when it changes (`?2031`), which the terminal does
+//! ([`super::Terminal::set_theme`]).
 
 use std::sync::Mutex;
 
@@ -39,10 +44,18 @@ use alacritty_terminal::vte::ansi::{
 use super::cluster::{self, Run};
 use super::keyboard::{self, Keyboard};
 use super::title::Titles;
-use super::{Listener, Pending, link, lock, resize};
+use super::{Listener, Pending, link, lock, resize, scheme_report};
+use crate::color::Palette;
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
+
+/// The private mode of a program that wants to know when the theme changes.
+const SCHEME_REPORTS: u16 = 2031;
+
+/// The question of a program that wants to know whether the theme is dark
+/// or light, which [`super::limit`] passes on without its `?`.
+const SCHEME_QUESTION: usize = 996;
 
 /// `?1049`: the alternate screen, which also saves and gives back the
 /// cursor.
@@ -70,6 +83,10 @@ pub(super) struct Hooked<'a> {
     pub win32_input: &'a mut bool,
     /// What the program asked for with the kitty keyboard protocol.
     pub keyboard: &'a mut Keyboard,
+    /// The program wants to know when the theme changes.
+    pub scheme_reports: &'a mut bool,
+    /// The colours of the theme.
+    pub theme: &'a Palette,
     /// Where the answers for the program wait, in order, also the ones of
     /// `alacritty_terminal` ([`Listener`]).
     pub pending: &'a Mutex<Pending>,
@@ -238,7 +255,6 @@ impl Handler for Hooked<'_> {
         fn move_up(&mut self, rows: usize);
         fn move_down(&mut self, rows: usize);
         fn identify_terminal(&mut self, intermediate: Option<char>);
-        fn device_status(&mut self, kind: usize);
         fn move_forward(&mut self, columns: usize);
         fn move_backward(&mut self, columns: usize);
         fn move_down_and_cr(&mut self, rows: usize);
@@ -261,7 +277,6 @@ impl Handler for Hooked<'_> {
         fn set_mode(&mut self, mode: Mode);
         fn unset_mode(&mut self, mode: Mode);
         fn report_mode(&mut self, mode: Mode);
-        fn report_private_mode(&mut self, mode: PrivateMode);
         fn set_keypad_application_mode(&mut self);
         fn unset_keypad_application_mode(&mut self);
         fn configure_charset(&mut self, index: CharsetIndex, charset: StandardCharset);
@@ -277,6 +292,36 @@ impl Handler for Hooked<'_> {
         fn set_modify_other_keys(&mut self, mode: ModifyOtherKeys);
         fn report_modify_other_keys(&mut self);
         fn set_scp(&mut self, path: ScpCharPath, update: ScpUpdateMode);
+    }
+
+    /// DSR: the program asks for the status, or where the cursor is; or,
+    /// with `CSI ? 996 n`, whether the theme is dark or light.
+    #[inline]
+    fn device_status(&mut self, kind: usize) {
+        self.run.end();
+        if kind == SCHEME_QUESTION {
+            lock(self.pending).respond(scheme_report(self.theme));
+        } else {
+            <Term<Listener> as Handler>::device_status(self.term, kind);
+        }
+    }
+
+    /// DECRQM, `CSI ? mode $ p`: the program asks whether a mode is on, and
+    /// so whether the terminal has it. `alacritty_terminal` has no reports of
+    /// the theme.
+    #[inline]
+    fn report_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
+        if mode == PrivateMode::Unknown(SCHEME_REPORTS) {
+            let answer = if *self.scheme_reports {
+                "\x1b[?2031;1$y"
+            } else {
+                "\x1b[?2031;2$y"
+            };
+            lock(self.pending).respond(answer);
+        } else {
+            <Term<Listener> as Handler>::report_private_mode(self.term, mode);
+        }
     }
 
     /// `CSI ? u`: the program asks for the flags of the kitty keyboard
@@ -489,7 +534,7 @@ impl Handler for Hooked<'_> {
     /// drops a wrap that only `alacritty_terminal` leaves pending, after a
     /// character written in the last column without autowrap, which ConPTY
     /// never delays then; one that DECRC gave back stays. `?9001h` turns
-    /// win32-input-mode on.
+    /// win32-input-mode on, and `?2031h`, the reports of the theme.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
@@ -511,8 +556,10 @@ impl Handler for Hooked<'_> {
             self.keep_only_colours();
         }
         self.follow_column_mode(mode);
-        if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
-            *self.win32_input = true;
+        match mode {
+            PrivateMode::Unknown(WIN32_INPUT_MODE) => *self.win32_input = true,
+            PrivateMode::Unknown(SCHEME_REPORTS) => *self.scheme_reports = true,
+            _ => {}
         }
     }
 
@@ -523,7 +570,8 @@ impl Handler for Hooked<'_> {
     /// `alacritty_terminal` does nothing, it gives the cursor back, as
     /// DECRC, as ConPTY. A new size also resets the scrolling region. The
     /// flags of the keyboard of the alternate screen go with it. `?7l`
-    /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off.
+    /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off,
+    /// and `?2031l`, the reports of the theme.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
@@ -541,8 +589,10 @@ impl Handler for Hooked<'_> {
             self.term.grid_mut().cursor.input_needs_wrap = false;
         }
         self.follow_column_mode(mode);
-        if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
-            *self.win32_input = false;
+        match mode {
+            PrivateMode::Unknown(WIN32_INPUT_MODE) => *self.win32_input = false,
+            PrivateMode::Unknown(SCHEME_REPORTS) => *self.scheme_reports = false,
+            _ => {}
         }
         if !self.term.mode().contains(TermMode::ALT_SCREEN)
             && let Some(primary) = self.primary.take()
@@ -566,12 +616,12 @@ impl Handler for Hooked<'_> {
 
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
-    /// screen again, and win32-input-mode is off, as every mode, and so are
-    /// the flags of the keyboard, also the ones that programs saved; the
-    /// character set that maps the characters is G0 again, also the one
-    /// that the cursor saved in each screen. The title, and the ones that
-    /// the program saved, stay. The command line of the last prompt is not
-    /// where it was.
+    /// screen again, and win32-input-mode and the reports of the theme are
+    /// off, as every mode, and so are the flags of the keyboard, also the
+    /// ones that programs saved; the character set that maps the characters
+    /// is G0 again, also the one that the cursor saved in each screen. The
+    /// title, and the ones that the program saved, stay. The command line of
+    /// the last prompt is not where it was.
     #[inline]
     fn reset_state(&mut self) {
         self.run.end();
@@ -579,6 +629,7 @@ impl Handler for Hooked<'_> {
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
+        *self.scheme_reports = false;
         *self.keyboard = Keyboard::default();
         *self.written = true;
         if self.primary.take().is_some() {
