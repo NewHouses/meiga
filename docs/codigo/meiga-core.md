@@ -26123,9 +26123,9 @@ fn items(layout: &Layout, index: usize) -> Vec<(Item, Rect)> {
 | `a_long_label_does_not_take_more_than_half_of_the_row` | Un nome longo ocupa as súas liñas, e non máis da metade da fila. |
 | `what_the_page_says_goes_at_the_bottom_and_the_rows_end_above_it` | A nota de abaixo, en dúas liñas, coa súa liña; as filas e a barra rematan enriba. |
 | `the_rows_scroll_as_far_as_they_go` | O desprazamento ata os dous finais, as filas que se ven en cada sitio, e que non se despraza o que cabe. |
-| `a_row_shows_whole_when_the_keyboard_goes_to_it` | `reveal`: só o que fai falta, desde arriba e desde abaixo, a primeira fila co texto da sección, e a parte se a fila non cabe. |
+| `a_row_shows_whole_when_the_keyboard_goes_to_it` | `reveal`: só o que fai falta, desde arriba e desde abaixo, a primeira fila co texto da sección, e a parte se a fila non cabe, tamén a última carta, que vai debaixo das primeiras; unha fila tan alta coma o lugar vese enteira. |
 | `the_pointer_is_on_what_it_can_press` | `part_at` en cada parte; o × enriba do seu atallo; e o que se desprazou fóra da vista non está debaixo da barra nin da nota. |
-| `the_parts_grow_with_the_scale` | As medidas ao 150 %, que o lugar do arquivo queda tan lonxe do fondo da columna coma do seu lado, e que o lado dun signo e a súa liña son os dous pares ou os dous impares. |
+| `the_parts_grow_with_the_scale` | As medidas ao 150 %, que o lugar do arquivo queda tan lonxe do fondo da columna coma do seu lado, e que o lado dun signo e a súa liña son os dous pares ou os dous impares, tamén ao 115 %, onde o lado mide un píxel menos. |
 | `the_parts_of_every_page_stay_in_their_room` | **Todas as páxinas**: as tres seccións a catro escalas e en sete anchos de xanela, con e sen un atallo agardando, ao principio e ao final do desprazamento. Cada parte está dentro da súa fila, ningunha toca outra nin o texto, e o texto cabe no seu sitio (`check`). |
 | `a_window_without_room_has_a_page_all_the_same` | Unha xanela sen sitio, de 0 × 0 ou cunha fonte sen celas, tampouco rompe nada. |
 

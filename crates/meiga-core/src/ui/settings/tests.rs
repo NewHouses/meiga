@@ -505,6 +505,22 @@ fn a_row_shows_whole_when_the_keyboard_goes_to_it() {
     assert!(layout.reveal(1, Item::Switch));
     let switch = layout.item(1, Item::Switch).unwrap();
     assert!(layout.view().contains(switch));
+    // The part that it says: in a narrow page, the last card goes below the
+    // first ones.
+    let window = Rect::new(0, 36, 500, 112);
+    let mut layout = page_of(window, Section::Appearance, &rows);
+    assert!(layout.reveal(0, Item::Card(3)));
+    let [first, last] = [0, 3].map(|card| layout.item(0, Item::Card(card)).unwrap());
+    assert!(last.top >= first.bottom);
+    assert!(layout.view().contains(last));
+
+    // One that is just as high as the view shows whole.
+    let height = layout.row(4).height() as i32;
+    let window = Rect::new(0, 36, 500, 36 + height);
+    let mut layout = page_of(window, Section::Appearance, &rows);
+    assert!(layout.reveal(4, Item::Less));
+    assert_eq!(layout.row(4).top, layout.view().top);
+    assert_eq!(layout.row(4).bottom, layout.view().bottom);
 }
 
 #[test]
@@ -590,8 +606,12 @@ fn the_parts_grow_with_the_scale() {
     assert_eq!(layout.wheel_line(), 48);
     let room = Rect::new(100, 100, 200, 140);
     assert_eq!(layout.focus(room), (Rect::new(95, 95, 205, 145), 3));
-    // The side of a glyph and its line are both even, or both odd.
+    // The side of a glyph and its line are both even, or both odd: at 115 %
+    // it is a pixel smaller than its 10.
     assert_eq!(layout.glyph(room).size(), Size::new(14, 14));
+    let layout = Layout::new(page, 110, Size::new(8, 18), 14, &content);
+    assert_eq!(layout.stroke(), 1);
+    assert_eq!(layout.glyph(room).size(), Size::new(9, 9));
 }
 
 /// The parts of a page at every scale, in windows of several sizes, stay in
