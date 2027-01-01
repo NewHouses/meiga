@@ -891,7 +891,8 @@ impl TerminalView {
     }
 
     /// The next frame draws the whole window again: the tab bar changed
-    /// height, so the view is at another place of it.
+    /// height, or the column of the tabs width, so the view is at another
+    /// place of it.
     pub const fn redraw(&mut self) {
         self.redraw = true;
     }
@@ -1033,20 +1034,22 @@ impl TerminalView {
     }
 
     /// Takes the rows of the screen that moved, in a window where the view
-    /// starts at the row of pixels `top`, and what changed with them, for the
-    /// frame to move them ([`TerminalView::take_moved`]). Returns whether some
-    /// did.
-    fn note_moved(&mut self, top: i32) -> bool {
+    /// starts at `origin`, and what changed with them, for the frame to move
+    /// them ([`TerminalView::take_moved`]). Returns whether some did.
+    fn note_moved(&mut self, origin: Point) -> bool {
         let Some(moves) = self.screen.moves() else {
             return false;
         };
-        let origin = grid_origin(self.dpi).y.saturating_add(top);
-        let corner = Point::new(grid_origin(self.dpi).x, origin);
+        let margin = grid_origin(self.dpi);
+        let corner = Point::new(
+            margin.x.saturating_add(origin.x),
+            margin.y.saturating_add(origin.y),
+        );
         let area = |(row, columns)| cells_area(self.cell, row, columns).offset(corner);
         let moved = &mut self.moved;
         moved.clear();
         // The view is inside the window.
-        moved.top = origin.max(0) as u32;
+        moved.top = corner.y.max(0) as u32;
         moved.height = self.cell.height;
         moved.origins.extend_from_slice(moves.origins());
         moves
@@ -1062,16 +1065,20 @@ impl TerminalView {
             (moves.unscrolled().map(area)).for_each(|area| moved.unscrolled.add(area));
         }
         // The rows move from one side of the window to the other. On the
-        // sides of the grid there is only the background, and the strip of
-        // the scroll bar, which has to be drawn again.
-        let strip = self.mouse.bar().strip().offset(Point::new(0, top));
+        // sides of the grid there is only the background, the strip of the
+        // scroll bar and, on the left of the view, the column of the tabs, if
+        // they are in one: both have to be drawn again.
+        let strip = self.mouse.bar().strip().offset(origin);
         let size = self.screen.size();
         let last = area((size.rows.saturating_sub(1), Columns::default()));
         moved.stale.add(strip.intersection(Rect {
-            top: origin,
+            top: corner.y,
             bottom: last.bottom,
             ..strip
         }));
+        moved
+            .stale
+            .add(Rect::new(0, corner.y, origin.x, last.bottom));
         true
     }
 
@@ -1111,9 +1118,9 @@ impl TerminalView {
     /// [`frames::ALL`] when all of it did. Returns when it has to be brought
     /// up to date again, if it has to.
     ///
-    /// If the frame can move its rows of text, `top` is the row of pixels of
-    /// the window where the view starts: when some of them move, `damage`
-    /// does not get what changed in the grid, and
+    /// If the frame can move its rows of text, `origin` is the point of the
+    /// window where the view starts: when some of them move, `damage` does
+    /// not get what changed in the grid, and
     /// [`TerminalView::take_moved`] gives it. The rows do not move on the
     /// gradient, because their background depends on where they are, nor for
     /// the moment that the flash of the bell is over them.
@@ -1121,11 +1128,11 @@ impl TerminalView {
         &mut self,
         window: &Window,
         now: Instant,
-        top: Option<i32>,
+        origin: Option<Point>,
         damage: &mut dyn FnMut(Rect),
     ) -> Option<Instant> {
-        let top = top.filter(|_| self.gradient.is_none() && self.flash.is_none());
-        self.screen.follow_moves(top.is_some());
+        let origin = origin.filter(|_| self.gradient.is_none() && self.flash.is_none());
+        self.screen.follow_moves(origin.is_some());
         let resize = self.resize_grid(now);
         let (sync, clipboard, tick, history) = {
             let mut shared = lock(&self.shared);
@@ -1172,7 +1179,7 @@ impl TerminalView {
             // Also the margins, which have the colour of the background, and
             // the tab bar, whose active tab has it too.
             damage(frames::ALL);
-        } else if top.is_some_and(|top| self.note_moved(top)) {
+        } else if origin.is_some_and(|origin| self.note_moved(origin)) {
             self.has_moved = true;
         } else {
             for (row, columns) in self.screen.changes() {
@@ -2051,12 +2058,12 @@ mod tests {
         );
         view.screen.follow_moves(true);
         lock(&view.shared).terminal.copy_damage(&mut view.screen);
-        assert!(!view.note_moved(30));
+        assert!(!view.note_moved(Point::new(0, 30)));
         view.screen.clear_changes();
 
         lock(&view.shared).terminal.feed(b"\r\nsix");
         lock(&view.shared).terminal.copy_damage(&mut view.screen);
-        assert!(view.note_moved(30));
+        assert!(view.note_moved(Point::new(0, 30)));
         let (w, h) = (cell.width as i32, cell.height as i32);
         let rows = |rows: Range<i32>, columns: i32| {
             Rect::new(8, 38 + rows.start * h, 8 + columns * w, 38 + rows.end * h)
@@ -2077,7 +2084,7 @@ mod tests {
         // left of before.
         lock(&view.shared).terminal.scroll(Scroll::Rows(1));
         lock(&view.shared).terminal.copy_damage(&mut view.screen);
-        assert!(view.note_moved(30));
+        assert!(view.note_moved(Point::new(0, 30)));
         let down = [None, Some(0), Some(1), Some(2), Some(3)];
         assert_eq!(view.moved.origins, down);
         assert_eq!(view.moved.stale.rects(), [rows(0..1, 20), strip]);

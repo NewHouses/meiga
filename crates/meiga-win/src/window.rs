@@ -34,20 +34,20 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnableMenuItem, FlashWindow, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
     GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement,
     GetWindowRect, HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP,
-    HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer, LoadCursorW,
-    MB_DEFBUTTON2, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_OKCANCEL, MF_BYCOMMAND, MF_ENABLED,
-    MF_GRAYED, MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW, MsgWaitForMultipleObjectsEx,
-    PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, QS_ALLINPUT, RegisterClassExW,
-    SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE,
-    SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK,
-    SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH,
-    SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
-    SPI_SETWORKAREA, SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED,
-    SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor,
-    SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPlacement, SetWindowPos,
-    SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-    TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
+    HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDC_SIZEWE, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer,
+    LoadCursorW, MB_DEFBUTTON2, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_OKCANCEL, MF_BYCOMMAND,
+    MF_ENABLED, MF_GRAYED, MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW,
+    MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage,
+    QS_ALLINPUT, RegisterClassExW, SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE,
+    SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER,
+    SM_CYDOUBLECLK, SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT,
+    SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME, SPI_GETWHEELSCROLLCHARS,
+    SPI_GETWHEELSCROLLLINES, SPI_SETWORKAREA, SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE,
+    SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA,
+    SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPlacement,
+    SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD,
+    TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
     USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED,
     WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
     WM_EXITSIZEMOVE, WM_GETICON, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
@@ -131,6 +131,8 @@ pub enum Pointer {
     Arrow,
     /// The I-beam of text: the clicks select text.
     Text,
+    /// The arrows to both sides: what is under it can be pulled to them.
+    Resize,
 }
 
 /// A top-level window.
@@ -143,6 +145,7 @@ pub struct Window {
     timer: FrameTimer,
     arrow: HCURSOR,
     text: HCURSOR,
+    resize: HCURSOR,
     /// The pointer over the client area.
     pointer: Cell<HCURSOR>,
     /// Whether the window has the title bar of meiga.
@@ -202,15 +205,16 @@ impl Window {
             return Err(Error::last("GetModuleHandleW"));
         }
 
-        // SAFETY: both are predefined system cursors, which are loaded
+        // SAFETY: all are predefined system cursors, which are loaded
         // without an instance handle, and are never destroyed.
-        let (arrow, text) = unsafe {
+        let (arrow, text, resize) = unsafe {
             (
                 LoadCursorW(ptr::null_mut(), IDC_ARROW),
                 LoadCursorW(ptr::null_mut(), IDC_IBEAM),
+                LoadCursorW(ptr::null_mut(), IDC_SIZEWE),
             )
         };
-        if arrow.is_null() || text.is_null() {
+        if arrow.is_null() || text.is_null() || resize.is_null() {
             return Err(Error::last("LoadCursorW"));
         }
 
@@ -273,6 +277,7 @@ impl Window {
             timer,
             arrow,
             text,
+            resize,
             pointer: Cell::new(arrow),
             custom,
             restored: options.placement.map(|placement| placement.maximized),
@@ -746,6 +751,7 @@ impl Window {
         self.pointer.set(match pointer {
             Pointer::Arrow => self.arrow,
             Pointer::Text => self.text,
+            Pointer::Resize => self.resize,
         });
     }
 

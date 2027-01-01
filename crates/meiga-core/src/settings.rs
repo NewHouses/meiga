@@ -224,7 +224,7 @@ impl Settings<'_> {
         // To the next width of the page, from any other one of the file.
         let width = |next: u16| {
             let next = next.clamp(*Tabs::WIDTH.start(), *Tabs::WIDTH.end());
-            (next != tabs.width).then(|| set(place("width"), next.to_string()))
+            (next != tabs.width).then(|| with_width(next))
         };
         vec![
             row(
@@ -553,6 +553,12 @@ pub fn free(entries: &[Entry], chord: Chord) -> Change {
 pub fn in_mode(mode: Mode) -> Edit {
     let value = Quoted(mode.name()).to_string();
     set(Place::In("appearance", "mode"), value)
+}
+
+/// What writes that the column of the tabs has `width`, in pixels at a scale
+/// of 100 %: pulling its edge does it too.
+pub fn with_width(width: u16) -> Edit {
+    set(Place::In("tabs", "width"), width.to_string())
 }
 
 /// Gives `action` the shortcuts that meiga has for it, and only them: the
