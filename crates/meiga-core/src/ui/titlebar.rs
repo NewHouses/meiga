@@ -49,7 +49,9 @@ pub struct TitleBar {
     /// the button of the explorer, the buttons that scroll the tabs, the
     /// row of tabs as far as the strip shows it, the buttons that open a tab
     /// and the menu of the profiles, and the ones of the theme and of the
-    /// settings. The ones that the bar does not have are empty.
+    /// settings. The ones that the bar does not have are empty: with the
+    /// tabs in a column, it has neither them nor the buttons that scroll
+    /// them (ADR 0069).
     parts: [Rect; 8],
     /// A menu of meiga is open: a click anywhere only closes it, so the bar
     /// does not drag the window, and the buttons of the window are for meiga
@@ -62,9 +64,13 @@ impl TitleBar {
     /// The title bar of the bar of tabs `layout`, while a menu of meiga is
     /// open or not.
     pub fn new(layout: &Layout, menu: bool) -> Self {
-        let scroll = |side| layout.scroll_button(side).unwrap_or(Rect::EMPTY);
+        let bar = layout.bar();
+        let scroll = |side| {
+            let button = layout.scroll_button(side).unwrap_or(Rect::EMPTY);
+            button.intersection(bar)
+        };
         Self {
-            bar: layout.bar(),
+            bar,
             band: i32::try_from(layout.band()).unwrap_or(i32::MAX),
             captions: CaptionButton::ALL.map(|button| layout.caption(button)),
             parts: [
@@ -145,7 +151,7 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::tabbar::{Item, Part};
+    use crate::ui::tabbar::{Column, Item, Part};
 
     /// Three tabs in a window of 1079 pixels, at 100 %, with a band `band`
     /// pixels high: as in the tests of the bar.
@@ -243,7 +249,7 @@ mod tests {
             Some(Part::Caption(CaptionButton::Close)) => Hit::Close,
             Some(Part::Empty) if at.y < band && at.x < corner => Hit::TopLeft,
             Some(Part::Empty) if at.y < band => Hit::Top,
-            Some(Part::Empty) if !menu => Hit::Caption,
+            Some(Part::Empty) if !menu && layout.bar().contains_point(at) => Hit::Caption,
             _ => Hit::Client,
         }
     }
@@ -285,12 +291,25 @@ mod tests {
                 .chain((5..12).map(|index| Item::Tab { index, group: None })),
         );
         crowded.scroll_by(70);
+        // In a column, with few tabs, and with more than it shows.
+        let column = Column {
+            width: 200,
+            bottom: 300,
+            folders: false,
+        };
+        let mut few = grouped.clone();
+        few.set_column(Some(column));
+        let mut many = crowded.clone();
+        many.set_column(Some(column));
+        assert!(!few.overflows() && many.overflows());
         for layout in [
             Layout::new(96, 1079, 3, 0),
             Layout::new(96, 1079, 3, 8),
             scrolled,
             grouped,
             crowded,
+            few,
+            many,
         ] {
             for menu in [false, true] {
                 let bar = TitleBar::new(&layout, menu);

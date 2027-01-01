@@ -1,6 +1,6 @@
 # ADR 0060 · O desprazamento eficiente
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0069](0069-as-tabs-en-vertical.md)
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0010](0010-texto-con-directwrite.md), [ADR 0017](0017-os-fotogramas-por-escritorio-remoto.md), [ADR 0052](0052-os-grafemas-e-os-emoji-en-cor.md), [ADR 0054](0054-os-temas-e-a-aparencia.md), [ADR 0059](0059-os-perfis.md)
 

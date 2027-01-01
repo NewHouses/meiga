@@ -769,7 +769,7 @@ function Get-Bar([int]$Count) {
 # The layout of the settings page, as meiga computes it (see
 # crates/meiga-core/src/ui/settings.rs): all that is below the bar, with a
 # column on the left, and the rows on its right, under a line. In the column,
-# the highlights of the three sections, below the title; in the rows, the
+# the highlights of the four sections, below the title; in the rows, the
 # cards of the four dark themes, in the second row, below its name and its
 # note, a line each, as the ones of the first row, the mode. $Cell is how
 # wide the cells of the text of the bar are, and $Line, how high.
@@ -781,7 +781,7 @@ function Get-Page([int]$Cell, [int]$Line) {
     $column = 16 * $Cell + 2 * ($side + (Get-Scaled 11))
     $between = Get-Scaled 2
     $item = Get-Scaled 28
-    $sections = foreach ($index in 0..2) {
+    $sections = foreach ($index in 0..3) {
         $at = $top + (Get-Scaled 40) + $index * ($item + 2 * $between) + $between
         New-Rect $side $at ($column - $side) ($at + $item)
     }
@@ -1021,7 +1021,7 @@ function Get-BarProblem($Theme, [string]$When) {
 function Get-PageProblem($Theme, [string]$When) {
     $problem = Get-BarProblem $Theme $When
     if ($problem) { return $problem }
-    $column = (Get-Page 7 15).Sections[2]
+    $column = (Get-Page 7 15).Sections[3]
     Get-ColourProblem ($column.Left + (Get-Scaled 8)) ($column.Bottom + (Get-Scaled 12)) `
         (Get-Mix $Theme.Background $Theme.Text 13) "$When, the page"
 }
@@ -1226,15 +1226,15 @@ try {
     }
     Write-Host 'OK: the config.toml that the user writes shows in the page when the window gets the focus back; Down and Right change the size of the font, also while Right repeats, and nothing else in the file: its comments and its other values stay; once the page closes, the characters of the terminal are higher.'
 
-    # 6. A click on the third section shows the shortcuts. Right goes to the
+    # 6. A click on the last section shows the shortcuts. Right goes to the
     # chord of the first one, New tab, and to its button +, and Enter asks
     # for the keys: Esc only stops that. Ctrl+Shift+Y goes to the file, in a
     # table at its end, and does nothing else. When the page closes, it opens
     # a tab.
     Open-Page
     $start = @(Get-Log).Count
-    Send-Click (Get-Middle $page.Sections[2])
-    $null = Assert-Inside $start $page.Rect 'A click on the third section'
+    Send-Click (Get-Middle $page.Sections[3])
+    $null = Assert-Inside $start $page.Rect 'A click on the last section'
     Send-Press $VK_RIGHT, $VK_RIGHT, $VK_RETURN
     Send-Press $VK_ESCAPE
     Assert-Config $changed 'Esc, while the page asked for the keys of a shortcut'

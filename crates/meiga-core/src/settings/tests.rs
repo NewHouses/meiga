@@ -81,7 +81,7 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
     };
     assert_eq!(
         Section::ALL.map(Section::title),
-        ["Appearance", "Terminal", "Shortcuts"]
+        ["Appearance", "Tabs", "Terminal", "Shortcuts"]
     );
     assert_eq!(
         shown(Section::Appearance),
@@ -98,13 +98,21 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
         ]
     );
     assert_eq!(
+        shown(Section::Tabs),
+        [
+            "Layout: Horizontal",
+            "Show the folder of each tab: false",
+            "Width of the column: 200 px",
+            "Show the tabs that are working: true",
+        ]
+    );
+    assert_eq!(
         shown(Section::Terminal),
         [
             "Default profile: PowerShell",
             "Restore the tabs when meiga starts: true",
             "Shell integration: true",
             "Close a tab when its program ends: If it ended well",
-            "Show the tabs that are working: true",
             "Bell: sound: false",
             "Bell: flash: false",
             "Bell: taskbar: true",
@@ -137,7 +145,7 @@ fn a_change_is_what_the_page_shows_after_it() {
             }
         }
     };
-    for section in [Section::Appearance, Section::Terminal] {
+    for section in [Section::Appearance, Section::Tabs, Section::Terminal] {
         for (index, row) in rows(EXAMPLE, section).iter().enumerate() {
             match &row.control {
                 Control::Switch { on, change } => {
@@ -147,6 +155,7 @@ fn a_change_is_what_the_page_shows_after_it() {
                     let expected = match row.label.as_str() {
                         "Font size" => ["11 pt", "13 pt"],
                         "Text gamma" => ["1.4", "1.6"],
+                        "Width of the column" => ["180 px", "220 px"],
                         _ => ["0.4", "0.6"],
                     };
                     for (change, expected) in [less, more].into_iter().zip(expected) {
@@ -234,6 +243,31 @@ fn numbers_go_from_tenth_to_tenth_and_stop_at_the_ends() {
     let size = |value| number("Font size", value);
     assert_eq!(size("6"), ("6 pt".to_owned(), None, some("7")));
     assert_eq!(size("72"), ("72 pt".to_owned(), some("71"), None));
+}
+
+#[test]
+fn the_width_of_the_column_goes_from_one_of_the_page_to_the_next() {
+    for (width, less, more) in [
+        (120, None, Some("140")),
+        (121, Some("120"), Some("140")),
+        (200, Some("180"), Some("220")),
+        (239, Some("220"), Some("240")),
+        (241, Some("240"), Some("260")),
+        (479, Some("460"), Some("480")),
+        (480, Some("460"), None),
+    ] {
+        let text = format!("[tabs]\nwidth = {width}");
+        let change =
+            |value: Option<&str>| value.map(|value| set(Place::In("tabs", "width"), value));
+        assert_eq!(
+            row_of(&text, "Width of the column").control,
+            Control::Number {
+                text: format!("{width} px"),
+                less: change(less),
+                more: change(more),
+            }
+        );
+    }
 }
 
 #[test]

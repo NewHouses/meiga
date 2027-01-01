@@ -19,7 +19,7 @@ mod tests;
 use std::ops::RangeInclusive;
 
 use crate::config::edit::{Edit, Place, Quoted};
-use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps, Mode};
+use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps, Mode, TabLayout, Tabs};
 use crate::profile::Profiles;
 use crate::shortcut::{self, Action, Chord, Entry, Shortcuts};
 use crate::sort::insertion_sort_by;
@@ -29,17 +29,24 @@ use crate::theme::{Scheme, Theme};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
     Appearance,
+    Tabs,
     Terminal,
     Shortcuts,
 }
 
 impl Section {
     /// All of them, in the order of the page.
-    pub const ALL: [Self; 3] = [Self::Appearance, Self::Terminal, Self::Shortcuts];
+    pub const ALL: [Self; 4] = [
+        Self::Appearance,
+        Self::Tabs,
+        Self::Terminal,
+        Self::Shortcuts,
+    ];
 
     pub const fn title(self) -> &'static str {
         match self {
             Self::Appearance => "Appearance",
+            Self::Tabs => "Tabs",
             Self::Terminal => "Terminal",
             Self::Shortcuts => "Shortcuts",
         }
@@ -48,7 +55,7 @@ impl Section {
     /// What goes above its rows: how they work, if it does not show.
     pub const fn note(self) -> &'static str {
         match self {
-            Self::Appearance | Self::Terminal => "",
+            Self::Appearance | Self::Tabs | Self::Terminal => "",
             Self::Shortcuts => {
                 "Click a shortcut to press another one in its place, its \u{d7} to take it \
                  away, or + to add one. A key without a shortcut goes to the program."
@@ -106,6 +113,7 @@ pub struct Card {
 pub enum List {
     Mode,
     Font,
+    TabLayout,
     DefaultProfile,
     CloseOnExit,
     HistorySize,
@@ -123,6 +131,10 @@ pub struct Choice {
 /// The lines of history that the page offers; the file can say others.
 const HISTORY_SIZES: [usize; 5] = [1_000, 5_000, 10_000, 50_000, 100_000];
 
+/// How much the buttons of the page change the width of the column of the
+/// tabs.
+const WIDTH_STEP: u16 = 20;
+
 /// The settings of meiga now: what the page shows.
 #[derive(Clone, Copy, Debug)]
 pub struct Settings<'a> {
@@ -139,6 +151,7 @@ impl Settings<'_> {
     pub fn rows(&self, section: Section) -> Vec<Row> {
         match section {
             Section::Appearance => self.appearance(),
+            Section::Tabs => self.tabs(),
             Section::Terminal => self.terminal(),
             Section::Shortcuts => self.shortcuts(),
         }
@@ -205,6 +218,42 @@ impl Settings<'_> {
         ]
     }
 
+    fn tabs(&self) -> Vec<Row> {
+        let tabs = self.config.tabs;
+        let place = |key| Place::In("tabs", key);
+        // To the next width of the page, from any other one of the file.
+        let width = |next: u16| {
+            let next = next.clamp(*Tabs::WIDTH.start(), *Tabs::WIDTH.end());
+            (next != tabs.width).then(|| with_width(next))
+        };
+        vec![
+            row(
+                "Layout",
+                "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+                self.list(List::TabLayout),
+            ),
+            row(
+                "Show the folder of each tab",
+                "In a second line, below its title. For vertical tabs.",
+                switch(place("folders"), tabs.folders),
+            ),
+            row(
+                "Width of the column",
+                "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+                Control::Number {
+                    text: format!("{} px", tabs.width),
+                    less: width((tabs.width - 1) / WIDTH_STEP * WIDTH_STEP),
+                    more: width((tabs.width / WIDTH_STEP + 1) * WIDTH_STEP),
+                },
+            ),
+            row(
+                "Show the tabs that are working",
+                "A ring turns in them while a command runs, or their program says that it works.",
+                switch(Place::Root("spinner"), self.config.spinner),
+            ),
+        ]
+    }
+
     fn terminal(&self) -> Vec<Row> {
         let config = self.config;
         let bell = config.bell;
@@ -232,11 +281,6 @@ impl Settings<'_> {
                 "Close a tab when its program ends",
                 "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
                 self.list(List::CloseOnExit),
-            ),
-            row(
-                "Show the tabs that are working",
-                "A ring turns in them while a command runs, or their program says that it works.",
-                switch(Place::Root("spinner"), config.spinner),
             ),
             row(
                 "Bell: sound",
@@ -367,6 +411,16 @@ impl Settings<'_> {
             })
             .to_vec(),
             List::Font => Vec::new(),
+            List::TabLayout => [
+                ("Horizontal", TabLayout::Horizontal, "\"horizontal\""),
+                ("Vertical", TabLayout::Vertical, "\"vertical\""),
+            ]
+            .map(|(label, value, written)| Choice {
+                label: label.to_owned(),
+                chosen: config.tabs.layout == value,
+                change: set(Place::In("tabs", "layout"), written),
+            })
+            .to_vec(),
             List::DefaultProfile => {
                 let default = self.profiles.default_index();
                 let profiles = self.profiles.list().iter().enumerate();
@@ -499,6 +553,12 @@ pub fn free(entries: &[Entry], chord: Chord) -> Change {
 pub fn in_mode(mode: Mode) -> Edit {
     let value = Quoted(mode.name()).to_string();
     set(Place::In("appearance", "mode"), value)
+}
+
+/// What writes that the column of the tabs has `width`, in pixels at a scale
+/// of 100 %: pulling its edge does it too.
+pub fn with_width(width: u16) -> Edit {
+    set(Place::In("tabs", "width"), width.to_string())
 }
 
 /// Gives `action` the shortcuts that meiga has for it, and only them: the

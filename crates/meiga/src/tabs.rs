@@ -1,6 +1,7 @@
 //! The tabs of the window: a session for each one, which goes on while the
 //! tab is hidden; the view, which shows the active one (ADR 0019); and the
-//! tab bar, above it (ADR 0020).
+//! tab bar, above it (ADR 0020), with the tabs in it or in a column on the
+//! left of the view (ADR 0069).
 //!
 //! The reader thread of each session gives the output of its program to
 //! the terminal of its tab, also while the tab is hidden, then with a lower
@@ -21,11 +22,17 @@
 //! normal priority, which a hidden tab only keeps while the window holds the
 //! lock.
 //!
-//! The mouse is for the bar or for the terminal: for the one where a button
-//! went down, until it goes up, and otherwise for the one under the
-//! pointer. The terminal gets the events with its own coordinates, from
-//! below the bar. The wheel on the bar scrolls the tabs, while they do not
-//! fit.
+//! The mouse is for the bar, with the column of the tabs if they are in one,
+//! or for the terminal: for the one where a button went down, until it goes
+//! up, and otherwise for the one under the pointer. The terminal gets the
+//! events with its own coordinates, from its top-left corner. The wheel on
+//! the tabs scrolls them, while they do not fit.
+//!
+//! The settings say where the tabs go, in the bar or in a column on the left
+//! of the window, below it (subphase 10.4, ADR 0069). Beside the column, the
+//! terminal, the explorer and the settings page have the rest of the window.
+//! While the left button pulls the edge of the column, the terminal follows
+//! it, and when the button goes up, the new width goes to `config.toml`.
 //!
 //! A new tab runs the default profile or, from the menu of the profiles, the
 //! one that the user chooses (ADR 0022). The first one runs the program of
@@ -64,8 +71,8 @@
 //!
 //! Ctrl+Comma, or the gear on the right of the bar, opens the settings page
 //! over the whole terminal (subphase 10.1, ADR 0066), and closes it, as Esc
-//! does. It gets all the keys that go down, and the mouse below the bar; the
-//! bar works as always, and what takes the user to a tab, as a click on it
+//! does. It gets all the keys that go down, and the mouse on it; the bar
+//! works as always, and what takes the user to a tab, as a click on it
 //! or a new one, closes the page first, and so does the explorer. Each
 //! change of the page goes to `config.toml` at once, and the window takes
 //! what the file says then, as when it changes in an editor (subphase 8.4).
@@ -153,7 +160,7 @@ use meiga_core::model::{
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
 use meiga_core::saved::{self, Session};
-use meiga_core::settings::in_mode;
+use meiga_core::settings::{in_mode, with_width};
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
@@ -303,12 +310,12 @@ pub enum TabAction {
     CloseOthers(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     CloseAllButActive,
-    /// Close the tabs on the right of this one, and their sessions, asking
-    /// first if the shells of some of them run a command. If the one that
-    /// is shown is one of them, this one is shown.
+    /// Close the tabs on the right of this one, or below it in a column, and
+    /// their sessions, asking first if the shells of some of them run a
+    /// command. If the one that is shown is one of them, this one is shown.
     CloseToTheRight(TabId),
-    /// Close the tabs on the right of the one that is shown, and their
-    /// sessions: the keyboard asked for it.
+    /// Close the tabs on the right of the one that is shown, or below it in
+    /// a column, and their sessions: the keyboard asked for it.
     CloseRightOfActive,
     /// Start again, in the same tab, the program of this tab, which ended
     /// without closing its tab or could not start (ADR 0024), in the last
@@ -322,6 +329,9 @@ pub enum TabAction {
     /// Go from the dark theme to the light one, or back: its shortcut, or
     /// its button on the tab bar (subphase 10.2).
     SwitchMode,
+    /// The column of the tabs has this width from now on, in pixels at a
+    /// scale of 100 %: the left button let go of its edge (subphase 10.4).
+    ColumnWidth(u16),
     /// Open the settings page, or close it: its shortcut, or its button on
     /// the tab bar (subphase 10.1).
     Settings,
@@ -385,6 +395,7 @@ impl TabAction {
             | Self::CloseRightOfActive
             | Self::CloseGroup(_)
             | Self::SwitchMode
+            | Self::ColumnWidth(_)
             | Self::Settings
             | Self::OpenConfig
             | Self::Minimize
@@ -435,6 +446,9 @@ struct Tab {
     /// The name of `folder`, which the tab shows while its program gives no
     /// title, or only the path of the program (ADR 0036).
     folder_name: Option<String>,
+    /// The path of `folder`, from `~` for the home folder, which the tab
+    /// shows below its title in a column of two lines (ADR 0069).
+    folder_path: Option<String>,
     /// The home folder of Linux, which its name shows as `~`: where the
     /// shell of a `wsl.exe` that starts in it started, which its copies
     /// keep.
@@ -491,6 +505,7 @@ impl Tab {
             folder: None,
             distribution: None,
             folder_name: None,
+            folder_path: None,
             linux_home: None,
             linux_start: false,
             sync_due: None,
@@ -694,9 +709,9 @@ impl Tab {
 
     /// `new` has the last folder of its shell, which it keeps, with its
     /// distribution of WSL, and `home` as the home folder of Windows, for its
-    /// name. Where the shell of a session that started in the home folder of
-    /// Linux started is that one. Returns whether the label of the tab may
-    /// be another one.
+    /// name and its path. Where the shell of a session that started in the
+    /// home folder of Linux started is that one. Returns whether its path is
+    /// another one, and so the label of the tab may be too.
     fn set_folder(&mut self, new: NewFolder, home: Option<&str>) -> bool {
         let NewFolder {
             folder,
@@ -710,10 +725,11 @@ impl Tab {
             Folder::Windows(_) => home,
             Folder::Url { .. } => self.linux_home.as_deref(),
         };
-        let name = folder.name(home).to_owned();
+        let (name, path) = (folder.name(home).to_owned(), folder.path(home));
         self.folder = Some(folder);
         self.distribution = distribution;
-        self.folder_name.replace(name) != self.folder_name
+        self.folder_name = Some(name);
+        self.folder_path.replace(path) != self.folder_path
     }
 
     /// What it runs in the folder of its shell, if its program can start
@@ -977,10 +993,9 @@ impl Tab {
     /// While the tab is hidden: takes its title, if its program gave another
     /// one, and the folder of its shell, if it gave another one, with `home`
     /// as the home folder of Windows, with the priorities of [`Tab::learn`].
-    /// Returns whether its label shows something else now: a title that is
-    /// only the path of its program, as the one that PowerShell gives as an
-    /// administrator, does not (ADR 0036).
-    fn retitle(&mut self, home: Option<&str>) -> bool {
+    /// Returns whether its tab in the bar shows something else now: its
+    /// label, or its folder, if the tabs show `folders` below them.
+    fn retitle(&mut self, home: Option<&str>, folders: bool) -> bool {
         let title = mem::take(&mut self.title_due);
         let folder = mem::take(&mut self.folder_due);
         if !title && !folder {
@@ -1003,7 +1018,7 @@ impl Tab {
         };
         self.set_priority(Priority::BelowNormal);
         let refoldered = new.is_some_and(|new| self.set_folder(new, home));
-        shows_another(retitled, refoldered, showed, self.program_title().is_some())
+        refoldered && folders || self.relabelled(retitled, refoldered, showed)
     }
 
     /// While the tab is hidden: takes only the folder of its shell, if it
@@ -1011,13 +1026,24 @@ impl Tab {
     /// (ADR 0049); its title waits for the next frame. Also a folder whose
     /// wake-up the window did not take yet: the end of the session of the
     /// user (`WM_QUERYENDSESSION`), a message that Windows sends, comes
-    /// before the messages that wait. Returns whether its label shows
-    /// something else now.
-    fn refolder(&mut self, home: Option<&str>) -> bool {
+    /// before the messages that wait. Returns what [`Tab::retitle`] does.
+    fn refolder(&mut self, home: Option<&str>, folders: bool) -> bool {
         self.folder_due = false;
         let refoldered = self.take_folder_now(home, true);
+        let showed = self.program_title().is_some();
+        refoldered && folders || self.relabelled(false, refoldered, showed)
+    }
+
+    /// Whether its label shows something else once it took a title, if
+    /// `retitled`, or the folder of its shell, if `refoldered`. Its name, if
+    /// the user gave it one, goes before them (ADR 0031). Without one, it
+    /// shows the title of its program, unless the title is only the path of
+    /// the program, as the one that PowerShell gives as an administrator (ADR
+    /// 0036), and otherwise the folder: a new title changes it if the title
+    /// showed before, `showed`, or shows now, and a new folder if it does not.
+    fn relabelled(&self, retitled: bool, refoldered: bool, showed: bool) -> bool {
         let shows = self.program_title().is_some();
-        shows_another(false, refoldered, shows, shows)
+        self.name.is_none() && (retitled && (showed || shows) || refoldered && !shows)
     }
 
     /// Brings its spinner up to date at `now` (ADR 0068): asks first whether
@@ -1091,17 +1117,10 @@ impl Label for Tab {
         let works = self.spinner.shows();
         indicator(!self.stopped(), self.bell, works, self.activity)
     }
-}
 
-/// Whether the label of a tab without a name shows something else once it
-/// took a title, if `retitled`, or the folder of its shell, if
-/// `refoldered`. It shows the title of its program, if `shows`, unless the
-/// title is only the path of the program, as the one that PowerShell gives
-/// as an administrator (ADR 0036), and otherwise the folder: a new title
-/// changes it if the title showed before, `showed`, or shows now, and a new
-/// folder if it does not.
-const fn shows_another(retitled: bool, refoldered: bool, showed: bool, shows: bool) -> bool {
-    retitled && (showed || shows) || refoldered && !shows
+    fn folder(&self) -> Option<&str> {
+        self.folder_path.as_deref()
+    }
 }
 
 /// What the tab of a program tells: the end of the program, while it does
@@ -1224,9 +1243,11 @@ pub struct Tabs {
     /// Whether the window has the focus: the caret of a name blinks with it.
     focused: bool,
     shells: Shells,
-    /// The size of the client area of the window: the bar, and below it
-    /// the terminal.
+    /// The size of the client area of the window: the bar, and below it the
+    /// terminal, on the right of the column of the tabs if they are in one.
     client: Size,
+    /// Where the terminal is in it.
+    area: Rect,
     /// While the window is minimized, when it last took the title of the
     /// active tab: it takes it at most once per frame interval.
     retitled_at: Option<Instant>,
@@ -1286,8 +1307,11 @@ impl Tabs {
         frames::set_max_fps(shells.max_fps());
         let cell = font.cell();
         let client = window.client_size()?;
-        let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
-        bar.set_click_settings(window::mouse_settings().clicks);
+        let place = shells.tabs();
+        let mut bar = TabBar::new(&fonts, dpi, client, 1, frame(window, dpi), place)?;
+        let mouse = window::mouse_settings();
+        bar.set_click_settings(mouse.clicks);
+        bar.set_wheel(mouse.wheel_lines);
         bar.set_drag_threshold(window::drag_threshold(dpi));
         bar.set_tip_delay(window::hover_time());
         bar.set_ui(ui);
@@ -1295,9 +1319,10 @@ impl Tabs {
         let mut menu = MenuView::new();
         menu.set_delay(window::menu_delay());
         menu.set_ui(ui);
-        let area = below_bar(client, bar.height());
+        let area = beside_tabs(client, &bar);
+        let size = area.size();
         let new = NewTerminal {
-            grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
+            grid: view::grid_size(size, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
             cell,
             palette: &theme.palette,
             close_on_exit: shells.close_on_exit(),
@@ -1348,7 +1373,7 @@ impl Tabs {
         }
         let shortcuts = shells.shortcuts();
         bar.set_shortcuts(&shortcuts);
-        let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, area, shortcuts);
+        let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, size, shortcuts);
         view.set_theme(&theme, appearance.gradient);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
@@ -1375,6 +1400,7 @@ impl Tabs {
             focused: false,
             shells,
             client,
+            area,
             retitled_at: None,
             answers: Vec::new(),
             closing: false,
@@ -1433,10 +1459,10 @@ impl Tabs {
         let Self {
             tabs, bar, shells, ..
         } = self;
-        let home = shells.home();
+        let (home, folders) = (shells.home(), bar.shows_folders());
         for (index, (_, tab)) in tabs.contents_mut().enumerate() {
-            if index != active && tab.refolder(home) && tab.name.is_none() {
-                bar.label_changed(index);
+            if index != active && tab.refolder(home, folders) {
+                bar.label_changed(index, false);
             }
         }
     }
@@ -1519,32 +1545,56 @@ impl Tabs {
     }
 
     /// The client area of the window has `client` pixels now: the bar has
-    /// its width, and the terminal the rest. If it changed, the menu
-    /// closes. The window may have been maximized or restored, and the bar
-    /// got or lost the band above its tabs: then the terminal is at another
-    /// place, and the next frame draws the whole window again. Returns
-    /// whether that happened while the client area kept its size, when no
-    /// new size asks for that frame.
+    /// its width, the column of the tabs the height below the bar, if they
+    /// are in one, and the terminal the rest. If it changed, the menu closes.
+    /// The window may have been maximized or restored, and the bar got or
+    /// lost the band above its tabs, or be too narrow now for all the column:
+    /// then the terminal is at another place, and the next frame draws the
+    /// whole window again. Returns whether that happened while the client area
+    /// kept its size, when no new size asks for that frame.
     pub fn resized(&mut self, window: &Window, client: Size) -> bool {
         let same = client == self.client;
         if !same {
             self.close_menu(window);
         }
         self.client = client;
-        let height = self.bar.height();
         self.bar.set_frame(frame(window, window.dpi()), &self.tabs);
-        self.bar.resize(client.width, &self.tabs);
-        self.view.resized(below_bar(client, self.bar.height()));
-        let moved = self.bar.height() != height;
+        self.bar.resize(client, &self.tabs);
+        let moved = self.take_area();
+        same && moved
+    }
+
+    /// The terminal goes where the bar leaves it room now, with the panel of
+    /// the explorer, or the settings page, which stays open. If it starts at
+    /// another place, the next frame draws the whole window again. Returns
+    /// whether it does.
+    fn take_area(&mut self) -> bool {
+        let area = beside_tabs(self.client, &self.bar);
+        let before = mem::replace(&mut self.area, area);
+        self.view.resized(area.size());
+        let (dpi, cell) = (self.view.dpi(), self.bar.cell());
+        self.explorer.place(area, dpi, cell);
+        self.settings.place(area, dpi, cell);
+        let moved = (area.left, area.top) != (before.left, before.top);
         if moved {
             self.view.redraw();
         }
-        // The panel of the explorer, or the settings page, stays open, in
-        // its new place.
-        let (area, dpi, cell) = (self.terminal_area(), self.view.dpi(), self.bar.cell());
-        self.explorer.place(area, dpi, cell);
-        self.settings.place(area, dpi, cell);
-        same && moved
+        moved
+    }
+
+    /// The mouse may have moved the edge of the column of the tabs, or put it
+    /// back: the terminal starts after it.
+    fn follow_edge(&mut self) {
+        if beside_tabs(self.client, &self.bar) != self.area {
+            self.take_area();
+        }
+    }
+
+    /// The tabs go where `config.toml` says now, in the bar or in a column,
+    /// and the terminal beside them.
+    fn place_tabs(&mut self) {
+        self.bar.set_place(&self.tabs, self.shells.tabs());
+        self.take_area();
     }
 
     /// The window moved to a monitor with `dpi`: the bar and the view are
@@ -1560,12 +1610,10 @@ impl Tabs {
         if let Some(editor) = &mut self.editor {
             editor.set_dpi(dpi);
         }
-        // The bar can have another height: until the new size comes, the
-        // terminal has the rest of the same window.
-        self.view.resized(below_bar(self.client, self.bar.height()));
-        let (area, cell) = (self.terminal_area(), self.bar.cell());
-        self.explorer.place(area, dpi, cell);
-        self.settings.place(area, dpi, cell);
+        // The bar can have another height, and the column of the tabs another
+        // width: until the new size comes, the terminal has the rest of the
+        // same window.
+        self.take_area();
     }
 
     /// The window moved on the screen: a press of the left button on a tab
@@ -1583,8 +1631,8 @@ impl Tabs {
     /// the window gets the focus again (ADR 0031). With it, the bar, the
     /// editing and the explorer read again how fast two clicks are a double
     /// click, the bar also how far the pointer goes before it drags a tab,
-    /// and how long it stays on a button before its tooltip shows, the
-    /// explorer and the settings page how far the wheel scrolls, the editing
+    /// how long it stays on a button before its tooltip shows, and how far the
+    /// wheel scrolls, as the explorer and the settings page do, the editing
     /// and the explorer how their caret blinks, and the menus how long the
     /// pointer waits on an item before its submenu opens or closes (ADR
     /// 0046), which can change while meiga runs; and meiga reads
@@ -1600,6 +1648,7 @@ impl Tabs {
         } else if !self.focused {
             let mouse = window::mouse_settings();
             self.bar.set_click_settings(mouse.clicks);
+            self.bar.set_wheel(mouse.wheel_lines);
             self.bar
                 .set_drag_threshold(window::drag_threshold(window.dpi()));
             self.bar.set_tip_delay(window::hover_time());
@@ -1630,14 +1679,14 @@ impl Tabs {
     /// and takes what it says at once, in all the tabs (subphase 8.4): the
     /// theme, its gradient, how the text mixes with its background, the
     /// font, the characters that meiga draws itself, the shortcuts, the
-    /// frames per second, how the bell warns, whether the tabs show their
-    /// spinner, which ends close them, the folders that the search of the
-    /// explorer skips, and whether meiga saves the session. The running
-    /// programs keep their profile and their shell integration; the new tabs
-    /// run the profiles of the file. Returns the text of the problems of the
-    /// file, if it has any: also when meiga could not read it, and keeps the
-    /// configuration that it had; and after them, why it did not restore the
-    /// file of the session that it took.
+    /// frames per second, how the bell warns, where the tabs go and whether
+    /// they show their spinner, which ends close them, the folders that the
+    /// search of the explorer skips, and whether meiga saves the session. The
+    /// running programs keep their profile and their shell integration; the
+    /// new tabs run the profiles of the file. Returns the text of the problems
+    /// of the file, if it has any: also when meiga could not read it, and
+    /// keeps the configuration that it had; and after them, why it did not
+    /// restore the file of the session that it took.
     fn reload(&mut self) -> Option<String> {
         let before = self.shells.appearance().clone();
         let saved = self.shells.session();
@@ -1669,6 +1718,7 @@ impl Tabs {
         self.view.set_shortcuts(shortcuts);
         frames::set_max_fps(self.shells.max_fps());
         self.explorer.set_ignored(self.shells.ignored());
+        self.place_tabs();
         // The bar, and the terminal, with the colours of the theme.
         self.view.redraw();
         if self.settings.is_open() {
@@ -1677,16 +1727,16 @@ impl Tabs {
         (report, trouble)
     }
 
-    /// Writes `edits`, what the settings page or the button of the theme
-    /// asked for, in `config.toml`, and takes what the file says then at
-    /// once, in all the tabs, as when it changes in an editor (subphase
-    /// 10.1). If meiga cannot write it, all stays as it was, and the page
-    /// tells why, or a message box if it is not open. The file may have
-    /// changed since meiga last read it, as when a program writes it while
-    /// this window has the focus: a message box tells the problems of that
-    /// version first, as [`Self::focus`] does, and why meiga did not restore
-    /// the file of the session, if it took it now. Returns whether there was
-    /// one.
+    /// Writes `edits`, what the settings page, the button of the theme or
+    /// the edge of the column of the tabs asked for, in `config.toml`, and
+    /// takes what the file says then at once, in all the tabs, as when it
+    /// changes in an editor (subphase 10.1). If meiga cannot write it, all
+    /// stays as it was, and the page tells why, or a message box if it is
+    /// not open. The file may have changed since meiga last read it, as when
+    /// a program writes it while this window has the focus: a message box
+    /// tells the problems of that version first, as [`Self::focus`] does, and
+    /// why meiga did not restore the file of the session, if it took it now.
+    /// Returns whether there was one.
     fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         let report = self.reload();
         let before = self.shells.appearance().clone();
@@ -1886,7 +1936,7 @@ impl Tabs {
         self.explorer.set_distribution(distribution);
         self.explorer.open(
             &folder,
-            self.terminal_area(),
+            self.area,
             self.view.dpi(),
             self.bar.cell(),
             explorer::Settings {
@@ -1971,7 +2021,7 @@ impl Tabs {
             .set_wheel(window::mouse_settings().wheel_lines);
         self.settings.open(
             self.settings_now(),
-            self.terminal_area(),
+            self.area,
             self.view.dpi(),
             self.bar.cell(),
         );
@@ -2029,14 +2079,6 @@ impl Tabs {
             redraw: changed || self.settings.has_damage() || self.bar.has_damage(),
             dialog,
             ..Response::default()
-        }
-    }
-
-    /// The part of the window below the bar, where the terminal is.
-    fn terminal_area(&self) -> Rect {
-        Rect {
-            top: coordinate(self.bar.height()),
-            ..Rect::from_size(self.client)
         }
     }
 
@@ -2199,10 +2241,10 @@ impl Tabs {
     /// the code typed with it on the numeric keypad. The settings page gets
     /// them as a menu does, but the menu that opens over it goes first
     /// (subphase 10.1). While the left button drags a tab or a group on the
-    /// bar, an Esc that goes down puts it back, and is for nobody else,
-    /// neither while it repeats nor when it goes up; one that was down
-    /// before, for the program or for meiga, does nothing to the drag while
-    /// it repeats (subphases 6.4 and 6.5).
+    /// bar, or the edge of the column of the tabs, an Esc that goes down puts
+    /// it back, and is for nobody else, neither while it repeats nor when it
+    /// goes up; one that was down before, for the program or for meiga, does
+    /// nothing to the drag while it repeats (subphases 6.4, 6.5 and 10.4).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if event.down
             && event.key == VK_ESCAPE
@@ -2210,6 +2252,7 @@ impl Tabs {
             && self.bar.cancel_drag(&self.tabs)
         {
             self.view.take_shortcut_key(event);
+            self.follow_edge();
             return redraw(self.bar.has_damage());
         }
         if self.editor.is_some() {
@@ -2405,7 +2448,7 @@ impl Tabs {
             return false;
         };
         let place = Place {
-            area: self.bar.text_area(index, tab.indicator()),
+            area: self.bar.text_area(index, tab),
             cell: self.bar.cell(),
         };
         let settings = Settings::read(window.dpi());
@@ -2420,7 +2463,7 @@ impl Tabs {
         editor.ignore(self.view.keys_down());
         self.editor = Some(editor);
         self.view.set_editing(true, now);
-        self.bar.label_changed(index);
+        self.bar.label_changed(index, false);
         true
     }
 
@@ -2505,7 +2548,7 @@ impl Tabs {
                 window.set_title(tab.window_title());
             }
         }
-        self.bar.label_changed(index);
+        self.bar.label_changed(index, shown);
         true
     }
 
@@ -2561,7 +2604,7 @@ impl Tabs {
         let exit = tab.exit.take();
         let rang = tab.take_bell();
         if marked {
-            self.bar.label_changed(index);
+            self.bar.label_changed(index, false);
         }
         if rang {
             self.ring(window, false, now);
@@ -2586,7 +2629,7 @@ impl Tabs {
                 shown_exit.take().or_else(|| tab.exit.take())
             } else {
                 if tab.learn(now, &mut self.answers) {
-                    self.bar.label_changed(index);
+                    self.bar.label_changed(index, false);
                     changed = true;
                 }
                 changed |= tab.awaits_frame();
@@ -2636,17 +2679,16 @@ impl Tabs {
         if shown {
             self.view.program_ended();
         }
-        self.bar.label_changed(index);
+        self.bar.label_changed(index, false);
         true
     }
 
     /// Takes the title of the active tab, if its program gave another one,
     /// and the folder of its shell, if it gave another one, for the window
-    /// and the bar, unless the tab has a name, which they show instead (ADR
-    /// 0031 and ADR 0036). They draw it again only if it shows something
-    /// else: a title that is only the path of the program, as the one that
-    /// PowerShell gives as an administrator, does not. The frames come here
-    /// only when something may have changed it ([`TerminalView::pending`]).
+    /// and the bar, which draw them again only if they show something else
+    /// (`Tab::relabelled`), also the folder alone, if the tabs show it below
+    /// their titles. The frames come here only when something may have changed
+    /// it ([`TerminalView::pending`]).
     fn retitle_active(&mut self, window: &Window) {
         let index = self.tabs.active_index();
         let id = self.tabs.active().id();
@@ -2658,26 +2700,27 @@ impl Tabs {
                 .view
                 .take_folder(tab.folder.as_ref(), tab.distribution.as_ref())
                 .is_some_and(|new| tab.set_folder(new, home));
-            let shows = tab.program_title().is_some();
-            if shows_another(retitled, refoldered, showed, shows) && tab.name.is_none() {
+            let relabelled = tab.relabelled(retitled, refoldered, showed);
+            if relabelled {
                 window.set_title(tab.window_title());
-                self.bar.label_changed(index);
+            }
+            if relabelled || refoldered && self.bar.shows_folders() {
+                self.bar.label_changed(index, relabelled);
             }
         }
     }
 
     /// Takes the titles that the programs of the hidden tabs gave, and the
-    /// folders of their shells, for the bar, which shows them in the tabs
-    /// without a name.
+    /// folders of their shells, for the bar.
     fn retitle_hidden(&mut self) {
         let active = self.tabs.active_index();
         let Self {
             tabs, bar, shells, ..
         } = self;
-        let home = shells.home();
+        let (home, folders) = (shells.home(), bar.shows_folders());
         for (index, (_, tab)) in tabs.contents_mut().enumerate() {
-            if index != active && tab.retitle(home) && tab.name.is_none() {
-                bar.label_changed(index);
+            if index != active && tab.retitle(home, folders) {
+                bar.label_changed(index, false);
             }
         }
     }
@@ -2698,7 +2741,7 @@ impl Tabs {
             tab.work_due |= active_due && !hidden;
             let (changed, shows_at) = tab.update_work(hidden, spins, now);
             if changed {
-                bar.label_changed(index);
+                bar.label_changed(index, false);
             }
             next = earliest(next, shows_at);
         }
@@ -2710,6 +2753,7 @@ impl Tabs {
     /// reach the tabs: no button of the mouse is followed any more.
     pub fn dialog_closed(&mut self, window: &Window) {
         self.bar.capture_lost(&self.tabs);
+        self.follow_edge();
         self.settings.capture_lost();
         self.view.dialog_closed(window);
     }
@@ -2891,6 +2935,16 @@ impl Tabs {
                 window.toggle_maximize();
                 return redraw(self.bar.has_damage());
             }
+            TabAction::ColumnWidth(width) => {
+                let dialog = self.change_config(window, &[with_width(width)]);
+                // If the file did not take it, the width that it had.
+                self.place_tabs();
+                return Response {
+                    redraw: self.bar.has_damage(),
+                    dialog,
+                    ..Response::default()
+                };
+            }
             // The window asks first, if it has to (`close_requested`).
             TabAction::CloseWindow => {
                 window.close();
@@ -2969,18 +3023,19 @@ impl Tabs {
     /// Takes now the folder of the shell of the tab `id`, if it gave another
     /// one, as the next frame would, for its copy or the restart of its
     /// program, which start there (ADR 0036): the keys may come before the
-    /// frame. Its label, and the title of the window if it is shown, follow.
+    /// frame. Its tab, and the title of the window if it is shown, follow.
     fn refolder(&mut self, window: &Window, id: TabId) {
         let shown = id == self.tabs.active().id();
         let home = self.shells.home();
         let (Some(index), Some(tab)) = (self.tabs.index_of(id), self.tabs.get_mut(id)) else {
             return;
         };
-        if tab.take_folder_now(home, !shown) && tab.name.is_none() {
-            self.bar.label_changed(index);
-            if shown {
+        if tab.take_folder_now(home, !shown) {
+            let titled = shown && tab.name.is_none();
+            if titled {
                 window.set_title(tab.window_title());
             }
+            self.bar.label_changed(index, titled);
         }
     }
 
@@ -3070,7 +3125,7 @@ impl Tabs {
         } else {
             tab.set_priority(Priority::BelowNormal);
         }
-        self.bar.label_changed(index);
+        self.bar.label_changed(index, shown);
         true
     }
 
@@ -3254,6 +3309,11 @@ impl Tabs {
             })
             .collect();
         let any = !others.is_empty();
+        let after = if self.bar.column_width() > 0 {
+            "Close tabs below"
+        } else {
+            "Close tabs to the right"
+        };
         // The chords of the shortcuts that do the same to the active tab,
         // as Chrome shows them in the menu of any tab.
         let shortcuts = self.view.shortcuts();
@@ -3277,12 +3337,8 @@ impl Tabs {
                 .shortcut(chord(Action::CloseTab)),
             Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1)
                 .shortcut(chord(Action::CloseOtherTabs)),
-            Entry::item(
-                "Close tabs to the right",
-                TabAction::CloseToTheRight(id),
-                index + 1 < count,
-            )
-            .shortcut(chord(Action::CloseTabsToTheRight)),
+            Entry::item(after, TabAction::CloseToTheRight(id), index + 1 < count)
+                .shortcut(chord(Action::CloseTabsToTheRight)),
         ];
         self.menu_tab = Some(id);
         self.menu_group = None;
@@ -3481,6 +3537,7 @@ impl Tabs {
     fn leave_bar(&mut self, window: &Window) {
         if self.bar.is_pressed() {
             self.bar.capture_lost(&self.tabs);
+            self.follow_edge();
             window.release_mouse();
         }
         self.bar.left(&self.tabs);
@@ -3593,7 +3650,7 @@ impl Tabs {
             .filter_map(|(index, (_, tab))| {
                 // What it wrote meanwhile shows now: its tab tells it.
                 if tab.sync_due.is_some_and(|due| due <= now) && tab.learn(now, answers) {
-                    bar.label_changed(index);
+                    bar.label_changed(index, false);
                 }
                 rang |= tab.take_bell();
                 tab.sync_due
@@ -3631,6 +3688,7 @@ impl Tabs {
             Event::MouseLeft | Event::CaptureLost => {
                 if *event == Event::CaptureLost {
                     self.bar.capture_lost(&self.tabs);
+                    self.follow_edge();
                 } else {
                     self.bar.left(&self.tabs);
                 }
@@ -3640,8 +3698,9 @@ impl Tabs {
             }
             _ => return Response::default(),
         };
-        let top = coordinate(self.bar.height());
-        if self.bar.is_pressed() || (at.y < top && !self.view.holds_mouse()) {
+        // Also above the window, while a button is down somewhere else.
+        let on_bar = at.y < self.area.top || self.bar.contains(at);
+        if self.bar.is_pressed() || on_bar && !self.view.holds_mouse() {
             let mut response = self.bar_mouse(window, event, at);
             response.redraw |= self.follow_link(Some(event));
             return response;
@@ -3650,7 +3709,7 @@ impl Tabs {
         if let Event::MouseDown { .. } = event {
             self.bar.forget_clicks();
         }
-        let mut response = self.view.mouse(window, &raised(event, top));
+        let mut response = self.view.mouse(window, &within(event, self.area));
         response.redraw |= self.bar.has_damage() | self.follow_link(Some(event));
         response
     }
@@ -3661,11 +3720,11 @@ impl Tabs {
     /// changed under it; on the same one, it moved, or a button went down,
     /// which hides the tip. Returns whether a frame has to come.
     fn follow_link(&mut self, event: Option<&Event>) -> bool {
-        let top = coordinate(self.bar.height());
+        let origin = Point::new(self.area.left, self.area.top);
         let link = self
             .view
             .hovered_link()
-            .map(|(cell, uri)| (cell.offset(Point::new(0, top)), uri));
+            .map(|(cell, uri)| (cell.offset(origin), uri));
         self.link_tip.hover(link);
         match event {
             Some(Event::MouseMoved { .. }) => self.link_tip.moved(),
@@ -3759,10 +3818,10 @@ impl Tabs {
         }
     }
 
-    /// A mouse event of the bar, with the pointer at `at`.
+    /// A mouse event of the bar, or of the column of the tabs, with the
+    /// pointer at `at`.
     fn bar_mouse(&mut self, window: &Window, event: &Event, at: Point) -> Response {
         let mut response = Response::default();
-        window.set_pointer(Pointer::Arrow);
         if self.bar.moved(&self.tabs, at) {
             window.track_mouse_leave();
             // The terminal no longer has the pointer: its scroll bar loses
@@ -3797,6 +3856,12 @@ impl Tabs {
             } => self.bar.wheel(&self.tabs, delta, horizontal),
             _ => {}
         }
+        window.set_pointer(if self.bar.is_on_edge() {
+            Pointer::Resize
+        } else {
+            Pointer::Arrow
+        });
+        self.follow_edge();
         response.redraw |= self.bar.wants_frame();
         response
     }
@@ -3923,6 +3988,7 @@ impl Tabs {
             }
             Event::CaptureLost => {
                 self.bar.capture_lost(&self.tabs);
+                self.follow_edge();
                 self.settings.capture_lost();
                 return self.answer_settings(window, None);
             }
@@ -3984,7 +4050,7 @@ impl Scene for Tabs {
         if self.view.take_bell(now) {
             self.ring(window, true, now);
         }
-        let top = coordinate(self.bar.height());
+        let origin = Point::new(self.area.left, self.area.top);
         // What changes in the bar and in the terminal under the menu, all
         // inside it, is not drawn: it shows when the menu closes, which
         // draws again all that it covered. Under the panel of the explorer,
@@ -4002,7 +4068,7 @@ impl Scene for Tabs {
         let page = self.settings.is_open();
         let shown = self
             .view
-            .update(window, now, (!covered).then_some(top), &mut |area| {
+            .update(window, now, (!covered).then_some(origin), &mut |area| {
                 if area == frames::ALL {
                     damage(area);
                     return;
@@ -4010,7 +4076,7 @@ impl Scene for Tabs {
                 if page {
                     return;
                 }
-                let area = area.offset(Point::new(0, top));
+                let area = area.offset(origin);
                 let area = match panel {
                     Some(panel) if area.right <= panel.right => return,
                     Some(panel) => Rect {
@@ -4053,12 +4119,7 @@ impl Scene for Tabs {
         // The link under a still pointer may have changed with the output
         // or the view: its tooltip, inside the terminal (subphase 8.5).
         self.follow_link(None);
-        let terminal = Rect::new(
-            0,
-            top,
-            coordinate(self.client.width),
-            coordinate(self.client.height),
-        );
+        let terminal = self.area;
         let link = self.link_tip.tick(
             now,
             window.dpi(),
@@ -4152,11 +4213,12 @@ impl Scene for Tabs {
                 Some((edited, editor.view()))
             });
             bar.draw(canvas, tabs, &self.view.tab_palette(), editing);
-            let terminal = Rect {
-                top: coordinate(self.bar.height()),
+            let Rect { left, top, .. } = self.area;
+            let mut terminal = canvas.region(Rect {
+                left,
+                top,
                 ..Rect::from_size(canvas.size())
-            };
-            let mut terminal = canvas.region(terminal);
+            });
             if !terminal.clip().is_empty() && !self.settings.is_open() {
                 self.view.draw(&mut terminal);
             }
@@ -4197,7 +4259,7 @@ impl Tabs {
                 let index = tabs.index_of(id)?;
                 let tab = tabs.get(id)?;
                 editor.place(Place {
-                    area: bar.text_area(index, tab.indicator()),
+                    area: bar.text_area(index, tab),
                     cell: bar.cell(),
                 });
                 Edited::Tab(index)
@@ -4214,7 +4276,7 @@ impl Tabs {
         let (changed, next) = editor.update(now);
         if changed {
             match edited {
-                Edited::Tab(index) => bar.label_changed(index),
+                Edited::Tab(index) => bar.label_changed(index, false),
                 Edited::Label(at) => bar.group_label_changed(at),
             }
         }
@@ -4336,10 +4398,14 @@ fn colour_entries(group: GroupId, current: GroupColor, ui: &Ui) -> Vec<Entry<Tab
         .collect()
 }
 
-/// The size of the terminal in a client area of `client` pixels, below a
-/// bar `bar` pixels high.
-fn below_bar(client: Size, bar: u32) -> Size {
-    Size::new(client.width, client.height.saturating_sub(bar))
+/// Where the terminal is in a client area of `client` pixels: below `bar`,
+/// and on the right of the column of the tabs, if they are in one.
+fn beside_tabs(client: Size, bar: &TabBar) -> Rect {
+    Rect {
+        left: coordinate(bar.column_width()),
+        top: coordinate(bar.height()),
+        ..Rect::from_size(client)
+    }
 }
 
 /// How the text mixes with its background, as `appearance` says.
@@ -4381,20 +4447,22 @@ fn frame(window: &Window, dpi: u32) -> Frame {
     }
 }
 
-/// `event`, with its point `by` pixels higher.
-fn raised(event: &Event, by: i32) -> Event {
+/// `event`, with its point from the top-left corner of `area`.
+fn within(event: &Event, area: Rect) -> Event {
     let mut event = *event;
     if let Event::MouseDown { at, .. }
     | Event::MouseUp { at, .. }
     | Event::MouseMoved { at, .. }
     | Event::Wheel { at, .. } = &mut event
     {
-        at.y = at.y.saturating_sub(by);
+        at.x = at.x.saturating_sub(area.left);
+        at.y = at.y.saturating_sub(area.top);
     }
     event
 }
 
-/// A height of the bar as a coordinate: a few dozen pixels.
+/// The height of the bar, or the width of the column of the tabs, as a
+/// coordinate: some hundreds of pixels at most.
 fn coordinate(pixels: u32) -> i32 {
     i32::try_from(pixels).unwrap_or(i32::MAX)
 }
@@ -4462,6 +4530,8 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::config;
+    use meiga_core::mouse::Modifiers;
     use meiga_core::profile::{self, Profile};
     use meiga_core::shell::Integration;
     use meiga_core::theme;
@@ -4541,6 +4611,38 @@ mod tests {
                 contrast: 0.0
             }
         );
+    }
+
+    #[test]
+    fn the_terminal_goes_below_the_bar_and_beside_the_column_of_the_tabs() {
+        let fonts = FontSystem::new().unwrap();
+        let client = Size::new(1079, 600);
+        let (tabs, _) = titled(&["pwsh", "cmd"]);
+        let frame = Frame {
+            buttons: true,
+            band: 0,
+            maximized: true,
+        };
+        let place = config::Tabs::default();
+        let mut bar = TabBar::new(&fonts, 96, client, 2, frame, place).unwrap();
+        assert_eq!(beside_tabs(client, &bar), Rect::new(0, 32, 1079, 600));
+        let place = config::Tabs {
+            layout: config::TabLayout::Vertical,
+            ..place
+        };
+        bar.set_place(&tabs, place);
+        let area = beside_tabs(client, &bar);
+        assert_eq!(area, Rect::new(200, 32, 1079, 600));
+        // What the mouse does there goes to it from its own corner; the rest
+        // of the events have no place.
+        let at = |x: i32, y: i32| Event::MouseMoved {
+            at: Point::new(x, y),
+            button: None,
+            modifiers: Modifiers::default(),
+        };
+        assert_eq!(within(&at(250, 50), area), at(50, 18));
+        assert_eq!(within(&at(190, 20), area), at(-10, -12));
+        assert_eq!(within(&Event::CaptureLost, area), Event::CaptureLost);
     }
 
     #[test]
@@ -5013,9 +5115,13 @@ mod tests {
         assert_eq!((pwsh.label(), pwsh.window_title()), ("PowerShell", TITLE));
         assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana\src")), HOME));
         assert_eq!((pwsh.label(), pwsh.window_title()), ("src", "src"));
-        // Another folder with the same name: the label stays.
-        assert!(!pwsh.set_folder(taken(windows(r"D:\src")), HOME));
+        assert_eq!(pwsh.folder(), Some(r"~\src"));
+        // Another folder with the same name: the label stays, but not its
+        // path, which goes below it in a column of two lines.
+        assert!(pwsh.set_folder(taken(windows(r"D:\src")), HOME));
+        assert_eq!((pwsh.label(), pwsh.folder()), ("src", Some(r"D:\src")));
         assert_eq!(pwsh.folder, Some(windows(r"D:\src")));
+        assert!(!pwsh.set_folder(taken(windows(r"D:\src")), HOME));
         assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana")), HOME));
         assert_eq!((pwsh.label(), pwsh.window_title()), ("~", "~"));
         // A title of the program, and a name, go before it.
@@ -5071,14 +5177,14 @@ mod tests {
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         assert!(!tab.learn(Instant::now(), &mut answers));
         assert!(tab.folder_due);
-        assert!(tab.retitle(HOME));
+        assert!(tab.retitle(HOME, false));
         assert_eq!((tab.label(), tab.folder_due), ("src", false));
         // Until the shell gives another one, there is nothing to take.
-        assert!(!tab.retitle(HOME));
+        assert!(!tab.retitle(HOME, false));
         // Nor if it gives the same one again.
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         tab.learn(Instant::now(), &mut answers);
-        assert!(!tab.retitle(HOME));
+        assert!(!tab.retitle(HOME, false));
         // Nor with a title that is only the path of its program, as the one
         // that PowerShell gives as an administrator: the label stays.
         feed(
@@ -5086,13 +5192,47 @@ mod tests {
             b"\x1b]0;Administrator: C:\\Program Files\\PowerShell\\7\\pwsh.exe\x07",
         );
         tab.learn(Instant::now(), &mut answers);
-        assert!(!tab.retitle(HOME));
+        assert!(!tab.retitle(HOME, false));
         assert_eq!((tab.label(), tab.title_due), ("src", false));
         // Another title shows, also alone.
         feed(&tab, b"\x1b]0;vim\x07");
         tab.learn(Instant::now(), &mut answers);
-        assert!(tab.retitle(HOME));
+        assert!(tab.retitle(HOME, false));
         assert_eq!((tab.label(), tab.title_due), ("vim", false));
+    }
+
+    #[test]
+    fn a_hidden_tab_tells_its_new_folder_if_the_tabs_show_them_below_their_titles() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        let mut take = |tab: &mut Tab, bytes: &[u8]| {
+            feed(tab, bytes);
+            tab.learn(Instant::now(), &mut answers);
+        };
+        let src: &[u8] = b"\x1b]9;9;C:\\Users\\ana\\src\x07";
+        let web: &[u8] = b"\x1b]9;9;C:\\Users\\ana\\web\x07";
+        // The title of its program goes before the name of the folder: another
+        // folder changes only the line below it.
+        take(&mut tab, b"\x1b]0;vim\x07");
+        take(&mut tab, src);
+        assert!(tab.retitle(HOME, false));
+        assert_eq!((tab.label(), tab.folder()), ("vim", Some(r"~\src")));
+        take(&mut tab, web);
+        assert!(!tab.retitle(HOME, false));
+        assert_eq!((tab.label(), tab.folder()), ("vim", Some(r"~\web")));
+        take(&mut tab, src);
+        assert!(tab.retitle(HOME, true));
+        // So does the name that the user gave it, also for the saved session.
+        tab.name = Some("work".to_owned());
+        take(&mut tab, web);
+        assert!(!tab.refolder(HOME, false));
+        take(&mut tab, src);
+        assert!(tab.refolder(HOME, true));
+        assert_eq!((tab.label(), tab.folder()), ("work", Some(r"~\src")));
+        // Neither the same folder again nor a title change anything then.
+        take(&mut tab, b"\x1b]0;top\x07");
+        take(&mut tab, src);
+        assert!(!tab.retitle(HOME, true));
     }
 
     #[test]
@@ -5164,21 +5304,21 @@ mod tests {
         assert_eq!((tab.title_due, tab.folder_due), (true, true));
         // The folder, which the label shows, without the title, which waits
         // for the next frame.
-        assert!(tab.refolder(HOME));
+        assert!(tab.refolder(HOME, false));
         assert_eq!(
             (tab.label(), tab.title_due, tab.folder_due),
             ("src", true, false)
         );
         assert_eq!(tab.saved(None).folder, folder(r"C:\Users\ana\src"));
         // Until the shell gives another one, there is nothing to take.
-        assert!(!tab.refolder(HOME));
-        assert!(tab.retitle(HOME));
+        assert!(!tab.refolder(HOME, false));
+        assert!(tab.retitle(HOME, false));
         assert_eq!(tab.label(), "vim");
         // While the label shows the title, another folder leaves the label,
         // but goes in the saved session.
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\web\x07");
         tab.learn(Instant::now(), &mut answers);
-        assert!(!tab.refolder(HOME));
+        assert!(!tab.refolder(HOME, false));
         assert_eq!(
             (tab.label(), tab.saved(None).folder),
             ("vim", folder(r"C:\Users\ana\web"))
@@ -5186,7 +5326,7 @@ mod tests {
         // The same folder again is nothing new.
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\web\x07");
         tab.learn(Instant::now(), &mut answers);
-        assert!(!tab.refolder(HOME));
+        assert!(!tab.refolder(HOME, false));
         assert!(!tab.folder_due);
     }
 
@@ -5198,7 +5338,7 @@ mod tests {
         // end of the session of the user came before the wake-up.
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         assert!(!tab.folder_due);
-        assert!(tab.refolder(HOME));
+        assert!(tab.refolder(HOME, false));
         assert_eq!(
             (tab.label(), tab.saved(None).folder),
             (
@@ -5209,7 +5349,7 @@ mod tests {
         // The wake-up, when it comes, finds nothing more to take.
         assert!(!tab.learn(Instant::now(), &mut answers));
         assert!(!tab.folder_due);
-        assert!(!tab.refolder(HOME));
+        assert!(!tab.refolder(HOME, false));
     }
 
     #[test]

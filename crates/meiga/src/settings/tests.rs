@@ -769,7 +769,7 @@ fn the_arrows_go_between_the_rows_and_the_sections() {
     // The sections show at once; below them is the file.
     page.press(VK_UP);
     assert_eq!(focus(&page), Part::Section(Section::Appearance));
-    for section in [Section::Terminal, Section::Shortcuts] {
+    for section in [Section::Tabs, Section::Terminal, Section::Shortcuts] {
         page.press(VK_DOWN);
         assert_eq!(focus(&page), Part::Section(section));
         assert_eq!(page.view.section, section);
@@ -1088,6 +1088,164 @@ fn a_new_size_or_scale_of_the_window_keeps_the_first_row_in_view() {
     assert!(page.layout().offset() > 0);
     page.view.place(AREA, 96, CELL);
     assert_eq!(page.layout().offset(), 0);
+}
+
+/// What changes how wide the column of the tabs is.
+const WIDTH: &str = "Width of the column";
+
+/// Where the page is beside that column, with `width`.
+fn beside(width: i32) -> Rect {
+    Rect {
+        left: width,
+        ..AREA
+    }
+}
+
+/// The page beside a column of tabs 200 pixels wide, once clicks on `item`,
+/// a button of its width, all of them at the same point, left it with each
+/// one of `widths`; and that point. As the window does, the page goes to its
+/// new place before it knows the new width.
+fn clicked(item: Item, widths: &[i32]) -> (Page, Point) {
+    let file = "[tabs]\nlayout = \"vertical\"\nwidth = 200\n";
+    let mut page = Page::over(beside(200), Section::Tabs, file);
+    let at = page.at(WIDTH, item);
+    for &width in widths {
+        page.view.moved(at, page.now);
+        page.view.down(Button::Left, at, page.now);
+        let asked = page.view.up(Button::Left, at);
+        page.view.place(beside(width), 96, CELL);
+        assert!(page.answer(asked), "{width}");
+        assert_eq!(
+            page.file,
+            format!("[tabs]\nlayout = \"vertical\"\nwidth = {width}\n")
+        );
+    }
+    (page, at)
+}
+
+#[test]
+fn the_buttons_of_the_width_of_the_tabs_stay_under_the_pointer() {
+    for (item, widths) in [(Item::More, [220, 240, 260]), (Item::Less, [180, 160, 140])] {
+        let (mut page, at) = clicked(item, &widths);
+        let area = beside(widths[2]);
+        assert!(page.view.covers(area));
+        // All that it has had changes.
+        let all = area.union(beside(200));
+        assert!(page.damage().contains(&all));
+        // It draws what one that did not move has there, and nothing where
+        // the column is, nor where it was.
+        let mut still = Page::over(beside(200), Section::Tabs, &page.file);
+        still.view.moved(at, still.now);
+        let expected = still.draw();
+        page.font = still.font.take();
+        let pixels = page.draw();
+        for y in 0..AREA.bottom {
+            for x in 0..AREA.right {
+                let point = Point::new(x, y);
+                let color = match x {
+                    _ if !area.contains_point(point) => 0,
+                    ..200 => pixel(UI.surface),
+                    _ => color_at(&expected, point),
+                };
+                assert_eq!(color_at(&pixels, point), color, "{item:?}: {point:?}");
+            }
+        }
+        // From a button to the other, nothing moves yet.
+        let row = page.row(WIDTH);
+        page.view.moved(middle(page.layout().number(row)), page.now);
+        assert_eq!(page.layout().page(), beside(200));
+        // Out of the number, all goes to its place.
+        let out = Point::new(at.x, at.y + 40);
+        page.damage();
+        page.view.moved(out, page.now);
+        assert!(page.damage().contains(&area));
+        let mut new = Page::over(area, Section::Tabs, &page.file);
+        new.view.moved(out, new.now);
+        new.font = page.font.take();
+        let expected = new.draw();
+        page.font = new.font.take();
+        assert!(page.draw() == expected, "{item:?}");
+    }
+}
+
+#[test]
+fn the_page_goes_to_its_place_when_the_clicks_on_a_number_end() {
+    const OUT: Point = Point::new(600, 800);
+    type End = fn(&mut Page, Point);
+    let ends: [(&str, End); 9] = [
+        ("the pointer leaves the window", |page, _| page.view.left()),
+        ("the window loses the mouse", |page, at| {
+            page.view.down(Button::Left, at, page.now);
+            page.view.moved(OUT, page.now);
+            assert_eq!(page.layout().page(), beside(200));
+            page.view.capture_lost();
+        }),
+        ("the button goes up outside", |page, at| {
+            page.view.down(Button::Left, at, page.now);
+            page.view.moved(OUT, page.now);
+            assert_eq!(page.layout().page(), beside(200));
+            assert_eq!(page.view.up(Button::Left, OUT), None);
+        }),
+        ("the wheel takes the number away", |page, at| {
+            let low = Rect {
+                bottom: 232,
+                ..beside(220)
+            };
+            page.view.place(low, 96, CELL);
+            page.view.wheel(at, -120, false, page.now);
+        }),
+        ("a key", |page, _| {
+            assert!(!page.press(VK_SHIFT));
+        }),
+        ("the keyboard changes it", |page, _| {
+            let asked = page.view.key(&key(VK_RIGHT), false);
+            page.view.place(beside(240), 96, CELL);
+            assert!(page.answer(asked));
+            assert_eq!(page.layout().page(), beside(240));
+        }),
+        ("another height", |page, _| {
+            let area = Rect {
+                bottom: 700,
+                ..beside(220)
+            };
+            page.view.place(area, 96, CELL);
+        }),
+        ("another scale", |page, _| {
+            page.view.place(beside(220), 120, CELL);
+        }),
+        ("another font", |page, _| {
+            page.view.place(beside(220), 96, Size::new(8, 17));
+        }),
+    ];
+    for (what, end) in ends {
+        let (mut page, at) = clicked(Item::More, &[220]);
+        assert_eq!(page.layout().page(), beside(200), "{what}");
+        end(&mut page, at);
+        assert_eq!(page.layout().page(), page.open().area, "{what}");
+    }
+    // Back on the button before it goes up, the click counts.
+    let (mut page, at) = clicked(Item::More, &[220]);
+    page.view.down(Button::Left, at, page.now);
+    page.view.moved(OUT, page.now);
+    page.view.moved(at, page.now);
+    let asked = page.view.up(Button::Left, at);
+    assert!(page.answer(asked));
+    assert!(page.file.ends_with("width = 240\n"));
+    // And it goes at once if no click on the number moved it, also with the
+    // pointer there.
+    let mut page = Page::over(beside(200), Section::Tabs, &page.file);
+    page.view.moved(at, page.now);
+    page.view.place(beside(240), 96, CELL);
+    assert_eq!(page.layout().page(), beside(240));
+}
+
+#[test]
+fn closing_the_page_gives_back_all_that_it_covers_before_it_moves() {
+    let (mut page, _) = clicked(Item::Less, &[180]);
+    assert_eq!(page.layout().page(), beside(200));
+    page.damage();
+    assert!(page.view.close());
+    assert_eq!(page.damage(), [beside(180)]);
 }
 
 #[test]

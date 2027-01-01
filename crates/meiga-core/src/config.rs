@@ -10,8 +10,9 @@
 //! search of the explorer skips (ADR 0040), the look of meiga: its dark
 //! theme and its light one, and which of them it has (ADR 0067), whether the
 //! background of the terminal is a gradient, the gamma and the contrast of
-//! its text (ADR 0054), and its font; and the own themes, with the names of
-//! the colours of the schemes of Windows Terminal.
+//! its text (ADR 0054), and its font; whether the tabs go in the bar or in a
+//! column, and how they are in it (ADR 0069); and the own themes, with the
+//! names of the colours of the schemes of Windows Terminal.
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -50,6 +51,11 @@
 //! size = 11
 //! builtin_glyphs = false
 //!
+//! [tabs]
+//! layout = "vertical"
+//! folders = true
+//! width = 240
+//!
 //! [[themes]]
 //! name = "Campbell"
 //! background = "#0C0C0C"
@@ -74,6 +80,7 @@
 
 pub mod edit;
 
+use std::borrow::{Borrow, Cow};
 use std::fmt;
 use std::ops::{Range, RangeInclusive};
 use std::str;
@@ -184,6 +191,8 @@ pub struct Config {
     /// The look of meiga, from `[appearance]` (ADR 0054), with the own
     /// themes of `[[themes]]` (ADR 0055).
     pub appearance: Appearance,
+    /// Where the tabs go, and how they are there, from `[tabs]` (ADR 0069).
+    pub tabs: Tabs,
     /// The own themes, from `[[themes]]`, in the order of the file, with
     /// their names: the ones that the settings page offers after the ones of
     /// meiga (subphase 10.1).
@@ -239,6 +248,7 @@ impl Default for Config {
             shortcuts: Vec::new(),
             explorer_ignore: None,
             appearance: Appearance::default(),
+            tabs: Tabs::default(),
             own_themes: Vec::new(),
             max_fps: MaxFps::Auto,
             close_on_exit: CloseOnExit::Graceful,
@@ -444,6 +454,45 @@ impl Default for Appearance {
     }
 }
 
+/// Where the tabs go, from `layout` in `[tabs]` (ADR 0069).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TabLayout {
+    /// In a row, in the bar at the top of the window.
+    #[default]
+    Horizontal,
+    /// In a column, on the left of the window.
+    Vertical,
+}
+
+/// The tabs, from `[tabs]` (ADR 0069): where they go, and how they are in
+/// their column, if they go in one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tabs {
+    /// In the bar, unless the file says `layout = "vertical"`.
+    pub layout: TabLayout,
+    /// Whether each tab of the column has its folder in a second line, below
+    /// its title: no, unless the file says `folders = true`.
+    pub folders: bool,
+    /// The width of the column, in pixels at a scale of 100 %: 200, unless
+    /// the file says another one in [`Tabs::WIDTH`].
+    pub width: u16,
+}
+
+impl Tabs {
+    /// The widths that the column can have.
+    pub const WIDTH: RangeInclusive<u16> = 120..=480;
+}
+
+impl Default for Tabs {
+    fn default() -> Self {
+        Self {
+            layout: TabLayout::default(),
+            folders: false,
+            width: 200,
+        }
+    }
+}
+
 /// Reads the configuration in `bytes`, the contents of the file. Returns it,
 /// with the problems of what it ignored, in the order of the file; or the
 /// problem that makes it ignore all of it.
@@ -500,7 +549,7 @@ struct Reader<'a> {
     problems: Vec<Problem>,
 }
 
-type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
+type Key<'i> = Spanned<Cow<'i, str>>;
 type Value<'i> = Spanned<DeValue<'i>>;
 
 /// The themes that `[appearance]` names, and where it does: the dark one,
@@ -556,6 +605,7 @@ impl Reader<'_> {
                     }
                 }
                 "appearance" => named = self.appearance(key, value, &mut config.appearance),
+                "tabs" => self.tabs(key, value, &mut config.tabs),
                 "themes" => config.own_themes = self.themes(key, value),
                 _ => self.unknown(key),
             }
@@ -611,15 +661,7 @@ impl Reader<'_> {
         appearance: &mut Appearance,
     ) -> Named {
         let mut named = Named::default();
-        let DeValue::Table(table) = value.get_ref() else {
-            self.problem(
-                value.span(),
-                format!(
-                    "`{}` has to be a table ([appearance]), not {}",
-                    key.get_ref(),
-                    kind(value.get_ref())
-                ),
-            );
+        let Some(table) = self.table(key, value) else {
             return named;
         };
         for (key, value) in table {
@@ -670,23 +712,31 @@ impl Reader<'_> {
 
     /// `mode`: `"dark"`, `"light"` or `"system"`, in any case.
     fn mode(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Mode> {
-        let mode = match value.get_ref() {
-            DeValue::String(text) => [Mode::Dark, Mode::Light, Mode::System]
-                .into_iter()
-                .find(|mode| text.eq_ignore_ascii_case(mode.name())),
-            _ => None,
+        let modes = [Mode::Dark, Mode::Light, Mode::System];
+        self.one_of(key, value, &modes.map(|mode| (mode.name(), mode)))
+    }
+
+    /// The table `[tabs]`: what it says of them goes over `tabs`.
+    fn tabs(&mut self, key: &Key<'_>, value: &Value<'_>, tabs: &mut Tabs) {
+        let Some(table) = self.table(key, value) else {
+            return;
         };
-        if mode.is_none() {
-            self.problem(
-                value.span(),
-                format!(
-                    "`{}` has to be \"dark\", \"light\" or \"system\", not {}",
-                    key.get_ref(),
-                    shown(value.get_ref())
-                ),
-            );
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "layout" => {
+                    let layouts = [
+                        ("horizontal", TabLayout::Horizontal),
+                        ("vertical", TabLayout::Vertical),
+                    ];
+                    tabs.layout = self.one_of(key, value, &layouts).unwrap_or(tabs.layout);
+                }
+                "folders" => tabs.folders = self.boolean(key, value).unwrap_or(tabs.folders),
+                "width" => {
+                    tabs.width = self.whole(key, value, Tabs::WIDTH).unwrap_or(tabs.width);
+                }
+                _ => self.unknown(key),
+            }
         }
-        mode
     }
 
     /// The whole number of `value`, if it is an integer in `range`.
@@ -747,26 +797,42 @@ impl Reader<'_> {
 
     /// `close_on_exit`: `"graceful"`, `"always"` or `"never"`, in any case.
     fn close_on_exit(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<CloseOnExit> {
-        let close = match value.get_ref() {
-            DeValue::String(text) => match text.to_ascii_lowercase().as_str() {
-                "graceful" => Some(CloseOnExit::Graceful),
-                "always" => Some(CloseOnExit::Always),
-                "never" => Some(CloseOnExit::Never),
-                _ => None,
-            },
-            _ => None,
-        };
-        if close.is_none() {
-            self.problem(
-                value.span(),
-                format!(
-                    "`{}` has to be \"graceful\", \"always\" or \"never\", not {}",
-                    key.get_ref(),
-                    shown(value.get_ref())
-                ),
-            );
+        let closes = [
+            ("graceful", CloseOnExit::Graceful),
+            ("always", CloseOnExit::Always),
+            ("never", CloseOnExit::Never),
+        ];
+        self.one_of(key, value, &closes)
+    }
+
+    /// The one of `values` whose name `value` is, in any case.
+    fn one_of<T: Copy>(
+        &mut self,
+        key: &Key<'_>,
+        value: &Value<'_>,
+        values: &[(&str, T)],
+    ) -> Option<T> {
+        if let DeValue::String(text) = value.get_ref()
+            && let Some((_, found)) = values
+                .iter()
+                .find(|(name, _)| text.eq_ignore_ascii_case(name))
+        {
+            return Some(*found);
         }
-        close
+        let names: Vec<String> = values
+            .iter()
+            .map(|(name, _)| format!("\"{name}\""))
+            .collect();
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be {}, not {}",
+                key.get_ref(),
+                either(&names),
+                shown(value.get_ref())
+            ),
+        );
+        None
     }
 
     /// `bell`: `"none"`, `"audible"`, `"window"`, `"taskbar"` or `"all"`, in
@@ -1043,17 +1109,7 @@ impl Reader<'_> {
     /// The table `[explorer]`: the folders that the search below a folder
     /// skips, if it says them.
     fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
-        let DeValue::Table(table) = value.get_ref() else {
-            self.problem(
-                value.span(),
-                format!(
-                    "`{}` has to be a table ([explorer]), not {}",
-                    key.get_ref(),
-                    kind(value.get_ref())
-                ),
-            );
-            return None;
-        };
+        let table = self.table(key, value)?;
         let mut ignore = None;
         for (key, value) in table {
             match key.get_ref().as_ref() {
@@ -1108,15 +1164,7 @@ impl Reader<'_> {
 
     /// The entries of `[shortcuts]`: a chord, and the name of its action.
     fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry> {
-        let DeValue::Table(table) = value.get_ref() else {
-            self.problem(
-                value.span(),
-                format!(
-                    "`{}` has to be a table ([shortcuts]), not {}",
-                    key.get_ref(),
-                    kind(value.get_ref())
-                ),
-            );
+        let Some(table) = self.table(key, value) else {
             return Vec::new();
         };
         // The table gives its keys in the order of their text: the entries
@@ -1234,6 +1282,21 @@ impl Reader<'_> {
         ))
     }
 
+    /// The table of `value`, if it is one: `[key]` in the file.
+    fn table<'v, 'i>(&mut self, key: &Key<'_>, value: &'v Value<'i>) -> Option<&'v DeTable<'i>> {
+        match value.get_ref() {
+            DeValue::Table(table) => Some(table),
+            other => {
+                let name = key.get_ref();
+                self.problem(
+                    value.span(),
+                    format!("`{name}` has to be a table ([{name}]), not {}", kind(other)),
+                );
+                None
+            }
+        }
+    }
+
     /// The text of `value`, if it is a string that is not empty.
     fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
         match value.get_ref() {
@@ -1315,11 +1378,11 @@ fn shown(value: &DeValue<'_>) -> String {
 }
 
 /// The names of `names`, as the problems list them: "a, b or c".
-fn either(names: &[&str]) -> String {
+fn either<S: Borrow<str>>(names: &[S]) -> String {
     match names {
         [] => String::new(),
-        [only] => (*only).to_owned(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+        [only] => only.borrow().to_owned(),
+        [rest @ .., last] => format!("{} or {}", rest.join(", "), last.borrow()),
     }
 }
 
@@ -1429,7 +1492,7 @@ mod tests {
             .lines()
             .filter(|line| line.contains(" = ") && !line.starts_with('#'))
             .count();
-        assert_eq!(keys, 16, "{settings}");
+        assert_eq!(keys, 19, "{settings}");
         // And its examples, after a # and three blanks, are right.
         let (config, problems) = read(&uncomment("#   "));
         assert_eq!(problems, Vec::<String>::new());
@@ -1560,6 +1623,57 @@ mod tests {
         assert_eq!(
             problems,
             ["Line 1, column 11: `session` has to be true or false, not an integer"]
+        );
+    }
+
+    #[test]
+    fn the_tabs_go_in_the_bar_unless_the_file_puts_them_in_a_column() {
+        let tabs = Config::default().tabs;
+        assert_eq!(
+            tabs,
+            Tabs {
+                layout: TabLayout::Horizontal,
+                folders: false,
+                width: 200,
+            }
+        );
+        let (config, problems) =
+            read("[tabs]\nlayout = \"Vertical\"\nfolders = true\nwidth = 320\n");
+        assert_eq!(
+            config.tabs,
+            Tabs {
+                layout: TabLayout::Vertical,
+                folders: true,
+                width: 320,
+            }
+        );
+        assert!(problems.is_empty());
+        for (text, width) in [("120", 120), ("480", 480), ("0x100", 256)] {
+            let (config, problems) = read(&format!("[tabs]\nwidth = {text}"));
+            assert_eq!(config.tabs, Tabs { width, ..tabs }, "{text}");
+            assert!(problems.is_empty(), "{text}");
+        }
+        // What is wrong keeps its default value, and nothing else does.
+        let (config, problems) = read(
+            "[tabs]\nlayout = \"left\"\nfolders = 2\nwidth = 119\nside = \"right\"\n\
+             [explorer]\nignore = []\n",
+        );
+        assert_eq!(config.tabs, tabs);
+        assert_eq!(config.explorer_ignore, Some(Vec::new()));
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 10: `layout` has to be \"horizontal\" or \"vertical\", not \"left\"",
+                "Line 3, column 11: `folders` has to be true or false, not an integer",
+                "Line 4, column 9: `width` has to be a whole number from 120 to 480, not 119",
+                "Line 5, column 1: unknown key `side`",
+            ]
+        );
+        let (config, problems) = read("tabs = \"vertical\"");
+        assert_eq!(config.tabs, tabs);
+        assert_eq!(
+            problems,
+            ["Line 1, column 8: `tabs` has to be a table ([tabs]), not a string"]
         );
     }
 

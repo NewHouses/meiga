@@ -287,6 +287,12 @@ impl Shells {
         self.config.spinner
     }
 
+    /// Where the tabs go, in the bar or in a column, as the table `[tabs]` of
+    /// `config.toml` says (ADR 0069).
+    pub const fn tabs(&self) -> config::Tabs {
+        self.config.tabs
+    }
+
     /// The home folder of the user, which the name of a folder shows as `~`
     /// (ADR 0036).
     pub fn home(&self) -> Option<&str> {

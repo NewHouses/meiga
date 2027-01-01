@@ -55,6 +55,15 @@
 //! explorer, on the left, while its panel is. Before it, a disc half full
 //! goes from the dark theme to the light one, or back (ADR 0067).
 //!
+//! The tabs go in the bar or, if the settings say so, in a column on the
+//! left of the window, below it, as in Warp (ADR 0069): one below another,
+//! with their four corners round, and with the folder of each one below its
+//! title, if the settings say that too. The bar keeps its buttons, and shows
+//! the title of the tab that is shown. The mouse does the same with the tabs
+//! in the column as in the bar, up and down instead of to the sides; and the
+//! left button also pulls the edge of the column, where the pointer says so,
+//! to change its width, until Esc gives it the one that it had.
+//!
 //! While the window has the title bar of meiga, the bar is its title bar
 //! (ADR 0027): after those buttons go the ones of the window, minimize,
 //! maximize or restore, and close, as in Windows 11. They act as the other buttons,
@@ -78,17 +87,19 @@
 //! or in white, whichever reads better on it (ADR 0067), or a square of its
 //! colour without a name; below its tabs, a line of its colour; and around
 //! its active tab, a stroke of its colour, which keeps that tab joined to
-//! the terminal. A click on the label collapses the group or expands it,
-//! when the left button goes up on it, as on the buttons; the right button
-//! opens the menu of the group where it goes up, also on the counter (ADR
-//! 0046). A collapsed group shows only its label, with the first indicator
-//! of its hidden tabs before its name, and, if the active tab is one of its
-//! tabs, that tab and a counter of the others, which expands the group, as
-//! in Firefox. Before each frame, the bar takes the row of tabs again from
-//! the tabs, if it changed. While the name of a group is edited, in a field
-//! in its label, the label has the widest room for it, and keeps it after a
-//! button that goes down on the bar ends the editing, until the pointer
-//! leaves the bar, as the tabs that keep their width.
+//! the terminal. In a column, where no tab is joined to the terminal, the
+//! line goes on the left of its tabs, which are further in than the others,
+//! and there is no stroke. A click on the label collapses the group or
+//! expands it, when the left button goes up on it, as on the buttons; the
+//! right button opens the menu of the group where it goes up, also on the
+//! counter (ADR 0046). A collapsed group shows only its label, with the
+//! first indicator of its hidden tabs before its name, and, if the active
+//! tab is one of its tabs, that tab and a counter of the others, which
+//! expands the group, as in Firefox. Before each frame, the bar takes the
+//! row of tabs again from the tabs, if it changed. While the name of a group
+//! is edited, in a field in its label, the label has the widest room for it,
+//! and keeps it after a button that goes down on the bar ends the editing,
+//! until the pointer leaves the bar, as the tabs that keep their width.
 
 use std::cmp::Ordering;
 use std::f32::consts::TAU;
@@ -98,6 +109,7 @@ use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use meiga_core::color::{Palette, Rgb};
+use meiga_core::config;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::model::{self, Group, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
@@ -105,7 +117,7 @@ use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Scheme, Ui};
 use meiga_core::ui::spinner::{STEPS, Turn};
-use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
+use meiga_core::ui::tabbar::{CaptionButton, Column, Item, Layout, Part, Side};
 use meiga_core::ui::tooltip;
 use meiga_render::{Blending, Canvas, Error, Font, FontStyle, FontSystem};
 
@@ -128,9 +140,14 @@ const CLOSE_HOVERED: Rgb = Rgb::new(0xc4, 0x2b, 0x1c);
 const CLOSE_GLYPH: Rgb = Rgb::WHITE;
 const CLOSE_PRESSED: u8 = 230;
 const CLOSE_PRESSED_GLYPH: u8 = 179;
-/// The glyphs of the buttons of the window without the focus: halfway
-/// between the text and the bar.
+/// The glyphs of the buttons of the window without the focus, and the title
+/// that the bar shows while the tabs are in a column: halfway between the
+/// text and the bar.
 const INACTIVE_GLYPH: u8 = 128;
+/// The folder below the title of a tab, in a column: the colour of the
+/// title, a third of the way to what is behind it, or the closest one that
+/// reads well there.
+const FOLDER: u8 = 85;
 
 /// The dark text of the labels, as in Chrome on all the colours of its dark
 /// palette, and of their indicators, also the red cross and the bell, which
@@ -167,6 +184,12 @@ pub trait Label {
     fn label(&self) -> &str;
 
     fn indicator(&self) -> Option<Indicator> {
+        None
+    }
+
+    /// The folder of its shell, if it is known: the second line of its tab
+    /// in a column of two lines (ADR 0069).
+    fn folder(&self) -> Option<&str> {
         None
     }
 }
@@ -245,6 +268,8 @@ enum Target {
     Mode,
     Settings,
     Scroll(Side),
+    /// The edge of the column of the tabs, which the left button pulls.
+    Edge,
     /// A button of the window.
     Caption(CaptionButton),
 }
@@ -262,6 +287,7 @@ impl Target {
             | Target::Mode
             | Target::Settings
             | Target::Scroll(_)
+            | Target::Edge
             | Target::Caption(_) => None,
         }
     }
@@ -272,7 +298,7 @@ impl Target {
     /// maximizes the window restores it while it is `maximized`, and the one
     /// of the theme goes to the other one of `scheme`, the one that the
     /// window has. Neither the tabs, nor the labels, nor the buttons that
-    /// scroll the tabs have one.
+    /// scroll the tabs, nor the edge of their column have one.
     const fn tip(self, maximized: bool, scheme: Scheme) -> Option<&'static str> {
         match self {
             Target::New => Some("New tab"),
@@ -291,7 +317,8 @@ impl Target {
             | Target::Close(_)
             | Target::Label(_)
             | Target::Counter(_)
-            | Target::Scroll(_) => None,
+            | Target::Scroll(_)
+            | Target::Edge => None,
         }
     }
 
@@ -342,6 +369,9 @@ enum Press {
     /// The left button, on a button that scrolls the tabs: they scrolled,
     /// and scroll again while it stays down.
     Scroll(Side),
+    /// The left button, on the edge of the column of the tabs: it pulls the
+    /// edge, or nothing until it goes up, once Esc ended it (ADR 0069).
+    Edge(Option<Pull>),
     /// The left button, on a button of the window.
     Caption(CaptionButton),
     /// The middle button, on a tab.
@@ -353,6 +383,16 @@ enum Press {
     RightGroup(GroupId),
 }
 
+/// How the left button pulls the edge of the column of the tabs (ADR 0069).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Pull {
+    /// The edge goes `grab` pixels on the right of the pointer, as where the
+    /// button went down.
+    grab: i32,
+    /// The width of the column before, as the settings say it.
+    before: u16,
+}
+
 /// What the left button does with the tab or the label of a group where it
 /// went down (subphases 6.4 and 6.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -360,10 +400,11 @@ enum Drag {
     /// It went down at this point, and the pointer did not go past the
     /// threshold of Windows from it yet: the tab, or the group, stays.
     Waiting(Point),
-    /// It drags the tab, or the group: the pointer is at `x`, `grab` pixels
-    /// on the right of where it wants the left side of the tab, or of the
-    /// chip of the label, or on its left, in the margin of the label.
-    Moving { grab: i32, x: i32 },
+    /// It drags the tab, or the group: the pointer is at `at` along the row
+    /// of the tabs, or along their column, `grab` pixels after where it
+    /// wants the start of the tab, or of the chip of the label, or before
+    /// it, in the margin of the label.
+    Moving { grab: i32, at: i32 },
     /// The window moved or changed scale before the drag started: nothing
     /// moves until the button goes up, but on the label, it collapses or
     /// expands its group as a click (subphase 6.5).
@@ -412,6 +453,11 @@ pub struct TabBar {
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
     layout: Layout,
+    /// Where the tabs go, as the settings say it, with the width that their
+    /// column has while the left button pulls its edge.
+    place: config::Tabs,
+    /// The height of the window, in pixels: the column goes down to there.
+    bottom: u32,
     /// Where the pointer is, while it is over the bar.
     pointer: Option<Point>,
     hover: Option<Target>,
@@ -426,6 +472,9 @@ pub struct TabBar {
     /// strip is, in 120ths of a pixel: once something else scrolls the strip
     /// elsewhere, to a whole pixel, nothing is past it.
     wheel: (u32, u32),
+    /// How many tabs of the column scroll for each notch of the wheel, the
+    /// lines that Windows says; `None` for all the ones that it shows.
+    wheel_lines: Option<u32>,
     /// The index of the tab that the close button or the middle button
     /// closes now.
     closing: Option<usize>,
@@ -490,29 +539,33 @@ pub struct TabBar {
 }
 
 impl TabBar {
-    /// The bar of `tabs` tabs in a window `width` pixels wide at `dpi`,
-    /// which frames it as `frame` says, with a font of `fonts`, in the
-    /// colours of the default theme. The window does not have the focus
-    /// yet.
+    /// The bar of `tabs` tabs in a window whose client area has `client`
+    /// pixels at `dpi`, which frames it as `frame` says, with the tabs where
+    /// `place` says and a font of `fonts`, in the colours of the default
+    /// theme. The window does not have the focus yet.
     pub fn new(
         fonts: &FontSystem,
         dpi: u32,
-        width: u32,
+        client: Size,
         tabs: usize,
         frame: Frame,
+        place: config::Tabs,
     ) -> Result<Self, Error> {
         let font = Font::new(fonts, &FONT_FAMILIES, FONT_POINTS, dpi)?;
-        Ok(Self {
+        let mut bar = Self {
             fonts: fonts.clone(),
             font,
             dpi,
             ui: theme::DEFAULT.ui,
-            layout: Layout::new(dpi, width, tabs, frame.band),
+            layout: Layout::new(dpi, client.width, tabs, frame.band),
+            place,
+            bottom: client.height,
             pointer: None,
             hover: None,
             pressed: None,
             repeat: None,
             wheel: (0, 0),
+            wheel_lines: Some(3),
             closing: None,
             frozen: false,
             reveal: false,
@@ -537,7 +590,16 @@ impl TabBar {
             tip: Tooltip::new(),
             chords: Chords::default(),
             turn: Turn::default(),
-        })
+        };
+        bar.set_column();
+        Ok(bar)
+    }
+
+    /// The tabs go in the column that the settings say, as high as the
+    /// window, or in the bar.
+    fn set_column(&mut self) {
+        let column = Column::of(self.place, self.dpi, self.bottom);
+        self.layout.set_column(column);
     }
 
     /// The height of the bar, in pixels, where the terminal starts.
@@ -556,17 +618,34 @@ impl TabBar {
         self.pressed.is_some()
     }
 
-    /// Whether the left button drags a tab, or a group.
+    /// Whether the left button drags a tab, or a group, or the edge of the
+    /// column.
     pub const fn is_dragging(&self) -> bool {
         matches!(
             self.pressed,
-            Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. }))
+            Some(
+                Press::Tab(_, Drag::Moving { .. })
+                    | Press::Label(_, Drag::Moving { .. })
+                    | Press::Edge(Some(_))
+            )
         )
     }
 
-    /// Whether `at` is on the bar.
+    /// Whether the left button pulls the edge of the column, or the pointer
+    /// is on it, without a button down: it says that it can be pulled.
+    pub fn is_on_edge(&self) -> bool {
+        match self.pressed {
+            Some(press) => matches!(press, Press::Edge(Some(_))),
+            None => self.hover == Some(Target::Edge),
+        }
+    }
+
+    /// Whether `at` is on the bar, or on the column.
     pub fn contains(&self, at: Point) -> bool {
-        self.layout.bar().contains_point(at)
+        self.layout
+            .areas()
+            .iter()
+            .any(|area| area.contains_point(at))
     }
 
     /// The tab at `index`, as far as the bar draws it: its part in the
@@ -590,7 +669,7 @@ impl TabBar {
     /// drawn again, and its tooltip.
     pub fn set_ui(&mut self, ui: Ui) {
         if mem::replace(&mut self.ui, ui) != ui {
-            self.damage(self.layout.bar());
+            self.damage_all();
         }
         self.tip.set_ui(ui);
         self.refresh_tip();
@@ -621,7 +700,7 @@ impl TabBar {
     pub fn set_blending(&mut self, blending: Blending) {
         if self.font.blending() != blending {
             self.font.set_blending(blending);
-            self.damage(self.layout.bar());
+            self.damage_all();
         }
     }
 
@@ -630,20 +709,20 @@ impl TabBar {
         self.font.cell()
     }
 
-    /// Where the title of the tab at `index` goes, after `indicator`, if the
-    /// tab has one, as far as the strip shows it: there goes the field where
-    /// its name is edited.
-    pub fn text_area(&self, index: usize, indicator: Option<Indicator>) -> Rect {
-        self.title(index, indicator)
+    /// Where the title of the tab at `index` goes, whose content is
+    /// `content`, after its indicator, if it has one, as far as the strip
+    /// shows it: there goes the field where its name is edited.
+    pub fn text_area(&self, index: usize, content: &impl Label) -> Rect {
+        self.title(index, content)
             .0
             .intersection(self.layout.strip())
     }
 
     /// The label of the group at `group` of the groups of the window, its
-    /// chip from the band above the tabs to the bottom of the bar, as the
-    /// column of the label in the row, as far as the strip shows it: the
-    /// menu of the group opens below it, as the menu of a tab below the
-    /// tab.
+    /// chip from the band above the tabs to the bottom of the bar, or as
+    /// high as its place in the column of the tabs, as far as the strip
+    /// shows it: the menu of the group opens below it, as the menu of a tab
+    /// below the tab.
     pub fn label_column(&self, group: usize) -> Rect {
         let (Some(chip), Some(column)) = (self.layout.label(group), self.layout.label_area(group))
         else {
@@ -670,7 +749,7 @@ impl TabBar {
     /// is edited in it.
     pub fn scroll_to_label<T>(&mut self, tabs: &model::Window<T>, group: usize) {
         if self.layout.reveal_label(group) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
     }
 
@@ -706,16 +785,48 @@ impl TabBar {
         }
     }
 
-    /// The window is `width` pixels wide now: the tabs get their width
-    /// again, also if they kept it, and the one that is shown has to be in
-    /// view.
-    pub fn resize<T>(&mut self, width: u32, tabs: &model::Window<T>) {
-        if width != self.layout.width() {
+    /// The client area of the window has `client` pixels now: the tabs get
+    /// their width again, also if they kept it, and the one that is shown
+    /// has to be in view. In the bar, they do not see the height.
+    pub fn resize<T>(&mut self, client: Size, tabs: &model::Window<T>) {
+        let old = mem::replace(&mut self.bottom, client.height);
+        let taller = old != client.height && self.layout.column().is_some();
+        if taller || client.width != self.layout.width() {
             self.frozen = false;
             self.reveal = true;
-            self.layout.resize(width);
+            self.layout.resize(client.width);
+            self.set_column();
             self.relayout(tabs);
         }
+    }
+
+    /// The settings say where the tabs go, `place`: they go there from now
+    /// on, and the one that is shown has to be in view. What the left button
+    /// drags goes back first, as with Esc.
+    pub fn set_place<T: Label>(&mut self, tabs: &model::Window<T>, place: config::Tabs) {
+        if place == self.place {
+            return;
+        }
+        self.cancel_drag(tabs);
+        self.stop_waiting();
+        self.place = place;
+        self.frozen = false;
+        self.reveal = true;
+        self.set_column();
+        self.pointer = self.pointer.filter(|&at| self.contains(at));
+        self.relayout(tabs);
+    }
+
+    /// The width of the column of the tabs, in pixels, which the terminal
+    /// starts after: none while they go in the bar.
+    pub fn column_width(&self) -> u32 {
+        self.layout.column().map_or(0, Rect::width)
+    }
+
+    /// Whether the tabs show their folders, below their titles: in a column,
+    /// if the settings say so.
+    pub fn shows_folders(&self) -> bool {
+        self.place.folders && self.layout.column().is_some()
     }
 
     /// The window moved to a monitor with `dpi`: a font and a layout for
@@ -738,25 +849,30 @@ impl TabBar {
         self.reveal = true;
         self.wheel = (0, 0);
         self.layout = Layout::new(dpi, self.layout.width(), 0, self.layout.band());
+        self.set_column();
         // The labels, with the cells of the new font.
         self.take_row(tabs);
         self.layout.set_row(self.row.iter().copied());
         self.stop_waiting();
         self.pressed = match self.pressed {
-            Some(Press::Tab(id, Drag::Moving { grab, x })) => Some(Press::Tab(
+            Some(Press::Tab(id, Drag::Moving { grab, at })) => Some(Press::Tab(
                 id,
                 Drag::Moving {
                     grab: rescale(grab, old, dpi),
-                    x,
+                    at,
                 },
             )),
-            Some(Press::Label(id, Drag::Moving { grab, x })) => Some(Press::Label(
+            Some(Press::Label(id, Drag::Moving { grab, at })) => Some(Press::Label(
                 id,
                 Drag::Moving {
                     grab: rescale(grab, old, dpi),
-                    x,
+                    at,
                 },
             )),
+            Some(Press::Edge(Some(pull))) => Some(Press::Edge(Some(Pull {
+                grab: rescale(pull.grab, old, dpi),
+                ..pull
+            }))),
             pressed => pressed,
         };
         self.redrag(tabs);
@@ -784,11 +900,19 @@ impl TabBar {
     }
 
     /// The window gained or lost the focus: the glyphs of its buttons
-    /// change.
+    /// change, and the title in the bar, if it has one.
     pub fn set_focused(&mut self, focused: bool) {
         if mem::replace(&mut self.focused, focused) != focused && self.frame.buttons {
             self.damage(self.layout.captions());
+            self.damage(self.heading().unwrap_or(Rect::EMPTY));
         }
+    }
+
+    /// Where the title of the tab that is shown goes in the bar, while the
+    /// tabs go in a column: if the bar is the title bar of the window, since
+    /// the one of Windows shows the title too.
+    fn heading(&self) -> Option<Rect> {
+        self.layout.heading().filter(|_| self.frame.buttons)
     }
 
     /// Windows takes two clicks as a double click as `settings` says.
@@ -931,7 +1055,7 @@ impl TabBar {
         if self.reveal && !self.frozen && !self.is_dragging() {
             self.reveal = false;
             if self.layout.reveal(tabs.active_index()) {
-                self.relayout(tabs);
+                self.scrolled(tabs);
             }
         }
     }
@@ -970,11 +1094,11 @@ impl TabBar {
     /// The slot of the ring of the tab at `index`, if the bar shows the tab,
     /// and something works in it.
     fn ring<T: Label>(&self, tabs: &model::Window<T>, index: usize) -> Option<Rect> {
-        let indicator = tabs.tabs().get(index)?.content().indicator();
-        if indicator != Some(Indicator::Working) || !self.layout.shows(index) {
+        let content = tabs.tabs().get(index)?.content();
+        if content.indicator() != Some(Indicator::Working) || !self.layout.shows(index) {
             return None;
         }
-        self.title(index, indicator).1.map(|(_, slot)| slot)
+        self.title(index, content).1.map(|(_, slot)| slot)
     }
 
     /// The slot of the ring of the label of the group at `index`, if it has
@@ -989,15 +1113,28 @@ impl TabBar {
         self.name(index, group, indicator)?.1.map(|(_, slot)| slot)
     }
 
-    /// The label of the tab at `index` changed, or its indicator: its title
-    /// is drawn again. A tab that the bar does not show draws nothing, also
-    /// when its program changes its title: the next frame takes the row
-    /// again, and draws again the label of its group if the indicator that
-    /// it shows changes.
-    pub fn label_changed(&mut self, index: usize) {
+    /// The label of the tab at `index` changed, or its indicator, or its
+    /// folder: its lines are drawn again, and if it is the title of the tab
+    /// that is `shown`, the one in the bar above the column too. A tab that
+    /// the bar does not show draws nothing, also when its program changes its
+    /// title: the next frame takes the row again, and draws again the label of
+    /// its group if the indicator that it shows changes.
+    pub fn label_changed(&mut self, index: usize, shown: bool) {
         if self.layout.shows(index) {
-            self.damage(self.layout.title(index).intersection(self.layout.strip()));
+            self.damage(self.lines(index).intersection(self.layout.strip()));
         }
+        if shown {
+            self.damage(self.heading().unwrap_or(Rect::EMPTY));
+        }
+    }
+
+    /// Where the lines of the tab at `index` go: its title, and its folder
+    /// below it, if the tabs have two lines.
+    fn lines(&self, index: usize) -> Rect {
+        let title = self.layout.title(index);
+        self.layout
+            .subtitle(index)
+            .map_or(title, |folder| title.union(folder))
     }
 
     /// Puts in `row` the row of tabs that `tabs` has now: each tab that the
@@ -1085,20 +1222,38 @@ impl TabBar {
     /// all of it is drawn again; the tooltip that shows goes where its
     /// button is now.
     fn relayout<T>(&mut self, tabs: &model::Window<T>) {
-        self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.damage.clear();
-        self.damage(self.layout.bar());
+        self.damage_all();
+        self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.tip.hover(self.hover.filter(|target| target.has_tip()));
         self.refresh_tip();
+    }
+
+    /// The strip scrolled, and nothing else moved: with the tabs in their
+    /// column, only the column is drawn again, and the pointer may be on
+    /// another tab. In the bar, they move as `relayout` says.
+    fn scrolled<T>(&mut self, tabs: &model::Window<T>) {
+        match self.layout.column() {
+            Some(column) => {
+                self.damage(column);
+                self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
+            }
+            None => self.relayout(tabs),
+        }
     }
 
     /// The pointer moved to `at`: on the bar or, while a button is down on
     /// it, anywhere. With the left button down on a tab, or on the label of
     /// a group, it drags the tab, or the group, once it goes past the
-    /// threshold of Windows. On the button that it was on, the pause of the
-    /// tooltip starts again (subphase 8.3). Returns whether it came onto the
-    /// bar, whose leave the window has to follow then.
+    /// threshold of Windows; on the edge of the column, it pulls it at once.
+    /// On the button that it was on, the pause of the tooltip starts again
+    /// (subphase 8.3). Returns whether it came onto the bar, whose leave the
+    /// window has to follow then.
     pub fn moved<T: Label>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
+        // First, since the column may reach the pointer then.
+        if let Some(Press::Edge(Some(pull))) = self.pressed {
+            self.pull_edge(tabs, pull, at);
+        }
         let inside = self.contains(at);
         let entered = inside && self.pointer.is_none();
         // Windows also sends moves to where the pointer already is.
@@ -1135,17 +1290,20 @@ impl TabBar {
                 self.clicks.reset();
                 let tab = tabs.index_of(id).map_or(Rect::EMPTY, |index| {
                     if self.layout.reveal(index) {
-                        self.relayout(tabs);
+                        self.scrolled(tabs);
                     }
                     self.layout.tab(index)
                 });
-                let last = (tab.right - tab.left - 1).max(0);
-                from.x.saturating_sub(tab.left).clamp(0, last)
+                let tab = self.layout.extent(tab);
+                let last = (tab.end - tab.start - 1).max(0);
+                let from = self.layout.along(from);
+                from.saturating_sub(tab.start).clamp(0, last)
             }
             Drag::Moving { grab, .. } => grab,
             Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
         };
-        self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x: at.x }));
+        let at = self.layout.along(at);
+        self.pressed = Some(Press::Tab(id, Drag::Moving { grab, at }));
         self.redrag(tabs);
     }
 
@@ -1185,10 +1343,13 @@ impl TabBar {
                 self.take_new_row(tabs);
                 self.relayout(tabs);
                 // The point of the label, on its chip or in a margin around
-                // it, where the button went down, from the left of the chip.
+                // it, where the button went down, from the start of the chip.
                 match (self.layout.label(group), self.layout.label_area(group)) {
                     (Some(chip), Some(area)) => {
-                        from.x.clamp(area.left, (area.right - 1).max(area.left)) - chip.left
+                        let chip = self.layout.extent(chip);
+                        let area = self.layout.extent(area);
+                        let last = (area.end - 1).max(area.start);
+                        self.layout.along(from).clamp(area.start, last) - chip.start
                     }
                     _ => 0,
                 }
@@ -1196,8 +1357,27 @@ impl TabBar {
             Drag::Moving { grab, .. } => grab,
             Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
         };
-        self.pressed = Some(Press::Label(id, Drag::Moving { grab, x: at.x }));
+        let at = self.layout.along(at);
+        self.pressed = Some(Press::Label(id, Drag::Moving { grab, at }));
         self.redrag(tabs);
+    }
+
+    /// The pointer went to `at` while the left button pulls the edge of the
+    /// column, as `pull` says: the edge keeps its distance to the pointer,
+    /// as far as the column can be as wide or as narrow.
+    fn pull_edge<T>(&mut self, tabs: &model::Window<T>, pull: Pull, at: Point) {
+        let right = at.x.saturating_add(pull.grab);
+        if let Some(width) = self.layout.column_width(right, self.dpi) {
+            self.set_width(tabs, width);
+        }
+    }
+
+    /// The column of the tabs is `width` wide from now on, as the settings
+    /// say it.
+    fn set_width<T>(&mut self, tabs: &model::Window<T>, width: u16) {
+        self.place.width = width;
+        self.set_column();
+        self.relayout(tabs);
     }
 
     /// Drags the tab or the group that the left button drags where the
@@ -1207,10 +1387,10 @@ impl TabBar {
     /// until the button goes up.
     fn redrag<T: Label>(&mut self, tabs: &model::Window<T>) {
         match self.pressed {
-            Some(Press::Tab(id, Drag::Moving { grab, x })) => {
+            Some(Press::Tab(id, Drag::Moving { grab, at })) => {
                 match tabs.index_of(id).filter(|&index| self.layout.shows(index)) {
                     Some(index) => {
-                        for area in self.layout.drag(index, x.saturating_sub(grab)) {
+                        for area in self.layout.drag(index, at.saturating_sub(grab)) {
                             self.damage(area);
                         }
                     }
@@ -1220,7 +1400,7 @@ impl TabBar {
                     }
                 }
             }
-            Some(Press::Label(id, Drag::Moving { grab, x })) => {
+            Some(Press::Label(id, Drag::Moving { grab, at })) => {
                 let group = tabs
                     .groups()
                     .iter()
@@ -1228,7 +1408,7 @@ impl TabBar {
                     .filter(|&group| self.layout.label(group).is_some());
                 match group {
                     Some(group) => {
-                        for area in self.layout.drag_group(group, x.saturating_sub(grab)) {
+                        for area in self.layout.drag_group(group, at.saturating_sub(grab)) {
                             self.damage(area);
                         }
                     }
@@ -1242,9 +1422,9 @@ impl TabBar {
         }
     }
 
-    /// Esc went down while the left button drags a tab or a group: it goes
-    /// back where it was, and nothing moves until the button goes up.
-    /// Returns whether the button dragged something.
+    /// Esc went down while the left button drags a tab, a group or the edge
+    /// of the column: it goes back where it was, and nothing moves until the
+    /// button goes up. Returns whether the button dragged something.
     pub fn cancel_drag<T: Label>(&mut self, tabs: &model::Window<T>) -> bool {
         match self.pressed {
             Some(Press::Tab(id, Drag::Moving { .. })) => {
@@ -1255,6 +1435,11 @@ impl TabBar {
             Some(Press::Label(id, Drag::Moving { .. })) => {
                 self.pressed = Some(Press::Label(id, Drag::Ended));
                 self.end_group_drag(tabs);
+                true
+            }
+            Some(Press::Edge(Some(pull))) => {
+                self.pressed = Some(Press::Edge(None));
+                self.set_width(tabs, pull.before);
                 true
             }
             _ => false,
@@ -1376,8 +1561,8 @@ impl TabBar {
         Some(TabAction::MoveGroup(id, to))
     }
 
-    /// What the pointer highlights at `at`: nothing while it drags a tab, or
-    /// a group.
+    /// What the pointer highlights at `at`: nothing while it drags a tab, a
+    /// group or the edge of the column.
     fn hover_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
         if self.is_dragging() {
             None
@@ -1388,9 +1573,9 @@ impl TabBar {
 
     /// The pointer left the bar, or the window. Tabs that kept their width
     /// get it again, and so does the label that kept the room of its name;
-    /// but not while the left button drags a tab or a group, until it drops
-    /// it (ADR 0047, decision 11, and `keeps_widths`): Windows says that the
-    /// pointer left the window also while meiga holds the mouse.
+    /// but not while the left button drags something, until it drops it (ADR
+    /// 0047, decision 11, and `keeps_widths`): Windows says that the pointer
+    /// left the window also while meiga holds the mouse.
     pub fn left<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.pointer = None;
         self.closing = None;
@@ -1409,7 +1594,7 @@ impl TabBar {
     /// `index` is in view: a menu opens below it.
     pub fn scroll_to_tab<T>(&mut self, tabs: &model::Window<T>, index: usize) {
         if self.layout.reveal(index) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
     }
 
@@ -1417,9 +1602,10 @@ impl TabBar {
     /// asks of the tabs: the left button shows the tab under it at once, and
     /// may drag it from then on, or edits its name if it is the second click
     /// on it in a row, a double click; and scrolls the tabs on a button that
-    /// scrolls them, if they can scroll. On a button, or the middle or the
-    /// right one on a tab, it waits until it goes up, and the bar gets all
-    /// the events of the mouse meanwhile, as with the left one on a tab.
+    /// scrolls them, if they can scroll; and it pulls the edge of the column
+    /// from then on. On a button, or the middle or the right one on a tab,
+    /// it waits until it goes up, and the bar gets all the events of the
+    /// mouse meanwhile, as with the left one on a tab.
     pub fn down<T>(
         &mut self,
         tabs: &model::Window<T>,
@@ -1467,6 +1653,7 @@ impl TabBar {
                 self.repeat = None;
                 Press::Scroll(side)
             }
+            (Button::Left, Target::Edge) => Press::Edge(self.pull()),
             (Button::Middle, Target::Tab(id) | Target::Close(id)) => Press::Middle(id),
             (Button::Right, Target::Tab(id) | Target::Close(id)) => Press::Right(id),
             (Button::Right, Target::Label(id) | Target::Counter(id)) => Press::RightGroup(id),
@@ -1475,6 +1662,16 @@ impl TabBar {
         self.pressed = Some(press);
         self.damage_press(tabs, press);
         None
+    }
+
+    /// How the left button pulls the edge of the column from where the
+    /// pointer is.
+    fn pull(&self) -> Option<Pull> {
+        let (column, at) = (self.layout.column()?, self.pointer?);
+        Some(Pull {
+            grab: column.right.saturating_sub(at.x),
+            before: self.place.width,
+        })
     }
 
     /// The left button went down on the tab `id` at `now`: it shows it, or
@@ -1506,7 +1703,9 @@ impl TabBar {
     /// menu where the pointer is, or what a button of the window does; or,
     /// wherever it goes up, to move the tab or the group that the left
     /// button drags where its gap is, if that is another place, or another
-    /// group for a tab. The left button that scrolls the tabs stops.
+    /// group for a tab; or to save the width of the column whose edge it
+    /// pulls, if it is another one. The left button that scrolls the tabs
+    /// stops.
     pub fn up<T: Label>(&mut self, tabs: &model::Window<T>, button: Button) -> Option<TabAction> {
         let press = self.pressed?;
         if let (Press::Tab(id, drag), Button::Left) = (press, button) {
@@ -1537,6 +1736,15 @@ impl TabBar {
                 Drag::Moving { .. } => self.drop_group(tabs, id),
                 Drag::Ended => None,
             };
+        }
+        if let (Press::Edge(pull), Button::Left) = (press, button) {
+            self.pressed = None;
+            let hover = self.pointer.and_then(|at| self.target_at(tabs, at));
+            self.set_hover(tabs, hover);
+            let width = self.place.width;
+            return pull
+                .filter(|pull| pull.before != width)
+                .map(|_| TabAction::ColumnWidth(width));
         }
         let on_tab = |id| self.hover.is_some_and(|hover| hover.tab() == Some(id));
         let on_group =
@@ -1592,8 +1800,8 @@ impl TabBar {
     }
 
     /// The window no longer gets all the events of the mouse: the press is
-    /// taken back, and a tab or a group that the left button dragged goes
-    /// back where it was.
+    /// taken back, and what the left button dragged, a tab, a group or the
+    /// edge of the column, goes back where it was.
     pub fn capture_lost<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.repeat = None;
         if let Some(press) = self.pressed.take() {
@@ -1601,6 +1809,7 @@ impl TabBar {
             match press {
                 Press::Tab(id, _) => self.put_back(tabs, id),
                 Press::Label(..) => self.end_group_drag(tabs),
+                Press::Edge(Some(pull)) => self.set_width(tabs, pull.before),
                 _ => {}
             }
         }
@@ -1725,7 +1934,7 @@ impl TabBar {
         // towards it.
         self.reveal = false;
         if self.layout.step(side) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
         self.repeat = now
             .checked_add(REPEAT)
@@ -1733,15 +1942,23 @@ impl TabBar {
         self.repeat
     }
 
+    /// A step of the wheel scrolls `lines` tabs of the column, or a page of
+    /// them if there are none: what Windows says.
+    pub const fn set_wheel(&mut self, lines: Option<u32>) {
+        self.wheel_lines = lines;
+    }
+
     /// The wheel turned `delta` 120ths of a step, forward or, if it is
     /// `horizontal`, to the right, if it is positive, with the pointer on
     /// the bar. While the tabs do not fit, they scroll an item for each step,
     /// a tab, a label or a counter, as the buttons on the sides, and a part
     /// of a step, that part of an item: towards the first one forward or to
-    /// the left, and towards the last one backward or to the right. While a
-    /// button is down on the bar, it does nothing: the middle button is the
-    /// wheel; while it is down on a tab, the tabs stay where they are; and
-    /// the left one drags the tab where it went down.
+    /// the left, and towards the last one backward or to the right. In their
+    /// column, which is a list, they scroll as the other lists, as many
+    /// items as Windows says, and only with the pointer on it, and not to
+    /// the sides. While a button is down on the bar, it does nothing: the
+    /// middle button is the wheel; while it is down on a tab, the tabs stay
+    /// where they are; and the left one drags the tab where it went down.
     pub fn wheel<T>(&mut self, tabs: &model::Window<T>, delta: i16, horizontal: bool) {
         if self.pressed.is_some() {
             return;
@@ -1750,11 +1967,25 @@ impl TabBar {
             self.wheel = (0, 0);
             return;
         }
-        let towards_last = if horizontal {
-            i64::from(delta)
-        } else {
-            -i64::from(delta)
+        let items = match self.layout.column() {
+            None => 1,
+            Some(column) => {
+                let on_it = self.pointer.is_some_and(|at| column.contains_point(at));
+                if horizontal || !on_it {
+                    return;
+                }
+                self.wheel_lines.unwrap_or_else(|| {
+                    let page = self.layout.strip().height() / self.layout.tab_width().max(1);
+                    page.max(1)
+                })
+            }
         };
+        let towards_last = i64::from(items)
+            * if horizontal {
+                i64::from(delta)
+            } else {
+                -i64::from(delta)
+            };
         let side = match towards_last.cmp(&0) {
             Ordering::Less => Side::Left,
             Ordering::Greater => Side::Right,
@@ -1792,7 +2023,7 @@ impl TabBar {
         self.reveal = false;
         let scrolled = scroll(&mut self.layout);
         if scrolled {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
         scrolled
     }
@@ -1834,16 +2065,17 @@ impl TabBar {
         self.tip.draw(canvas, &mut self.font);
     }
 
-    /// Draws the part of the bar that is inside the clip of `canvas`: the
-    /// tabs of `tabs` that the strip shows, cut to it, the active one with
-    /// the colours of the terminal, `palette`, the labels, the counters and
-    /// the lines of the groups, and the buttons. In the tab or the label
-    /// that `editing.0` says, if a name is edited, its field, `editing.1`,
-    /// goes in the place of the title or of the name. A tab that the left
-    /// button drags goes over the others, where the pointer took it, as
-    /// under the pointer if it is not the active one; and so does the label
-    /// of a group that it drags, lighter, alone or with the only tab of the
-    /// group (subphase 6.5).
+    /// Draws the part of the bar that is inside the clip of `canvas`, also
+    /// of the column of the tabs, if they are in one: the tabs of `tabs`
+    /// that the strip shows, cut to it, the active one with the colours of
+    /// the terminal, `palette`, the labels, the counters and the lines of
+    /// the groups, and the buttons. In the tab or the label that `editing.0`
+    /// says, if a name is edited, its field, `editing.1`, goes in the place
+    /// of the title or of the name. A tab that the left button drags goes
+    /// over the others, where the pointer took it, as under the pointer if
+    /// it is not the active one; and so does the label of a group that it
+    /// drags, lighter, alone or with the only tab of the group (subphase
+    /// 6.5).
     pub fn draw<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -1852,10 +2084,18 @@ impl TabBar {
         editing: Option<(Edited, View<'_>)>,
     ) {
         let clip = canvas.clip();
-        if !clip.intersects(self.layout.bar()) {
+        let areas = self.layout.areas();
+        if !areas.iter().any(|&area| clip.intersects(area)) {
             return;
         }
-        canvas.fill(self.layout.bar(), self.ui.bar);
+        for area in areas {
+            canvas.fill(area, self.ui.bar);
+        }
+        if let Some(area) = self.heading()
+            && clip.intersects(area)
+        {
+            self.draw_heading(canvas, tabs.active().content().label(), area);
+        }
         let active = tabs.active_index();
         let dragged = self.layout.dragged();
         let dragged_group = self.layout.dragged_group();
@@ -1868,8 +2108,9 @@ impl TabBar {
                 .group()
                 .and_then(|id| tabs.groups().iter().position(|group| group.id() == id))
         };
-        // Its colour, for its stroke.
+        // Its colour, for its stroke, which a column does not have.
         let active_color = active_group
+            .filter(|_| self.layout.column().is_none())
             .and_then(|group| tabs.groups().get(group))
             .map(|group| self.ui.group(group.color()));
         let field_of = |index| {
@@ -2006,9 +2247,32 @@ impl TabBar {
         }
     }
 
+    /// Draws `title`, the one of the tab that is shown, in `area` of the bar,
+    /// dimmer without the focus, as the glyphs of the buttons of the window:
+    /// while the tabs are in a column, the bar is only the title bar.
+    fn draw_heading(&mut self, canvas: &mut Canvas<'_>, title: &str, area: Rect) {
+        let cell = self.font.cell();
+        // A cell is a few dozen pixels.
+        let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
+        let color = if self.focused {
+            self.ui.tab_text
+        } else {
+            self.ui.tab_text.mix(self.ui.bar, INACTIVE_GLYPH)
+        };
+        text::fit(title, columns(area, width), &mut self.cells);
+        self.font.draw(
+            &mut canvas.clipped(area),
+            Point::new(area.left, centred(area, height)),
+            &self.cells,
+            FontStyle::REGULAR,
+            color,
+            self.ui.bar,
+        );
+    }
+
     /// Draws the tab at `index` as `style` says, with its indicator, if it
     /// has one, before its title, or before the field where its name is
-    /// edited.
+    /// edited; and below it, its folder, if the column shows it.
     fn draw_tab<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -2041,7 +2305,12 @@ impl TabBar {
             };
             canvas.fill_rounded_top(inside, radius.saturating_sub(stroke), background, group);
         } else if style.look != Look::Plain {
-            canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
+            if self.layout.column().is_none() {
+                canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
+            } else {
+                // Apart from the terminal, also the one that is shown.
+                canvas.fill_rounded(rect, radius, background, self.ui.bar);
+            }
         }
         if style.separator
             && let Some(line) = self.layout.separator(index)
@@ -2052,8 +2321,9 @@ impl TabBar {
         let cell = self.font.cell();
         // A cell is a few dozen pixels.
         let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-        let top = rect.top + (rect.height() as i32 - height) / 2;
-        let (title, indicator) = self.title(index, tab.content().indicator());
+        let content = tab.content();
+        let (title, indicator) = self.title(index, content);
+        let top = centred(title, height);
         if let Some((indicator, slot)) = indicator {
             let ink = indicator.ink(color, &self.ui);
             self.draw_indicator(canvas, indicator, slot, top, ink, background);
@@ -2068,17 +2338,24 @@ impl TabBar {
             let at = Point::new(area.left, top);
             self.draw_field(canvas, at, field, color, background, selection);
         } else {
-            text::fit(
-                tab.content().label(),
-                columns(title, width),
-                &mut self.cells,
-            );
+            text::fit(content.label(), columns(title, width), &mut self.cells);
             self.font.draw(
                 &mut canvas.clipped(title),
                 at,
                 &self.cells,
                 FontStyle::REGULAR,
                 color,
+                background,
+            );
+        }
+        if let (Some(area), Some(folder)) = (self.layout.subtitle(index), content.folder()) {
+            text::fit_path(folder, columns(area, width), &mut self.cells);
+            self.font.draw(
+                &mut canvas.clipped(area),
+                Point::new(area.left, centred(area, height)),
+                &self.cells,
+                FontStyle::REGULAR,
+                color.mix(background, FOLDER).readable_on(background),
                 background,
             );
         }
@@ -2097,7 +2374,8 @@ impl TabBar {
     /// Draws what the clip of `canvas` has of the group at `index`, `group`:
     /// its line, below the tabs that the bar shows, but not below its active
     /// tab, which covers it, if `active_group`, the group of the active tab
-    /// as the bar shows it, is this one; its label, with `field` in the
+    /// as the bar shows it, is this one; or whole, on their left, in a
+    /// column, where that tab is beside it; its label, with `field` in the
     /// place of its name if its name is edited; and its counter.
     fn draw_group<T: Label>(
         &mut self,
@@ -2183,7 +2461,7 @@ impl TabBar {
             // of the field go: see `label_text_area`.
             let area = text.intersection(self.layout.strip());
             // A cell is a few dozen pixels.
-            let top = chip.top + (chip.height() as i32 - self.font.cell().height as i32) / 2;
+            let top = centred(chip, self.font.cell().height as i32);
             let selection = fill.mix(GROUP_TEXT, LABEL_SELECTION);
             let canvas = &mut canvas.clipped(area);
             let at = Point::new(area.left, top);
@@ -2200,7 +2478,7 @@ impl TabBar {
         let cell = self.font.cell();
         // A cell is a few dozen pixels.
         let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-        let top = chip.top + (chip.height() as i32 - height) / 2;
+        let top = centred(chip, height);
         if let Some((indicator, slot)) = slot {
             self.draw_indicator(canvas, indicator, slot, top, ink, fill);
         }
@@ -2253,7 +2531,7 @@ impl TabBar {
         let cell = self.font.cell();
         // A cell is a few dozen pixels.
         let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
-        let top = chip.top + (chip.height() as i32 - height) / 2;
+        let top = centred(chip, height);
         text::fit(&self.counter, columns(text, width), &mut self.cells);
         self.font.draw(
             &mut canvas.clipped(text),
@@ -2265,16 +2543,18 @@ impl TabBar {
         );
     }
 
-    /// Where the title of the tab at `index` goes, after `indicator`, if the
-    /// tab has one, and the slot of the indicator: see [`split_title`].
-    fn title(
-        &self,
-        index: usize,
-        indicator: Option<Indicator>,
-    ) -> (Rect, Option<(Indicator, Rect)>) {
+    /// Where the title of the tab at `index`, which holds `content`, goes,
+    /// after its indicator, if it has one, and the slot of the indicator: see
+    /// [`split_title`]. In a column with the folders below the titles, a tab
+    /// whose folder is not known has its title in the middle of both lines.
+    fn title(&self, index: usize, content: &impl Label) -> (Rect, Option<(Indicator, Rect)>) {
+        let title = match content.folder() {
+            Some(_) => self.layout.title(index),
+            None => self.lines(index),
+        };
         // A cell is a few dozen pixels.
         let width = self.font.cell().width.max(1) as i32;
-        split_title(self.layout.title(index), width, indicator)
+        split_title(title, width, content.indicator())
     }
 
     /// Where the name of `group`, the one at `index`, goes in its label,
@@ -2416,7 +2696,14 @@ impl TabBar {
                 self.ui.tab_text
             }
         };
-        draw_side_chevron(canvas, chevron, self.layout.stroke(), color, side);
+        let stroke = self.layout.stroke();
+        match side {
+            _ if self.layout.column().is_none() => {
+                draw_side_chevron(canvas, chevron, stroke, color, side);
+            }
+            Side::Left => draw_chevron_up(canvas, chevron, stroke, color),
+            Side::Right => draw_diagonals(canvas, chevron, stroke, color),
+        }
     }
 
     /// Draws the button that opens a tab.
@@ -2601,6 +2888,7 @@ impl TabBar {
             // Without the title bar of meiga, the window has its own buttons,
             // and the bar keeps their room empty.
             Part::Caption(button) => self.frame.buttons.then_some(Target::Caption(button)),
+            Part::Edge => Some(Target::Edge),
             Part::Empty => None,
         }
     }
@@ -2635,7 +2923,7 @@ impl TabBar {
                 Target::Settings => self.damage(self.layout.settings()),
                 Target::Scroll(side) => self.damage_scroll(side),
                 Target::Caption(button) => self.damage(self.layout.caption(button)),
-                Target::Tab(_) => {}
+                Target::Tab(_) | Target::Edge => {}
             }
         }
     }
@@ -2653,7 +2941,11 @@ impl TabBar {
             Press::Settings => self.damage(self.layout.settings()),
             Press::Scroll(side) => self.damage_scroll(side),
             Press::Caption(button) => self.damage(self.layout.caption(button)),
-            Press::Tab(..) | Press::Middle(_) | Press::Right(_) | Press::RightGroup(_) => {}
+            Press::Tab(..)
+            | Press::Middle(_)
+            | Press::Right(_)
+            | Press::RightGroup(_)
+            | Press::Edge(_) => {}
         }
     }
 
@@ -2699,14 +2991,30 @@ impl TabBar {
         }
     }
 
-    /// `area` of the bar changed: the next frame draws it, unless it draws
-    /// an area around it already.
-    fn damage(&mut self, area: Rect) {
-        let area = area.intersection(self.layout.bar());
-        if !area.is_empty() && !self.damage.iter().any(|damage| damage.contains(area)) {
-            self.damage.push(area);
+    /// All the bar changed, with the column of the tabs, if they are in one.
+    fn damage_all(&mut self) {
+        for area in self.layout.areas() {
+            self.damage(area);
         }
     }
+
+    /// `area` of the bar, or of the column of the tabs, changed: the next
+    /// frame draws it, unless it draws an area around it already.
+    fn damage(&mut self, area: Rect) {
+        for part in self.layout.areas() {
+            let area = area.intersection(part);
+            if !area.is_empty() && !self.damage.iter().any(|damage| damage.contains(area)) {
+                self.damage.push(area);
+            }
+        }
+    }
+}
+
+/// Where the top of a line of text `height` pixels high goes in `area`, so
+/// that it is in its middle.
+const fn centred(area: Rect, height: i32) -> i32 {
+    // An area is a few dozen pixels high.
+    area.top + (area.height() as i32 - height) / 2
 }
 
 /// How many whole cells `width` pixels wide fit in `area`.
@@ -2737,7 +3045,8 @@ fn tip_content(
         | Target::Close(_)
         | Target::Label(_)
         | Target::Counter(_)
-        | Target::Scroll(_) => return None,
+        | Target::Scroll(_)
+        | Target::Edge => return None,
     };
     let text = chord.map_or_else(|| label.to_owned(), |chord| format!("{label} ({chord})"));
     let tip = tooltip::Layout::new(text::width(&text), dpi, cell, part, layout.bar());
@@ -2889,6 +3198,22 @@ pub(crate) fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, c
             ),
             color,
         );
+    }
+}
+
+/// Draws a chevron that points up in `rect`, which is twice as wide as it is
+/// high: the one of [`draw_diagonals`], upside down.
+fn draw_chevron_up(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+    // A chevron is a few pixels.
+    let (height, stroke) = (rect.height() as i32, stroke as i32);
+    for step in 0..=height - stroke {
+        let bottom = rect.bottom - step;
+        for left in [rect.left + step, rect.right - step - stroke] {
+            canvas.fill(
+                Rect::new(left, bottom - stroke, left + stroke, bottom),
+                color,
+            );
+        }
     }
 }
 
@@ -3180,9 +3505,20 @@ mod tests {
         for program in &programs[1..] {
             tabs.open((*program).to_owned());
         }
+        (bar_of(&tabs), tabs)
+    }
+
+    /// The client area of the window of the tests, and its bar for `tabs`,
+    /// with the tabs in it, as [`bar`] says, or where `place` says.
+    const CLIENT: Size = Size::new(1079, 600);
+
+    fn bar_of<T>(tabs: &model::Window<T>) -> TabBar {
+        bar_with(tabs, config::Tabs::default())
+    }
+
+    fn bar_with<T>(tabs: &model::Window<T>, place: config::Tabs) -> TabBar {
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
-        (bar, tabs)
+        TabBar::new(&fonts, 96, CLIENT, tabs.tab_count(), MAXIMIZED, place).unwrap()
     }
 
     fn three() -> (TabBar, model::Window<String>) {
@@ -3508,13 +3844,14 @@ mod tests {
         assert_eq!(damage(&mut bar), [WHOLE]);
         // The pointer is on the tab that took the place of the closed one.
         assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
-        bar.label_changed(1);
-        bar.label_changed(1);
+        bar.label_changed(1, false);
+        bar.label_changed(1, false);
         assert_eq!(damage(&mut bar), [Rect::new(284, 4, 488, 32)]);
-        // The same width is no change; another one is.
-        bar.resize(1079, &tabs);
+        // The same width is no change, neither with another height; another
+        // one is.
+        bar.resize(Size::new(1079, 300), &tabs);
         assert!(!bar.has_damage());
-        bar.resize(815, &tabs);
+        bar.resize(Size::new(815, 300), &tabs);
         assert_eq!(damage(&mut bar), [Rect::new(0, 0, 815, 32)]);
         bar.set_dpi(144, &tabs);
         assert_eq!(bar.height(), 48);
@@ -3770,8 +4107,8 @@ mod tests {
         // Titles out of the strip draw nothing, also under the buttons on
         // its right.
         damage(&mut bar);
-        bar.label_changed(8);
-        bar.label_changed(9);
+        bar.label_changed(8, false);
+        bar.label_changed(9, false);
         assert!(!bar.has_damage());
         // The menu of the tab opens below it.
         bar.scroll_to_tab(&tabs, 9);
@@ -3852,8 +4189,7 @@ mod tests {
         tabs.open(Marked("cmd", Some(Indicator::Ended)));
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         // A cell is a few pixels.
         let cell = bar.font_mut().cell().width as i32;
         let pixels = draw(&mut bar, &tabs);
@@ -4006,8 +4342,7 @@ mod tests {
         tabs.open(Marked("cmd", working));
         tabs.open(Marked("wsl", Some(Indicator::Bell)));
         tabs.open(Marked("ssh", working));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
         // Two cells before the title, as the bell.
         let slots = [228, 596].map(|left| Rect::new(left, 4, left + 2 * cell, 32));
@@ -4057,8 +4392,7 @@ mod tests {
             tabs.open(Marked("n", None));
         }
         tabs.open(Marked("10", working));
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
         let start = Instant::now();
         bar.spin(&tabs, start);
@@ -4124,31 +4458,31 @@ mod tests {
         tabs.open(Marked("cmd", Some(Indicator::Ended)));
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
-        let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = bar_of(&tabs);
         let cell = bar.cell().width as i32;
-        assert_eq!(bar.text_area(0, None), Rect::new(44, 4, 192, 32));
-        let ended = Some(Indicator::Ended);
-        assert_eq!(
-            bar.text_area(1, ended),
-            Rect::new(228 + 2 * cell, 4, 376, 32)
-        );
-        let bell = Some(Indicator::Bell);
-        assert_eq!(
-            bar.text_area(3, bell),
-            Rect::new(596 + 3 * cell, 4, 744, 32)
-        );
+        let area = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(area(0), Rect::new(44, 4, 192, 32));
+        assert_eq!(area(1), Rect::new(228 + 2 * cell, 4, 376, 32));
+        assert_eq!(area(3), Rect::new(596 + 3 * cell, 4, 744, 32));
         // Out of the strip, nothing. The first tab goes from 60 to 160, and
         // its close button from 132.
-        let (bar, _) = many(10);
-        assert_eq!(bar.text_area(0, None), Rect::new(68, 4, 132, 32));
-        assert!(bar.text_area(7, None).is_empty());
+        let (bar, tabs) = many(10);
+        let area = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(area(0), Rect::new(68, 4, 132, 32));
+        assert!(area(7).is_empty());
     }
 
-    /// Draws the whole bar of `tabs` on a canvas of its size, and returns
-    /// its pixels.
+    /// The part of the window where the bar draws, as wide as the window:
+    /// down to its bottom if the tabs are in a column.
+    fn drawn(bar: &TabBar) -> Size {
+        let [whole, column] = bar.layout().areas();
+        Size::new(whole.width(), whole.bottom.max(column.bottom) as u32)
+    }
+
+    /// Draws the whole bar of `tabs`, with their column, if they are in one,
+    /// and returns its pixels.
     fn draw<T: Label>(bar: &mut TabBar, tabs: &model::Window<T>) -> Vec<u32> {
-        let size = Size::new(1079, bar.height());
+        let size = drawn(bar);
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1079).unwrap();
         bar.draw(&mut canvas, tabs, &Palette::default(), None);
@@ -4343,7 +4677,8 @@ mod tests {
         // cell.
         let (mut bar, tabs) = many(10);
         bar.wheel(&tabs, -36, false);
-        assert_eq!(bar.text_area(0, None), Rect::new(60, 4, 102, 32));
+        let title = tabs.tabs()[0].content();
+        assert_eq!(bar.text_area(0, title), Rect::new(60, 4, 102, 32));
         let cell = bar.cell();
         let (width, height) = (cell.width as i32, cell.height as i32);
         let top = 4 + (28 - height) / 2;
@@ -5490,8 +5825,7 @@ mod tests {
         tabs.add_to_group(id(&tabs, 2), group).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         // The bell, before the activity: its two cells, a blank one and the
@@ -5511,7 +5845,7 @@ mod tests {
         let wsl = id(&tabs, 2);
         tabs.get_mut(wsl).unwrap().1 = None;
         damage(&mut bar);
-        bar.label_changed(2);
+        bar.label_changed(2, false);
         assert!(damage(&mut bar).is_empty());
         bar.settle(&tabs);
         assert_eq!(damage(&mut bar), [WHOLE]);
@@ -5519,7 +5853,7 @@ mod tests {
         // A new title of a hidden tab draws nothing, not even in the next
         // frame: the label does not show it.
         tabs.get_mut(wsl).unwrap().0 = "top";
-        bar.label_changed(2);
+        bar.label_changed(2, false);
         bar.settle(&tabs);
         assert!(damage(&mut bar).is_empty());
         // The end of a program goes first, in the colour of the text too:
@@ -5527,7 +5861,7 @@ mod tests {
         // width, and only the label is drawn again.
         tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(Indicator::Ended);
         tabs.get_mut(wsl).unwrap().1 = Some(Indicator::Bell);
-        bar.label_changed(1);
+        bar.label_changed(1, false);
         bar.settle(&tabs);
         let label = bar.layout().label_area(0).unwrap();
         assert_eq!(damage(&mut bar), [label]);
@@ -5565,7 +5899,7 @@ mod tests {
         }));
         // ...and then the bell, in its two cells.
         tabs.get_mut(id(&tabs, 1)).unwrap().1 = None;
-        bar.label_changed(1);
+        bar.label_changed(1, false);
         bar.settle(&tabs);
         let pixels = draw(&mut bar, &tabs);
         let (chip, text) = (
@@ -5686,8 +6020,7 @@ mod tests {
         let group = tabs.new_group(id(&tabs, 1)).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let ui = theme::CLAREIRA.ui;
         bar.set_ui(ui);
@@ -5703,7 +6036,7 @@ mod tests {
                 (Indicator::Working, 2),
             ] {
                 tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(indicator);
-                bar.label_changed(1);
+                bar.label_changed(1, false);
                 bar.settle(&tabs);
                 let text = bar.layout().label_text(0).unwrap();
                 let slot = Rect {
@@ -5724,8 +6057,7 @@ mod tests {
         tabs.rename_group(group, "ab").unwrap();
         tabs.recolor_group(group, GroupColor::Blue).unwrap();
         tabs.collapse_group(group).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         damage(&mut bar);
         let text = bar.layout().label_text(0).unwrap();
@@ -6003,7 +6335,7 @@ mod tests {
         background: Rgb,
         draw: impl FnOnce(&mut TabBar, &mut Canvas<'_>),
     ) -> bool {
-        let size = Size::new(1079, bar.height());
+        let size = drawn(bar);
         let mut expected = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut expected, size, 1079).unwrap();
         canvas.fill(area, background);
@@ -7700,8 +8032,7 @@ mod tests {
         tabs.add_to_group(id(&tabs, 2), group).unwrap();
         tabs.rename_group(group, "ab").unwrap();
         tabs.activate(id(&tabs, 1)).unwrap();
-        let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1079, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = bar_of(&tabs);
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
@@ -7735,5 +8066,677 @@ mod tests {
         assert!(bar.cancel_drag(&tabs));
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
         assert_eq!(bar.hidden[0], None);
+    }
+
+    // The tabs in a column (subphase 10.4, ADR 0069).
+
+    /// The column of the tests: 200 pixels wide, from the bar, which ends at
+    /// 32, to the bottom of the window.
+    const COLUMN: Rect = Rect::new(0, 32, 200, 600);
+
+    /// The tabs go in that column, with their folders below their titles if
+    /// `folders`.
+    const fn in_column(folders: bool) -> config::Tabs {
+        config::Tabs {
+            layout: config::TabLayout::Vertical,
+            folders,
+            width: 200,
+        }
+    }
+
+    /// The tabs of [`bar`], in the column: the one at `n`, 28 pixels high,
+    /// from 36 + 32 `n`.
+    fn column(programs: &[&str]) -> (TabBar, model::Window<String>) {
+        let (_, tabs) = bar(programs);
+        (bar_with(&tabs, in_column(false)), tabs)
+    }
+
+    /// The tabs of [`groups`], in the column: tab 0 from 36, the label
+    /// "build" from 72, tabs 1 and 2 from 100 and from 132, 10 pixels
+    /// further in, tab 3 from 164, the red label from 200, and tab 4 from
+    /// 228.
+    fn column_of_groups() -> (TabBar, model::Window<String>, GroupId) {
+        let (_, tabs, build) = groups();
+        let mut bar = bar_with(&tabs, in_column(false));
+        bar.tabs_changed(&tabs);
+        (bar, tabs, build)
+    }
+
+    #[test]
+    fn a_column_shows_its_tabs_with_their_four_corners_round() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let palette = Palette::default();
+        bar.moved(&tabs, Point::new(20, 80));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
+        let pixels = draw(&mut bar, &tabs);
+        // The one that is shown, the one under the pointer, and another one:
+        // with nothing else around them, as the separators of the bar.
+        for (index, name, background, color) in [
+            (0, "pwsh", palette.background, palette.foreground),
+            (1, "cmd", HOVERED_TAB, HOVERED_TEXT),
+            (2, "wsl", BAR, TEXT),
+        ] {
+            let tab = bar.layout().tab(index);
+            let top = 36 + 32 * index as i32;
+            assert_eq!(tab, Rect::new(4, top, 196, top + 28));
+            let title = Rect::new(12, top, 168, top + 28);
+            let cross = bar.layout().cross(index).unwrap();
+            let place = Rect::new(0, top - 2, 200, top + 30);
+            assert!(
+                shows(&mut bar, &pixels, place, BAR, |bar, canvas| {
+                    canvas.fill_rounded(tab, 6, background, BAR);
+                    write(bar, canvas, name, (title, tab), color, background);
+                    draw_diagonals(canvas, cross, 1, color);
+                }),
+                "{name}"
+            );
+        }
+        // The rest of the column is empty, and the terminal is not the bar's.
+        assert!((132..600).all(|y| at(&pixels, 100, y) == pixel(BAR)));
+        assert!((32..600).all(|y| at(&pixels, 200, y) == 0));
+        assert!(bar.contains(Point::new(199, 599)));
+        assert!(!bar.contains(Point::new(200, 300)));
+    }
+
+    #[test]
+    fn the_mouse_does_the_same_with_the_tabs_of_the_column() {
+        let (mut bar, mut tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let second = id(&tabs, 1);
+        // The whole row is its tab, also on its sides.
+        assert!(bar.moved(&tabs, Point::new(1, 80)));
+        assert_eq!(damage(&mut bar), [Rect::new(0, 66, 200, 98)]);
+        assert_eq!(
+            down(&mut bar, &tabs, Button::Left),
+            Some(TabAction::Activate(second))
+        );
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(
+            bar.up(&tabs, Button::Right),
+            Some(TabAction::Menu(second, Point::new(1, 80)))
+        );
+        bar.moved(&tabs, Point::new(180, 82));
+        close_with_mouse(&mut bar, &mut tabs, 1);
+        // The next one goes where it was, under the pointer.
+        assert_eq!(bar.hover, Some(Target::Close(id(&tabs, 1))));
+        // Below the last one there is nothing: no button, nor the window,
+        // which the bar drags.
+        bar.moved(&tabs, Point::new(100, 300));
+        assert_eq!(bar.hover, None);
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+    }
+
+    #[test]
+    fn the_bar_shows_the_title_of_the_tab_that_is_shown_above_the_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        let title = Rect::new(96, 4, 873, 32);
+        let around = Rect::new(88, 0, 877, 32);
+        // Without the focus, as dim as the glyphs of the buttons of the
+        // window.
+        for (focused, color) in [(false, INACTIVE_GLYPH), (true, TEXT)] {
+            bar.set_focused(focused);
+            let pixels = draw(&mut bar, &tabs);
+            assert!(shows(&mut bar, &pixels, around, BAR, |bar, canvas| {
+                write(bar, canvas, "pwsh", (title, title), color, BAR);
+            }));
+        }
+        damage(&mut bar);
+        bar.set_focused(false);
+        assert_eq!(damage(&mut bar), [Rect::new(941, 0, 1079, 32), title]);
+        // Its own title draws it again, and the one of another tab does not.
+        bar.label_changed(0, true);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 36, 168, 64), title]);
+        bar.label_changed(1, false);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 68, 168, 96)]);
+        // The title bar of Windows has the title already.
+        let system = Frame {
+            buttons: false,
+            ..MAXIMIZED
+        };
+        bar.set_frame(system, &tabs);
+        let pixels = draw(&mut bar, &tabs);
+        assert!(shows(&mut bar, &pixels, around, BAR, |_, _| {}));
+        damage(&mut bar);
+        bar.label_changed(0, true);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 36, 168, 64)]);
+    }
+
+    /// A tab with its title, its indicator and the folder of its shell.
+    struct Placed(&'static str, Option<Indicator>, Option<&'static str>);
+
+    impl Label for Placed {
+        fn label(&self) -> &str {
+            self.0
+        }
+
+        fn indicator(&self) -> Option<Indicator> {
+            self.1
+        }
+
+        fn folder(&self) -> Option<&str> {
+            self.2
+        }
+    }
+
+    /// Three tabs in the column with their folders: the one at `n`, 44
+    /// pixels high, from 36 + 48 `n`. The folder of the second one is longer
+    /// than its room, and the third one does not know its own.
+    fn folders() -> (TabBar, model::Window<Placed>) {
+        let mut tabs = model::Window::new(Placed("vim", None, Some(r"~\src")));
+        let long = r"C:\Users\ana\source\repos\meiga";
+        tabs.open(Placed("cargo", Some(Indicator::Activity), Some(long)));
+        tabs.open(Placed("ssh", None, None));
+        (bar_with(&tabs, in_column(true)), tabs)
+    }
+
+    #[test]
+    fn the_tabs_of_a_column_show_their_folders_below_their_titles() {
+        let (mut bar, tabs) = folders();
+        assert!(bar.shows_folders());
+        for (_, theme) in theme::THEMES {
+            let (ui, palette) = (theme.ui, &theme.palette);
+            bar.set_ui(ui);
+            let size = drawn(&bar);
+            let mut pixels = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, size, 1079).unwrap();
+            bar.draw(&mut canvas, &tabs, palette, None);
+            for (top, title, folder, background, color) in [
+                (36, "vim", r"~\src", palette.background, palette.foreground),
+                (84, "cargo", r"…\source\repos\meiga", ui.bar, ui.tab_text),
+            ] {
+                // Dimmer than the title, but it still reads well.
+                let ink = color.mix(background, FOLDER).readable_on(background);
+                assert!(ink != color && ink.reads_on(background));
+                let above = Rect::new(12, top + 4, 168, top + 22);
+                let below = Rect::new(12, top + 22, 168, top + 40);
+                assert!(
+                    shows(&mut bar, &pixels, below, background, |bar, canvas| {
+                        write(bar, canvas, folder, (below, below), ink, background);
+                    }),
+                    "{title}"
+                );
+                // After the indicator, if it has one, two cells in.
+                let indicator = if title == "cargo" { 14 } else { 0 };
+                let above = Rect {
+                    left: above.left + indicator,
+                    ..above
+                };
+                assert!(
+                    shows(&mut bar, &pixels, above, background, |bar, canvas| {
+                        write(bar, canvas, title, (above, above), color, background);
+                    }),
+                    "{title}"
+                );
+            }
+            // Without a folder, its title is in the middle of both lines.
+            let middle = Rect::new(12, 136, 168, 172);
+            assert!(shows(&mut bar, &pixels, middle, ui.bar, |bar, canvas| {
+                write(bar, canvas, "ssh", (middle, middle), ui.tab_text, ui.bar);
+            }));
+        }
+        // Both lines are drawn again, as either may have changed.
+        damage(&mut bar);
+        bar.label_changed(1, false);
+        assert_eq!(damage(&mut bar), [Rect::new(12, 88, 168, 124)]);
+        // The name is edited in the line of the title.
+        let text = |index: usize| bar.text_area(index, tabs.tabs()[index].content());
+        assert_eq!(text(0), Rect::new(12, 40, 168, 58));
+        assert_eq!(text(1), Rect::new(26, 88, 168, 106));
+        // In the bar, the tabs have only their titles, whatever they say.
+        bar.set_place(
+            &tabs,
+            config::Tabs {
+                layout: config::TabLayout::Horizontal,
+                ..in_column(true)
+            },
+        );
+        assert!(!bar.shows_folders());
+        // A tab that says nothing of its folder is as one without it.
+        let (_, tabs) = self::bar(&["ssh"]);
+        let mut bar = bar_with(&tabs, in_column(true));
+        let pixels = draw(&mut bar, &tabs);
+        let palette = Palette::default();
+        let (ink, background) = (palette.foreground, palette.background);
+        let middle = Rect::new(12, 40, 168, 76);
+        assert!(shows(
+            &mut bar,
+            &pixels,
+            middle,
+            background,
+            |bar, canvas| {
+                write(bar, canvas, "ssh", (middle, middle), ink, background);
+            }
+        ));
+    }
+
+    #[test]
+    fn a_column_without_room_for_its_tabs_scrolls_them_between_two_buttons() {
+        let (_, tabs) = many(30);
+        let mut bar = bar_with(&tabs, in_column(false));
+        // At the first tab: the button at the top, which points up, is dim;
+        // the one at the bottom points down, and the pointer is on it.
+        bar.moved(&tabs, Point::new(100, 590));
+        let pixels = draw(&mut bar, &tabs);
+        let (up, down_) = ((96, 42), (96, 586));
+        let ink = |(x, y): (usize, usize), color: Rgb, points: [(usize, usize); 4]| {
+            points
+                .iter()
+                .all(|&(right, below)| at(&pixels, x + right, y + below) == pixel(color))
+        };
+        let (wide, narrow) = ([(0, 3), (7, 3)], [(3, 0), (4, 0)]);
+        assert!(ink(
+            up,
+            DISABLED_TEXT,
+            [wide[0], wide[1], narrow[0], narrow[1]]
+        ));
+        assert!(ink(up, BAR, [(0, 0), (7, 0), (3, 3), (4, 3)]));
+        // Its two lines end at its tip.
+        assert!([99, 100].iter().all(|&x| at(&pixels, x, 41) == pixel(BAR)));
+        assert!(ink(down_, HOVERED_TEXT, [(0, 0), (7, 0), (3, 3), (4, 3)]));
+        assert!(ink(
+            down_,
+            BUTTON_HOVERED,
+            [wide[0], wide[1], narrow[0], narrow[1]]
+        ));
+        // A click brings the whole next tab, which the strip, from 56 to 576,
+        // cut; and then the other button takes them back.
+        assert_eq!(bar.layout().tab(16), Rect::new(4, 570, 196, 598));
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.layout().tab(16), Rect::new(4, 546, 196, 574));
+        // The tabs that the strip cuts are not drawn on the buttons.
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 34, 196, 62));
+        let pixels = draw(&mut bar, &tabs);
+        let background = pixel(Palette::default().background);
+        assert!((32..56).all(|y| at(&pixels, 20, y) == pixel(BAR)));
+        assert!((56..62).all(|y| at(&pixels, 20, y) == background));
+        bar.moved(&tabs, Point::new(100, 40));
+        down(&mut bar, &tabs, Button::Left);
+        bar.up(&tabs, Button::Left);
+        assert_eq!(bar.layout().scroll(), 0);
+    }
+
+    #[test]
+    fn a_group_of_the_column_has_its_line_on_the_left_of_its_tabs() {
+        let (mut bar, mut tabs, _) = column_of_groups();
+        let palette = Palette::default();
+        // Also beside the one that is shown, without a stroke around it.
+        tabs.activate(id(&tabs, 1)).unwrap();
+        bar.tabs_changed(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let tab = Rect::new(14, 100, 196, 128);
+        assert_eq!(bar.layout().tab(1), tab);
+        let cross = bar.layout().cross(1).unwrap();
+        let title = Rect::new(22, 100, 168, 128);
+        let (ink, background) = (palette.foreground, palette.background);
+        let place = Rect::new(0, 98, 200, 130);
+        assert!(shows(&mut bar, &pixels, place, BAR, |bar, canvas| {
+            let blue = group_color(GroupColor::Blue);
+            canvas.fill(Rect::new(8, 100, 10, 130), blue);
+            canvas.fill_rounded(tab, 6, background, BAR);
+            write(bar, canvas, "cmd", (title, tab), ink, background);
+            draw_diagonals(canvas, cross, 1, ink);
+        }));
+        // The menu of the group opens below its row.
+        assert_eq!(bar.label_column(0), Rect::new(4, 66, 51, 98));
+    }
+
+    #[test]
+    fn the_left_button_drags_a_tab_along_the_column() {
+        let (mut bar, mut tabs) = column(&["pwsh", "cmd", "wsl"]);
+        let first = id(&tabs, 0);
+        press(&mut bar, &tabs, Point::new(50, 50));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(50, 54));
+        assert!(!bar.is_dragging());
+        // Past the threshold, it goes up and down with the pointer, and not
+        // to the sides.
+        bar.moved(&tabs, Point::new(55, 55));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 41, 196, 69));
+        bar.moved(&tabs, Point::new(150, 80));
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 66, 196, 94));
+        assert_eq!(order(&bar), [1, 0, 2]);
+        assert_eq!(bar.layout().tab(1), Rect::new(4, 36, 196, 64));
+        // Over the terminal too, and it goes where its gap is.
+        bar.moved(&tabs, Point::new(700, 90));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(first, 1, None))
+        );
+        tabs.move_tab_into(first, 1, None).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().tab(1), Rect::new(4, 68, 196, 96));
+        // Esc puts it back.
+        press(&mut bar, &tabs, Point::new(50, 50));
+        bar.moved(&tabs, Point::new(50, 120));
+        assert_eq!(order(&bar), [1, 2, 0]);
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(order(&bar), [0, 1, 2]);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn the_left_button_drags_a_group_along_the_column_by_its_label() {
+        let (mut bar, tabs, build) = column_of_groups();
+        // 3 pixels below the top of its label, from 72 to 92: collapsed while
+        // it is dragged, it keeps that point under the pointer.
+        press(&mut bar, &tabs, Point::new(20, 75));
+        bar.moved(&tabs, Point::new(20, 80));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().label(0), Some(Rect::new(4, 77, 51, 97)));
+        assert_eq!(order(&bar), [0, 3, 4]);
+        // Past tab 3, from 100 to 128 now, which goes up.
+        bar.moved(&tabs, Point::new(20, 110));
+        assert_eq!(bar.layout().tab(3), Rect::new(4, 68, 196, 96));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(build, 2))
+        );
+    }
+
+    #[test]
+    fn the_left_button_pulls_the_edge_of_the_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        // The pointer says where: on the last 6 pixels of the column, also
+        // beside its tabs, which it does not highlight then.
+        bar.moved(&tabs, Point::new(193, 50));
+        assert!(!bar.is_on_edge());
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(197, 300));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(197, 50));
+        assert!(bar.is_on_edge() && !bar.has_damage());
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert!(bar.is_pressed() && bar.is_dragging() && !bar.has_damage());
+        // At once, at the same distance of the pointer, which may leave the
+        // column and go up and down.
+        bar.moved(&tabs, Point::new(257, 50));
+        assert_eq!(bar.column_width(), 260);
+        assert_eq!(bar.layout().tab(0), Rect::new(4, 36, 256, 64));
+        assert_eq!(
+            damage(&mut bar),
+            [WHOLE, Rect::new(0, 32, 260, 600)],
+            "it covers the old one"
+        );
+        bar.moved(&tabs, Point::new(257, 400));
+        assert!(bar.is_on_edge() && !bar.has_damage());
+        // From 120 to 480, which the settings take.
+        bar.moved(&tabs, Point::new(-20, 400));
+        assert_eq!(bar.column_width(), 120);
+        bar.moved(&tabs, Point::new(1000, 400));
+        assert_eq!(bar.column_width(), 480);
+        bar.moved(&tabs, Point::new(297, 400));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ColumnWidth(300))
+        );
+        assert!(!bar.is_pressed());
+        // The pointer stays on it, and a click moves nothing.
+        assert!(bar.is_on_edge());
+        down(&mut bar, &tabs, Button::Left);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.column_width(), 300);
+        // Nor do the other buttons.
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
+        assert!(!bar.is_pressed());
+    }
+
+    #[test]
+    fn the_edge_of_the_column_goes_back_with_esc_and_without_the_mouse() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        press(&mut bar, &tabs, Point::new(197, 300));
+        bar.moved(&tabs, Point::new(297, 300));
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(bar.column_width(), 200);
+        // Nothing moves until the button goes up, which saves nothing.
+        assert!(bar.is_pressed() && !bar.is_dragging() && !bar.is_on_edge());
+        bar.moved(&tabs, Point::new(350, 300));
+        assert_eq!(bar.column_width(), 200);
+        assert!(!bar.cancel_drag(&tabs));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+        // The mouse goes to another window.
+        press(&mut bar, &tabs, Point::new(197, 300));
+        bar.moved(&tabs, Point::new(297, 300));
+        damage(&mut bar);
+        bar.capture_lost(&tabs);
+        assert_eq!(bar.column_width(), 200);
+        assert!(!bar.is_pressed());
+        assert_eq!(damage(&mut bar), [WHOLE, COLUMN]);
+    }
+
+    #[test]
+    fn the_width_of_the_column_is_the_one_at_a_scale_of_100() {
+        // At 150 %, 200 pixels are 300; in a window of 1079, the terminal
+        // keeps its 200, which are 300 too.
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        bar.set_dpi(144, &tabs);
+        assert_eq!(bar.column_width(), 300);
+        press(&mut bar, &tabs, Point::new(296, 300));
+        bar.moved(&tabs, Point::new(326, 300));
+        assert_eq!(bar.column_width(), 330);
+        // The window goes to another monitor meanwhile: the pointer keeps its
+        // distance to the edge, 4 pixels at 150 %, and 3 at 100 %.
+        bar.set_dpi(96, &tabs);
+        assert_eq!(bar.column_width(), 220);
+        bar.moved(&tabs, Point::new(237, 300));
+        assert_eq!(bar.column_width(), 240);
+        bar.set_dpi(144, &tabs);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ColumnWidth(240))
+        );
+    }
+
+    #[test]
+    fn a_narrow_window_shows_a_narrower_column() {
+        let (mut bar, tabs) = column(&["pwsh", "cmd"]);
+        bar.resize(Size::new(350, 600), &tabs);
+        assert_eq!(bar.column_width(), 150);
+        // A click on its edge does not save that width.
+        press(&mut bar, &tabs, Point::new(147, 300));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.resize(Size::new(1079, 600), &tabs);
+        assert_eq!(bar.column_width(), 200);
+    }
+
+    #[test]
+    fn the_tabs_go_to_the_column_and_back_to_the_bar() {
+        let (mut bar, tabs) = three();
+        assert_eq!(bar.column_width(), 0);
+        assert!(!bar.contains(Point::new(50, 100)));
+        // The same place again draws nothing.
+        bar.set_place(&tabs, config::Tabs::default());
+        assert!(!bar.has_damage());
+        // A tab that the left button drags goes back first, and the pointer
+        // highlights what it is on now: the title, which is nothing.
+        press(&mut bar, &tabs, Point::new(332, 20));
+        bar.moved(&tabs, Point::new(560, 20));
+        assert!(bar.is_dragging());
+        bar.set_place(&tabs, in_column(false));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.hover, None);
+        assert_eq!(bar.column_width(), 200);
+        assert_eq!(bar.layout().tab(2), Rect::new(4, 100, 196, 128));
+        assert_eq!(damage(&mut bar), [WHOLE, COLUMN]);
+        // With the pointer in the column, which the terminal gets back.
+        assert!(!bar.moved(&tabs, Point::new(50, 80)));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
+        damage(&mut bar);
+        bar.set_place(&tabs, config::Tabs::default());
+        assert_eq!((bar.hover, bar.column_width()), (None, 0));
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert!(bar.moved(&tabs, Point::new(50, 20)));
+    }
+
+    #[test]
+    fn the_column_goes_down_to_the_bottom_of_the_window() {
+        // In the bar, the tabs do not see the height of the window.
+        let (mut bar, mut tabs) = many(20);
+        bar.resize(Size::new(1079, 300), &tabs);
+        assert!(!bar.has_damage());
+        // In the column, the last of 20 tabs needs a scroll in a low window,
+        // and the one that is shown stays in view.
+        bar.set_place(&tabs, in_column(false));
+        tabs.activate(id(&tabs, 19)).unwrap();
+        bar.tabs_changed(&tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().strip(), Rect::new(0, 56, 200, 276));
+        assert!(bar.layout().tab(19).bottom <= 276);
+        damage(&mut bar);
+        bar.resize(Size::new(1079, 200), &tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().strip(), Rect::new(0, 56, 200, 176));
+        assert!(bar.layout().tab(19).bottom <= 176);
+        assert_eq!(damage(&mut bar), [WHOLE, Rect::new(0, 32, 200, 200)]);
+        // In a high one, all of them fit.
+        bar.resize(Size::new(1079, 800), &tabs);
+        assert!(!bar.layout().overflows());
+        assert_eq!(bar.layout().tab(19), Rect::new(4, 644, 196, 672));
+    }
+
+    #[test]
+    fn the_wheel_scrolls_the_column_as_the_other_lists() {
+        let (_, tabs) = many(60);
+        let mut bar = bar_with(&tabs, in_column(false));
+        bar.moved(&tabs, Point::new(100, 300));
+        // The lines that Windows says for each step, three by default; and a
+        // page, the 16 whole tabs of the strip, from 56 to 576.
+        for (lines, scroll) in [(None, 512), (Some(1), 32), (Some(3), 96)] {
+            bar.set_wheel(lines);
+            bar.wheel(&tabs, -120, false);
+            assert_eq!(bar.layout().scroll(), scroll, "{lines:?}");
+            bar.wheel(&tabs, 120, false);
+            assert_eq!(bar.layout().scroll(), 0);
+        }
+        // Not to the sides, nor with the pointer on the bar above it.
+        bar.wheel(&tabs, 120, true);
+        assert_eq!(bar.layout().scroll(), 0);
+        bar.moved(&tabs, Point::new(300, 20));
+        bar.wheel(&tabs, -120, false);
+        assert_eq!(bar.layout().scroll(), 0);
+    }
+
+    #[test]
+    fn a_scroll_of_the_column_does_not_draw_the_bar() {
+        let (_, tabs) = many(30);
+        let mut bar = bar_with(&tabs, in_column(false));
+        let column = Rect::new(0, 32, 200, 600);
+        bar.moved(&tabs, Point::new(100, 300));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 7))));
+        bar.set_wheel(Some(1));
+        damage(&mut bar);
+        bar.wheel(&tabs, -120, false);
+        assert_eq!(damage(&mut bar), [column]);
+        // The pointer is on the next tab now.
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 8))));
+        // The tab that is shown comes into view.
+        bar.shown();
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 0);
+        assert_eq!(damage(&mut bar), [column]);
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 7))));
+    }
+
+    /// Six tabs where `place` says, in a window 300 pixels high: tabs 1 and 2
+    /// in a group, and 3 and 4 in the next one, `collapsed` or not, with tab
+    /// 4 shown.
+    fn two_groups(place: config::Tabs, collapsed: bool) -> (TabBar, model::Window<String>) {
+        let (_, mut tabs) = bar(&["pwsh", "cmd", "wsl", "ssh", "git", "vim"]);
+        let first = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.add_to_group(id(&tabs, 2), first).unwrap();
+        let second = tabs.new_group(id(&tabs, 3)).unwrap();
+        tabs.add_to_group(id(&tabs, 4), second).unwrap();
+        tabs.activate(id(&tabs, 4)).unwrap();
+        if collapsed {
+            tabs.collapse_group(second).unwrap();
+        }
+        let mut bar = bar_with(&tabs, place);
+        bar.resize(Size::new(CLIENT.width, 300), &tabs);
+        bar.tabs_changed(&tabs);
+        (bar, tabs)
+    }
+
+    /// Draws again what `bar` says that changed, on `pixels`, where it was
+    /// drawn before, and checks that nothing else did.
+    fn redraw(bar: &mut TabBar, tabs: &model::Window<String>, pixels: &mut [u32], what: &str) {
+        bar.settle(tabs);
+        let size = drawn(bar);
+        for area in damage(bar) {
+            let mut canvas = Canvas::new(pixels, size, 1079).unwrap();
+            let mut canvas = canvas.clipped(area);
+            bar.draw(&mut canvas, tabs, &Palette::default(), None);
+        }
+        let all = draw(bar, tabs);
+        if *pixels != all {
+            let wrong = pixels.iter().zip(&all).position(|(old, new)| old != new);
+            let wrong = wrong.map(|at| (at % 1079, at / 1079));
+            panic!("{what}: the pixel at {wrong:?} changed");
+        }
+    }
+
+    #[test]
+    fn a_drag_draws_again_all_that_it_changes() {
+        let (bar, column) = (config::Tabs::default(), in_column(false));
+        for (place, row, step) in [(bar, 0..900, 29), (column, 32..300, 9)] {
+            let point = |at| match place.layout {
+                config::TabLayout::Horizontal => Point::new(at, 20),
+                config::TabLayout::Vertical => Point::new(20, at),
+            };
+            for collapsed in [false, true] {
+                let (mut bar, mut tabs) = two_groups(place, collapsed);
+                let mut pixels = draw(&mut bar, &tabs);
+                damage(&mut bar);
+                let middle = |area| {
+                    let extent = bar.layout().extent(area);
+                    (extent.start + extent.end) / 2
+                };
+                let shown: Vec<_> = (0..tabs.tab_count())
+                    .filter(|&index| bar.layout().shows(index))
+                    .map(|index| (index, middle(bar.layout().tab(index))))
+                    .collect();
+                let labels = [0, 1].map(|group| middle(bar.layout().label(group).unwrap()));
+                // A tab or a group, to both ends of the row, step by step.
+                for from in shown.iter().map(|&(_, from)| from).chain(labels) {
+                    press(&mut bar, &tabs, point(from));
+                    let up = (row.start..from).rev().step_by(step);
+                    for at in up.chain(row.clone().step_by(step)) {
+                        bar.moved(&tabs, point(at));
+                        let what = format!("{:?}, from {from} at {at}", place.layout);
+                        redraw(&mut bar, &tabs, &mut pixels, &what);
+                    }
+                    assert!(bar.cancel_drag(&tabs));
+                    bar.up(&tabs, Button::Left);
+                }
+                // A tab, at once to another place, from where it goes back,
+                // or where the button drops it.
+                for (index, from) in shown {
+                    let (tab, group) = (id(&tabs, index), tabs.tabs()[index].group());
+                    for at in row.clone().step_by(5 * step) {
+                        let what = format!("{:?}, tab {index} to {at}", place.layout);
+                        for dropped in [false, true] {
+                            press(&mut bar, &tabs, point(from));
+                            bar.moved(&tabs, point(at));
+                            redraw(&mut bar, &tabs, &mut pixels, &what);
+                            if !dropped {
+                                bar.cancel_drag(&tabs);
+                            }
+                            let action = bar.up(&tabs, Button::Left);
+                            if let Some(TabAction::Move(_, to, into)) = action {
+                                tabs.move_tab_into(tab, to, into).unwrap();
+                                bar.tab_moved(&tabs);
+                            }
+                            redraw(&mut bar, &tabs, &mut pixels, &what);
+                        }
+                        tabs.move_tab_into(tab, index, group).unwrap();
+                        bar.tabs_changed(&tabs);
+                    }
+                }
+            }
+        }
     }
 }

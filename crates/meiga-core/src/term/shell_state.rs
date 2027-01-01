@@ -31,32 +31,63 @@ impl Folder {
     /// Unicode, which would make meiga 7.5 KB bigger. A separator at the end
     /// does not count.
     pub fn name<'a>(&'a self, home: Option<&str>) -> &'a str {
-        match self {
-            Self::Windows(path) => {
-                let trimmed = path.trim_end_matches(['\\', '/']);
-                if home.is_some_and(|home| {
-                    home.trim_end_matches(['\\', '/'])
-                        .eq_ignore_ascii_case(trimmed)
-                }) {
-                    return "~";
-                }
-                // A drive, as C: or C:\, also as \\?\C:\.
-                if trimmed.is_empty() || trimmed.ends_with(':') {
-                    return path;
-                }
-                trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed)
-            }
-            Self::Url { path, .. } => {
-                let trimmed = path.trim_end_matches('/');
-                if home.is_some_and(|home| home.trim_end_matches('/') == trimmed) {
-                    return "~";
-                }
-                if trimmed.is_empty() {
-                    return "/";
-                }
-                trimmed.rsplit('/').next().unwrap_or(trimmed)
-            }
+        if home.and_then(|home| self.after(home)) == Some("") {
+            return "~";
         }
+        let path = self.trimmed();
+        match self {
+            // A root.
+            Self::Windows(_) if path.ends_with(['\\', '/', ':']) => path,
+            Self::Windows(_) => path.rsplit(['\\', '/']).next().unwrap_or(path),
+            Self::Url { .. } if path == "/" => path,
+            Self::Url { .. } => path.rsplit('/').next().unwrap_or(path),
+        }
+    }
+
+    /// The whole path of the folder, as a tab shows it below its title
+    /// (subphase 10.4), from `~` if it is `home` or is in it, as
+    /// [`Folder::name`] compares them: `~\src\meiga`. A separator at the end
+    /// does not count here either, but for a root.
+    pub fn path(&self, home: Option<&str>) -> String {
+        match home.and_then(|home| self.after(home)) {
+            Some(rest) => format!("~{rest}"),
+            None => self.trimmed().to_owned(),
+        }
+    }
+
+    /// Its path without the separators at its end, or whole, if it is a
+    /// root: a drive, as `C:` or `C:\`, also as `\\?\C:\`, or `/`.
+    fn trimmed(&self) -> &str {
+        match self {
+            Self::Windows(path) => match path.trim_end_matches(['\\', '/']) {
+                trimmed if trimmed.is_empty() || trimmed.ends_with(':') => path,
+                trimmed => trimmed,
+            },
+            Self::Url { path, .. } => match path.trim_end_matches('/') {
+                "" => "/",
+                trimmed => trimmed,
+            },
+        }
+    }
+
+    /// What its path has after the one of `home`, if it is in it, from its
+    /// separator; or nothing, if it is that one.
+    fn after(&self, home: &str) -> Option<&str> {
+        let rest = match self {
+            Self::Windows(path) => {
+                let path = path.trim_end_matches(['\\', '/']);
+                let home = home.trim_end_matches(['\\', '/']);
+                let start = path.get(..home.len())?;
+                if !start.eq_ignore_ascii_case(home) {
+                    return None;
+                }
+                &path[home.len()..]
+            }
+            Self::Url { path, .. } => path
+                .trim_end_matches('/')
+                .strip_prefix(home.trim_end_matches('/'))?,
+        };
+        (rest.is_empty() || rest.starts_with(['\\', '/'])).then_some(rest)
     }
 }
 

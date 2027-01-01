@@ -714,20 +714,26 @@ impl ExplorerView {
     }
 
     /// The part of the window below the tab bar is `area` now, at `dpi`,
-    /// with text in cells of `cell` pixels: the panel goes there.
+    /// with text in cells of `cell` pixels: the panel goes there, with the
+    /// selected entry in view. If it was there already, as when the
+    /// configuration changes, the entries stay where the wheel left them.
     pub fn place(&mut self, area: Rect, dpi: u32, cell: Size) {
         let Some(open) = &mut self.open else {
             return;
         };
-        let old = open.layout.panel();
-        open.layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi))
-            .with_filter(open.layout.is_filtering());
+        let old = open.layout;
+        let new = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi))
+            .with_filter(old.is_filtering())
+            .with_note(old.note_lines());
+        if new == old {
+            return;
+        }
+        open.layout = new;
         open.bar.set_dpi(dpi);
-        open.bar.set_area(open.layout.strip());
+        open.bar.set_area(new.strip());
         open.thickness = blink::thickness(open.caret, dpi);
-        let new = open.layout.panel();
-        self.damage(old);
-        self.damage(new);
+        self.damage(old.panel());
+        self.damage(new.panel());
         self.update_header();
         self.relayout();
         self.reveal();
