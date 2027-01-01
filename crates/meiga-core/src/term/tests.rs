@@ -386,7 +386,13 @@ fn a_reset_keeps_the_title_and_the_saved_ones() {
         Changes::default()
     );
     assert_eq!(terminal.title(), Some("top"));
-    assert_eq!(terminal.end_sync(), title_changed());
+    // The reset leaves the alternate screen, which told that the program
+    // waits.
+    let changes = Changes {
+        work: true,
+        ..title_changed()
+    };
+    assert_eq!(terminal.end_sync(), changes);
     assert_eq!(terminal.title(), Some("full"));
     assert!(!terminal.modes().alt_screen);
     assert_eq!(terminal.feed(b"\x1b[23t"), title_changed());
@@ -726,11 +732,16 @@ fn a_program_learns_that_the_terminal_has_the_kitty_keyboard_protocol() {
     // the program asks for after it.
     assert_eq!(terminal.feed(b"\x1b[?u\x1b[c"), answers);
     assert_eq!(responses(&mut terminal), b"\x1b[?0u\x1b[?6c");
-    // What Copilot CLI writes when it starts, and when it ends.
+    // What Copilot CLI writes when it starts, and when it ends. The keys are
+    // its own meanwhile, which also tells that it waits for the user.
+    let answers = Changes {
+        work: true,
+        ..answers
+    };
     assert_eq!(terminal.feed(b"\x1b[=1;1u\x1b[?u"), answers);
     assert_eq!(responses(&mut terminal), b"\x1b[?1u");
     assert!(terminal.modes().kitty_keyboard);
-    assert_eq!(terminal.feed(b"\x1b[=0;1u"), Changes::default());
+    assert_eq!(terminal.feed(b"\x1b[=0;1u"), work_changed());
     assert!(!terminal.modes().kitty_keyboard);
 }
 
@@ -826,7 +837,7 @@ fn in_a_synchronized_update_the_keyboard_changes_when_the_update_is_shown() {
     assert_eq!(responses(&mut terminal), b"");
     let answers = Changes {
         responses: true,
-        ..Changes::default()
+        ..work_changed()
     };
     assert_eq!(terminal.end_sync(), answers);
     assert!(terminal.modes().kitty_keyboard);
@@ -924,6 +935,122 @@ fn a_restart_forgets_what_the_shell_said_and_a_reset_does_not() {
     assert_eq!(terminal.shell().exit_code(), None);
     // What the new shell says is a change, also if the last one said it.
     assert_eq!(terminal.feed(b"\x1b]9;9;C:\\x\x07"), folder_changed());
+}
+
+/// The programs tell something else of their work.
+fn work_changed() -> Changes {
+    Changes {
+        work: true,
+        ..Changes::default()
+    }
+}
+
+#[test]
+fn what_the_programs_say_of_their_work_lasts_until_the_next_prompt() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let status = |text: &str| format!("\x1b]7501;{text}\x1b\\").into_bytes();
+    assert_eq!(terminal.work(), Work::Unknown);
+    assert_eq!(terminal.feed(&status("state=working")), work_changed());
+    assert_eq!(terminal.work(), Work::Working);
+    // Another record that works changes nothing, until both rest.
+    let other = status("state=working:id=a");
+    assert_eq!(terminal.feed(&other), Changes::default());
+    assert_eq!(terminal.feed(&status("state=idle")), Changes::default());
+    assert_eq!(terminal.feed(&status("state=done:id=a")), work_changed());
+    assert_eq!(terminal.work(), Work::Resting);
+
+    // The shell shows its prompt: the program ended.
+    let both = Changes {
+        work: true,
+        ..shell_changed()
+    };
+    assert_eq!(terminal.feed(b"\x1b]133;A\x07"), both);
+    assert_eq!(terminal.work(), Work::Unknown);
+    // The progress of ConEmu, which the other marks leave.
+    assert_eq!(terminal.feed(b"\x1b]133;C\x07\x1b]9;4;1;50\x07"), both);
+    assert_eq!(terminal.work(), Work::Working);
+    assert_eq!(terminal.feed(b"\x1b]133;D;0\x07"), shell_changed());
+    assert_eq!(terminal.work(), Work::Working);
+    assert_eq!(terminal.feed(b"\x1b]133;A\x07\x1b]133;B\x07"), both);
+    assert_eq!(terminal.work(), Work::Unknown);
+    // What starts and ends in the same read is not a change.
+    let output = b"\x1b]9;4;3\x07\x1b]9;4;0\x07";
+    assert_eq!(terminal.feed(output), Changes::default());
+
+    // The OSCs leave nothing on the screen.
+    assert_eq!(texts(&mut terminal), ["", "", ""]);
+}
+
+#[test]
+fn a_program_that_waits_for_the_user_does_not_work_unless_it_says_so() {
+    // The modes of the programs of the whole screen, of the editors of a
+    // line and of the ones with the mouse.
+    for mode in ["1049", "2004", "1", "1000", "1002", "1003"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 3));
+        let set = format!("\x1b[?{mode}h");
+        assert_eq!(terminal.feed(set.as_bytes()), work_changed(), "{mode}");
+        assert_eq!(terminal.work(), Work::Resting, "{mode}");
+        assert_eq!(
+            terminal.feed(b"\x1b]7501;state=working\x07"),
+            work_changed()
+        );
+        assert_eq!(terminal.work(), Work::Working, "{mode}");
+        assert_eq!(terminal.feed(b"\x1b]7501;state=clear\x07"), work_changed());
+        assert_eq!(terminal.work(), Work::Resting, "{mode}");
+        let reset = format!("\x1b[?{mode}l");
+        assert_eq!(terminal.feed(reset.as_bytes()), work_changed(), "{mode}");
+        assert_eq!(terminal.work(), Work::Unknown, "{mode}");
+    }
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert_eq!(terminal.feed(b"\x1b[=1u"), work_changed());
+    assert_eq!(terminal.work(), Work::Resting);
+    // What ConPTY asks for when it starts, and the modes of the output, do
+    // not tell it.
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let start = b"\x1b[?9001h\x1b[?1004h\x1b[?25l\x1b[?1006h\x1b[?1007l\x1b=\x1b[20h";
+    assert_eq!(terminal.feed(start), Changes::default());
+    assert_eq!(terminal.work(), Work::Unknown);
+}
+
+#[test]
+fn a_reset_and_a_restart_forget_what_the_programs_said_of_their_work() {
+    for said in [&b"\x1b]7501;state=working:id=a\x07"[..], b"\x1b]9;4;3\x07"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 3));
+        terminal.feed(said);
+        assert_eq!(terminal.feed(b"\x1bc"), work_changed());
+        assert_eq!(terminal.work(), Work::Unknown);
+
+        terminal.feed(said);
+        terminal.restart();
+        assert_eq!(terminal.work(), Work::Unknown);
+        // What the new program says is a change, also if the last one said
+        // it.
+        assert_eq!(terminal.feed(said), work_changed());
+        assert_eq!(terminal.work(), Work::Working);
+        // The soft reset, and the alternate screen, leave it.
+        assert_eq!(terminal.feed(b"\x1b[!p\x1b[?1049h"), Changes::default());
+        assert_eq!(terminal.work(), Work::Working);
+    }
+}
+
+#[test]
+fn a_program_learns_that_the_terminal_reads_what_it_says_of_its_work() {
+    let answers = Changes {
+        responses: true,
+        ..Changes::default()
+    };
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    // Before the attributes (DA1), which it asks for right after it: a
+    // terminal that does not read it only answers these.
+    let question = b"\x1b]7501;?\x1b\\\x1b[c";
+    assert_eq!(terminal.feed(question), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b]7501;?\x1b\\\x1b[?6c");
+    assert_eq!(terminal.work(), Work::Unknown);
+    // Also in a synchronized update.
+    terminal.feed(b"\x1b[?2026h");
+    assert_eq!(terminal.feed(question), answers);
+    assert_eq!(terminal.end_sync(), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b]7501;?\x1b\\\x1b[?6c");
 }
 
 #[test]

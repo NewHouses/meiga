@@ -181,6 +181,54 @@ fn the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it() {
 }
 
 #[test]
+fn it_finds_what_a_program_says_of_its_work() {
+    let record = |id: &str, works| {
+        let id = id.to_owned();
+        Report::Status(Status::Record { id, works })
+    };
+    let progress = |works| Report::Status(Status::Progress(works));
+    assert_eq!(
+        scanned(&[b"\x1b]7501;state=working:id=a\x07\x1b]7501;state=idle\x1b\\"]),
+        [record("a", true), record("", false)]
+    );
+    assert_eq!(
+        scanned(&[b"\x1b]7501;state=clear\x07\x1b]7501;?\x1b\\"]),
+        [
+            Report::Status(Status::Clear { id: String::new() }),
+            Report::Status(Status::Question)
+        ]
+    );
+    assert_eq!(
+        scanned(&[b"\x1b]9;4;1;50\x07\x1b]9;4;0\x07"]),
+        [progress(true), progress(false)]
+    );
+    // Among what the shell says, and in any two reads.
+    let output = b"\x1b]133;C\x07\x1b]7501;state=working\x1b\\x\x1b]9;4;3\x07\x1b]133;D;0\x07";
+    let expected = [
+        Report::Mark(Mark::Output),
+        record("", true),
+        progress(true),
+        done(Some(0)),
+    ];
+    for at in 0..=output.len() {
+        let (first, second) = output.split_at(at);
+        assert_eq!(scanned(&[first, second]), expected, "split at {at}");
+    }
+    // Other numbers, and one that says nothing.
+    for osc in [
+        &b"\x1b]75;state=working\x07"[..],
+        b"\x1b]750;state=working\x07",
+        b"\x1b]75010;state=working\x07",
+        b"\x1b]7502;state=working\x07",
+        b"\x1b]7501\x07",
+        b"\x1b]7501;\x07",
+        b"\x1b]7501;state=\x07",
+    ] {
+        assert_eq!(scanned(&[osc]), [], "{osc:?}");
+    }
+}
+
+#[test]
 fn what_is_not_a_folder_is_ignored() {
     for osc in [
         // Not a URL of a file, or without a path.
@@ -189,8 +237,8 @@ fn what_is_not_a_folder_is_ignored() {
         b"\x1b]7;file://ana-pc\x07",
         b"\x1b]7;\x07",
         b"\x1b]7\x07",
-        // The other OSC 9: progress, a notification.
-        b"\x1b]9;4;1;50\x07",
+        // The other OSC 9: a progress without a state, a notification.
+        b"\x1b]9;4\x07",
         b"\x1b]9;hello\x07",
         b"\x1b]9;99;x\x07",
         // An empty path, also between quotes.
@@ -455,6 +503,8 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         b"\x1b]133;",
         b"\x1b]7",
         b"\x1b]7;",
+        b"\x1b]75",
+        b"\x1b]7501;",
         b"\x1b]9;",
         b"\x1b]9;9;",
         b"\x1b]0;title",
@@ -484,7 +534,11 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         "9;9;C:\\a;b",
         "9;9;",
         "9;4;1;50",
+        "9;4;0",
         "9;hello",
+        "7501;?",
+        "7501;state=working",
+        "7501;app=x:state=clear:id=a/b",
         "133;A",
         "133;A;wsl=Ubuntu",
         "133;B;k=i",

@@ -18,6 +18,7 @@ mod screen;
 mod selection;
 mod shell_state;
 mod title;
+mod work;
 
 use std::io::Write;
 use std::mem;
@@ -49,6 +50,7 @@ pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
 pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
+pub use work::{Status, Work};
 
 use crate::color::{Palette, Rgb};
 use crate::geometry::{GridPoint, GridSize, Size};
@@ -57,6 +59,7 @@ use crate::theme::Scheme;
 use handler::Hooked;
 use keyboard::Keyboard;
 use title::Titles;
+use work::Statuses;
 
 /// Lines of history kept above the screen, which the view can show, unless
 /// `history_size` in `config.toml` says otherwise
@@ -126,6 +129,8 @@ pub struct Changes {
     /// Of those, the shell said another folder, or another distribution,
     /// which its folders of Linux are in.
     pub folder: bool,
+    /// The programs tell something else of their work: [`Terminal::work`].
+    pub work: bool,
 }
 
 /// How far to move the view of the history.
@@ -189,6 +194,22 @@ pub struct Modes {
     pub show_cursor: bool,
     /// Line feed also returns to the first column (LNM, mode 20).
     pub line_feed_new_line: bool,
+}
+
+impl Modes {
+    /// Whether the program takes the keys or the mouse in a way of its own,
+    /// or the whole screen, as an editor, a pager or the shell of another
+    /// computer do: it waits for the user. The focus events and
+    /// win32-input-mode do not tell it: ConPTY itself asks for them.
+    const fn interactive(&self) -> bool {
+        self.alt_screen
+            || self.bracketed_paste
+            || self.app_cursor
+            || self.kitty_keyboard
+            || self.mouse_clicks
+            || self.mouse_drag
+            || self.mouse_motion
+    }
 }
 
 /// The events of `alacritty_terminal`, waiting for the terminal to take
@@ -306,6 +327,11 @@ pub struct Terminal {
     titles: Titles,
     /// What the shell said last.
     shell: ShellState,
+    /// What the programs said of their work ([`Hooked`]).
+    statuses: Statuses,
+    /// What they told when the terminal last took its changes
+    /// ([`Terminal::work`]).
+    told: Work,
     /// Where the command line of the last prompt starts: the cursor at its
     /// mark B, with the rows that the history had then. `None` before the
     /// first prompt, and when the rows moved since in another way than
@@ -372,6 +398,8 @@ impl Terminal {
             size,
             titles: Titles::default(),
             shell: ShellState::default(),
+            statuses: Statuses::default(),
+            told: Work::default(),
             prompt_start: None,
             written_after_prompt: false,
             run: cluster::Run::default(),
@@ -469,11 +497,18 @@ impl Terminal {
     /// light reaches it also in another way ([`Intake`]).
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
         self.run.end();
-        let shell = &mut self.shell;
+        let (shell, statuses) = (&mut self.shell, &mut self.statuses);
         let mut prompt_end = None;
         self.scanner.scan(bytes, |report, end| {
-            if matches!(report, Report::Mark(Mark::Command(_))) {
-                prompt_end = Some(end);
+            match report {
+                // Before the answers of the parser, which reads the output
+                // afterwards: a program asks the attributes (DA1) after it.
+                Report::Status(Status::Question) => lock(&self.pending).respond(work::ANSWER),
+                Report::Status(status) => return statuses.apply(status),
+                // The programs that said something of their work ended.
+                Report::Mark(Mark::Prompt) => statuses.clear(),
+                Report::Mark(Mark::Command(_)) => prompt_end = Some(end),
+                _ => {}
             }
             shell.apply(report);
         });
@@ -483,6 +518,7 @@ impl Terminal {
             primary: &mut self.primary,
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
+            statuses: &mut self.statuses,
             win32_input: &mut self.win32_input,
             keyboard: &mut self.keyboard,
             scheme_reports: &mut self.scheme_reports,
@@ -551,6 +587,18 @@ impl Terminal {
     /// the last command, and the distribution of WSL of its bash.
     pub const fn shell(&self) -> &ShellState {
         &self.shell
+    }
+
+    /// What the programs tell of their work, for the tab to show that they
+    /// work (subphase 10.3, ADR 0068): what they say, with OSC 7501 or OSC
+    /// 9;4, since the last prompt of the shell; without it, one that waits
+    /// for the user, as its modes tell ([`Modes::interactive`]), does not
+    /// work.
+    pub fn work(&self) -> Work {
+        match self.statuses.work() {
+            Work::Unknown if self.modes().interactive() => Work::Resting,
+            work => work,
+        }
     }
 
     /// Whether the command line of the last prompt is as the shell left it,
@@ -666,6 +714,7 @@ impl Terminal {
             primary: &mut self.primary,
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
+            statuses: &mut self.statuses,
             win32_input: &mut self.win32_input,
             keyboard: &mut self.keyboard,
             scheme_reports: &mut self.scheme_reports,
@@ -689,7 +738,7 @@ impl Terminal {
     /// on the alternate screen is dropped, as when a program leaves it. The
     /// history stays, and the view goes back to the screen. As in a new tab,
     /// there is no title, nor titles saved (ADR 0029), nor anything that the
-    /// shell said (ADR 0032).
+    /// shell said (ADR 0032), or the programs of their work (ADR 0068).
     ///
     /// ConPTY starts with a clean screen and its cursor at the top-left
     /// corner: the terminal is then like the one of ConPTY, as in a new tab.
@@ -699,6 +748,7 @@ impl Terminal {
         if self.sync_deadline().is_some() {
             self.end_sync();
         }
+        self.statuses.clear();
         self.feed(RESTART);
         // A tab stop every 8 columns, from the first one: alacritty_terminal
         // ignores DECST8C (`CSI ? 5 W`).
@@ -894,10 +944,12 @@ impl Terminal {
             pending.responses = answered;
         }
         let changes = mem::take(&mut pending.changes);
+        let work = self.work();
         Changes {
             title: self.titles.take_changed(),
             shell: self.shell.take_changed(),
             folder: self.shell.take_folder_changed(),
+            work: mem::replace(&mut self.told, work) != work,
             ..changes
         }
     }

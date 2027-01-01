@@ -25,6 +25,7 @@ impl Perform for Reference {
             Some(b"7") => Kind::Url,
             Some(b"9") => Kind::ConEmu,
             Some(b"133") => Kind::Mark,
+            Some(b"7501") => Kind::Status,
             _ => return,
         };
         // An OSC with only its number has no text.
