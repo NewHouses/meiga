@@ -887,6 +887,25 @@ fn the_rows_scroll_with_the_wheel_and_the_keys() {
 }
 
 #[test]
+fn the_wheel_scrolls_the_list_that_is_open_and_not_the_rows() {
+    // In a window so low, the five values of the history do not fit.
+    let mut page = Page::over(Rect::new(0, 32, 1200, 132), Section::Terminal, "");
+    let now = page.now;
+    page.go_to("History", Item::List);
+    let offset = page.layout().offset();
+    let x = page.at("History", Item::List).x;
+    // Its first value is at the top then, and its last one at the bottom.
+    for (y, turn, size) in [(53, 1200, 1_000), (111, -1200, 100_000)] {
+        page.press(VK_RETURN);
+        page.view.wheel(Point::new(x, y), turn, false, now);
+        assert!(page.view.list.is_open());
+        assert_eq!(page.layout().offset(), offset);
+        assert!(page.click(Point::new(x, y)));
+        assert_eq!(page.file, format!("history_size = {size}\n"));
+    }
+}
+
+#[test]
 fn the_scroll_bar_moves_the_rows() {
     let mut page = Page::over(LOW, Section::Shortcuts, "");
     let start = page.now;
