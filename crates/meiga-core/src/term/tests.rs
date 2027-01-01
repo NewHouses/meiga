@@ -1292,6 +1292,44 @@ fn the_name_of_a_folder_is_the_last_part_of_its_path() {
 }
 
 #[test]
+fn the_path_of_a_folder_starts_at_the_home_folder_if_it_is_in_it() {
+    let windows = |path: &str| Folder::Windows(path.to_owned());
+    let url = |path: &str| Folder::Url {
+        host: "h".to_owned(),
+        path: path.to_owned(),
+    };
+    for (path, shown) in [
+        (r"C:\Users\ana\source\meiga", r"~\source\meiga"),
+        (r"c:\users\ANA\source\", r"~\source"),
+        (r"C:\Users\ana\", "~"),
+        // Only if it is that folder, and not one whose name starts as its.
+        (r"C:\Users\anabel", r"C:\Users\anabel"),
+        (r"C:\Users", r"C:\Users"),
+        ("D:/x/y/", "D:/x/y"),
+        (r"C:\", r"C:\"),
+        (r"\\?\C:\", r"\\?\C:\"),
+        (r"\\server\share\docs", r"\\server\share\docs"),
+        // A path shorter than the home folder, cut in the middle of a letter.
+        (r"C:\Users\añá", r"C:\Users\añá"),
+    ] {
+        let home = Some(r"C:\Users\ana\");
+        assert_eq!(windows(path).path(home), shown, "{path}");
+    }
+    assert_eq!(windows(r"C:\Users\ana\").path(None), r"C:\Users\ana");
+    for (path, shown) in [
+        ("/home/ana/src/", "~/src"),
+        ("/home/ana", "~"),
+        ("/home/anabel", "/home/anabel"),
+        ("/home/Ana/src", "/home/Ana/src"),
+        ("/tmp/á b/", "/tmp/á b"),
+        ("//", "/"),
+    ] {
+        assert_eq!(url(path).path(Some("/home/ana")), shown, "{path}");
+    }
+    assert_eq!(url("/home/ana").path(None), "/home/ana");
+}
+
+#[test]
 fn colours_and_styles_reach_the_cells() {
     let mut terminal = Terminal::new(GridSize::new(10, 1));
     terminal.feed(b"\x1b[1;3;4;31;42mA");

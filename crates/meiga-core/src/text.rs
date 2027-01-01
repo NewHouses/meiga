@@ -337,6 +337,40 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     out.insert(0, CellChar::Narrow(ELLIPSIS));
 }
 
+/// Puts in `out` the cells of `path` that fit in `columns`: all of them, if
+/// they fit, and otherwise an ellipsis (`…`) and the last parts of the path
+/// that fit, whole, as `…\src\meiga`; or, if not even the last one does, only
+/// that one, as [`fit`] cuts it: `meiga-tab…`.
+pub fn fit_path(path: &str, columns: usize, out: &mut Vec<CellChar>) {
+    if width(path) <= columns {
+        fit(path, columns, out);
+        return;
+    }
+    let mut left = columns.saturating_sub(1);
+    let mut whole = None;
+    for (at, cluster) in path.grapheme_indices(true).rev() {
+        let Some(rest) = left.checked_sub(cluster_cells(cluster).into()) else {
+            break;
+        };
+        left = rest;
+        if matches!(cluster, "\\" | "/") {
+            whole = Some(&path[at..]);
+        }
+    }
+    match whole {
+        Some(parts) => {
+            out.clear();
+            out.push(CellChar::Narrow(ELLIPSIS));
+            out.extend(cells(parts));
+        }
+        None => fit(
+            path.rsplit(['\\', '/']).next().unwrap_or(path),
+            columns,
+            out,
+        ),
+    }
+}
+
 /// `text` in `columns` cells at most, from its end: all of it, if it fits,
 /// and otherwise an ellipsis (`…`) and its last clusters, as [`fit_end`]
 /// puts them in cells: as the end of the name of a host, which says whose
@@ -610,6 +644,37 @@ mod tests {
         // A wide character that would lose its left half is left out.
         assert_eq!(fitted_end("中文a", 4), layout("…文a"));
         assert_eq!(fitted_end("中文a", 3), layout("…a"));
+    }
+
+    #[test]
+    fn a_path_that_does_not_fit_keeps_its_last_parts_whole() {
+        let fitted = |path: &str, columns| {
+            let mut out = vec![narrow('z')];
+            fit_path(path, columns, &mut out);
+            text_of(&out)
+        };
+        let path = r"C:\src\meiga\crates";
+        assert_eq!(fitted(path, 19), path);
+        assert_eq!(fitted(path, 30), path);
+        assert_eq!(fitted(path, 18), r"…\src\meiga\crates");
+        assert_eq!(fitted(path, 17), r"…\meiga\crates");
+        assert_eq!(fitted(path, 14), r"…\meiga\crates");
+        assert_eq!(fitted(path, 13), r"…\crates");
+        assert_eq!(fitted(path, 8), r"…\crates");
+        // Only the last part, and then it is cut too.
+        assert_eq!(fitted(path, 7), "crates");
+        assert_eq!(fitted(path, 6), "crates");
+        assert_eq!(fitted(path, 5), "crat…");
+        assert_eq!(fitted(path, 1), "…");
+        assert_eq!(fitted(path, 0), "");
+        assert_eq!(fitted("", 3), "");
+        assert_eq!(fitted("meiga", 3), "me…");
+        // A path of Linux, and letters that take two cells.
+        assert_eq!(fitted("~/src/meiga/docs", 12), "…/meiga/docs");
+        assert_eq!(fitted("~/src/日本/中文", 11), "…/日本/中文");
+        assert_eq!(fitted("~/src/日本/中文", 10), "…/中文");
+        assert_eq!(fitted("~/src/日本/中文", 5), "中文");
+        assert_eq!(fitted("~/src/日本/中文", 3), "中…");
     }
 
     #[test]

@@ -267,6 +267,21 @@ pub struct Column {
     pub folders: bool,
 }
 
+impl Column {
+    /// The column that `tabs` of the configuration asks for, in a window
+    /// `bottom` pixels high at `dpi`: none, if the tabs go in the bar.
+    pub fn of(tabs: config::Tabs, dpi: u32, bottom: u32) -> Option<Self> {
+        match tabs.layout {
+            config::TabLayout::Horizontal => None,
+            config::TabLayout::Vertical => Some(Self {
+                width: scale(tabs.width.into(), dpi),
+                bottom,
+                folders: tabs.folders,
+            }),
+        }
+    }
+}
+
 /// What goes in the row of tabs, in the order of the bar (ADR 0045).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -414,6 +429,7 @@ pub struct Layout {
     indent: u32,
     edge: u32,
     min_column: u32,
+    max_column: u32,
     terminal: u32,
     /// The height of the band above the row of tabs, where the pointer
     /// resizes the window: none while it is maximized.
@@ -501,6 +517,7 @@ impl Layout {
             indent: size(INDENT),
             edge: size(EDGE),
             min_column: size((*config::Tabs::WIDTH.start()).into()),
+            max_column: size((*config::Tabs::WIDTH.end()).into()),
             terminal: size(TERMINAL),
             band,
             width,
@@ -663,14 +680,38 @@ impl Layout {
     /// as it is not too narrow.
     pub fn column(&self) -> Option<Rect> {
         let column = self.column?;
-        let widest = self.width.saturating_sub(self.terminal);
-        let width = column.width.min(widest).max(self.min_column);
         Some(Rect::new(
             0,
             coord(self.height().into()),
-            coord(width.min(self.width).into()),
+            coord(self.shown_width(column.width).into()),
             coord(column.bottom.max(self.height()).into()),
         ))
+    }
+
+    /// How wide a column of `width` is shown: as far as the window has room
+    /// for it and for the terminal.
+    fn shown_width(&self, width: u32) -> u32 {
+        width
+            .min(self.width.saturating_sub(self.terminal))
+            .max(self.min_column)
+            .min(self.width)
+    }
+
+    /// How wide the column has to be in the configuration, in pixels at a
+    /// scale of 100 %, for its right edge to go to `right`, at `dpi`, as far
+    /// as it can go: from the narrowest to the widest one, and with room for
+    /// the terminal. `None` if it is already there, also in a window without
+    /// room for the one that it has to be, or if the tabs go in the bar.
+    pub fn column_width(&self, right: i32, dpi: u32) -> Option<u16> {
+        let column = self.column()?;
+        let width = u32::try_from(right).unwrap_or(0).min(self.max_column);
+        let width = self.shown_width(width);
+        if coord(width.into()) == column.right {
+            return None;
+        }
+        // Rounded to the nearest pixel, the halves up.
+        let width = width.saturating_mul(BASE_DPI).saturating_add(dpi / 2) / dpi.max(1);
+        u16::try_from(width).ok()
     }
 
     /// Where the bar and its tabs are in the window: the whole bar, and the
@@ -4272,6 +4313,80 @@ mod tests {
         assert_eq!(layout.column(), Some(Rect::new(0, 32, 200, 32)));
         assert_eq!(layout.part_at(Point::new(10, 32)), None);
         assert_eq!(layout.tab_area(0), Rect::EMPTY);
+    }
+
+    #[test]
+    fn the_configuration_says_whether_there_is_a_column_and_how_wide() {
+        let tabs = config::Tabs {
+            layout: config::TabLayout::Vertical,
+            folders: true,
+            width: 201,
+        };
+        let column = |width, folders| {
+            Some(Column {
+                width,
+                bottom: 600,
+                folders,
+            })
+        };
+        assert_eq!(Column::of(tabs, 96, 600), column(201, true));
+        assert_eq!(Column::of(tabs, 144, 600), column(302, true));
+        let tabs = config::Tabs {
+            folders: false,
+            ..tabs
+        };
+        assert_eq!(Column::of(tabs, 96, 600), column(201, false));
+        assert_eq!(Column::of(config::Tabs::default(), 96, 600), None);
+    }
+
+    #[test]
+    fn the_edge_of_a_column_says_the_width_that_it_has_to_have() {
+        let layout = column(3);
+        let width = |right| layout.column_width(right, 96);
+        assert_eq!(width(200), None);
+        assert_eq!(width(201), Some(201));
+        assert_eq!(width(120), Some(120));
+        // From the narrowest to the widest one.
+        assert_eq!(width(119), Some(120));
+        assert_eq!(width(-50), Some(120));
+        assert_eq!(width(480), Some(480));
+        assert_eq!(width(5000), Some(480));
+
+        // In a window without room for its 400, it is shown 300 wide, and it
+        // keeps them until its edge moves.
+        let mut layout = Layout::new(96, 500, 3, 0);
+        layout.set_column(Some(Column {
+            width: 400,
+            bottom: 600,
+            folders: false,
+        }));
+        let width = |right| layout.column_width(right, 96);
+        assert_eq!(width(300), None);
+        assert_eq!(width(350), None);
+        assert_eq!(width(299), Some(299));
+
+        // The configuration has it at 100 %: each width that a window shows
+        // at a higher scale is the one of a width of the configuration.
+        for dpi in [120, 144, 168, 192, 240] {
+            let mut layout = Layout::new(dpi, 4000, 3, 0);
+            for width in [120, 121, 199, 200, 333, 479, 480] {
+                layout.set_column(Some(Column {
+                    width: scale(u32::from(width), dpi),
+                    bottom: 600,
+                    folders: false,
+                }));
+                let right = layout.column().map_or(0, |column| column.right);
+                assert_eq!(layout.column_width(right, dpi), None);
+                layout.set_column(Some(Column {
+                    width: scale(300, dpi),
+                    bottom: 600,
+                    folders: false,
+                }));
+                assert_eq!(layout.column_width(right, dpi), Some(width));
+            }
+        }
+        // And there is none without a column.
+        assert_eq!(three().column_width(300, 96), None);
     }
 
     #[test]
