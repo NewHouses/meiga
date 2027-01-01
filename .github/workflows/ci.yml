@@ -193,6 +193,9 @@ jobs:
       - name: Check the ring of the tabs where something works
         run: ./tools/check-spinner.ps1
 
+      - name: Check the tabs in a column on the left
+        run: ./tools/check-verticaltabs.ps1
+
       - name: Check the links of the output and the dialogs of the programs of the console
         run: ./tools/check-links.ps1
 
@@ -373,6 +376,7 @@ jobs:
             'check-settings.ps1'
             'check-mode.ps1'
             'check-spinner.ps1'
+            'check-verticaltabs.ps1'
             'check-links.ps1'
             'check-away.ps1'
           )
