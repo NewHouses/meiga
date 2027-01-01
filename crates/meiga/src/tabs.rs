@@ -1727,16 +1727,16 @@ impl Tabs {
         (report, trouble)
     }
 
-    /// Writes `edits`, what the settings page or the button of the theme
-    /// asked for, in `config.toml`, and takes what the file says then at
-    /// once, in all the tabs, as when it changes in an editor (subphase
-    /// 10.1). If meiga cannot write it, all stays as it was, and the page
-    /// tells why, or a message box if it is not open. The file may have
-    /// changed since meiga last read it, as when a program writes it while
-    /// this window has the focus: a message box tells the problems of that
-    /// version first, as [`Self::focus`] does, and why meiga did not restore
-    /// the file of the session, if it took it now. Returns whether there was
-    /// one.
+    /// Writes `edits`, what the settings page, the button of the theme or
+    /// the edge of the column of the tabs asked for, in `config.toml`, and
+    /// takes what the file says then at once, in all the tabs, as when it
+    /// changes in an editor (subphase 10.1). If meiga cannot write it, all
+    /// stays as it was, and the page tells why, or a message box if it is
+    /// not open. The file may have changed since meiga last read it, as when
+    /// a program writes it while this window has the focus: a message box
+    /// tells the problems of that version first, as [`Self::focus`] does, and
+    /// why meiga did not restore the file of the session, if it took it now.
+    /// Returns whether there was one.
     fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         let report = self.reload();
         let before = self.shells.appearance().clone();
