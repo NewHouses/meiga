@@ -27,8 +27,10 @@ window has, as check-config.ps1 does. It checks that (subphase 10.4):
   button goes up, the width goes to config.toml, at a scale of 100 %, and not
   before; Esc puts it back, and writes nothing;
 - the settings page gives each tab a second line, for its folder, and writes
-  it in config.toml; the folder that the program of a hidden tab says draws
-  nothing out of the row of that tab;
+  it in config.toml; two clicks at the same point of the button + of the width
+  of the column change it twice, although the column moves the page; the
+  folder that the program of a hidden tab says draws nothing out of the row of
+  that tab;
 - in a window too low for the tabs, the wheel scrolls them from one end to
   the other, with the pointer on the column, and the button above them, a tab;
   only the column is drawn;
@@ -757,14 +759,14 @@ function Send-Mouse([long[]]$Messages) {
     $api::PostAll($window, $thread, $Messages, $null)
 }
 
-# A click at $Point: the pointer moves there, and the left button goes down
-# and up.
-function Send-Click($Point) {
-    Send-Mouse @(
-        Get-Mouse $WM_MOUSEMOVE 0 $Point
-        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
-        Get-Mouse $WM_LBUTTONUP 0 $Point
-    )
+# A click at $Point, or $Times at once: the pointer moves there, and the left
+# button goes down and up.
+function Send-Click($Point, [int]$Times = 1) {
+    Send-Mouse @(foreach ($click in 1..$Times) {
+            Get-Mouse $WM_MOUSEMOVE 0 $Point
+            Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
+            Get-Mouse $WM_LBUTTONUP 0 $Point
+        })
 }
 
 # The left button goes down at $Point, and stays down.
@@ -868,6 +870,31 @@ function Open-Tabs($Area) {
             Y = $Area.Top + (Get-Scaled 40) + (Get-Scaled 28) + 2 * (Get-Scaled 2) + [Math]::Floor((Get-Scaled 28) / 2)
         })
     Wait-Quiet 400
+}
+
+# The middle of the button + of the number below the row of the settings page
+# where the keyboard is, which goes to that number. Where it is depends on the
+# lines that the text of the rows needs, but the page draws a line around the
+# number when the keyboard comes to it, at 3 pixels from it, and the button,
+# 26 pixels wide, is at its right end (see
+# crates/meiga-core/src/ui/settings.rs). The first time, the rows may scroll
+# too.
+function Get-More {
+    Send-Press $VK_DOWN
+    Wait-Quiet 400
+    $from = @(Get-Log).Count
+    Send-Press $VK_UP, $VK_DOWN
+    Wait-Quiet 400
+    $frames = @(Get-Frames $from)
+    $around = Get-Areas $frames | Sort-Object Top | Select-Object -Last 1
+    $line = Get-Scaled 3
+    $side = Get-Scaled 26
+    if (-not $around -or $around.Right - $around.Left -ne (Get-Scaled 116) + 2 * $line -or
+        $around.Bottom - $around.Top -ne $side + 2 * $line) {
+        Show-Lines $frames
+        throw 'The settings page did not draw the line around a number when the keyboard came to it.'
+    }
+    [pscustomobject]@{ X = $around.Right - $line - [Math]::Floor($side / 2); Y = (Get-Middle $around).Y }
 }
 
 # The colour $Amount of the way from $From to $To, out of 255, rounded, as
@@ -1114,13 +1141,21 @@ try {
 
     # 5. In the section "Tabs" of the settings page, Right goes to the first
     # row, the layout; Down, to the next one, the second line of the tabs,
-    # which the space bar turns on. The page closes, and the tabs are higher.
-    # The folder that the program of the first tab says, which is the second
-    # one and hidden, draws nothing out of its row.
+    # which the space bar turns on. The next one is the width of the column,
+    # which moves the page: its button + stays under the pointer, so two
+    # clicks at the same point change it twice. They go at once, since after
+    # them Windows tells the window that the pointer, which is not there, left
+    # it. The page closes, and the tabs are higher. The folder that the
+    # program of the first tab says, which is the second one and hidden, draws
+    # nothing out of its row.
     Open-Tabs $column.Terminal
     Send-Press $VK_RIGHT, $VK_DOWN, $VK_SPACE
     $changed = $changed.Replace("width = $columnWidth`n", "width = $columnWidth`nfolders = true`n")
     Assert-Config $changed 'The switch of the folders, on the settings page,'
+    Send-Click (Get-More) 2
+    $changed = $changed.Replace("width = $columnWidth`n", "width = $($columnWidth + 40)`n")
+    $columnWidth += 40
+    Assert-Config $changed 'Two clicks on the button + of the width of the column, on the settings page,'
     Send-Press $VK_ESCAPE
     Wait-Quiet 400
     $folders = $true
@@ -1130,7 +1165,7 @@ try {
     $start = @(Get-Log).Count
     $null = Invoke-Step 'tell its folder'
     $null = Assert-Inside $start $column.Rows[1] 'The folder of a hidden tab'
-    Write-Host 'OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; the folder that the program of a hidden tab says draws nothing out of the row of the tab.'
+    Write-Host 'OK: the settings page gives each tab a second line, for its folder, and writes folders = true in config.toml; two clicks at the same point of its button + make the column 40 pixels wider; the folder that the program of a hidden tab says draws nothing out of the row of the tab.'
 
     # 6. In a window where a tab and a half fit, between the buttons that
     # scroll them, the last tab, which is shown, is in view. The wheel

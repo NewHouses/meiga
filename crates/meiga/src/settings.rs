@@ -27,6 +27,10 @@
 //!
 //! The page only draws what changed: the part whose highlight changes, the
 //! rows when they scroll, and all of it when it has something else to show.
+//!
+//! The column of the tabs is beside the page, so the buttons of its width
+//! move the page. But nothing in it moves until the pointer leaves that
+//! number: the next click goes to the same button (subphase 10.4).
 
 #[cfg(test)]
 mod tests;
@@ -166,7 +170,11 @@ impl Look {
 /// The page while it is open.
 struct Open {
     now: Now,
-    /// The rows of the section that shows, and where everything goes.
+    /// The part of the window that the page has, where it is drawn.
+    area: Rect,
+    /// The rows of the section that shows, and where everything goes: over
+    /// that part, or over the one that the page had before, while it waits
+    /// for the pointer to leave a number ([`SettingsView::place`]).
     rows: Vec<Row>,
     layout: Layout,
     /// What the page says at its bottom, if it is not empty.
@@ -212,6 +220,17 @@ impl Open {
     /// Whether the keyboard shows on `part`.
     fn is_marked(&self, part: Part) -> bool {
         self.keyboard && self.focus == part
+    }
+
+    /// Whether the pointer is still on the number that the last click
+    /// changed: the next one may go to its buttons too.
+    fn is_on_number(&self) -> bool {
+        match (self.focus, self.pointer) {
+            (Part::Item(row, Item::Less), Some(at)) if !self.keyboard => {
+                self.layout.number(row).contains_point(at)
+            }
+            _ => false,
+        }
     }
 
     /// What is drawn again when the highlight of `part` changes.
@@ -329,7 +348,7 @@ impl SettingsView {
     pub fn covers(&self, area: Rect) -> bool {
         self.open
             .as_ref()
-            .is_some_and(|open| open.layout.page().contains(area))
+            .is_some_and(|open| open.area.contains(area))
     }
 
     /// Opens the page with the settings that there are `now`, over `area`,
@@ -348,6 +367,7 @@ impl SettingsView {
         self.open = Some(Open {
             bar: ScrollBar::new(dpi, layout.strip()),
             now,
+            area,
             rows,
             layout,
             status: String::new(),
@@ -373,15 +393,34 @@ impl SettingsView {
         let Some(open) = self.open.take() else {
             return false;
         };
-        push_damage(&mut self.damage, open.layout.page());
+        push_damage(&mut self.damage, open.area);
         true
     }
 
     /// The page goes over `area` now, at `dpi`, with text in cells of `cell`
-    /// pixels: the window changed its size, or its monitor. Its list closes.
+    /// pixels: the window changed its size, or its monitor, or the column of
+    /// the tabs, its width. Its list closes. If only its left side moves,
+    /// and a click on a number did it, all stays where it was until the
+    /// pointer leaves that number.
     pub fn place(&mut self, area: Rect, dpi: u32, cell: Size) {
         self.list.close();
-        self.lay_out(area, dpi, cell);
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let old = mem::replace(&mut open.area, area);
+        push_damage(&mut self.damage, old);
+        let layout = &open.layout;
+        let page = layout.page();
+        let slides = Rect {
+            left: page.left,
+            ..area
+        } == page
+            && (layout.dpi(), layout.cell()) == (dpi, cell);
+        if slides && open.is_on_number() {
+            self.damage_page();
+        } else {
+            self.lay_out(area, dpi, cell);
+        }
     }
 
     /// The settings are `now`: the page shows them, with the rows and the
@@ -427,6 +466,7 @@ impl SettingsView {
         if !event.down {
             return None;
         }
+        self.settle();
         let is_new = !repeats;
         if self.list.is_open() {
             let does = matches!(event.key, VK_RETURN | VK_SPACE | VK_ESCAPE);
@@ -689,9 +729,9 @@ impl SettingsView {
             return;
         };
         let clip = canvas.clip();
-        if clip.intersects(open.layout.page()) && !list.covers(clip) {
+        if clip.intersects(open.area) && !list.covers(clip) {
             let mut pen = Pen { font, cells, ui };
-            draw_page(canvas, &mut pen, open, *section);
+            draw_page(&mut canvas.clipped(open.area), &mut pen, open, *section);
         }
         list.draw(canvas, font);
     }
@@ -1033,7 +1073,6 @@ impl SettingsView {
         layout.scroll_to(i32::try_from(scrolled).unwrap_or(i32::MAX));
         let follows = open.waiting.is_some()
             || matches!(open.focus, Part::Item(row, _) if old.row(row).intersects(old.view()));
-        push_damage(&mut self.damage, old.page());
         open.layout = layout;
         open.bar.set_dpi(dpi);
         open.bar.set_area(open.layout.strip());
@@ -1043,6 +1082,17 @@ impl SettingsView {
         }
         self.rehover();
         self.update_thumb();
+    }
+
+    /// Puts everything where it goes over the part of the window that the
+    /// page has now, if it waited for the pointer.
+    fn settle(&mut self) {
+        if let Some(open) = &self.open {
+            let layout = &open.layout;
+            if layout.page() != open.area {
+                self.lay_out(open.area, layout.dpi(), layout.cell());
+            }
+        }
     }
 
     /// Puts everything where it goes again: what the page has changed.
@@ -1064,7 +1114,9 @@ impl SettingsView {
     }
 
     /// The pointer highlights what is under it, if it is in the window, the
-    /// list is closed, and no other part is pressed.
+    /// list is closed, and no other part is pressed. If it left the number
+    /// for which the page waits, the page goes to its place; but with the
+    /// button down it may come back to end its click.
     fn rehover(&mut self) {
         let Some(open) = &mut self.open else {
             return;
@@ -1084,6 +1136,9 @@ impl SettingsView {
                 push_damage(&mut self.damage, open.highlight(part));
             }
         }
+        if open.pressed.is_none() && !open.is_on_number() {
+            self.settle();
+        }
     }
 
     /// Puts the thumb of the scroll bar where the rows are.
@@ -1100,7 +1155,7 @@ impl SettingsView {
     /// The next frame draws all the page.
     fn damage_page(&mut self) {
         if let Some(open) = &self.open {
-            push_damage(&mut self.damage, open.layout.page());
+            push_damage(&mut self.damage, open.area);
         }
     }
 }
@@ -1282,7 +1337,7 @@ const fn without_border(room: Rect, thick: u32) -> Rect {
 fn draw_page(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section: Section) {
     let (layout, ui) = (&open.layout, pen.ui);
     let ink = Ink::new(ui.text, ui.surface);
-    canvas.fill(layout.page(), ui.surface);
+    canvas.fill(open.area, ui.surface);
     draw_column(canvas, pen, open, section);
     canvas.fill(layout.divider(), ui.line);
 
