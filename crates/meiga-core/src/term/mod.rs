@@ -757,7 +757,6 @@ impl Terminal {
         if self.sync_deadline().is_some() {
             self.end_sync();
         }
-        self.statuses.clear();
         self.feed(RESTART);
         // A tab stop every 8 columns, from the first one: alacritty_terminal
         // ignores DECST8C (`CSI ? 5 W`).
@@ -776,6 +775,8 @@ impl Terminal {
         self.keyboard = Keyboard::default();
         self.titles = Titles::default();
         self.shell = ShellState::default();
+        self.statuses = Statuses::default();
+        self.told = Work::default();
         self.prompt_start = None;
         let mut pending = lock(&self.pending);
         pending.responses.clear();

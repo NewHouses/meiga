@@ -1052,6 +1052,14 @@ fn a_reset_and_a_restart_forget_what_the_programs_said_of_their_work() {
         // The soft reset, and the alternate screen, leave it.
         assert_eq!(terminal.feed(b"\x1b[!p\x1b[?1049h"), Changes::default());
         assert_eq!(terminal.work(), Work::Working);
+
+        // Also what the last program left half-written, which the restart
+        // ends.
+        let mut terminal = Terminal::new(GridSize::new(10, 3));
+        terminal.feed(&said[..said.len() - 1]);
+        terminal.restart();
+        assert_eq!(terminal.work(), Work::Unknown);
+        assert_eq!(terminal.feed(b"x"), Changes::default());
     }
 }
 
