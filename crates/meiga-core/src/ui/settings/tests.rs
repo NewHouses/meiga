@@ -69,6 +69,7 @@ fn the_column_has_the_title_the_sections_and_the_file() {
             Rect::new(0, 76, 142, 108),
             Rect::new(0, 108, 142, 140),
             Rect::new(0, 140, 142, 172),
+            Rect::new(0, 172, 142, 204),
         ]
     );
     let [first, ..] = sections;
