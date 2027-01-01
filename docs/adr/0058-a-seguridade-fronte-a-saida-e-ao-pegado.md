@@ -1,6 +1,6 @@
 # ADR 0058 · A seguridade fronte á saída e ao pegado
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0067](0067-o-tema-claro-e-o-modo.md)
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0003](0003-nucleo-vt-alacritty-terminal.md), [ADR 0007](0007-integracion-coa-shell.md), [ADR 0012](0012-fachada-do-terminal.md), [ADR 0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [ADR 0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0056](0056-as-ligazons-da-saida-e-os-dialogos.md)
 
