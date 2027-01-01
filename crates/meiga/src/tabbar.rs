@@ -749,7 +749,7 @@ impl TabBar {
     /// is edited in it.
     pub fn scroll_to_label<T>(&mut self, tabs: &model::Window<T>, group: usize) {
         if self.layout.reveal_label(group) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
     }
 
@@ -1055,7 +1055,7 @@ impl TabBar {
         if self.reveal && !self.frozen && !self.is_dragging() {
             self.reveal = false;
             if self.layout.reveal(tabs.active_index()) {
-                self.relayout(tabs);
+                self.scrolled(tabs);
             }
         }
     }
@@ -1222,11 +1222,24 @@ impl TabBar {
     /// all of it is drawn again; the tooltip that shows goes where its
     /// button is now.
     fn relayout<T>(&mut self, tabs: &model::Window<T>) {
-        self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.damage.clear();
         self.damage_all();
+        self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.tip.hover(self.hover.filter(|target| target.has_tip()));
         self.refresh_tip();
+    }
+
+    /// The strip scrolled, and nothing else moved: with the tabs in their
+    /// column, only the column is drawn again, and the pointer may be on
+    /// another tab. In the bar, they move as `relayout` says.
+    fn scrolled<T>(&mut self, tabs: &model::Window<T>) {
+        match self.layout.column() {
+            Some(column) => {
+                self.damage(column);
+                self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
+            }
+            None => self.relayout(tabs),
+        }
     }
 
     /// The pointer moved to `at`: on the bar or, while a button is down on
@@ -1277,7 +1290,7 @@ impl TabBar {
                 self.clicks.reset();
                 let tab = tabs.index_of(id).map_or(Rect::EMPTY, |index| {
                     if self.layout.reveal(index) {
-                        self.relayout(tabs);
+                        self.scrolled(tabs);
                     }
                     self.layout.tab(index)
                 });
@@ -1581,7 +1594,7 @@ impl TabBar {
     /// `index` is in view: a menu opens below it.
     pub fn scroll_to_tab<T>(&mut self, tabs: &model::Window<T>, index: usize) {
         if self.layout.reveal(index) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
     }
 
@@ -1921,7 +1934,7 @@ impl TabBar {
         // towards it.
         self.reveal = false;
         if self.layout.step(side) {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
         self.repeat = now
             .checked_add(REPEAT)
@@ -2010,7 +2023,7 @@ impl TabBar {
         self.reveal = false;
         let scrolled = scroll(&mut self.layout);
         if scrolled {
-            self.relayout(tabs);
+            self.scrolled(tabs);
         }
         scrolled
     }
@@ -8588,5 +8601,26 @@ mod tests {
         bar.moved(&tabs, Point::new(300, 20));
         bar.wheel(&tabs, -120, false);
         assert_eq!(bar.layout().scroll(), 0);
+    }
+
+    #[test]
+    fn a_scroll_of_the_column_does_not_draw_the_bar() {
+        let (_, tabs) = many(30);
+        let mut bar = bar_with(&tabs, in_column(false));
+        let column = Rect::new(0, 32, 200, 600);
+        bar.moved(&tabs, Point::new(100, 300));
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 7))));
+        bar.set_wheel(Some(1));
+        damage(&mut bar);
+        bar.wheel(&tabs, -120, false);
+        assert_eq!(damage(&mut bar), [column]);
+        // The pointer is on the next tab now.
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 8))));
+        // The tab that is shown comes into view.
+        bar.shown();
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 0);
+        assert_eq!(damage(&mut bar), [column]);
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 7))));
     }
 }
