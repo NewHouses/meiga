@@ -1,6 +1,6 @@
 # ADR 0048 · O arrastre cos grupos
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0069](0069-as-tabs-en-vertical.md)
 - **Data:** 2026-12-12
 - **Relacionados:** [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0044](0044-o-modelo-dos-grupos.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md), [ADR 0046](0046-a-xestion-dos-grupos.md), [ADR 0047](0047-o-arrastre-das-tabs.md)
 

@@ -1,6 +1,6 @@
 # ADR 0066 · A páxina de configuración
 
-- **Estado:** Aceptado; concretado polos [ADR 0067](0067-o-tema-claro-e-o-modo.md) e [ADR 0068](0068-o-anel-das-tabs-que-traballan.md)
+- **Estado:** Aceptado; concretado polos [ADR 0067](0067-o-tema-claro-e-o-modo.md), [ADR 0068](0068-o-anel-das-tabs-que-traballan.md) e [ADR 0069](0069-as-tabs-en-vertical.md)
 - **Data:** 2026-12-31
 - **Relacionados:** [ADR 0010](0010-texto-con-directwrite.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [ADR 0038](0038-o-panel-do-explorador.md), [ADR 0049](0049-o-gardado-da-sesion.md), [ADR 0054](0054-os-temas-e-a-aparencia.md), [ADR 0055](0055-a-configuracion-completa.md)
 

@@ -1,6 +1,6 @@
 # ADR 0047 · O arrastre das tabs
 
-- **Estado:** Aceptado; concretado polo [ADR 0048](0048-o-arrastre-cos-grupos.md)
+- **Estado:** Aceptado; concretado polos [ADR 0048](0048-o-arrastre-cos-grupos.md) e [ADR 0069](0069-as-tabs-en-vertical.md)
 - **Data:** 2026-12-10
 - **Relacionados:** [ADR 0020](0020-a-barra-de-tabs.md), [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [ADR 0044](0044-o-modelo-dos-grupos.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md)
 

@@ -1,6 +1,6 @@
 # ADR 0068 · O anel das tabs que traballan
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0069](0069-as-tabs-en-vertical.md), que move a súa opción de sección
 - **Data:** 2027-01-01
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md), [ADR 0055](0055-a-configuracion-completa.md), [ADR 0066](0066-a-paxina-de-configuracion.md)
 
