@@ -299,16 +299,17 @@ impl Ui {
 
     /// The colour of the groups of tabs of `color`: the one that it has in
     /// Chrome, which has a palette for its dark frames (ADR 0045) and
-    /// another one for the light ones (ADR 0067).
+    /// another one for the light ones (ADR 0067). Its light yellow can hardly
+    /// be told from a light bar: this one is the one of its outlines.
     pub const fn group(&self, color: GroupColor) -> Rgb {
         let [dark, light] = match color {
-            GroupColor::Blue => [0xa8_bc_ff, 0x1a_73_e8],
-            GroupColor::Purple => [0xcb_93_ff, 0xa1_42_f4],
-            GroupColor::Pink => [0xff_96_de, 0xd0_18_84],
-            GroupColor::Red => [0xff_92_8b, 0xd9_30_25],
-            GroupColor::Orange => [0xff_b3_79, 0xfa_90_3e],
-            GroupColor::Yellow => [0xff_dd_7a, 0xf9_ab_00],
-            GroupColor::Green => [0x87_eb_84, 0x18_80_38],
+            GroupColor::Blue => [0xa8_bc_ff, 0x43_6b_d7],
+            GroupColor::Purple => [0xcb_93_ff, 0x9d_39_f3],
+            GroupColor::Pink => [0xff_96_de, 0xc8_09_a8],
+            GroupColor::Red => [0xff_92_8b, 0xdb_1b_2b],
+            GroupColor::Orange => [0xff_b3_79, 0xff_94_36],
+            GroupColor::Yellow => [0xff_dd_7a, 0xea_ab_00],
+            GroupColor::Green => [0x87_eb_84, 0x18_81_29],
             GroupColor::Cyan => [0x88_e3_eb, 0x00_7b_83],
         };
         let [_, r, g, b] = match self.scheme {
@@ -1027,7 +1028,7 @@ mod tests {
             0xa8bcff, 0xcb93ff, 0xff96de, 0xff928b, 0xffb379, 0xffdd7a, 0x87eb84, 0x88e3eb,
         ];
         let light = [
-            0x1a73e8, 0xa142f4, 0xd01884, 0xd93025, 0xfa903e, 0xf9ab00, 0x188038, 0x007b83,
+            0x436bd7, 0x9d39f3, 0xc809a8, 0xdb1b2b, 0xff9436, 0xeaab00, 0x188129, 0x007b83,
         ];
         for (name, theme) in &THEMES[..4] {
             assert_eq!(colors(theme.ui), dark.map(rgb), "{name}");

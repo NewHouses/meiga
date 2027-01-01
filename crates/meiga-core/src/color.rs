@@ -384,9 +384,9 @@ mod tests {
         for (background, best) in [
             (0xffdd7a, dark),
             (0xa8bcff, dark),
-            (0xfa903e, dark),
-            (0x1a73e8, white),
-            (0xd93025, white),
+            (0xff9436, dark),
+            (0x436bd7, white),
+            (0xdb1b2b, white),
             (0x000000, white),
             (0xffffff, dark),
         ] {
