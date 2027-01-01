@@ -44,7 +44,8 @@
 
 [appearance]
 # Whether meiga has its dark theme, "dark", or its light one, "light"; with
-# "system", the one of the mode that the apps have in Windows.
+# "system", the one of the mode that the apps have in Windows. The disc on the
+# left of the gear, on the tab bar, changes it too.
 #mode = "dark"
 # The theme for the dark mode: "fraga", "noite", "queimada", "lousa", or the
 # name of a dark one of [[themes]].

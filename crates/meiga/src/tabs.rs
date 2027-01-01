@@ -71,6 +71,10 @@
 //! what the file says then, as when it changes in an editor (subphase 8.4).
 //! The programs go on below it, and nothing of theirs is drawn.
 //!
+//! Ctrl+Shift+L, or the disc on the left of the gear, goes from the dark
+//! theme to the light one, or back, in the same way, and the settings page
+//! stays open if it is (subphase 10.2, ADR 0067).
+//!
 //! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
 //! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
 //! that takes it to a folder, or a path, written as a paste; or a tab right
@@ -131,7 +135,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Palette;
-use meiga_core::config::{Appearance, Bell, CloseOnExit, Problem, edit};
+use meiga_core::config::{Appearance, Bell, CloseOnExit, Mode, Problem, edit};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -141,6 +145,7 @@ use meiga_core::model::{
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
 use meiga_core::saved::{self, Session};
+use meiga_core::settings::in_mode;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
@@ -305,6 +310,9 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Go from the dark theme to the light one, or back: its shortcut, or
+    /// its button on the tab bar (subphase 10.2).
+    SwitchMode,
     /// Open the settings page, or close it: its shortcut, or its button on
     /// the tab bar (subphase 10.1).
     Settings,
@@ -367,6 +375,7 @@ impl TabAction {
             | Self::CloseToTheRight(_)
             | Self::CloseRightOfActive
             | Self::CloseGroup(_)
+            | Self::SwitchMode
             | Self::Settings
             | Self::OpenConfig
             | Self::Minimize
@@ -1597,15 +1606,16 @@ impl Tabs {
         (report, trouble)
     }
 
-    /// Writes `edits`, what the settings page asked for, in `config.toml`,
-    /// and takes what the file says then at once, in all the tabs, as when it
-    /// changes in an editor (subphase 10.1). If meiga cannot write it, the
-    /// page tells why, and all stays as it was. The file may have changed
-    /// since meiga last read it, as when a program writes it while this
-    /// window has the focus: a message box tells the problems of that
-    /// version first, as [`Self::focus`] does, and why meiga did not
-    /// restore the file of the session, if it took it now. Returns whether
-    /// there was one.
+    /// Writes `edits`, what the settings page or the button of the theme
+    /// asked for, in `config.toml`, and takes what the file says then at
+    /// once, in all the tabs, as when it changes in an editor (subphase
+    /// 10.1). If meiga cannot write it, all stays as it was, and the page
+    /// tells why, or a message box if it is not open. The file may have
+    /// changed since meiga last read it, as when a program writes it while
+    /// this window has the focus: a message box tells the problems of that
+    /// version first, as [`Self::focus`] does, and why meiga did not restore
+    /// the file of the session, if it took it now. Returns whether there was
+    /// one.
     fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         let report = self.reload();
         let before = self.shells.appearance().clone();
@@ -1614,9 +1624,13 @@ impl Tabs {
             // What else is wrong in the file was told when meiga read it.
             Ok(()) => self.take_config(&before, saved, None).1,
             Err(problem) => {
-                self.settings
-                    .say(format!("config.toml did not change: {problem}."));
-                None
+                let text = format!("config.toml did not change: {problem}.");
+                if self.settings.is_open() {
+                    self.settings.say(text);
+                    None
+                } else {
+                    Some(text)
+                }
             }
         };
         let Some(text) = app::one_message(report, trouble) else {
@@ -1925,6 +1939,14 @@ impl Tabs {
         }
     }
 
+    /// What goes to the other theme, the light one or the dark one, as the
+    /// settings page asks for it: meiga has that mode from now on, also if it
+    /// followed Windows (subphase 10.2).
+    fn other_mode(&self) -> Asked {
+        let other = self.shells.scheme().other();
+        Asked::Change(vec![in_mode(Mode::of(other))])
+    }
+
     /// Does what the settings page `asked` the window for, if it asked for
     /// something after an event.
     fn answer_settings(&mut self, window: &Window, asked: Option<Asked>) -> Response {
@@ -2204,8 +2226,9 @@ impl Tabs {
     /// A key that goes down while the settings page is open: as with the
     /// menu, it is for the page, and the program does not get it, nor when it
     /// goes up, and one that was down before does nothing while it repeats.
-    /// The shortcut of the page closes it, unless the page waits for the keys
-    /// of a shortcut, which may be those too; and the other ones do nothing.
+    /// Unless the page waits for the keys of a shortcut, which may be those
+    /// too, its own shortcut closes it, and the one of the theme switches it,
+    /// as its button does, which is there too; the other ones do nothing.
     fn settings_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
             return Response::default();
@@ -2213,16 +2236,19 @@ impl Tabs {
         let repeats = self.view.keys_down().any(|down| down == event.key);
         self.view.take_key(event);
         let pressed = self.settings.is_pressed();
-        let mut asked = None;
-        if self.view.action(event) == Some(Action::Settings) && !self.settings.is_waiting() {
+        let action = self.view.action(event);
+        let asked = match action.filter(|_| !self.settings.is_waiting()) {
             // The keys that the page just took for its shortcut do not close
             // it while they repeat.
-            if !repeats {
-                self.settings.close();
+            Some(Action::Settings) => {
+                if !repeats {
+                    self.settings.close();
+                }
+                None
             }
-        } else {
-            asked = self.settings.key(event, repeats);
-        }
+            Some(Action::SwitchMode) => (!repeats).then(|| self.other_mode()),
+            _ => self.settings.key(event, repeats),
+        };
         // Closed with a button down in it: the window lets the mouse go.
         if pressed && !self.settings.is_pressed() {
             window.release_mouse();
@@ -2753,6 +2779,10 @@ impl Tabs {
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
+            TabAction::SwitchMode => {
+                let other = self.other_mode();
+                return self.answer_settings(window, Some(other));
+            }
             TabAction::Settings => return redraw(self.toggle_settings(window)),
             TabAction::OpenConfig => {
                 return Response {
@@ -5080,6 +5110,7 @@ mod tests {
             TabAction::Move(tab, 0, None),
             TabAction::CloseTab(tab),
             TabAction::Menu(tab, Point::new(0, 0)),
+            TabAction::SwitchMode,
             TabAction::Settings,
             TabAction::OpenConfig,
             TabAction::ToggleMaximize,

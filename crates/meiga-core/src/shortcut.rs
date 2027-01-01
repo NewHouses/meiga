@@ -451,6 +451,9 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    /// Go from the dark theme to the light one, or back, as the button of
+    /// the bar with a disc half filled (subphase 10.2).
+    SwitchMode,
     /// Open the settings page, or close it, as the button of the bar with a
     /// gear (subphase 10.1).
     Settings,
@@ -462,7 +465,7 @@ pub enum Action {
 /// The actions without a number: each one with its name, as `config.toml`
 /// writes it, and with its title, as the settings page shows it (subphase
 /// 10.1).
-const ACTIONS: [(&str, Action, &str); 26] = [
+const ACTIONS: [(&str, Action, &str); 27] = [
     ("new_tab", Action::NewTab, "New tab"),
     ("close_tab", Action::CloseTab, "Close tab"),
     ("next_tab", Action::NextTab, "Next tab"),
@@ -503,6 +506,11 @@ const ACTIONS: [(&str, Action, &str); 26] = [
     ("zoom_in", Action::ZoomIn, "Bigger text"),
     ("zoom_out", Action::ZoomOut, "Smaller text"),
     ("zoom_reset", Action::ZoomReset, "Text at its size"),
+    (
+        "switch_mode",
+        Action::SwitchMode,
+        "Switch between dark and light",
+    ),
     ("settings", Action::Settings, "Settings"),
     ("open_config", Action::OpenConfig, "Open config.toml"),
 ];
@@ -681,9 +689,10 @@ impl Shortcuts {
 /// settings and its file of settings, which opens `config.toml`; the ones of
 /// Chrome to show a tab by its place, the last one, the previous one and the
 /// next one; Ctrl+Shift+R, which renames the tab that is shown;
-/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code; and
-/// Ctrl+Shift+G, which opens the menu of a group of tabs. Ctrl+T and Ctrl+W
-/// go to the program.
+/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code;
+/// Ctrl+Shift+G, which opens the menu of a group of tabs; and Ctrl+Shift+L,
+/// which goes from dark to light, or back. Ctrl+T and Ctrl+W go to the
+/// program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
     const SHIFT: u8 = Chord::SHIFT;
@@ -722,6 +731,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_SUBTRACT), Action::ZoomOut),
         (key(CTRL, b'0'), Action::ZoomReset),
         (Chord::new(CTRL, VK_NUMPAD0), Action::ZoomReset),
+        (key(CTRL | SHIFT, b'L'), Action::SwitchMode),
         (Chord::new(CTRL, VK_OEM_COMMA), Action::Settings),
         (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
@@ -1025,6 +1035,8 @@ mod tests {
         assert_eq!(action("ctrl+e"), None);
         assert_eq!(action("ctrl+shift+g"), Some(Action::GroupMenu));
         assert_eq!(action("ctrl+g"), None);
+        assert_eq!(action("ctrl+shift+l"), Some(Action::SwitchMode));
+        assert_eq!(action("ctrl+l"), None);
         assert_eq!(action("ctrl+shift+space"), Some(Action::ProfileMenu));
         assert_eq!(action("menu"), Some(Action::TabMenu));
         assert_eq!(action("shift+menu"), Some(Action::TabMenu));
