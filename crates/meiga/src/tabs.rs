@@ -69,6 +69,13 @@
 //! button, with Esc, and after one of its actions. The terminal goes on
 //! below it, and only what changes on its right is drawn.
 //!
+//! Its stars make a folder a favourite, or take it out of them (subphase
+//! 11.1, ADR 0070), in `config.toml`, as the changes of the settings page: the
+//! panel stays open, and its note says why if meiga cannot write them. A click
+//! on a favourite opens a tab there, as Ctrl+Enter on a folder; and the menu of
+//! the profiles has them too, after the profiles, which opens it at the end,
+//! with the default one.
+//!
 //! Ctrl+Comma, or the gear on the right of the bar, opens the settings page
 //! over the whole terminal (subphase 10.1, ADR 0066), and closes it, as Esc
 //! does. It gets all the keys that go down, and the mouse on it; the bar
@@ -151,6 +158,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::color::Palette;
 use meiga_core::config::{Appearance, Bell, CloseOnExit, Mode, Problem, edit};
+use meiga_core::explorer::favorite::Favorites;
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -173,6 +181,7 @@ use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
 use meiga_win::colors;
 use meiga_win::conpty::{Priority, Pty};
+use meiga_win::dialog;
 use meiga_win::event::{Event, HandlerError};
 use meiga_win::time;
 use meiga_win::window::{self, Pointer, Waker, Window};
@@ -210,6 +219,10 @@ const SCAN_C: u16 = 0x2e;
 /// prompt that Ctrl+C brings (subphase 5.5).
 const NEW_PROMPT: Duration = Duration::from_secs(2);
 
+/// How many cells the folder that has a favourite takes at most in the menu
+/// of the profiles, on the right of its name: a longer path loses its start.
+const PARENT_COLUMNS: usize = 40;
+
 /// What a shortcut, a click on the tab bar, or an item of a menu asks for
 /// the tabs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,6 +235,10 @@ pub enum TabAction {
     /// Open a tab with the profile at this place of the menu of the
     /// profiles at the end, and show it.
     OpenProfile(usize),
+    /// Open a tab with the default profile at the end, in the favourite folder
+    /// at this place of them, and show it: the menu of the profiles (subphase
+    /// 11.1).
+    OpenFavorite(usize),
     /// Show the next tab or, from the last one, the first.
     Next,
     /// Show the previous tab or, from the first one, the last.
@@ -357,6 +374,7 @@ impl TabAction {
         match self {
             Self::New
             | Self::OpenProfile(_)
+            | Self::OpenFavorite(_)
             | Self::Profile(_)
             | Self::Next
             | Self::Previous
@@ -1319,6 +1337,7 @@ impl Tabs {
         let mut menu = MenuView::new();
         menu.set_delay(window::menu_delay());
         menu.set_ui(ui);
+        dialog::set_ui(ui);
         let area = beside_tabs(client, &bar);
         let size = area.size();
         let new = NewTerminal {
@@ -1380,6 +1399,7 @@ impl Tabs {
         let reader = Threads::new(window.waker(), shells.ignored());
         let mut explorer = ExplorerView::new(Box::new(reader));
         explorer.set_ui(ui);
+        explorer.set_favorites(shells.favorites());
         let mut settings = SettingsView::new();
         settings.set_ui(ui);
         let mut link_tip = LinkTip::new();
@@ -1631,12 +1651,14 @@ impl Tabs {
     /// the window gets the focus again (ADR 0031). With it, the bar, the
     /// editing and the explorer read again how fast two clicks are a double
     /// click, the bar also how far the pointer goes before it drags a tab,
-    /// how long it stays on a button before its tooltip shows, and how far the
-    /// wheel scrolls, as the explorer and the settings page do, the editing
+    /// and as the explorer, how long it stays on a button before its tooltip
+    /// shows, and how far the wheel scrolls, as the settings page, the editing
     /// and the explorer how their caret blinks, and the menus how long the
     /// pointer waits on an item before its submenu opens or closes (ADR
     /// 0046), which can change while meiga runs; and meiga reads
-    /// `config.toml` again, if it changed (subphase 8.4).
+    /// `config.toml` again, if it changed (subphase 8.4). But the favourites
+    /// of the explorer do not move yet under the pointer: the focus may come
+    /// with a click on them (subphase 11.1).
     /// Returns the text of the problems of the configuration that it read
     /// then, if it has any, and of the file of the session that it took,
     /// which a message box tells.
@@ -1661,8 +1683,10 @@ impl Tabs {
             self.explorer.set_settings(explorer::Settings {
                 mouse,
                 caret: window::caret_settings(),
+                hover: window::hover_time(),
             });
             self.settings.set_wheel(mouse.wheel_lines);
+            self.explorer.hold();
             report = self.reload();
         }
         self.focused = focused;
@@ -1681,12 +1705,12 @@ impl Tabs {
     /// font, the characters that meiga draws itself, the shortcuts, the
     /// frames per second, how the bell warns, where the tabs go and whether
     /// they show their spinner, which ends close them, the folders that the
-    /// search of the explorer skips, and whether meiga saves the session. The
-    /// running programs keep their profile and their shell integration; the
-    /// new tabs run the profiles of the file. Returns the text of the problems
-    /// of the file, if it has any: also when meiga could not read it, and
-    /// keeps the configuration that it had; and after them, why it did not
-    /// restore the file of the session that it took.
+    /// search of the explorer skips, the favourite ones, and whether meiga
+    /// saves the session. The running programs keep their profile and their
+    /// shell integration; the new tabs run the profiles of the file. Returns
+    /// the text of the problems of the file, if it has any: also when meiga
+    /// could not read it, and keeps the configuration that it had; and after
+    /// them, why it did not restore the file of the session that it took.
     fn reload(&mut self) -> Option<String> {
         let before = self.shells.appearance().clone();
         let saved = self.shells.session();
@@ -1718,6 +1742,7 @@ impl Tabs {
         self.view.set_shortcuts(shortcuts);
         frames::set_max_fps(self.shells.max_fps());
         self.explorer.set_ignored(self.shells.ignored());
+        self.explorer.set_favorites(self.shells.favorites());
         self.place_tabs();
         // The bar, and the terminal, with the colours of the theme.
         self.view.redraw();
@@ -1727,16 +1752,17 @@ impl Tabs {
         (report, trouble)
     }
 
-    /// Writes `edits`, what the settings page, the button of the theme or
-    /// the edge of the column of the tabs asked for, in `config.toml`, and
-    /// takes what the file says then at once, in all the tabs, as when it
-    /// changes in an editor (subphase 10.1). If meiga cannot write it, all
-    /// stays as it was, and the page tells why, or a message box if it is
-    /// not open. The file may have changed since meiga last read it, as when
-    /// a program writes it while this window has the focus: a message box
-    /// tells the problems of that version first, as [`Self::focus`] does, and
-    /// why meiga did not restore the file of the session, if it took it now.
-    /// Returns whether there was one.
+    /// Writes `edits`, what the settings page, the button of the theme, the
+    /// edge of the column of the tabs or a star of the explorer asked for, in
+    /// `config.toml`, and takes what the file says then at once, in all the
+    /// tabs, as when it changes in an editor (subphase 10.1). If meiga cannot
+    /// write it, all stays as it was, and the page or the panel of the explorer
+    /// tells why, or a message box if neither is open. The file may have
+    /// changed since meiga last read it, as when a program writes it while
+    /// this window has the focus: a message box tells the problems of that
+    /// version first, as [`Self::focus`] does, and why meiga did not restore
+    /// the file of the session, if it took it now. Returns whether there was
+    /// one.
     fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         let report = self.reload();
         let before = self.shells.appearance().clone();
@@ -1748,6 +1774,9 @@ impl Tabs {
                 let text = format!("config.toml did not change: {problem}.");
                 if self.settings.is_open() {
                     self.settings.say(text);
+                    None
+                } else if self.explorer.is_open() {
+                    self.explorer.say(text);
                     None
                 } else {
                     Some(text)
@@ -1773,15 +1802,16 @@ impl Tabs {
     }
 
     /// Takes the theme that meiga has now, the dark one or the light one, in
-    /// the bar, the menus, the explorer, the settings page, the view and the
-    /// terminals of all the tabs, which keep the colours that their programs
-    /// changed; and with it, the ends that close the tabs, and the lines of
-    /// history that they keep, which may be others too.
+    /// the bar, the menus, the message boxes, the explorer, the settings page,
+    /// the view and the terminals of all the tabs, which keep the colours that
+    /// their programs changed; and with it, the ends that close the tabs, and
+    /// the lines of history that they keep, which may be others too.
     fn take_theme(&mut self) {
         let theme = self.shells.theme();
         let ui = theme.ui;
         self.bar.set_ui(ui);
         self.menu.set_ui(ui);
+        dialog::set_ui(ui);
         self.view
             .set_theme(theme, self.shells.appearance().gradient);
         self.explorer.set_ui(ui);
@@ -1942,6 +1972,7 @@ impl Tabs {
             explorer::Settings {
                 mouse: window::mouse_settings(),
                 caret: window::caret_settings(),
+                hover: window::hover_time(),
             },
             now,
         );
@@ -2094,15 +2125,34 @@ impl Tabs {
     /// or a path; and then the panel closes. If the shell is not at its
     /// prompt, or cannot take it, the note of the panel says why. If the
     /// user typed something at the prompt, Ctrl+C cancels it first, and the
-    /// command waits for the new prompt ([`Tabs::update_pending`]).
-    fn explorer_action(&mut self, window: &Window, now: Instant) {
+    /// command waits for the new prompt ([`Tabs::update_pending`]). A star
+    /// changes the favourites in `config.toml`, and the panel stays open
+    /// (subphase 11.1). Returns whether a message box told something of that
+    /// file meanwhile.
+    fn explorer_action(&mut self, window: &Window, now: Instant) -> bool {
         let Some(action) = self.explorer.take_action() else {
-            return;
-        };
-        let Some(id) = self.explorer_tab else {
-            return;
+            return false;
         };
         self.pending = None;
+        if let explorer::Action::Star(folder) = &action {
+            let edits = self.shells.favorites().toggle(folder);
+            return self.change_config(window, &edits);
+        }
+        if let Some(id) = self.explorer_tab {
+            self.explorer_tab_action(window, id, action, now);
+        }
+        false
+    }
+
+    /// Does what the panel of the explorer asked of the tab `id`, its tab, for
+    /// [`Self::explorer_action`].
+    fn explorer_tab_action(
+        &mut self,
+        window: &Window,
+        id: TabId,
+        action: explorer::Action,
+        now: Instant,
+    ) {
         let (path, go) = match action {
             explorer::Action::NewTab(folder) => {
                 // A folder that meiga cannot write in the command line of
@@ -2127,6 +2177,8 @@ impl Tabs {
             }
             explorer::Action::GoTo(folder) => (folder, true),
             explorer::Action::Insert(path) => (path, false),
+            // Not for the tab.
+            explorer::Action::Star(_) => return,
         };
         let Some(tab) = self.tabs.get(id) else {
             return;
@@ -2177,7 +2229,35 @@ impl Tabs {
         let tab = self.tabs.get(id)?;
         let (launch, linux_home) = (tab.launch.clone(), tab.linux_home.clone());
         let new = self.open_tab(window, launch, Some(here), Some(id))?;
-        if let Some(tab) = self.tabs.get_mut(new) {
+        self.activate_in(new, folder, linux_home)
+    }
+
+    /// Opens a tab at the end with the default profile in the favourite folder
+    /// at `index`, which the menu of the profiles chose (subphase 11.1), and
+    /// activates it. Until its program gives a title, it shows the name of the
+    /// folder. Returns the change of the active tab.
+    fn open_favorite(&mut self, window: &Window, index: usize) -> Option<Switch> {
+        let favorites = self.shells.favorites();
+        let folder = favorites.list().get(index)?.path();
+        let launch = self.shells.default_launch();
+        // Every program can get a favourite, which has no character that a
+        // path of Windows cannot have.
+        let here = launch.at(folder, self.shells.system(), None).ok()?;
+        let new = self.open_tab(window, launch, Some(&here), None)?;
+        self.activate_in(new, folder, None)
+    }
+
+    /// Activates the tab `id`, which has just opened in `folder`, a path of
+    /// Windows, whose name it shows until its program gives a title, with
+    /// `linux_home` as the home folder of Linux. Returns the change of the
+    /// active tab.
+    fn activate_in(
+        &mut self,
+        id: TabId,
+        folder: &str,
+        linux_home: Option<String>,
+    ) -> Option<Switch> {
+        if let Some(tab) = self.tabs.get_mut(id) {
             tab.linux_home = linux_home;
             let folder = NewFolder {
                 folder: Folder::Windows(folder.to_owned()),
@@ -2187,7 +2267,7 @@ impl Tabs {
             tab.set_folder(folder, self.shells.home());
         }
         self.bar.tabs_changed(&self.tabs);
-        self.tabs.activate(new).ok().flatten()
+        self.tabs.activate(id).ok().flatten()
     }
 
     /// The command that waits for the new prompt of the shell of the tab of
@@ -2310,6 +2390,7 @@ impl Tabs {
         // A key in the panel: the command that waits for a new prompt does
         // not go any more.
         self.pending = None;
+        let mut dialog = false;
         if self.view.action(event) == Some(Action::Explorer) {
             self.close_explorer(window);
         } else {
@@ -2319,7 +2400,7 @@ impl Tabs {
             {
                 self.explorer.paste(&text, now);
             }
-            self.explorer_action(window, now);
+            dialog = self.explorer_action(window, now);
             // Closed with a button down in it: the window lets the mouse go.
             if pressed && !self.explorer.is_open() {
                 window.release_mouse();
@@ -2331,6 +2412,7 @@ impl Tabs {
             // deadline to the timer of the window, also if nothing else
             // wakes it, as a shell that writes nothing after Ctrl+C.
             redraw: self.explorer.wants_frame() || self.bar.has_damage() || self.pending.is_some(),
+            dialog,
             ..Response::default()
         }
     }
@@ -2754,6 +2836,7 @@ impl Tabs {
     pub fn dialog_closed(&mut self, window: &Window) {
         self.bar.capture_lost(&self.tabs);
         self.follow_edge();
+        self.explorer.capture_lost();
         self.settings.capture_lost();
         self.view.dialog_closed(window);
     }
@@ -2780,6 +2863,7 @@ impl Tabs {
                 Some(launch) => self.open(window, launch),
                 None => None,
             },
+            TabAction::OpenFavorite(index) => self.open_favorite(window, index),
             TabAction::Profile(index) => {
                 // The profile at that place of the menu, as it would show
                 // them now.
@@ -3494,7 +3578,8 @@ impl Tabs {
 
     /// Opens the menu of the profiles below the buttons that open a tab,
     /// with the shells that are installed now, the default profile in bold,
-    /// and the chords of the shortcuts that open them; and, after them,
+    /// and the chords of the shortcuts that open them; after them, the
+    /// favourite folders, if there are any (subphase 11.1); and, at the end,
     /// "Open config.toml" (subphase 8.4). Its first item is highlighted if
     /// the keyboard opens it. Returns whether a frame has to show it.
     fn open_profile_menu(&mut self, window: &Window, keyboard: bool) -> bool {
@@ -3518,6 +3603,7 @@ impl Tabs {
                 }
             })
             .collect();
+        entries.extend(favorite_entries(&self.shells.favorites()));
         entries.push(Entry::Separator);
         entries.push(
             Entry::item("Open config.toml", TabAction::OpenConfig, true)
@@ -3926,6 +4012,7 @@ impl Tabs {
     fn explorer_mouse(&mut self, window: &Window, event: &Event) -> Response {
         let pressed = self.explorer.is_pressed();
         let now = Instant::now();
+        let mut dialog = false;
         match *event {
             Event::MouseMoved { at, .. } => {
                 window.set_pointer(Pointer::Arrow);
@@ -3937,10 +4024,13 @@ impl Tabs {
                 self.bar.forget_clicks();
                 self.pending = None;
                 self.explorer.down(button, at, now);
-                self.explorer_action(window, now);
+                dialog = self.explorer_action(window, now);
                 self.explorer_closed();
             }
-            Event::MouseUp { button, at, .. } => self.explorer.up(button, at, now),
+            Event::MouseUp { button, at, .. } => {
+                self.explorer.up(button, at, now);
+                dialog = self.explorer_action(window, now);
+            }
             Event::Wheel {
                 at,
                 delta,
@@ -3965,6 +4055,7 @@ impl Tabs {
         }
         Response {
             redraw: self.explorer.wants_frame() || self.bar.has_damage(),
+            dialog,
             ..Response::default()
         }
     }
@@ -4396,6 +4487,26 @@ fn colour_entries(group: GroupId, current: GroupColor, ui: &Ui) -> Vec<Entry<Tab
             if color == current { item.bold() } else { item }
         })
         .collect()
+}
+
+/// What the menu of the profiles has of `favorites`, after the profiles: a
+/// separator, and each one by its name, with the folder that has it on its
+/// right, dimmer (subphase 11.1). Nothing without favourites.
+fn favorite_entries(favorites: &Favorites) -> Vec<Entry<TabAction>> {
+    let items = favorites
+        .list()
+        .iter()
+        .enumerate()
+        .map(|(index, favorite)| {
+            let action = TabAction::OpenFavorite(index);
+            let item = Entry::item(favorite.name().to_owned(), action, true);
+            match favorite.parent() {
+                "" => item,
+                parent => item.detail(text::elide_start(parent, PARENT_COLUMNS)),
+            }
+        });
+    let separator = (!favorites.list().is_empty()).then_some(Entry::Separator);
+    separator.into_iter().chain(items).collect()
 }
 
 /// Where the terminal is in a client area of `client` pixels: below `bar`,
@@ -5401,6 +5512,7 @@ mod tests {
             TabAction::Next,
             TabAction::Activate(tab),
             TabAction::Rename(tab),
+            TabAction::OpenFavorite(0),
             TabAction::Explorer,
         ] {
             assert!(action.leaves_settings(), "{action:?}");
@@ -5583,6 +5695,30 @@ mod tests {
             let squares: Vec<_> = entries.iter().map(Entry::color).collect();
             assert_eq!(squares, GroupColor::ALL.map(|color| Some(ui.group(color))));
         }
+    }
+
+    #[test]
+    fn the_menu_of_the_profiles_has_the_favourites_after_a_separator() {
+        use meiga_core::environment::Environment;
+
+        let entries = |texts: &[&str]| {
+            let texts: Vec<String> = texts.iter().map(|&text| text.to_owned()).collect();
+            favorite_entries(&Favorites::new(&texts, HOME, &Environment::default()))
+        };
+        assert_eq!(entries(&[]), []);
+        let long = format!(r"D:\{}\repos\x", "a".repeat(40));
+        let item =
+            |name: &str, index| Entry::item(name.to_owned(), TabAction::OpenFavorite(index), true);
+        assert_eq!(
+            entries(&["~/src/meiga", r"D:\", &long]),
+            [
+                Entry::Separator,
+                item("meiga", 0).detail(r"~\src".to_owned()),
+                // A root is its whole path.
+                item(r"D:\", 1),
+                item("x", 2).detail(format!(r"…{}\repos", "a".repeat(33))),
+            ]
+        );
     }
 
     #[test]

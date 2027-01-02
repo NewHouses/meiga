@@ -1,9 +1,12 @@
-//! The changes that the settings page writes in `config.toml` (ADR 0066).
+//! The changes that the settings page writes in `config.toml` (ADR 0066), and
+//! the star of the explorer (ADR 0070).
 //!
 //! The file is of the user, who may have written it by hand: its comments,
 //! its order, its blank lines, its indentation and its line endings stay as
 //! they are. A change touches one key: it puts another value where the old
-//! one is, adds a line with the key, or takes its line out.
+//! one is, adds a line with the key, or takes its line out; or it puts a text
+//! at the end of the array of the key, or takes it out of there, and leaves
+//! the other items as they are, with their comments.
 //!
 //! ```toml
 //! [appearance]
@@ -18,7 +21,9 @@
 //! below the header of the table. A table that the file does not have goes at
 //! its end. The file may also write the table as an inline one,
 //! `appearance = { size = 12 }`, or with dotted keys, `appearance.size = 12`:
-//! the new key goes there in the same way.
+//! the new key goes there in the same way. A new item of an array goes in a
+//! line of its own if the last one has its line to itself, and otherwise
+//! after it.
 //!
 //! There is no parser of its own here: the one of the `toml` crate says
 //! where each key and each value are. And no change is trusted: the new file
@@ -34,6 +39,7 @@ mod tests;
 use std::fmt;
 use std::ops::Range;
 
+use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
 use super::{BOM, Key, MAX_SIZE, Problem, Value, position, table_of, text_of};
@@ -56,9 +62,21 @@ pub enum Place {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Edit {
     pub place: Place,
-    /// The new value of the key, as TOML writes it; or `None`, which takes
-    /// the key out of the file.
-    pub value: Option<String>,
+    pub effect: Effect,
+}
+
+/// What a change does to its key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// The key has this value, as TOML writes it.
+    Set(String),
+    /// The key goes out of the file.
+    Remove,
+    /// The array of the key has this text too, at its end, unless it has it
+    /// already. Without the key, the array is a new one.
+    Add(String),
+    /// The array of the key does not have this text any more.
+    Take(String),
 }
 
 /// What a change does with the text: this range of it becomes this other
@@ -127,9 +145,11 @@ impl Edit {
     fn apply(&self, text: &str) -> Result<String, Problem> {
         let root = table_of(text)?;
         let root = root.get_ref();
-        let edited = match &self.value {
-            Some(value) => self.set(text, root, value),
-            None => self.remove(text),
+        let edited = match &self.effect {
+            Effect::Set(value) => self.set(text, root, value),
+            Effect::Remove => self.remove(text),
+            Effect::Add(item) => self.add(text, root, item),
+            Effect::Take(item) => self.take(text, item),
         };
         edited.ok_or_else(|| {
             // Where the key is, or else the table where it would go.
@@ -156,7 +176,7 @@ impl Edit {
         places
             .into_iter()
             .map(|(range, new)| splice(text, range, &new))
-            .find(|edited| self.holds(root, edited))
+            .find(|edited| self.holds(text, root, edited))
     }
 
     /// `text` without the key: a chord that the file has more than once goes
@@ -186,7 +206,60 @@ impl Edit {
             };
             edited = next;
         }
-        self.holds(old.get_ref(), &edited).then_some(edited)
+        self.holds(text, old.get_ref(), &edited).then_some(edited)
+    }
+
+    /// `text` with `item` at the end of the array of the key, unless the array
+    /// has it already; without the key, as a new one. `None` if the key has
+    /// another kind of value.
+    fn add(&self, text: &str, root: &DeTable<'_>, item: &str) -> Option<String> {
+        let new = Quoted(item).to_string();
+        let Some((_, value)) = self.place.find(root) else {
+            return self.set(text, root, &format!("[{new}]"));
+        };
+        let items = items(value)?;
+        if items.iter().any(|other| is_text(other, item)) {
+            return Some(text.to_owned());
+        }
+        let last = items.last().map(Spanned::span);
+        let (range, new) = next_item(text, &value.span(), last, &new);
+        let edited = splice(text, range, &new);
+        self.holds(text, root, &edited).then_some(edited)
+    }
+
+    /// `text` without `item` in the array of the key, as many times as it has
+    /// it. An array without it, or a key that is not there, leaves the text as
+    /// it is.
+    fn take(&self, text: &str, item: &str) -> Option<String> {
+        let old = table_of(text).ok()?;
+        let mut edited = text.to_owned();
+        loop {
+            let next = {
+                let root = table_of(&edited).ok()?;
+                let Some((_, value)) = self.place.find(root.get_ref()) else {
+                    break;
+                };
+                let Some(found) = items(value)?.iter().find(|other| is_text(other, item)) else {
+                    break;
+                };
+                let (array, span) = (value.span(), found.span());
+                // Its line; or it with its comma; or, if that one is not there,
+                // but in a comment, only it.
+                let with_comma = self::item(&edited, span.start, span.end);
+                let places = [
+                    own_line(&edited, &array, &span),
+                    Some(with_comma),
+                    Some(span),
+                ];
+                places
+                    .into_iter()
+                    .flatten()
+                    .map(|range| splice(&edited, range, ""))
+                    .find(|next| table_of(next).is_ok())?
+            };
+            edited = next;
+        }
+        self.holds(text, old.get_ref(), &edited).then_some(edited)
     }
 
     /// Where a new key with `value` can go, from the best place to the last
@@ -271,15 +344,39 @@ impl Edit {
         )
     }
 
-    /// Whether `edited` says the same as the file of `old`, but for the key
-    /// of this change, which has its new value, or is not there.
-    fn holds(&self, old: &DeTable<'_>, edited: &str) -> bool {
+    /// What the key has after this change over `text`, the file of `root`, as
+    /// TOML writes it: `None` if it is not there.
+    fn outcome(&self, text: &str, root: &DeTable<'_>) -> Option<String> {
+        let value = self.place.find(root).map(|(_, value)| value);
+        let old = value.and_then(items).unwrap_or_default().iter();
+        // Each item as the file writes it.
+        let written = |item: &Value<'_>| text[item.span()].to_owned();
+        let array = |items: Vec<String>| format!("[{}]", items.join(", "));
+        match &self.effect {
+            Effect::Set(value) => Some(value.clone()),
+            Effect::Remove => None,
+            Effect::Add(item) => {
+                let has = old.clone().any(|other| is_text(other, item));
+                let new = (!has).then(|| Quoted(item).to_string());
+                Some(array(old.map(written).chain(new).collect()))
+            }
+            Effect::Take(item) => {
+                let others = old.filter(|other| !is_text(other, item));
+                value.map(|_| array(others.map(written).collect()))
+            }
+        }
+    }
+
+    /// Whether `edited` says the same as `text`, the file of `old`, but for
+    /// the key of this change, which has what the change gives it, or is not
+    /// there.
+    fn holds(&self, text: &str, old: &DeTable<'_>, edited: &str) -> bool {
         let Ok(new) = table_of(edited) else {
             return false;
         };
         let new = new.get_ref();
         let found = self.place.find(new).map(|(_, value)| value);
-        let is_new = match (&self.value, found) {
+        let is_new = match (self.outcome(text, old), found) {
             (None, None) => true,
             (Some(value), Some(found)) => {
                 let wanted = format!("value = {value}");
@@ -325,6 +422,19 @@ fn table_named<'t, 'i>(
         DeValue::Table(table) => Some((value.span(), table)),
         _ => None,
     }
+}
+
+/// The items of `value`, if it is an array.
+fn items<'t, 'i>(value: &'t Value<'i>) -> Option<&'t [Value<'i>]> {
+    match value.get_ref() {
+        DeValue::Array(items) => Some(items),
+        _ => None,
+    }
+}
+
+/// Whether `value` is the string `text`, however the file writes it.
+fn is_text(value: &Value<'_>, text: &str) -> bool {
+    matches!(value.get_ref(), DeValue::String(string) if string == text)
 }
 
 /// Whether `value` is a table between braces.
@@ -477,8 +587,59 @@ fn line(text: &str, start: usize, end: usize) -> Range<usize> {
     }
 }
 
+/// `new`, a new item, at the end of the array that is `array` in `text`, whose
+/// last item is `last`: in a line of its own, below the last one, if that one
+/// has its line to itself; and otherwise after it.
+fn next_item(text: &str, array: &Range<usize>, last: Option<Range<usize>>, new: &str) -> Splice {
+    let Some(last) = last else {
+        // The first one goes right after the bracket.
+        let at = array.start + 1;
+        return (at..at, new.to_owned());
+    };
+    let next = next_line(text, last.end);
+    if !starts_line(text, array, &last) || next >= array.end {
+        return (last.end..last.end, format!(", {new}"));
+    }
+    // With a comma after it if the last one has it, as the user writes them.
+    let rest = &text[last.end..next];
+    let (before, after) = if rest.trim_start().starts_with(',') {
+        ("", ",")
+    } else {
+        (",", "")
+    };
+    let (indent, newline) = (indent(text, last.start), newline(text));
+    let below = format!("{before}{rest}{indent}{new}{after}{newline}");
+    (last.end..next, below)
+}
+
+/// The line of the item that is `item` in `text`, in the array that is
+/// `array`, if it has it to itself: all of it, or, if a comment follows, up
+/// to the comment, which is of the user.
+fn own_line(text: &str, array: &Range<usize>, item: &Range<usize>) -> Option<Range<usize>> {
+    let next = next_line(text, item.end);
+    if !starts_line(text, array, item) || next >= array.end {
+        return None;
+    }
+    let rest = text[item.end..next].trim_start();
+    let rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
+    if rest.is_empty() {
+        Some(line_start(text, item.start)..next)
+    } else if rest.starts_with('#') {
+        Some(item.start..next - rest.len())
+    } else {
+        None
+    }
+}
+
+/// Whether the item that is `item` in `text` is the first thing of its line,
+/// which is not the one of the bracket of its array, `array`.
+fn starts_line(text: &str, array: &Range<usize>, item: &Range<usize>) -> bool {
+    let start = line_start(text, item.start);
+    start > array.start && text[start..item.start].trim().is_empty()
+}
+
 /// The key and the value from `start` to `end`, which are in an inline
-/// table, with the comma that goes with them.
+/// table, or the item of an array, with the comma that goes with them.
 fn item(text: &str, start: usize, end: usize) -> Range<usize> {
     let after = &text[end..];
     let blanks = after.len() - after.trim_start().len();

@@ -29,14 +29,14 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0012](0012-fachada-do-terminal.md) | A fachada do terminal | Aceptado; concretado polos [0013](0013-da-saida-a-pantalla.md), [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [0032](0032-o-escaner-osc.md), [0057](0057-a-robustez-do-contorno.md) e [0065](0065-o-protocolo-de-teclado-de-kitty.md) |
 | [0013](0013-da-saida-a-pantalla.md) | Da saída á pantalla | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0054](0054-os-temas-e-a-aparencia.md) e [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) |
 | [0014](0014-o-teclado.md) | O teclado | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0033](0033-a-integracion-de-powershell.md) e [0065](0065-o-protocolo-de-teclado-de-kitty.md) |
-| [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md) | O rato, a selección e o portapapeis | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0054](0054-os-temas-e-a-aparencia.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) e [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) |
+| [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md) | O rato, a selección e o portapapeis | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0054](0054-os-temas-e-a-aparencia.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) e [0071](0071-as-caixas-de-mensaxe.md) |
 | [0016](0016-o-historial-o-tamano-e-o-zoom.md) | O historial, o tamaño e o zoom | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0055](0055-a-configuracion-completa.md) e [0057](0057-a-robustez-do-contorno.md) |
 | [0017](0017-os-fotogramas-por-escritorio-remoto.md) | 30 fotogramas por segundo por Escritorio remoto e 60 en local | Aceptado; concretado polos [0055](0055-a-configuracion-completa.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0018](0018-o-modelo-das-tabs.md) | O modelo das tabs | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0044](0044-o-modelo-dos-grupos.md), [0049](0049-o-gardado-da-sesion.md) e [0050](0050-a-restauracion-preguiceira.md) |
 | [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md) | Varias sesións e as tabs en segundo plano | Aceptado; concretado polos [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0025](0025-moitas-tabs-e-os-indicadores.md) |
 | [0020](0020-a-barra-de-tabs.md) | A barra de tabs | Aceptado; concretado polos [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0045](0045-a-visualizacion-dos-grupos.md), [0047](0047-o-arrastre-das-tabs.md), [0054](0054-os-temas-e-a-aparencia.md) e [0069](0069-as-tabs-en-vertical.md) |
-| [0021](0021-os-menus-e-o-menu-da-tab.md) | Os menús e o menú da tab | Aceptado; concretado polos [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0036](0036-o-estado-de-cada-tab.md), [0044](0044-o-modelo-dos-grupos.md), [0046](0046-a-xestion-dos-grupos.md), [0054](0054-os-temas-e-a-aparencia.md) e [0066](0066-a-paxina-de-configuracion.md) |
-| [0022](0022-os-perfis-e-a-configuracion.md) | Os perfís e a configuración | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md), [0036](0036-o-estado-de-cada-tab.md), [0040](0040-a-busca-recursiva-do-explorador.md), [0050](0050-a-restauracion-preguiceira.md), [0054](0054-os-temas-e-a-aparencia.md) e [0055](0055-a-configuracion-completa.md) |
+| [0021](0021-os-menus-e-o-menu-da-tab.md) | Os menús e o menú da tab | Aceptado; concretado polos [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0036](0036-o-estado-de-cada-tab.md), [0044](0044-o-modelo-dos-grupos.md), [0046](0046-a-xestion-dos-grupos.md), [0054](0054-os-temas-e-a-aparencia.md), [0066](0066-a-paxina-de-configuracion.md) e [0070](0070-as-favoritas-do-explorador.md) |
+| [0022](0022-os-perfis-e-a-configuracion.md) | Os perfís e a configuración | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md), [0036](0036-o-estado-de-cada-tab.md), [0040](0040-a-busca-recursiva-do-explorador.md), [0050](0050-a-restauracion-preguiceira.md), [0054](0054-os-temas-e-a-aparencia.md), [0055](0055-a-configuracion-completa.md) e [0070](0070-as-favoritas-do-explorador.md) |
 | [0023](0023-os-atallos-de-teclado.md) | Os atallos de teclado | Aceptado; concretado polos [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0031](0031-o-nome-das-tabs.md), [0045](0045-a-visualizacion-dos-grupos.md), [0046](0046-a-xestion-dos-grupos.md), [0054](0054-os-temas-e-a-aparencia.md), [0055](0055-a-configuracion-completa.md), [0066](0066-a-paxina-de-configuracion.md) e [0067](0067-o-tema-claro-e-o-modo.md) |
 | [0024](0024-o-fin-do-programa-e-o-reinicio.md) | O fin do programa e o reinicio | Aceptado; concretado polos [0025](0025-moitas-tabs-e-os-indicadores.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [0036](0036-o-estado-de-cada-tab.md), [0050](0050-a-restauracion-preguiceira.md), [0055](0055-a-configuracion-completa.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) e [0057](0057-a-robustez-do-contorno.md) |
 | [0025](0025-moitas-tabs-e-os-indicadores.md) | Moitas tabs: o ancho mínimo, o desprazamento da barra e os indicadores | Aceptado; concretado polos [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0045](0045-a-visualizacion-dos-grupos.md), [0047](0047-o-arrastre-das-tabs.md), [0048](0048-o-arrastre-cos-grupos.md), [0055](0055-a-configuracion-completa.md), [0068](0068-o-anel-das-tabs-que-traballan.md), que cambia a súa decisión 7, e [0069](0069-as-tabs-en-vertical.md), que cambia as súas decisións 1, 2 e 3 coas tabs en vertical |
@@ -52,10 +52,10 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0065](0065-o-protocolo-de-teclado-de-kitty.md) |
 | [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md), [0046](0046-a-xestion-dos-grupos.md) e [0068](0068-o-anel-das-tabs-que-traballan.md), que cambia a súa decisión 3 |
 | [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
-| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
+| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md), [0043](0043-os-orzamentos-do-explorador.md) e [0070](0070-as-favoritas-do-explorador.md) |
 | [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
 | [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md), [0043](0043-os-orzamentos-do-explorador.md) e [0055](0055-a-configuracion-completa.md) |
-| [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md) e [0044](0044-o-modelo-dos-grupos.md) |
+| [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md), [0044](0044-o-modelo-dos-grupos.md) e [0070](0070-as-favoritas-do-explorador.md) |
 | [0042](0042-as-rutas-de-wsl.md) | As rutas de WSL | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
 | [0043](0043-os-orzamentos-do-explorador.md) | Os orzamentos do explorador | Aceptado |
 | [0044](0044-o-modelo-dos-grupos.md) | O modelo dos grupos | Aceptado; concretado polos [0045](0045-a-visualizacion-dos-grupos.md), [0046](0046-a-xestion-dos-grupos.md), [0047](0047-o-arrastre-das-tabs.md), [0048](0048-o-arrastre-cos-grupos.md), [0049](0049-o-gardado-da-sesion.md) e [0050](0050-a-restauracion-preguiceira.md) |
@@ -69,7 +69,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0052](0052-os-grafemas-e-os-emoji-en-cor.md) | Os grafemas e os emoji en cor | Aceptado |
 | [0053](0053-os-caracteres-de-caixa-debuxados-por-meiga.md) | Os caracteres de caixa, os bloques e powerline, debuxados por meiga | Aceptado; concretado polo [0055](0055-a-configuracion-completa.md) |
 | [0054](0054-os-temas-e-a-aparencia.md) | Os temas de meiga e a súa aparencia | Aceptado; concretado polos [0055](0055-a-configuracion-completa.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0066](0066-a-paxina-de-configuracion.md) e [0067](0067-o-tema-claro-e-o-modo.md) |
-| [0055](0055-a-configuracion-completa.md) | A configuración completa e a súa relectura | Aceptado; concretado polos [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0057](0057-a-robustez-do-contorno.md), [0066](0066-a-paxina-de-configuracion.md), [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md) e [0069](0069-as-tabs-en-vertical.md) |
+| [0055](0055-a-configuracion-completa.md) | A configuración completa e a súa relectura | Aceptado; concretado polos [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0057](0057-a-robustez-do-contorno.md), [0066](0066-a-paxina-de-configuracion.md), [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md) e [0070](0070-as-favoritas-do-explorador.md) |
 | [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) | As ligazóns da saída e os diálogos dos programas | Aceptado |
 | [0057](0057-a-robustez-do-contorno.md) | A robustez do contorno | Aceptado |
 | [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) | A seguridade fronte á saída e ao pegado | Aceptado; concretado polo [0067](0067-o-tema-claro-e-o-modo.md) |
@@ -80,10 +80,12 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0063](0063-que-se-publica.md) | Que se publica | Aceptado |
 | [0064](0064-a-icona.md) | A icona | Aceptado |
 | [0065](0065-o-protocolo-de-teclado-de-kitty.md) | O protocolo de teclado de kitty | Aceptado |
-| [0066](0066-a-paxina-de-configuracion.md) | A páxina de configuración | Aceptado; concretado polos [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md) e [0069](0069-as-tabs-en-vertical.md) |
+| [0066](0066-a-paxina-de-configuracion.md) | A páxina de configuración | Aceptado; concretado polos [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md) e [0070](0070-as-favoritas-do-explorador.md) |
 | [0067](0067-o-tema-claro-e-o-modo.md) | O tema claro e o modo | Aceptado |
 | [0068](0068-o-anel-das-tabs-que-traballan.md) | O anel das tabs que traballan | Aceptado; concretado polo [0069](0069-as-tabs-en-vertical.md), que move a súa opción de sección |
 | [0069](0069-as-tabs-en-vertical.md) | As tabs en vertical | Aceptado |
+| [0070](0070-as-favoritas-do-explorador.md) | Un terminal nun cartafol co rato, e as favoritas | Aceptado |
+| [0071](0071-as-caixas-de-mensaxe.md) | As caixas de mensaxe coas cores do tema | Aceptado |
 
 ## Como se relacionan
 
@@ -454,6 +456,17 @@ graph TD
     A60 --> A69
     A66 --> A69
     A68 --> A69
+    A21 --> A70["0070 Un terminal nun cartafol co rato, e as favoritas"]
+    A22 --> A70
+    A38 --> A70
+    A41 --> A70
+    A42 --> A70
+    A55 --> A70
+    A66 --> A70
+    A69 --> A70
+    A15 --> A71["0071 As caixas de mensaxe coas cores do tema"]
+    A54 --> A71
+    A67 --> A71
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

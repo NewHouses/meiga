@@ -761,16 +761,14 @@ fn draw_level<A: Copy>(
                 Side::Right,
             );
         }
+        let dim = if enabled { ui.shortcut } else { ui.disabled };
+        let (aside, colors) = (layout.shortcut(index), (dim, background));
         if let Some(chord) = entry.chord() {
-            let dim = if enabled { ui.shortcut } else { ui.disabled };
-            draw_chord(
-                canvas,
-                font,
-                cells,
-                layout.shortcut(index),
-                chord,
-                (dim, background),
-            );
+            draw_chord(canvas, font, cells, aside, chord, colors);
+        } else if let Some(detail) = entry.about() {
+            // As much of its end as fits: the part nearest to the item.
+            text::fit_end(detail, (aside.width() / cell.width.max(1)) as usize, cells);
+            draw_aside(canvas, font, cells, aside, colors);
         }
         let room = layout.text(index);
         if !canvas.clip().intersects(room) {
@@ -794,27 +792,38 @@ fn draw_level<A: Copy>(
     }
 }
 
-/// Draws `chord` on the right of `room`, in the middle of its height, with
-/// the colours `(ink, background)`, if it fits whole there: a chord cut on
-/// its left would say another one.
+/// Draws `chord` on the right of `room`, with the colours `(ink,
+/// background)`, if it fits whole there: a chord cut on its left would say
+/// another one.
 fn draw_chord(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
     cells: &mut Vec<CellChar>,
     room: Rect,
     chord: Chord,
+    colors: (Rgb, Rgb),
+) {
+    let label = chord.to_string();
+    text::fit(&label, text::width(&label), cells);
+    draw_aside(canvas, font, cells, room, colors);
+}
+
+/// Draws `cells` on the right of `room`, in the middle of its height, with the
+/// colours `(ink, background)`, if they fit there.
+fn draw_aside(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    cells: &[CellChar],
+    room: Rect,
     (ink, background): (Rgb, Rgb),
 ) {
     let cell = font.cell();
-    let label = chord.to_string();
-    let columns = text::width(&label);
-    let width = u32::try_from(columns)
+    let width = u32::try_from(cells.len())
         .unwrap_or(u32::MAX)
         .saturating_mul(cell.width);
     if width > room.width() || !canvas.clip().intersects(room) {
         return;
     }
-    text::fit(&label, columns, cells);
     // A cell, and the room of an item, are a few dozen pixels.
     let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
     font.draw(
@@ -1926,6 +1935,59 @@ mod tests {
             TEXT,
             BACKGROUND
         ));
+    }
+
+    #[test]
+    fn a_detail_that_does_not_fit_loses_its_start() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let menu = |enabled| {
+            Menu::new(vec![
+                Entry::item("meiga", 1, enabled).detail(r"~\source\repos".to_owned()),
+            ])
+        };
+        // What the menu shows in the room of the detail, and what it has to
+        // show there: these cells, on its right, in this colour.
+        let mut check = |width: u32, enabled: bool, shown: &str, ink: Rgb| {
+            let size = Size::new(width, 60);
+            let bounds = Rect::from_size(size);
+            let mut view = MenuView::new();
+            let anchor = Anchor::At(Point::new(0, 0));
+            view.open(menu(enabled), 96, cell, anchor, bounds, false);
+            let layout = view.shown.as_ref().unwrap().first.layout.clone();
+            let room = layout.shortcut(0);
+            let mut pixels = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+            view.draw(&mut canvas, &mut font);
+            let mut expected = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut expected, size, width as usize).unwrap();
+            canvas.fill(room, BACKGROUND);
+            let cells: Vec<CellChar> = text::cells(shown).collect();
+            let left = room.right - cells.len() as i32 * cell.width as i32;
+            let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+            font.draw(
+                &mut canvas.clipped(room),
+                Point::new(left, top),
+                &cells,
+                FontStyle::REGULAR,
+                ink,
+                BACKGROUND,
+            );
+            assert!(!room.is_empty(), "{width}");
+            for y in room.top..room.bottom {
+                let row = (y as u32 * width) as usize;
+                let (from, to) = (row + room.left as usize, row + room.right as usize);
+                assert_eq!(pixels[from..to], expected[from..to], "{shown}, {y}");
+            }
+        };
+        // All of it: 19 cells, 15 on each side, the border and the gap.
+        let whole = 19 * cell.width + 32 + 24;
+        check(whole, true, r"~\source\repos", SHORTCUT);
+        check(whole + 50, false, r"~\source\repos", DISABLED);
+        // The end of it, in the cells that fit.
+        check(whole - 1, true, r"…source\repos", SHORTCUT);
+        check(whole - 7 * cell.width, true, r"…\repos", SHORTCUT);
     }
 
     #[test]

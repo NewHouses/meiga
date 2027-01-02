@@ -15,12 +15,31 @@ fn chord(text: &str) -> Place {
 fn set(place: Place, value: &str) -> Edit {
     Edit {
         place,
-        value: Some(value.to_owned()),
+        effect: Effect::Set(value.to_owned()),
     }
 }
 
 fn without(place: Place) -> Edit {
-    Edit { place, value: None }
+    Edit {
+        place,
+        effect: Effect::Remove,
+    }
+}
+
+const FAVORITES: Place = Place::In("explorer", "favorites");
+
+fn add(item: &str) -> Edit {
+    Edit {
+        place: FAVORITES,
+        effect: Effect::Add(item.to_owned()),
+    }
+}
+
+fn take(item: &str) -> Edit {
+    Edit {
+        place: FAVORITES,
+        effect: Effect::Take(item.to_owned()),
+    }
 }
 
 fn edited(text: &str, edits: &[Edit]) -> String {
@@ -257,6 +276,134 @@ fn a_key_goes_away_with_its_line_but_not_with_its_comment() {
 }
 
 #[test]
+fn a_new_item_goes_at_the_end_of_its_array_as_the_others_are_written() {
+    let with = |text: &str| edited(text, &[add(r"D:\new")]);
+    // After the last one, in an array of one line.
+    assert_eq!(
+        with("[explorer]\nfavorites = ['C:\\a', \"b\"] # mine\nignore = []\n"),
+        "[explorer]\nfavorites = ['C:\\a', \"b\", 'D:\\new'] # mine\nignore = []\n"
+    );
+    assert_eq!(
+        with("[explorer]\nfavorites = [ 'a', ]\n"),
+        "[explorer]\nfavorites = [ 'a', 'D:\\new', ]\n"
+    );
+    // In a line of its own, as the last one, with its indentation, and with a
+    // comma after it only if that one has it.
+    assert_eq!(
+        with(
+            "[explorer]\r\nfavorites = [\r\n    'a', # one\r\n\t'b', # two\r\n    # none\r\n]\r\n"
+        ),
+        "[explorer]\r\nfavorites = [\r\n    'a', # one\r\n\t'b', # two\r\n\t'D:\\new',\r\n    # none\r\n]\r\n"
+    );
+    assert_eq!(
+        with("[explorer]\nfavorites = [\n  'a',\n  'b' # two\n]\n"),
+        "[explorer]\nfavorites = [\n  'a',\n  'b', # two\n  'D:\\new'\n]\n"
+    );
+    // The line of the bracket is not its own, nor the one of another item.
+    assert_eq!(
+        with("[explorer]\nfavorites = ['a',\n             'b']\n"),
+        "[explorer]\nfavorites = ['a',\n             'b', 'D:\\new']\n"
+    );
+    assert_eq!(
+        with("[explorer]\nfavorites = ['a'\n]\n"),
+        "[explorer]\nfavorites = ['a', 'D:\\new'\n]\n"
+    );
+    assert_eq!(
+        with("[explorer]\nfavorites = [\n  'a', 'b',\n]\n"),
+        "[explorer]\nfavorites = [\n  'a', 'b', 'D:\\new',\n]\n"
+    );
+    // The comma of the last one, in the line below it, goes after the new one.
+    assert_eq!(
+        with("[explorer]\nfavorites = [\n  'a'\n  ,\n]\n"),
+        "[explorer]\nfavorites = [\n  'a',\n  'D:\\new'\n  ,\n]\n"
+    );
+    // The first one, right after the bracket.
+    assert_eq!(
+        with("[explorer]\nfavorites = []\n"),
+        "[explorer]\nfavorites = ['D:\\new']\n"
+    );
+    assert_eq!(
+        with("[explorer]\nfavorites = [\n  # none yet\n]\n"),
+        "[explorer]\nfavorites = ['D:\\new'\n  # none yet\n]\n"
+    );
+    // Without the key, in its place, and without the table, at the end.
+    assert_eq!(
+        with("[explorer]\n#   favorites = ['C:\\src']\n#ignore = []\n"),
+        "[explorer]\n#   favorites = ['C:\\src']\nfavorites = ['D:\\new']\n#ignore = []\n"
+    );
+    assert_eq!(
+        with("explorer = { ignore = [] }\n"),
+        "explorer = { ignore = [], favorites = ['D:\\new'] }\n"
+    );
+    assert_eq!(with(""), "[explorer]\nfavorites = ['D:\\new']\n");
+    // An array that has it already, however it writes it, stays as it is.
+    let has = "[explorer]\nfavorites = [\n  \"D:\\\\new\", 'a'\n]\n";
+    assert_eq!(with(has), has);
+    // What is not an array has no place for it.
+    assert_eq!(
+        refused("[explorer]\nfavorites = 'a'\n", add("b")),
+        "Line 2, column 1: meiga cannot change `favorites` here: change it in the file"
+    );
+    assert_eq!(
+        refused("explorer = 3\n", add("b")),
+        "Line 1, column 12: meiga cannot change `favorites` here: change it in the file"
+    );
+}
+
+#[test]
+fn an_item_goes_away_with_its_comma_and_its_line_but_not_with_its_comment() {
+    let gone = |text: &str| edited(text, &[take("b")]);
+    for (text, without) in [
+        ("['a', 'b', 'c']", "['a', 'c']"),
+        ("['b' , 'c']", "['c']"),
+        ("['a', 'b']", "['a']"),
+        ("['a', 'b', ]", "['a', ]"),
+        ("['b']", "[]"),
+        ("[ 'b', ]", "[ ]"),
+        // In a line of its own, all of it, or up to the comment.
+        ("[\n  'a',\n  'b',\n  'c',\n]", "[\n  'a',\n  'c',\n]"),
+        ("[\r\n  'a',\r\n  'b'\r\n]", "[\r\n  'a',\r\n]"),
+        (
+            "[\n  'a', # one\n  'b', # two\n  'c', # three\n]",
+            "[\n  'a', # one\n  # two\n  'c', # three\n]",
+        ),
+        ("[\n  'b' # two\n]", "[\n  # two\n]"),
+        ("[\n  'a',\n  'b' # two\n]", "[\n  'a',\n  # two\n]"),
+        // With another one, or a bracket, in its line, only it.
+        ("[\n  'a', 'b',\n  'c',\n]", "[\n  'a', 'c',\n]"),
+        ("[\n  'b', 'c',\n]", "[\n  'c',\n]"),
+        ("['a',\n 'b']", "['a']"),
+        ("['b',\n 'c']", "['c']"),
+        // With its comma in the line below it, or in a comment, which has one
+        // that is not its.
+        ("[\n  'b'\n  ,\n]", "[\n  ]"),
+        ("[\n    'b'\n  , 'c'\n]", "[\n    'c'\n]"),
+        ("[\n  'a',\n  # 'c',\n  'b']", "[\n  'a',\n  # 'c',\n  ]"),
+        // As many times as it is there, however it is written.
+        ("['b', \"b\", 'a', '''b''']", "['a']"),
+        // The others stay as they are, whatever they are.
+        ("[ 3, 'b', ['b'] ]", "[ 3, ['b'] ]"),
+        ("['a', 'B']", "['a', 'B']"),
+        ("[]", "[]"),
+    ] {
+        let file =
+            |array: &str| format!("[explorer]\nfavorites = {array} # mine\nignore = ['b']\n");
+        assert_eq!(gone(&file(text)), file(without), "{text}");
+        // And in an inline table.
+        let file = |array: &str| format!("explorer = {{ favorites = {array}, ignore = ['b'] }}\n");
+        assert_eq!(gone(&file(text)), file(without), "{text}");
+    }
+    // Without the key, or the table, there is nothing to take.
+    for text in ["", "session = true\n", "[explorer]\nignore = ['b']\n"] {
+        assert_eq!(gone(text), text);
+    }
+    assert_eq!(
+        refused("[explorer]\nfavorites = 'b'\n", take("b")),
+        "Line 2, column 1: meiga cannot change `favorites` here: change it in the file"
+    );
+}
+
+#[test]
 fn a_chord_is_found_however_the_file_writes_it() {
     let text = "[shortcuts]\n\"Shift + Ctrl + T\" = \"new_tab\" # mine\nf5 = \"copy\"\n\"ctrl+shift+t\" = \"paste\"\n";
     // The first one counts, and it is the one that changes.
@@ -442,8 +589,8 @@ fn what_the_page_writes_is_what_meiga_reads() {
 #[test]
 fn a_change_is_right_if_its_key_says_it_and_the_other_ones_say_the_same() {
     let holds = |edit: &Edit, old: &str, new: &str| {
-        let old = table_of(old).unwrap();
-        edit.holds(old.get_ref(), new)
+        let root = table_of(old).unwrap();
+        edit.holds(old, root.get_ref(), new)
     };
     let file = |session: &str, theme: &str, size: &str| {
         format!("session = {session}\n[appearance]\ntheme = {theme}\n{size}\n")
@@ -537,8 +684,18 @@ fn file() -> impl Strategy<Value = String> {
         "default_profile = '''\n#max_fps = 60\n'''",
         "[[profiles]]\nname = \"a\"\ncommand = \"\"\"\n[appearance]\n#size = 1\n\"\"\"",
         "[[themes]]\nname = \"b\"\n#size = 3",
-        "[explorer]\nignore = []",
     ]);
+    let explorer =
+        prop_oneof![
+        Just(Vec::new()),
+        Just(vec!["explorer.favorites = ['C:\\a', \"b\",]".to_owned()]),
+        Just(vec!["explorer = { favorites = ['b'], ignore = [] }".to_owned()]),
+        keys(&[
+            "ignore = []",
+            "  favorites = [\n    'C:\\a', # one\n    \"C:\\\\a\",\n    # none\n    'b' # two\n  ]",
+        ])
+        .prop_map(|keys| [vec!["[explorer]".to_owned()], keys].concat()),
+    ];
     let appearance = prop_oneof![
         Just(Vec::new()),
         Just(vec!["appearance = 3".to_owned()]),
@@ -573,13 +730,13 @@ fn file() -> impl Strategy<Value = String> {
         ])
         .prop_map(|keys| [vec!["[shortcuts]".to_owned()], keys].concat()),
     ];
-    ((root, appearance, shortcuts), any::<[bool; 4]>()).prop_map(
-        |((root, appearance, shortcuts), [first, windows, last, mark])| {
+    ((root, appearance, shortcuts, explorer), any::<[bool; 4]>()).prop_map(
+        |((root, appearance, shortcuts, explorer), [first, windows, last, mark])| {
             // Keys of no table have to go before the headers.
             let is_table = |lines: &Vec<String>| lines.iter().any(|line| line.starts_with('['));
             let (tables, root): (Vec<String>, Vec<String>) =
                 root.into_iter().partition(|line| line.starts_with('['));
-            let mut parts = [appearance, shortcuts];
+            let mut parts = [appearance, explorer, shortcuts];
             if first {
                 parts.reverse();
             }
@@ -614,10 +771,16 @@ fn edit() -> impl Strategy<Value = Edit> {
             proptest::option::of(prop_oneof![Just("\"new_tab\""), Just("'none'")]),
         ),
     ]
-    .prop_map(|(place, value)| Edit {
-        place,
-        value: value.map(str::to_owned),
-    })
+    .prop_map(|(place, value)| value.map_or_else(|| without(place), |value| set(place, value)))
+    .boxed()
+    .prop_union(
+        (
+            any::<bool>(),
+            prop_oneof![Just("C:\\a"), Just("b"), Just("new")],
+        )
+            .prop_map(|(adds, item)| if adds { add(item) } else { take(item) })
+            .boxed(),
+    )
 }
 
 proptest! {
@@ -642,8 +805,8 @@ proptest! {
         let new = String::from_utf8(new).unwrap();
         prop_assert_eq!(new.starts_with('\u{feff}'), text.starts_with('\u{feff}'));
         let old = text.trim_start_matches('\u{feff}');
-        let old = table_of(old).unwrap();
-        prop_assert!(edit.holds(old.get_ref(), new.trim_start_matches('\u{feff}')), "{}", new);
+        let root = table_of(old).unwrap();
+        prop_assert!(edit.holds(old, root.get_ref(), new.trim_start_matches('\u{feff}')), "{}", new);
         let comments = |text: &str| -> Vec<String> {
             text.split('#').skip(1).map(|rest| rest.lines().next().unwrap_or_default().to_owned()).collect()
         };

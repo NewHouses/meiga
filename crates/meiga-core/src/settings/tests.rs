@@ -18,6 +18,16 @@ fn write(text: &str, edits: &[Edit]) -> String {
     String::from_utf8(apply(text.as_bytes(), edits).unwrap()).unwrap()
 }
 
+/// The value that `edit` gives its key, or `None` if it takes it out of the
+/// file: the page does nothing else with one.
+fn written(edit: Edit) -> Option<String> {
+    match edit.effect {
+        Effect::Set(value) => Some(value),
+        Effect::Remove => None,
+        Effect::Add(_) | Effect::Take(_) => unreachable!(),
+    }
+}
+
 /// The profiles of a computer with three, with what `config` says of them.
 fn profiles(config: &Config) -> Profiles {
     let found = ["PowerShell", "Command Prompt", "Ubuntu \"24\""].map(|name| Profile {
@@ -189,7 +199,7 @@ fn each_part_of_the_bell_is_on_its_own() {
     let bells = |text: &str| {
         ["Bell: sound", "Bell: flash", "Bell: taskbar"].map(|label| {
             match row_of(text, label).control {
-                Control::Switch { on, change } => (on, change.value.unwrap()),
+                Control::Switch { on, change } => (on, written(change).unwrap()),
                 _ => unreachable!(),
             }
         })
@@ -219,7 +229,7 @@ fn numbers_go_from_tenth_to_tenth_and_stop_at_the_ends() {
         let key = label.strip_prefix("Text ").unwrap_or("size");
         match row_of(&format!("appearance.{key} = {value}"), label).control {
             Control::Number { text, less, more } => {
-                let value = |edit: Option<Edit>| edit.and_then(|edit| edit.value);
+                let value = |edit: Option<Edit>| edit.and_then(written);
                 (text, value(less), value(more))
             }
             _ => unreachable!(),
@@ -419,7 +429,7 @@ fn the_fonts_go_by_their_name_with_the_one_in_use() {
         .into_iter()
         .map(|choice| {
             assert_eq!(choice.change.place, Place::In("appearance", "font"));
-            choice.change.value
+            written(choice.change)
         })
         .collect();
     let some = |text: &str| Some(text.to_owned());

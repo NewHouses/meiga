@@ -34,6 +34,10 @@
 //! at the same place. And a menu can say what ← and → ask for when they
 //! neither open nor close a submenu: the menus on each side of it, as in a
 //! menu bar of Windows.
+//!
+//! On the right of an item goes the chord of its shortcut (subphase 8.3) or,
+//! if it has none, a detail of it, dimmer too, as the folder where a
+//! favourite is (subphase 11.1).
 
 use std::borrow::Cow;
 
@@ -69,8 +73,8 @@ const SWATCH_GAP: u32 = 8;
 const ARROW: u32 = 16;
 const CHEVRON: u32 = 4;
 const STROKE: u32 = 1;
-/// The least space between the text of an item and its shortcut, on the
-/// right of the item, as in the menus of WinUI 3 (ADR 0054).
+/// The least space between the text of an item and its shortcut, or its
+/// detail, on the right of the item, as in the menus of WinUI 3 (ADR 0054).
 const SHORTCUT_GAP: u32 = 24;
 /// The mark that says which entries of a long menu show: as wide as the one
 /// of the lists of WinUI 3 that nobody points at, in the middle of the space
@@ -84,7 +88,8 @@ pub enum Entry<A> {
     /// An item, which asks for `action` when it is chosen, if it is
     /// `enabled`, with its text in bold if it is the default choice, a
     /// square of `swatch` before it, if it has a colour, and on its right,
-    /// the chord of its `shortcut`, if it has one (subphase 8.3).
+    /// the chord of its `shortcut`, if it has one (subphase 8.3), or else its
+    /// `detail` (subphase 11.1).
     Item {
         label: Cow<'static, str>,
         action: A,
@@ -92,6 +97,7 @@ pub enum Entry<A> {
         bold: bool,
         swatch: Option<Rgb>,
         shortcut: Option<Chord>,
+        detail: Option<String>,
     },
     /// An item that opens a menu of `entries` on its side, if it is
     /// `enabled`, as "Add tab to group" opens the groups (subphase 6.3).
@@ -116,6 +122,7 @@ impl<A> Entry<A> {
             bold: false,
             swatch: None,
             shortcut: None,
+            detail: None,
         }
     }
 
@@ -159,6 +166,17 @@ impl<A> Entry<A> {
         self
     }
 
+    /// The same entry, with `text` on its right, dimmer, if it is an item:
+    /// what tells it from another one of the same name, as the folder where a
+    /// favourite is.
+    #[must_use]
+    pub fn detail(mut self, text: String) -> Self {
+        if let Self::Item { detail, .. } = &mut self {
+            *detail = Some(text);
+        }
+        self
+    }
+
     /// Its text, if it is an item, or opens a submenu.
     pub fn label(&self) -> Option<&str> {
         match self {
@@ -180,6 +198,18 @@ impl<A> Entry<A> {
         match self {
             Self::Item { shortcut, .. } => *shortcut,
             Self::Submenu { .. } | Self::Separator => None,
+        }
+    }
+
+    /// Its detail, if it has one, and no shortcut in its place.
+    pub fn about(&self) -> Option<&str> {
+        match self {
+            Self::Item {
+                shortcut: None,
+                detail,
+                ..
+            } => detail.as_deref(),
+            _ => None,
         }
     }
 
@@ -391,9 +421,9 @@ pub struct Layout {
     /// submenu, if one of them opens one, and otherwise none.
     arrows: u32,
     /// The room that the items leave after their text for the chord of a
-    /// shortcut, if one of them has one, its gap included, and otherwise
-    /// none: the chords go on the right of that room, before the one of
-    /// the chevrons.
+    /// shortcut, or for a detail, if one of them has one, its gap included,
+    /// and otherwise none: they go on the right of that room, before the one
+    /// of the chevrons.
     shortcuts: u32,
     shortcut_gap: u32,
     mark: u32,
@@ -444,8 +474,10 @@ impl Layout {
         let shortcut_gap = size(SHORTCUT_GAP);
         let shortcuts = entries
             .iter()
-            .filter_map(Entry::chord)
-            .map(|chord| text::width(&chord.to_string()))
+            .filter_map(|entry| match entry.chord() {
+                Some(chord) => Some(text::width(&chord.to_string())),
+                None => entry.about().map(text::width),
+            })
             .max()
             .map_or(0, |columns| {
                 let cells = u64::from(cell.width).saturating_mul(columns as u64);
@@ -472,8 +504,8 @@ impl Layout {
             .unwrap_or(u32::MAX)
             .max(least)
             .min(bounds.width());
-        // In a window too narrow for the whole menu, the chords give up their
-        // room before the text does.
+        // In a window too narrow for the whole menu, the chords and the
+        // details give up their room before the text does.
         let shortcuts = shortcuts
             .min(u32::try_from(u64::from(width).saturating_sub(needed)).unwrap_or(u32::MAX));
         let room = |entry: &Entry<A>| match entry {
@@ -668,9 +700,9 @@ impl Layout {
         }
     }
 
-    /// The room for the chord of the shortcut of the item at `index`, if the
-    /// menu leaves it: after the text and its gap, and before the room for
-    /// a chevron. The chord goes on its right.
+    /// The room for the chord of the shortcut of the item at `index`, or for
+    /// its detail, if the menu leaves it: after the text and its gap, and
+    /// before the room for a chevron. They go on its right.
     pub fn shortcut(&self, index: usize) -> Rect {
         if self.shortcuts == 0 {
             return Rect::EMPTY;
@@ -1262,6 +1294,26 @@ mod tests {
         );
         assert_eq!(scaled.shortcut(0).left - scaled.text(0).right, 36);
         assert_eq!(scaled.shortcut(0).width(), 12 * 11);
+    }
+
+    #[test]
+    fn a_detail_goes_where_the_shortcuts_go() {
+        let mut entries = with_shortcuts();
+        entries[3] = entries[3].clone().detail(r"~\source\repos".to_owned());
+        assert_eq!(entries[3].about(), Some(r"~\source\repos"));
+        // The 14 cells of the detail, 2 more than the ones of the chords.
+        let layout = layout_with(&entries);
+        assert_eq!(layout.menu(), Rect::new(100, 50, 415, 187));
+        assert_eq!(layout.text(3), Rect::new(116, 122, 277, 150));
+        assert_eq!(layout.shortcut(3), Rect::new(301, 122, 399, 150));
+        assert_eq!(layout.shortcut(0), Rect::new(301, 55, 399, 83));
+        // A shortcut goes before the detail, and only the items have one.
+        let both = entries[3].clone().shortcut(Some(ctrl_shift(b'O')));
+        assert_eq!(both.about(), None);
+        assert_eq!(both.chord(), Some(ctrl_shift(b'O')));
+        let line = Entry::<u8>::Separator.detail("x".to_owned());
+        assert_eq!(line, Entry::Separator);
+        assert_eq!(line.about(), None);
     }
 
     #[test]

@@ -1,31 +1,32 @@
 # Código › `meiga-win`
 
-> Estado: mantemento M11, despois da subfase 10.4. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, que lle pregunta ao programa antes de pecharse, que lle avisa antes de que remate a sesión de Windows, que di onde está e que sabe se o usuario a pode ver, agochada por DWM (*cloaked*) noutro escritorio virtual ou coa sesión bloqueada ou desconectada, coa barra de título de meiga, da que o programa lle di que é cada parte, que en Windows 10 ten a liña de arriba que debuxa DWM, e que, maximizada, deixa sitio para as barras de tarefas que se ocultan soas, polas que pregunta un fío propio, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada, o dun botón que baixa onde manexa o rato Windows, o de que a xanela se moveu e o de que o usuario a pode ver ou xa non, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor, do rato, dos submenús, do arrastre e das descricións emerxentes de Windows, o son dos erros de Windows e o botón da xanela na barra de tarefas que escintila, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, a apertura dun arquivo co programa que Windows asocia co seu tipo, ou co Bloc de notas, e a dunha ligazón da saída, cada unha nun fío propio, e o que di Windows dunha ligazón, se o seu arquivo pode executar un programa e o seu servidor en ASCII, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, e unha xanela dona da xanela da súa consola, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades e as distribucións de WSL de This PC, cos nomes que empezan por punto ocultos nos cartafoles de WSL, a busca por debaixo dun cartafol do explorador, nun fío de fondo que percorre unha vez os cartafoles de debaixo e filtra o que garda con cada filtro, se Windows ten as aplicacións en claro ou en escuro, e o aviso de cando cambia, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e dous *benchmarks*, o das maneiras de ler un cartafol e o da busca por debaixo dun, tamén por 9P nunha distribución de WSL. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)). Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), chegou `walk.rs`: `Searcher` percorre os cartafoles de debaixo dun cartafol nun fío propio, `folder search`, que baixa as súas prioridades co modo de fondo de Windows, en anchura, cada cartafol en bloques de 32 KiB e sen ordenalo, ata 10 cartafoles de fondo, 100 000 entradas ou 5 segundos; salta os cartafoles que lle din, polo nome, sen maiúsculas, coma os compara Windows, e as ocultas, se a busca non as conta, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido; garda os nomes, e a ruta de cada cartafol unha vez, e filtra o gardado con cada filtro que chega, en anacos de 4 096 nomes, sen percorrer outra vez; dá as entradas que están entre as 1 000 mellores, as primeiras ao momento e despois cada 50 ms, coas contas, e a última ao rematar; e, en pausa, mentres o filtro non ten letras, segue percorrendo e gardando, sen dar nada. `Searches` garda as buscas dun explorador, a do cartafol que mostra e as anteriores, canceladas, e ao final agarda por todas. Para ela, o bucle que le as entradas dun cartafol pasou de `read` a `entries`, en `folders.rs`, e `Entries`, `Record` e `kind` son `pub(crate)`. Chegaron dezanove probas unitarias, en `walk.rs`, con cartafoles de verdade e *junctions*; e un *benchmark*, `search`, que busca catro nomes nun cartafol de doce repositorios que fai, e nos que se lle dean, pegados, outra vez e tecleados, e que corre a CI. Na 5.5 non cambiou o código do crate: para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegaron catro probas de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`. Levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL, no ConPTY empaquetado, a cartafoles con nomes que cada shell lería doutro xeito sen as comiñas, co `cd` que escribe o explorador, e miran que o terminal de meiga aprende ese cartafol, que a liña do *prompt* segue sen tocar despois de cada un, que o texto tecleado a toca, e que Ctrl+C a deixa outra vez sen tocar no *prompt* seguinte; que cada ruta entre as comiñas da shell é a do seu arquivo, en bash desde `1ac6a30`; en cmd, que o seu título é o propio no *prompt*, e non mentres corre unha orde; e, en bash, que tamén con Ctrl+D escribe D ao saír. A marca B que esperan as probas das tres shells di agora a súa shell, e a sesión de bash remata cun D. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), This PC lista, despois das unidades, as raíces das distribucións de WSL, coma `\\wsl.localhost\Ubuntu\`, na orde do menú dos perfís, e, coma os perfís, só se o cartafol do sistema ten `wsl.exe`, coas de `profiles::installed_distributions`, nova; e nos cartafoles de `\\wsl.localhost` e de `\\wsl$`, os nomes que empezan por punto son ocultos, na listaxe e na busca, con `folders::hidden`, que usan `kind` e o `keep` da busca, cuxo `Walk` sabe se percorre unha distribución. Chegaron dúas probas unitarias, unha en `folders.rs` e outra en `walk.rs`; a de This PC mira tamén as distribucións, e as das ocultas miran que un nome con punto sen o atributo non é oculto nun cartafol de Windows. E chegou unha de integración, en `tests/wsl.rs`, que leva un bash de WSL de verdade aos seus cartafoles de Linux polas súas rutas de Windows, cos nomes que Windows non deixa, tamén por `\\wsl$`, e debaixo dunha ligazón de Linux, e mira que o panel os le, cos nomes con punto ocultos e a ligazón coma ligazón, e que This PC ten a raíz da distribución. As outras catro de `tests/wsl.rs` esperan o B coa distribución e onde monta as unidades, e a do explorador escribe coa shell que di ese B; as cinco supoñen que WSL as monta en `/mnt/`. E os dous *benchmarks* miden tamén, se hai WSL, a través de 9P: o da lectura, un cartafol de 5 000 entradas que fai en `/var/tmp` da distribución por defecto; e o da busca, debaixo do seu `/usr`, en 3 roldas, salvo que `--rounds` diga outra cousa. Na 5.7 non cambiou o código do crate: para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), os *benchmarks* da lectura e da busca fallan, co código 1, cando pasan o seu orzamento, tamén na CI, ou cando non atopan o que teñen que atopar: a lectura, as 5 000 entradas do cartafol da porta e do do 9P, e a busca, algunha entrada no cartafol que fai; e, nun equipo con WSL, xulgan tamén o 9P, co mesmo orzamento ca en Windows: o da lectura, o seu cartafol de `/var/tmp`, 50 ms; e o da busca, debaixo de `/usr`, só os primeiros resultados de `readme`, o nome que hai preto do cartafol, 100 ms. Na 6.1 non cambiou o código do crate, e na 6.2, só unha liña dunha proba de `window.rs`, que lle pasa a `TitleBar::new` a disposición da barra prestada, coma a pide desde entón. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), chegou `menu_delay`, a pausa coa que Windows abre o submenú dun elemento dun menú co punteiro enriba, `SPI_GETMENUSHOWDELAY`, ou 400 ms se Windows non a dá (`DEFAULT_MENU_DELAY`, pública, que espera o menú do programa ata entón): o programa léa ao abrir a xanela e cada vez que colle o foco, e os submenús dos menús de meiga espérana para abrirse e para pecharse co punteiro. Non chegou ningunha proba: compróbaa `check-groupmenu.ps1`, que le a mesma pausa. E, sen cambiar `hit_test`, os botóns da xanela son para Windows a área cliente mentres hai un menú de meiga aberto, porque desde a 6.3 o di así o `TitleBar` de `meiga-core`; compróbao o paso 10 de `check-titlebar.ps1`. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), chegou `drag_threshold`, o limiar do arrastre de Windows para unha xanela a un DPI: `SM_CXDRAG` e `SM_CYDRAG`, con `GetSystemMetricsForDpi`, que non os escala, coma o rectángulo do dobre clic, nun `DragThreshold` de `meiga-core`. `threshold_of` dá o valor por defecto, 4, se Windows dá 0, e o valor absoluto dun número negativo, que segundo Windows non deixaría ningún punto dentro, para que un clic siga sendo un clic. O programa léo ao abrir a xanela, cada vez que colle o foco e cando cambia de escala, e a barra de tabs arrastra unha tab cando o punteiro pasa del. E un evento novo, `Moved`, de `WM_MOVE`: a xanela moveuse na pantalla, coma con Win+Maiús+frecha, e o punto onde baixou un botón que agarda nunha tab a que o punteiro pase do limiar xa non está baixo o punteiro; o programa remata entón a espera, e nada se arrastra ata que o botón sobe. Chegaron tres probas: dúas en `window.rs`, unha que comproba que o limiar é o que fai `threshold_of` das métricas de `GetSystemMetrics`, a 96 DPI, e o mesmo a 120, 144 e 192, e outra, con métricas inventadas, o 0 e os negativos; e unha en `event.rs`, que `WM_MOVE` é `Moved`. E `check-tabdrag.ps1` compróbao coa xanela, co limiar que dá Windows para a escala da xanela, e cun botón nunha tab mentres a xanela se move. Na 6.5 non cambiou o código do crate. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou `placement`, onde está a xanela, nun `Placement` de `meiga-core`: o seu rectángulo sen maximizar, coma o dá `GetWindowPlacement`, en coordenadas da área de traballo, as que toma `SetWindowPlacement`, e se está maximizada ou, minimizada, se o estaba antes. Faino `placement_of`, sen Windows, cun píxel polo menos de ancho e de alto. E chegaron dous eventos: `QueryEndSession`, de `WM_QUERYENDSESSION`, á que a xanela responde sempre 1, coma `DefWindowProcW`, tamén mentres o *handler* está ocupado, coma cunha caixa de mensaxe súa aberta, que entón non o recibe; e `EndSession`, de `WM_ENDSESSION`, que di se a sesión remata ou se cancelou o seu fin. Ata entón, as dúas mensaxes ían a `DefWindowProcW`, e o *handler* non sabía delas. Chegaron tres probas, todas en `window.rs`: unha que comproba as respostas da xanela ás dúas mensaxes e os eventos que dá, tamén co *handler* ocupado e sen el; outra, `placement_of` con posicións feitas a man; e outra, `placement` cunha xanela de verdade. E `check-session.ps1` compróbao coa xanela de meiga. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), a xanela ábrese onde di a sesión gardada (`WindowOptions::placement`): `place` dálle, aínda oculta, o seu rectángulo, e, se a súa esquina de arriba á esquerda, a que ve o usuario, sen a parte invisíbel do marco, non cae en ningún monitor, lévaa á esquina da área de traballo do monitor máis próximo, co seu tamaño, coma o Windows Terminal. A primeira vez que se mostra, faino coma estaba, maximizada ou non, salvo que o programa que lanza meiga pida outra cousa no seu `STARTUPINFO`, que a xanela le ela mesma (`first_show` e `startup_show`): despois de colocala oculta, `SW_SHOWDEFAULT` xa non segue esa orde. E chegou o módulo `lock`, un mutex con nome da sesión do usuario, que ten un só proceso de cada vez: o meiga que restaura a sesión, e o único que a garda. Chegaron sete probas: cinco en `window.rs`, a xanela restaurada, oculta e no seu sitio, a que cae fóra dos monitores, a que está contra o lado esquerdo deles, desde `2fdfc88`, a esquina que vai á área de traballo do máis próximo, con monitores inventados, e como se mostra; e dúas en `lock.rs`, o *lock* que ten un só fío de cada vez e o que deixou un fío sen soltar. E `check-restore.ps1` compróbao coa xanela de meiga. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), chegou o módulo `time`: a data e a hora do reloxo do ordenador, coma as mostra Windows (`LocalTime` e `now`, con `GetLocalTime`), coas que o programa nomea a copia dunha sesión gardada que non pode ler. `placement` dá tamén os puntos por polgada do monitor da xanela, nos que está o seu rectángulo; e `place`, se a sesión gardou outros, dálle á xanela restaurada, coa mesma esquina, o tamaño que garda a súa área cliente en píxeles independentes do dispositivo (`scaled`), coma o Windows Terminal: o tamaño sen o marco de Windows dos puntos gardados, escalado, e o marco dos de agora, nos lados e abaixo, coma o deixa a barra de título de meiga. Ponna outra vez se non quedou nese sitio e con ese tamaño, coma o dunha xanela oculta que Windows escalou no camiño ao seu monitor. Chegaron tres probas: dúas en `window.rs`, as xanelas restauradas ao dobre e á metade dos puntos do monitor, e a conta de `scaled`; e unha en `time.rs`, a hora de agora. E `check-recovery.ps1` compróbao coa xanela de meiga. Na 8.1, para os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o ConPTY empaquetado créase co flag dos grafemas, `PSEUDOCONSOLE_GLYPH_WIDTH_GRAPHEMES` (0x08), e non co de `wcswidth` (0x10): mide os grafemas coma meiga, coas mesmas táboas. Chegou unha proba de integración, en `tests/conpty.rs`: 54 grafemas de todo tipo, que escribe nunha consola do ConPTY o papel axudante `measurer`, ocupan en meiga as celas que lles dá o ConPTY; nove deles, desde `eb8202f`, `036778a` e `36bcd33`, máis longos do que debuxa unha cela, cos caracteres que os fan máis anchos, ou que xuntan o seguinte, despois do límite; catro, desde `e47c3ab`, con caracteres que se antepoñen ao seguinte e cun *linker* índico; e cinco, desde `da39c21` e `5584472`, con secuencias, un DEL (U+007F) ou un SUB (U+001A) entre os seus caracteres. Os exemplos `field` e `folders` escriben o texto de cada cela con `CellChar::push_to`, o grafema enteiro. E `check-emoji.ps1` compróbao coa xanela de meiga. No M4, o ConPTY empaquetado é o 1.25.261218001, e chegou outra proba de integración, en `tests/conpty.rs`: un Ctrl mantido antes de AltGr+º, no teclado español, chégalle co seu carácter de control, Ctrl+\ (0x1C), a un programa que le a entrada coma VT, o papel axudante `listener`; e AltGr+º só, coma `\`. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou `hover_time`, o tempo que o punteiro queda quieto nunha parte dunha xanela antes de que Windows diga que está enriba dela, `SPI_GETMOUSEHOVERTIME`, ou 400 ms se Windows non o dá (`DEFAULT_HOVER_TIME`, pública, que espera ata entón a descrición emerxente do programa), coma `menu_delay`: o programa léo ao abrir a xanela e cada vez que colle o foco, e as descricións emerxentes dos botóns da barra e da xanela agárdano antes de saír. Chegou unha proba, en `window.rs`, desde `633aed7`, polo que atopou `cargo mutants`: `hover_time` dá o tempo de Windows. E `check-theme.ps1` mira a descrición emerxente do botón que abre unha tab coa xanela de meiga. Na 8.4, para a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md)), chegou o módulo `open`: abre un arquivo co programa que Windows asocia co seu tipo, coma un dobre clic no Explorador, con `ShellExecuteExW`, ou, se o tipo non ten programa ou o programa non pode, co Bloc de notas, nun fío propio, «meiga open», con COM, e a xanela non agarda; se tampouco pode, unha caixa de mensaxe sen dona di por que. O programa abre así `config.toml`, desde o menú dos perfís e con Ctrl+Maiús+Coma. `ShellExecuteExW`, de `shell32.dll`, e `AssocQueryStringW`, de `shlwapi.dll`, cárganse só a primeira vez, coma `SHAppBarMessage`; e `CoInitializeEx` e `CoUninitialize` decláranse a man, desde `ole32.dll`, que `meiga.exe` xa importaba: segue coas nove DLL. Desde `49a6f61`, `AssocQueryStringW` di antes se o tipo ten programa, porque, cun tipo sen el, `ShellExecuteExW` abría a caixa de Windows que pregunta con cal abrilo, e agardaba por ela: atopouno `check-config.ps1`, nun Windows sen programa para `.toml`. E chegaron, para a campá, `beep`, o son dos erros de Windows (`MessageBeep`, coa *feature* nova `Win32_System_Diagnostics_Debug`), e `Window::flash_taskbar`, que fai escintilar o botón da xanela na barra de tarefas mentres non está activa (`FlashWindow`), coma no Windows Terminal. Chegaron tres probas, en `open.rs`: a forma de `SHELLEXECUTEINFOW`, un arquivo que nada pode abrir e, desde `49a6f61`, un tipo que só ten programa se Windows o di. E `check-config.ps1` compróbao coa xanela de meiga: sen `config.toml`, Ctrl+Maiús+Coma créao e ábreo nunha xanela que non estaba. Na 8.5, para as ligazóns da saída e os diálogos dos programas ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md)), o módulo `open` abre tamén unha ligazón, con `open_link`, no mesmo fío propio, «meiga open», con COM: unha páxina web, coa súa URI, no navegador predeterminado, con `ShellExecuteExW`; e un arquivo ou un cartafol coma o elemento do shell que a súa ruta nomea tal cal (`SHParseDisplayName`, e `ShellExecuteExW` con `SEE_MASK_INVOKEIDLIST`), e non pola ruta, unha vez que Windows le os seus segmentos `.` e `..`: dun arquivo que non está, a caixa de mensaxe di que non o puido abrir, e non se executa nada, onde `ShellExecuteExW` buscaría un programa co seu nome e unha extensión do `PATHEXT`; e un que pode executar un programa polo seu nome real, cos nomes longos (`SHGetNameFromIDList`), só se abre se o usuario respondeu á pregunta de meiga. E chegou o módulo `link`, o que di Windows dunha ligazón: `full_path`, a ruta do seu arquivo coma a le Windows, sen os seus segmentos `.` e `..` nin os separadores dobres, que `SHParseDisplayName` non toma (`GetFullPathNameW`, que non mira o disco); `runs_program`, se o seu arquivo pode executar un programa, porque a súa ruta remata nunha extensión do `PATHEXT`, coma no Windows Terminal, ou porque Windows di que o seu tipo é perigoso, ou non o pode dicir (`AssocIsDangerous`, de `shlwapi.dll`, que se carga a primeira vez); e `ascii_host`, o servidor dunha ligazón en ASCII, en Punycode, coma o busca o navegador, para a súa descrición emerxente (`IdnToAscii`, importada de `kernel32.dll` con `raw-dylib`, e non de `normaliz.dll`, coma en `windows-sys`): `meiga.exe` segue coas nove DLL. Un `Command` pode levar unha xanela dona (`owner`): co ConPTY empaquetado, o fío escritor dálla coma dona á xanela da consola do programa, a que lle dá `GetConsoleWindow`, con `ConptyReparentPseudoConsole`, despois de crear a pseudoconsola e antes de arrancar o programa, así que os diálogos dos programas de consola van diante dela; o ConPTY de Windows non ten esa función, e a xanela da consola queda sen dona. E `Waker::window` dá a xanela que esperta un `Waker`, a que o programa lle dá coma dona a cada sesión. Chegaron cinco probas: unha en `conpty.rs`, que a consola recibe a xanela dona do `Command` só se o ConPTY lla pode dar; tres en `link.rs`, a ruta dun arquivo coma a le Windows, os tipos que executan un programa e os servidores en Punycode; e unha en `open.rs`, que o arquivo dunha ligazón só se abre coma o nomea a súa ruta, tamén con `.` e `..`, e, se executa un programa, só despois de preguntar. E chegou unha de integración, en `tests/conpty.rs`, que a xanela da consola dun programa ten no ConPTY empaquetado a dona do seu `Command`, cun axudante novo, `owner`; as probas de integración de PowerShell, de cmd e de WSL levan `owner: None` nos seus `Command`. E `check-links.ps1` compróbao coa xanela de meiga: a xanela da consola do programa dunha tab ten coma dona a de meiga, o Ctrl+clic nunha ligazón a un arquivo de texto ábreo, unha ligazón a un arquivo de ordes sen a súa extensión, que non está, non executa nada, e unha ao arquivo de ordes pregunta antes de abrilo. Na 8.6, para a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md)), chegou o módulo `visibility`: se o usuario pode ver a xanela, aínda que non estea minimizada (`Visibility`), cos tres motivos polos que non a ve, cada un independente: DWM agóchaa (*cloaked*), coma noutro escritorio virtual, ou a sesión do usuario está bloqueada ou desconectada. Desde que o programa llo pide, despois do primeiro fotograma (`Window::watch_visibility`), a xanela rexístrase para os avisos da sesión (`WTSRegisterSessionNotification`) e pregunta o seu estado (`WTSQuerySessionInformationW`), de `wtsapi32.dll`, que carga entón, e pon un gancho fóra de contexto para os WinEvents do *cloak* das xanelas do seu proceso (`SetWinEventHook`, coa *feature* nova `Win32_UI_Accessibility`), que lle publica unha mensaxe propia, `WM_CLOAK`; con cada aviso pregúntalle outra vez a Windows, ou a DWM (`DWMWA_CLOAKED`, de `dwmapi.dll`, que carga co primeiro cambio do *cloak*), e, se cambia, dálle ao programa un evento novo, `Event::VisibilityChanged`. Chegou o módulo `taskbars`: un fío propio, `taskbars`, pregúntalle ao Explorador onde se ocultan as barras de tarefas (`SHAppBarMessage`), monitor por monitor, e as respostas quedan por monitor; a xanela maximizada colle a que hai en `WM_NCCALCSIZE`, sen agardar nunca, e calcula outra vez o seu marco cando chega unha que cambia algo (`WM_TASKBARS`). Pregunta despois do primeiro fotograma, cando unha xanela maximizada está nun monitor polo que aínda non preguntou, e outra vez, polo monitor da xanela e despois polos outros dos que xa ten resposta, con `WM_DISPLAYCHANGE`, con `WM_SETTINGCHANGE` de `SPI_SETWORKAREA` e con `TaskbarCreated`, que deixa chegar tamén a un meiga coma administrador. Ata entón, `window.rs` preguntáballe no fío da xanela, e, co Explorador ocupado, maximizar agardaba por el. E chegou o módulo `dwm`: en Windows 10, as compilacións anteriores á 22000, que di `RtlGetVersion`, coa barra de título de meiga e a xanela sen maximizar, a xanela estende o marco de DWM na parte de arriba da súa área cliente, tanto coma a parte de arriba do marco dunha xanela coa barra de título de Windows (`DwmExtendFrameIntoClientArea`), e o programa, que sabe cantas filas cobre (`Window::frame_rows`), deixa transparente a primeira, onde DWM debuxa a liña de arriba da xanela. Co ConPTY de Windows, a primeira saída dunha sesión conta coma a conexión do programa: o de Windows 10 e o de Windows Server 2022 non escriben `ESC [ ? 9001 h`, e cada peche dunha sesión en marcha agardaba 1 s. `meiga.exe` segue coas nove DLL. Chegaron nove probas: tres en `visibility.rs`, tres en `taskbars.rs`, dúas en `dwm.rs` e unha en `conpty.rs`; e unha de integración, en `tests/conpty.rs`, que unha sesión do ConPTY de Windows remata axiña despois de pechala. E `check-away.ps1`, nova, e `check-titlebar.ps1` compróbano coa xanela de meiga, tamén en Windows 10, na CI. Na 8.7 e na 9.1 non cambiou o código. Na 9.2, para o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)), a clase da xanela leva `CS_OWNDC`: cada xanela ten un contexto de dispositivo (DC) propio, sempre o mesmo, e os fotogramas do programa gárdano, en vez de pedilo e soltalo en cada un ([`create`](#windowcreate)). Chegou unha proba, en `window.rs`, que o comproba. `meiga.exe` segue coas nove DLL. No M5, o ConPTY empaquetado é o 1.25.261221001, e chegou outra proba de integración, en `tests/conpty.rs`: a liña que un programa empezou a ler na pantalla alternativa chégalle enteira na principal, se a alternativa remata mentres agarda; o papel axudante, `liner`. No M6, unha sesión que se pecha xusto despois de que o seu programa se conecte á pseudoconsola remata os seus programas no momento, coma unha que se pecha antes ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 8): o ConPTY só envía o peche unha vez, un programa que aínda está arrancando non reacciona a el, e a sesión quedaba bloqueada 10 s. O lector busca agora dous sinais na saída, o de que o programa se conecta e o de que xa escribe (`Sign`), e o estado garda por onde vai a conexión (`Connection`). Cambiaron as probas que a miran, e chegaron dúas: unha en `conpty.rs` e outra de integración, en `tests/conpty.rs`. No M7, a pregunta de `dangerous_type`, en `link.rs`, vai nunha función propia, `ask`, que colle COM no fío mentres dura, con `with_com`, de `open.rs`: sen el, `AssocIsDangerous` podía facer caer meiga se outro fío soltaba COM nese intre ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 5); e unha proba nova mírao. No M9, a xanela contesta coa icona do programa cando lla piden, á escala de quen a pide: un módulo novo, `icon.rs` ([ADR 0064](../adr/0064-a-icona.md)). No M10, cada evento de tecla di tamén o que escribe a tecla soa, sen modificadoras, que lle di Windows ao [teclado da xanela](#cratesmeiga-winsrckeyboardrs) e é o código da tecla no protocolo de teclado de kitty ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)); e chegaron seis probas, dúas en `keyboard.rs` e catro de integración, co ConPTY e coas tres shells. Na 10.1 non cambiou o código. Na 10.2, para o tema claro ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md)), chegou o módulo `colors`: se Windows ten as aplicacións en claro ou en escuro, que está no rexistro; e un evento novo, `Event::ColorsChanged`, cando Windows avisa de que cambiaron as súas cores. Chegaron dúas probas, en `colors.rs`. Na 10.3 non cambiou o código. E na 10.4, a xanela pode poñer un punteiro máis, a frecha dobre ↔ (`Pointer::Resize`), para o bordo da columna das tabs ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)). No M11, o programa dunha sesión créase suspendido, e entra no *job* da sesión antes de correr, e non xa ao crearse: doutro xeito, o PowerShell da Microsoft Store só arrancaba nunha tab ([ADR 0011](../adr/0011-fin-e-peche-das-sesions.md), decisión 6). Chegaron dúas probas: unha en `conpty.rs` e outra de integración, en `tests/powershell.rs`.
+> Estado: as caixas de mensaxe propias, coas cores do tema ([ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), [`dialog.rs`](#cratesmeiga-winsrcdialogrs)), despois do mantemento M11 e da subfase 10.4. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, que lle pregunta ao programa antes de pecharse, que lle avisa antes de que remate a sesión de Windows, que di onde está e que sabe se o usuario a pode ver, agochada por DWM (*cloaked*) noutro escritorio virtual ou coa sesión bloqueada ou desconectada, coa barra de título de meiga, da que o programa lle di que é cada parte, que en Windows 10 ten a liña de arriba que debuxa DWM, e que, maximizada, deixa sitio para as barras de tarefas que se ocultan soas, polas que pregunta un fío propio, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada, o dun botón que baixa onde manexa o rato Windows, o de que a xanela se moveu e o de que o usuario a pode ver ou xa non, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor, do rato, dos submenús, do arrastre e das descricións emerxentes de Windows, o son dos erros de Windows e o botón da xanela na barra de tarefas que escintila, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, a apertura dun arquivo co programa que Windows asocia co seu tipo, ou co Bloc de notas, e a dunha ligazón da saída, cada unha nun fío propio, e o que di Windows dunha ligazón, se o seu arquivo pode executar un programa e o seu servidor en ASCII, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, e unha xanela dona da xanela da súa consola, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades e as distribucións de WSL de This PC, cos nomes que empezan por punto ocultos nos cartafoles de WSL, a busca por debaixo dun cartafol do explorador, nun fío de fondo que percorre unha vez os cartafoles de debaixo e filtra o que garda con cada filtro, se Windows ten as aplicacións en claro ou en escuro, e o aviso de cando cambia, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e dous *benchmarks*, o das maneiras de ler un cartafol e o da busca por debaixo dun, tamén por 9P nunha distribución de WSL. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)). Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), chegou `walk.rs`: `Searcher` percorre os cartafoles de debaixo dun cartafol nun fío propio, `folder search`, que baixa as súas prioridades co modo de fondo de Windows, en anchura, cada cartafol en bloques de 32 KiB e sen ordenalo, ata 10 cartafoles de fondo, 100 000 entradas ou 5 segundos; salta os cartafoles que lle din, polo nome, sen maiúsculas, coma os compara Windows, e as ocultas, se a busca non as conta, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido; garda os nomes, e a ruta de cada cartafol unha vez, e filtra o gardado con cada filtro que chega, en anacos de 4 096 nomes, sen percorrer outra vez; dá as entradas que están entre as 1 000 mellores, as primeiras ao momento e despois cada 50 ms, coas contas, e a última ao rematar; e, en pausa, mentres o filtro non ten letras, segue percorrendo e gardando, sen dar nada. `Searches` garda as buscas dun explorador, a do cartafol que mostra e as anteriores, canceladas, e ao final agarda por todas. Para ela, o bucle que le as entradas dun cartafol pasou de `read` a `entries`, en `folders.rs`, e `Entries`, `Record` e `kind` son `pub(crate)`. Chegaron dezanove probas unitarias, en `walk.rs`, con cartafoles de verdade e *junctions*; e un *benchmark*, `search`, que busca catro nomes nun cartafol de doce repositorios que fai, e nos que se lle dean, pegados, outra vez e tecleados, e que corre a CI. Na 5.5 non cambiou o código do crate: para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegaron catro probas de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`. Levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL, no ConPTY empaquetado, a cartafoles con nomes que cada shell lería doutro xeito sen as comiñas, co `cd` que escribe o explorador, e miran que o terminal de meiga aprende ese cartafol, que a liña do *prompt* segue sen tocar despois de cada un, que o texto tecleado a toca, e que Ctrl+C a deixa outra vez sen tocar no *prompt* seguinte; que cada ruta entre as comiñas da shell é a do seu arquivo, en bash desde `1ac6a30`; en cmd, que o seu título é o propio no *prompt*, e non mentres corre unha orde; e, en bash, que tamén con Ctrl+D escribe D ao saír. A marca B que esperan as probas das tres shells di agora a súa shell, e a sesión de bash remata cun D. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), This PC lista, despois das unidades, as raíces das distribucións de WSL, coma `\\wsl.localhost\Ubuntu\`, na orde do menú dos perfís, e, coma os perfís, só se o cartafol do sistema ten `wsl.exe`, coas de `profiles::installed_distributions`, nova; e nos cartafoles de `\\wsl.localhost` e de `\\wsl$`, os nomes que empezan por punto son ocultos, na listaxe e na busca, con `folders::hidden`, que usan `kind` e o `keep` da busca, cuxo `Walk` sabe se percorre unha distribución. Chegaron dúas probas unitarias, unha en `folders.rs` e outra en `walk.rs`; a de This PC mira tamén as distribucións, e as das ocultas miran que un nome con punto sen o atributo non é oculto nun cartafol de Windows. E chegou unha de integración, en `tests/wsl.rs`, que leva un bash de WSL de verdade aos seus cartafoles de Linux polas súas rutas de Windows, cos nomes que Windows non deixa, tamén por `\\wsl$`, e debaixo dunha ligazón de Linux, e mira que o panel os le, cos nomes con punto ocultos e a ligazón coma ligazón, e que This PC ten a raíz da distribución. As outras catro de `tests/wsl.rs` esperan o B coa distribución e onde monta as unidades, e a do explorador escribe coa shell que di ese B; as cinco supoñen que WSL as monta en `/mnt/`. E os dous *benchmarks* miden tamén, se hai WSL, a través de 9P: o da lectura, un cartafol de 5 000 entradas que fai en `/var/tmp` da distribución por defecto; e o da busca, debaixo do seu `/usr`, en 3 roldas, salvo que `--rounds` diga outra cousa. Na 5.7 non cambiou o código do crate: para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), os *benchmarks* da lectura e da busca fallan, co código 1, cando pasan o seu orzamento, tamén na CI, ou cando non atopan o que teñen que atopar: a lectura, as 5 000 entradas do cartafol da porta e do do 9P, e a busca, algunha entrada no cartafol que fai; e, nun equipo con WSL, xulgan tamén o 9P, co mesmo orzamento ca en Windows: o da lectura, o seu cartafol de `/var/tmp`, 50 ms; e o da busca, debaixo de `/usr`, só os primeiros resultados de `readme`, o nome que hai preto do cartafol, 100 ms. Na 6.1 non cambiou o código do crate, e na 6.2, só unha liña dunha proba de `window.rs`, que lle pasa a `TitleBar::new` a disposición da barra prestada, coma a pide desde entón. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), chegou `menu_delay`, a pausa coa que Windows abre o submenú dun elemento dun menú co punteiro enriba, `SPI_GETMENUSHOWDELAY`, ou 400 ms se Windows non a dá (`DEFAULT_MENU_DELAY`, pública, que espera o menú do programa ata entón): o programa léa ao abrir a xanela e cada vez que colle o foco, e os submenús dos menús de meiga espérana para abrirse e para pecharse co punteiro. Non chegou ningunha proba: compróbaa `check-groupmenu.ps1`, que le a mesma pausa. E, sen cambiar `hit_test`, os botóns da xanela son para Windows a área cliente mentres hai un menú de meiga aberto, porque desde a 6.3 o di así o `TitleBar` de `meiga-core`; compróbao o paso 10 de `check-titlebar.ps1`. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), chegou `drag_threshold`, o limiar do arrastre de Windows para unha xanela a un DPI: `SM_CXDRAG` e `SM_CYDRAG`, con `GetSystemMetricsForDpi`, que non os escala, coma o rectángulo do dobre clic, nun `DragThreshold` de `meiga-core`. `threshold_of` dá o valor por defecto, 4, se Windows dá 0, e o valor absoluto dun número negativo, que segundo Windows non deixaría ningún punto dentro, para que un clic siga sendo un clic. O programa léo ao abrir a xanela, cada vez que colle o foco e cando cambia de escala, e a barra de tabs arrastra unha tab cando o punteiro pasa del. E un evento novo, `Moved`, de `WM_MOVE`: a xanela moveuse na pantalla, coma con Win+Maiús+frecha, e o punto onde baixou un botón que agarda nunha tab a que o punteiro pase do limiar xa non está baixo o punteiro; o programa remata entón a espera, e nada se arrastra ata que o botón sobe. Chegaron tres probas: dúas en `window.rs`, unha que comproba que o limiar é o que fai `threshold_of` das métricas de `GetSystemMetrics`, a 96 DPI, e o mesmo a 120, 144 e 192, e outra, con métricas inventadas, o 0 e os negativos; e unha en `event.rs`, que `WM_MOVE` é `Moved`. E `check-tabdrag.ps1` compróbao coa xanela, co limiar que dá Windows para a escala da xanela, e cun botón nunha tab mentres a xanela se move. Na 6.5 non cambiou o código do crate. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou `placement`, onde está a xanela, nun `Placement` de `meiga-core`: o seu rectángulo sen maximizar, coma o dá `GetWindowPlacement`, en coordenadas da área de traballo, as que toma `SetWindowPlacement`, e se está maximizada ou, minimizada, se o estaba antes. Faino `placement_of`, sen Windows, cun píxel polo menos de ancho e de alto. E chegaron dous eventos: `QueryEndSession`, de `WM_QUERYENDSESSION`, á que a xanela responde sempre 1, coma `DefWindowProcW`, tamén mentres o *handler* está ocupado, coma cunha caixa de mensaxe súa aberta, que entón non o recibe; e `EndSession`, de `WM_ENDSESSION`, que di se a sesión remata ou se cancelou o seu fin. Ata entón, as dúas mensaxes ían a `DefWindowProcW`, e o *handler* non sabía delas. Chegaron tres probas, todas en `window.rs`: unha que comproba as respostas da xanela ás dúas mensaxes e os eventos que dá, tamén co *handler* ocupado e sen el; outra, `placement_of` con posicións feitas a man; e outra, `placement` cunha xanela de verdade. E `check-session.ps1` compróbao coa xanela de meiga. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), a xanela ábrese onde di a sesión gardada (`WindowOptions::placement`): `place` dálle, aínda oculta, o seu rectángulo, e, se a súa esquina de arriba á esquerda, a que ve o usuario, sen a parte invisíbel do marco, non cae en ningún monitor, lévaa á esquina da área de traballo do monitor máis próximo, co seu tamaño, coma o Windows Terminal. A primeira vez que se mostra, faino coma estaba, maximizada ou non, salvo que o programa que lanza meiga pida outra cousa no seu `STARTUPINFO`, que a xanela le ela mesma (`first_show` e `startup_show`): despois de colocala oculta, `SW_SHOWDEFAULT` xa non segue esa orde. E chegou o módulo `lock`, un mutex con nome da sesión do usuario, que ten un só proceso de cada vez: o meiga que restaura a sesión, e o único que a garda. Chegaron sete probas: cinco en `window.rs`, a xanela restaurada, oculta e no seu sitio, a que cae fóra dos monitores, a que está contra o lado esquerdo deles, desde `2fdfc88`, a esquina que vai á área de traballo do máis próximo, con monitores inventados, e como se mostra; e dúas en `lock.rs`, o *lock* que ten un só fío de cada vez e o que deixou un fío sen soltar. E `check-restore.ps1` compróbao coa xanela de meiga. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), chegou o módulo `time`: a data e a hora do reloxo do ordenador, coma as mostra Windows (`LocalTime` e `now`, con `GetLocalTime`), coas que o programa nomea a copia dunha sesión gardada que non pode ler. `placement` dá tamén os puntos por polgada do monitor da xanela, nos que está o seu rectángulo; e `place`, se a sesión gardou outros, dálle á xanela restaurada, coa mesma esquina, o tamaño que garda a súa área cliente en píxeles independentes do dispositivo (`scaled`), coma o Windows Terminal: o tamaño sen o marco de Windows dos puntos gardados, escalado, e o marco dos de agora, nos lados e abaixo, coma o deixa a barra de título de meiga. Ponna outra vez se non quedou nese sitio e con ese tamaño, coma o dunha xanela oculta que Windows escalou no camiño ao seu monitor. Chegaron tres probas: dúas en `window.rs`, as xanelas restauradas ao dobre e á metade dos puntos do monitor, e a conta de `scaled`; e unha en `time.rs`, a hora de agora. E `check-recovery.ps1` compróbao coa xanela de meiga. Na 8.1, para os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o ConPTY empaquetado créase co flag dos grafemas, `PSEUDOCONSOLE_GLYPH_WIDTH_GRAPHEMES` (0x08), e non co de `wcswidth` (0x10): mide os grafemas coma meiga, coas mesmas táboas. Chegou unha proba de integración, en `tests/conpty.rs`: 54 grafemas de todo tipo, que escribe nunha consola do ConPTY o papel axudante `measurer`, ocupan en meiga as celas que lles dá o ConPTY; nove deles, desde `eb8202f`, `036778a` e `36bcd33`, máis longos do que debuxa unha cela, cos caracteres que os fan máis anchos, ou que xuntan o seguinte, despois do límite; catro, desde `e47c3ab`, con caracteres que se antepoñen ao seguinte e cun *linker* índico; e cinco, desde `da39c21` e `5584472`, con secuencias, un DEL (U+007F) ou un SUB (U+001A) entre os seus caracteres. Os exemplos `field` e `folders` escriben o texto de cada cela con `CellChar::push_to`, o grafema enteiro. E `check-emoji.ps1` compróbao coa xanela de meiga. No M4, o ConPTY empaquetado é o 1.25.261218001, e chegou outra proba de integración, en `tests/conpty.rs`: un Ctrl mantido antes de AltGr+º, no teclado español, chégalle co seu carácter de control, Ctrl+\ (0x1C), a un programa que le a entrada coma VT, o papel axudante `listener`; e AltGr+º só, coma `\`. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou `hover_time`, o tempo que o punteiro queda quieto nunha parte dunha xanela antes de que Windows diga que está enriba dela, `SPI_GETMOUSEHOVERTIME`, ou 400 ms se Windows non o dá (`DEFAULT_HOVER_TIME`, pública, que espera ata entón a descrición emerxente do programa), coma `menu_delay`: o programa léo ao abrir a xanela e cada vez que colle o foco, e as descricións emerxentes dos botóns da barra e da xanela agárdano antes de saír. Chegou unha proba, en `window.rs`, desde `633aed7`, polo que atopou `cargo mutants`: `hover_time` dá o tempo de Windows. E `check-theme.ps1` mira a descrición emerxente do botón que abre unha tab coa xanela de meiga. Na 8.4, para a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md)), chegou o módulo `open`: abre un arquivo co programa que Windows asocia co seu tipo, coma un dobre clic no Explorador, con `ShellExecuteExW`, ou, se o tipo non ten programa ou o programa non pode, co Bloc de notas, nun fío propio, «meiga open», con COM, e a xanela non agarda; se tampouco pode, unha caixa de mensaxe sen dona di por que. O programa abre así `config.toml`, desde o menú dos perfís e con Ctrl+Maiús+Coma. `ShellExecuteExW`, de `shell32.dll`, e `AssocQueryStringW`, de `shlwapi.dll`, cárganse só a primeira vez, coma `SHAppBarMessage`; e `CoInitializeEx` e `CoUninitialize` decláranse a man, desde `ole32.dll`, que `meiga.exe` xa importaba: segue coas nove DLL. Desde `49a6f61`, `AssocQueryStringW` di antes se o tipo ten programa, porque, cun tipo sen el, `ShellExecuteExW` abría a caixa de Windows que pregunta con cal abrilo, e agardaba por ela: atopouno `check-config.ps1`, nun Windows sen programa para `.toml`. E chegaron, para a campá, `beep`, o son dos erros de Windows (`MessageBeep`, coa *feature* nova `Win32_System_Diagnostics_Debug`), e `Window::flash_taskbar`, que fai escintilar o botón da xanela na barra de tarefas mentres non está activa (`FlashWindow`), coma no Windows Terminal. Chegaron tres probas, en `open.rs`: a forma de `SHELLEXECUTEINFOW`, un arquivo que nada pode abrir e, desde `49a6f61`, un tipo que só ten programa se Windows o di. E `check-config.ps1` compróbao coa xanela de meiga: sen `config.toml`, Ctrl+Maiús+Coma créao e ábreo nunha xanela que non estaba. Na 8.5, para as ligazóns da saída e os diálogos dos programas ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md)), o módulo `open` abre tamén unha ligazón, con `open_link`, no mesmo fío propio, «meiga open», con COM: unha páxina web, coa súa URI, no navegador predeterminado, con `ShellExecuteExW`; e un arquivo ou un cartafol coma o elemento do shell que a súa ruta nomea tal cal (`SHParseDisplayName`, e `ShellExecuteExW` con `SEE_MASK_INVOKEIDLIST`), e non pola ruta, unha vez que Windows le os seus segmentos `.` e `..`: dun arquivo que non está, a caixa de mensaxe di que non o puido abrir, e non se executa nada, onde `ShellExecuteExW` buscaría un programa co seu nome e unha extensión do `PATHEXT`; e un que pode executar un programa polo seu nome real, cos nomes longos (`SHGetNameFromIDList`), só se abre se o usuario respondeu á pregunta de meiga. E chegou o módulo `link`, o que di Windows dunha ligazón: `full_path`, a ruta do seu arquivo coma a le Windows, sen os seus segmentos `.` e `..` nin os separadores dobres, que `SHParseDisplayName` non toma (`GetFullPathNameW`, que non mira o disco); `runs_program`, se o seu arquivo pode executar un programa, porque a súa ruta remata nunha extensión do `PATHEXT`, coma no Windows Terminal, ou porque Windows di que o seu tipo é perigoso, ou non o pode dicir (`AssocIsDangerous`, de `shlwapi.dll`, que se carga a primeira vez); e `ascii_host`, o servidor dunha ligazón en ASCII, en Punycode, coma o busca o navegador, para a súa descrición emerxente (`IdnToAscii`, importada de `kernel32.dll` con `raw-dylib`, e non de `normaliz.dll`, coma en `windows-sys`): `meiga.exe` segue coas nove DLL. Un `Command` pode levar unha xanela dona (`owner`): co ConPTY empaquetado, o fío escritor dálla coma dona á xanela da consola do programa, a que lle dá `GetConsoleWindow`, con `ConptyReparentPseudoConsole`, despois de crear a pseudoconsola e antes de arrancar o programa, así que os diálogos dos programas de consola van diante dela; o ConPTY de Windows non ten esa función, e a xanela da consola queda sen dona. E `Waker::window` dá a xanela que esperta un `Waker`, a que o programa lle dá coma dona a cada sesión. Chegaron cinco probas: unha en `conpty.rs`, que a consola recibe a xanela dona do `Command` só se o ConPTY lla pode dar; tres en `link.rs`, a ruta dun arquivo coma a le Windows, os tipos que executan un programa e os servidores en Punycode; e unha en `open.rs`, que o arquivo dunha ligazón só se abre coma o nomea a súa ruta, tamén con `.` e `..`, e, se executa un programa, só despois de preguntar. E chegou unha de integración, en `tests/conpty.rs`, que a xanela da consola dun programa ten no ConPTY empaquetado a dona do seu `Command`, cun axudante novo, `owner`; as probas de integración de PowerShell, de cmd e de WSL levan `owner: None` nos seus `Command`. E `check-links.ps1` compróbao coa xanela de meiga: a xanela da consola do programa dunha tab ten coma dona a de meiga, o Ctrl+clic nunha ligazón a un arquivo de texto ábreo, unha ligazón a un arquivo de ordes sen a súa extensión, que non está, non executa nada, e unha ao arquivo de ordes pregunta antes de abrilo. Na 8.6, para a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md)), chegou o módulo `visibility`: se o usuario pode ver a xanela, aínda que non estea minimizada (`Visibility`), cos tres motivos polos que non a ve, cada un independente: DWM agóchaa (*cloaked*), coma noutro escritorio virtual, ou a sesión do usuario está bloqueada ou desconectada. Desde que o programa llo pide, despois do primeiro fotograma (`Window::watch_visibility`), a xanela rexístrase para os avisos da sesión (`WTSRegisterSessionNotification`) e pregunta o seu estado (`WTSQuerySessionInformationW`), de `wtsapi32.dll`, que carga entón, e pon un gancho fóra de contexto para os WinEvents do *cloak* das xanelas do seu proceso (`SetWinEventHook`, coa *feature* nova `Win32_UI_Accessibility`), que lle publica unha mensaxe propia, `WM_CLOAK`; con cada aviso pregúntalle outra vez a Windows, ou a DWM (`DWMWA_CLOAKED`, de `dwmapi.dll`, que carga co primeiro cambio do *cloak*), e, se cambia, dálle ao programa un evento novo, `Event::VisibilityChanged`. Chegou o módulo `taskbars`: un fío propio, `taskbars`, pregúntalle ao Explorador onde se ocultan as barras de tarefas (`SHAppBarMessage`), monitor por monitor, e as respostas quedan por monitor; a xanela maximizada colle a que hai en `WM_NCCALCSIZE`, sen agardar nunca, e calcula outra vez o seu marco cando chega unha que cambia algo (`WM_TASKBARS`). Pregunta despois do primeiro fotograma, cando unha xanela maximizada está nun monitor polo que aínda non preguntou, e outra vez, polo monitor da xanela e despois polos outros dos que xa ten resposta, con `WM_DISPLAYCHANGE`, con `WM_SETTINGCHANGE` de `SPI_SETWORKAREA` e con `TaskbarCreated`, que deixa chegar tamén a un meiga coma administrador. Ata entón, `window.rs` preguntáballe no fío da xanela, e, co Explorador ocupado, maximizar agardaba por el. E chegou o módulo `dwm`: en Windows 10, as compilacións anteriores á 22000, que di `RtlGetVersion`, coa barra de título de meiga e a xanela sen maximizar, a xanela estende o marco de DWM na parte de arriba da súa área cliente, tanto coma a parte de arriba do marco dunha xanela coa barra de título de Windows (`DwmExtendFrameIntoClientArea`), e o programa, que sabe cantas filas cobre (`Window::frame_rows`), deixa transparente a primeira, onde DWM debuxa a liña de arriba da xanela. Co ConPTY de Windows, a primeira saída dunha sesión conta coma a conexión do programa: o de Windows 10 e o de Windows Server 2022 non escriben `ESC [ ? 9001 h`, e cada peche dunha sesión en marcha agardaba 1 s. `meiga.exe` segue coas nove DLL. Chegaron nove probas: tres en `visibility.rs`, tres en `taskbars.rs`, dúas en `dwm.rs` e unha en `conpty.rs`; e unha de integración, en `tests/conpty.rs`, que unha sesión do ConPTY de Windows remata axiña despois de pechala. E `check-away.ps1`, nova, e `check-titlebar.ps1` compróbano coa xanela de meiga, tamén en Windows 10, na CI. Na 8.7 e na 9.1 non cambiou o código. Na 9.2, para o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)), a clase da xanela leva `CS_OWNDC`: cada xanela ten un contexto de dispositivo (DC) propio, sempre o mesmo, e os fotogramas do programa gárdano, en vez de pedilo e soltalo en cada un ([`create`](#windowcreate)). Chegou unha proba, en `window.rs`, que o comproba. `meiga.exe` segue coas nove DLL. No M5, o ConPTY empaquetado é o 1.25.261221001, e chegou outra proba de integración, en `tests/conpty.rs`: a liña que un programa empezou a ler na pantalla alternativa chégalle enteira na principal, se a alternativa remata mentres agarda; o papel axudante, `liner`. No M6, unha sesión que se pecha xusto despois de que o seu programa se conecte á pseudoconsola remata os seus programas no momento, coma unha que se pecha antes ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 8): o ConPTY só envía o peche unha vez, un programa que aínda está arrancando non reacciona a el, e a sesión quedaba bloqueada 10 s. O lector busca agora dous sinais na saída, o de que o programa se conecta e o de que xa escribe (`Sign`), e o estado garda por onde vai a conexión (`Connection`). Cambiaron as probas que a miran, e chegaron dúas: unha en `conpty.rs` e outra de integración, en `tests/conpty.rs`. No M7, a pregunta de `dangerous_type`, en `link.rs`, vai nunha función propia, `ask`, que colle COM no fío mentres dura, con `with_com`, de `open.rs`: sen el, `AssocIsDangerous` podía facer caer meiga se outro fío soltaba COM nese intre ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 5); e unha proba nova mírao. No M9, a xanela contesta coa icona do programa cando lla piden, á escala de quen a pide: un módulo novo, `icon.rs` ([ADR 0064](../adr/0064-a-icona.md)). No M10, cada evento de tecla di tamén o que escribe a tecla soa, sen modificadoras, que lle di Windows ao [teclado da xanela](#cratesmeiga-winsrckeyboardrs) e é o código da tecla no protocolo de teclado de kitty ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)); e chegaron seis probas, dúas en `keyboard.rs` e catro de integración, co ConPTY e coas tres shells. Na 10.1 non cambiou o código. Na 10.2, para o tema claro ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md)), chegou o módulo `colors`: se Windows ten as aplicacións en claro ou en escuro, que está no rexistro; e un evento novo, `Event::ColorsChanged`, cando Windows avisa de que cambiaron as súas cores. Chegaron dúas probas, en `colors.rs`. Na 10.3 non cambiou o código. E na 10.4, a xanela pode poñer un punteiro máis, a frecha dobre ↔ (`Pointer::Resize`), para o bordo da columna das tabs ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)). No M11, o programa dunha sesión créase suspendido, e entra no *job* da sesión antes de correr, e non xa ao crearse: doutro xeito, o PowerShell da Microsoft Store só arrancaba nunha tab ([ADR 0011](../adr/0011-fin-e-peche-das-sesions.md), decisión 6). Chegaron dúas probas: unha en `conpty.rs` e outra de integración, en `tests/powershell.rs`.
 
 **Responsabilidade:** a capa de plataforma. Envolve todo o que é específico de Windows: ConPTY, a detección das shells instaladas e o contorno dos seus programas, o sistema de arquivos, o portapapeis, desde a 8.4 a apertura dun arquivo co seu programa e, desde a 8.5, a dunha ligazón da saída, a xanela Win32, desde a 8.6 co que lle din dela a sesión de Windows, DWM e as barras de tarefas que se ocultan, a xestión do DPI e, desde a 10.2, o modo claro ou escuro de Windows. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-wincargotoml) | As dependencias: `meiga-core` e `windows-sys`; e os *benchmarks*, desde a 5.1 o da lectura e desde a 5.4 o da busca. |
-| [`src/lib.rs`](#cratesmeiga-winsrclibrs) | A raíz do crate: os módulos, os tipos que se publican e a conversión dos textos a UTF-16. Desde a 5.4, tamén `walk`; e, desde a 7.2, `lock`; e, desde a 7.3, `time`; e, desde a 8.4, `open`; e, desde a 8.5, `link`; e, desde a 8.6, `visibility`, pública, e `taskbars` e `dwm`, privados; e, desde a 10.2, `colors`, pública. |
+| [`src/lib.rs`](#cratesmeiga-winsrclibrs) | A raíz do crate: os módulos, os tipos que se publican e a conversión dos textos a UTF-16. Desde a 5.4, tamén `walk`; e, desde a 7.2, `lock`; e, desde a 7.3, `time`; e, desde a 8.4, `open`; e, desde a 8.5, `link`; e, desde a 8.6, `visibility`, pública, e `taskbars` e `dwm`, privados; e, desde a 10.2, `colors`, pública; e, desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), `dialog`, pública. |
 | [`src/error.rs`](#cratesmeiga-winsrcerrorrs) | `Error`: unha chamada a Windows que fallou, e o erro que deu. |
 | [`src/event.rs`](#cratesmeiga-winsrceventrs) | Os eventos da xanela, tamén os do rato, o cambio de escala e o aviso de que a xanela xa está pintada, e o *trait* `Handler`, que os recibe. Desde a subfase 2.9, tamén as mensaxes do rato no marco da xanela. Desde a 3.3, o evento dun botón que baixa onde manexa o rato Windows. Desde a 4.5, a pregunta antes de pechar a xanela. Desde a 6.4, o evento de cando a xanela se move. Desde a 7.1, os dous eventos do fin da sesión de Windows, `QueryEndSession` e `EndSession`. Desde a 8.6, o evento de cando cambia se o usuario pode ver a xanela, `VisibilityChanged`. Desde a 10.2, o de cando cambian as cores de Windows, `ColorsChanged`. |
 | [`src/keyboard.rs`](#cratesmeiga-winsrckeyboardrs) | O teclado da xanela: as mensaxes das teclas e dos seus caracteres, xuntas en eventos de tecla, e as que son para Windows. Desde a 4.2, un carácter sen tecla, coma os dun IME, baixa e sobe á vez. Desde o mantemento M10, cada evento di tamén o que escribe a tecla soa. |
-| [`src/window.rs`](#cratesmeiga-winsrcwindowrs) | A xanela, o seu DPI, tamén cando cambia, o seu título e o seu peche desde o programa, o bucle de mensaxes, o temporizador dos fotogramas, o `Waker` que a esperta desde outro fío cun número, a captura do rato, a forma do punteiro e o aviso de cando sae da xanela, se está en primeiro plano, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta, a que só avisa e a mensaxe de erro. Desde a subfase 2.9, a barra de título de meiga: o marco propio, o que é cada parte da barra para Windows, os botóns e o menú da xanela, a xanela máis pequena e a barra de tarefas que se oculta. Desde a 3.3, o aviso dos botóns que baixan onde manexa o rato Windows, antes de que actúe. Desde a 4.5, a xanela pecha só se o *handler* o deixa. Desde a 6.3, a pausa coa que Windows abre os submenús dos seus menús (`menu_delay`). Desde a 6.4, o limiar do arrastre de Windows (`drag_threshold`). Desde a 7.1, onde está a xanela, para o gardado da sesión (`placement`), e as dúas mensaxes do fin da sesión de Windows: `WM_QUERYENDSESSION`, á que responde sempre que pode rematar, e `WM_ENDSESSION`. Desde a 7.2, a xanela que se abre onde di a sesión restaurada (`place`), e a súa primeira vez na pantalla, coma estaba ou coma pide o programa que lanza meiga (`show_first`). Desde a 7.3, os puntos por polgada do monitor da xanela en `placement`, e a xanela restaurada nun monitor con outros, co tamaño que garda a súa área cliente (`scaled`). Desde a 8.3, a pausa coa que saen as descricións emerxentes, a de Windows (`hover_time`). Desde a 8.4, o son dos erros de Windows (`beep`) e o botón da xanela na barra de tarefas que escintila (`flash_taskbar`), cos que avisa a campá. Desde a 8.5, a xanela que esperta un `Waker` (`Waker::window`), que o programa lle dá coma dona á xanela da consola de cada sesión. Desde a 8.6, se o usuario pode ver a xanela, que segue desde que o programa llo pide (`watch_visibility`), cos avisos da sesión de Windows e o gancho do *cloak*, e as súas dúas mensaxes, `WM_WTSSESSION_CHANGE` e `WM_CLOAK`; en Windows 10, o marco de DWM na parte de arriba da área cliente, onde DWM debuxa a liña de arriba da xanela (`frame_rows`); e as barras de tarefas que se ocultan, que xa non pregunta no seu fío, e as mensaxes coas que pregunta outra vez ou calcula outra vez o seu marco: `WM_TASKBARS`, `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE` e `TaskbarCreated`. Desde a 9.2, un contexto de dispositivo propio para a xanela (`CS_OWNDC`), que gardan os fotogramas. Desde a 10.2, a mensaxe coa que Windows di que cambiaron as súas cores. Desde a 10.4, un punteiro máis, a frecha dobre ↔ de cambiar un ancho (`Pointer::Resize`). |
-| [`src/clipboard.rs`](#cratesmeiga-winsrcclipboardrs) | O portapapeis de Windows: ler e escribir texto. |
+| [`src/window.rs`](#cratesmeiga-winsrcwindowrs) | A xanela, o seu DPI, tamén cando cambia, o seu título e o seu peche desde o programa, o bucle de mensaxes, o temporizador dos fotogramas, o `Waker` que a esperta desde outro fío cun número, a captura do rato, a forma do punteiro e o aviso de cando sae da xanela, se está en primeiro plano, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta, a que só avisa e a mensaxe de erro. Desde a subfase 2.9, a barra de título de meiga: o marco propio, o que é cada parte da barra para Windows, os botóns e o menú da xanela, a xanela máis pequena e a barra de tarefas que se oculta. Desde a 3.3, o aviso dos botóns que baixan onde manexa o rato Windows, antes de que actúe. Desde a 4.5, a xanela pecha só se o *handler* o deixa. Desde a 6.3, a pausa coa que Windows abre os submenús dos seus menús (`menu_delay`). Desde a 6.4, o limiar do arrastre de Windows (`drag_threshold`). Desde a 7.1, onde está a xanela, para o gardado da sesión (`placement`), e as dúas mensaxes do fin da sesión de Windows: `WM_QUERYENDSESSION`, á que responde sempre que pode rematar, e `WM_ENDSESSION`. Desde a 7.2, a xanela que se abre onde di a sesión restaurada (`place`), e a súa primeira vez na pantalla, coma estaba ou coma pide o programa que lanza meiga (`show_first`). Desde a 7.3, os puntos por polgada do monitor da xanela en `placement`, e a xanela restaurada nun monitor con outros, co tamaño que garda a súa área cliente (`scaled`). Desde a 8.3, a pausa coa que saen as descricións emerxentes, a de Windows (`hover_time`). Desde a 8.4, o son dos erros de Windows (`beep`) e o botón da xanela na barra de tarefas que escintila (`flash_taskbar`), cos que avisa a campá. Desde a 8.5, a xanela que esperta un `Waker` (`Waker::window`), que o programa lle dá coma dona á xanela da consola de cada sesión. Desde a 8.6, se o usuario pode ver a xanela, que segue desde que o programa llo pide (`watch_visibility`), cos avisos da sesión de Windows e o gancho do *cloak*, e as súas dúas mensaxes, `WM_WTSSESSION_CHANGE` e `WM_CLOAK`; en Windows 10, o marco de DWM na parte de arriba da área cliente, onde DWM debuxa a liña de arriba da xanela (`frame_rows`); e as barras de tarefas que se ocultan, que xa non pregunta no seu fío, e as mensaxes coas que pregunta outra vez ou calcula outra vez o seu marco: `WM_TASKBARS`, `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE` e `TaskbarCreated`. Desde a 9.2, un contexto de dispositivo propio para a xanela (`CS_OWNDC`), que gardan os fotogramas. Desde a 10.2, a mensaxe coa que Windows di que cambiaron as súas cores. Desde a 10.4, un punteiro máis, a frecha dobre ↔ de cambiar un ancho (`Pointer::Resize`). Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), as caixas de mensaxe son as de [`dialog.rs`](#cratesmeiga-winsrcdialogrs). |
+| [`src/clipboard.rs`](#cratesmeiga-winsrcclipboardrs) | O portapapeis de Windows: ler e escribir texto. Tamén o que copia Ctrl+C nunha caixa de mensaxe (`write_text_of`). |
 | [`src/conpty.rs`](#cratesmeiga-winsrcconptyrs) | As sesións: un programa nunha pseudoconsola, co cartafol onde empeza e o seu contorno, cos seus fíos lector e escritor, a prioridade do lector, que se pode cambiar mentres a sesión corre, e a súa entrada, que se pode usar desde calquera fío, tamén para cambiar o tamaño da pseudoconsola. Desde o mantemento M2, tamén a espera polas sesións pechadas, que fai un proceso antes de saír. Desde o mantemento M3, o fío escritor crea a pseudoconsola e o programa, e a sesión recibe mentres tanto a entrada, o tamaño e a prioridade; un programa que non arranca dío o `Output`; e `spawn`, sen `Conpty`, usa o ConPTY que está ao lado do executábel, que carga o primeiro escritor. Desde a subfase 4.5, o cartafol preferido do programa, que tenta primeiro o escritor, e o aviso de que o programa non arrancou nel, se tampouco arranca no seu; e o escritor agarda polo seu lector e, co ConPTY de Windows, polo fío que pecha a súa pseudoconsola, antes de rematar, así que a espera polas sesións pechadas agarda tamén por eles. Desde a subfase 8.1, o ConPTY empaquetado mide o texto por grafemas, coma o terminal. Desde a subfase 8.5, a xanela dona da xanela da consola do programa, que pode levar o `Command`, e que só lle dá o ConPTY empaquetado (`ConptyReparentPseudoConsole`). Desde a subfase 8.6, co ConPTY de Windows, a primeira saída da sesión conta coma a conexión do programa, que o de Windows 10 non escribe. |
 | [`src/profiles.rs`](#cratesmeiga-winsrcprofilesrs) | As shells instaladas, atopadas sen lanzar ningún proceso, nos cartafoles onde as deixan os seus instaladores e no rexistro de Windows; o contorno de meiga e o cartafol do sistema. Desde a 5.6, as distribucións de WSL na orde do menú dos perfís, e, coma nos perfís, só se o cartafol do sistema ten `wsl.exe` (`installed_distributions`), que usan This PC e os *benchmarks*. Desde a 10.2, le tamén un número do rexistro para `colors.rs` (`dword_value`). |
 | [`src/folders.rs`](#cratesmeiga-winsrcfoldersrs) | Desde a subfase 5.1, a lectura dos cartafoles do explorador: as súas entradas, con `GetFileInformationByHandleEx`, na orde do Explorador de Windows, os cartafoles primeiro, nun fío propio para cada lectura, que se pode cancelar ou agardar un tempo; e as lecturas dun explorador, que se cancelan cando chega outra petición, e que se agardan todas ao final. Desde a 5.2, tamén This PC: as unidades, coas letras de `GetLogicalDrives`. Desde a 5.4, `entries`, as entradas dun cartafol sen ordenar, que le tamén a busca por debaixo dun cartafol. Desde a 5.6, This PC lista tamén as distribucións de WSL, se hai `wsl.exe`, e nos seus cartafoles os nomes que empezan por punto son ocultos. |
 | [`src/walk.rs`](#cratesmeiga-winsrcwalkrs) | Desde a subfase 5.4, a busca por debaixo dun cartafol do explorador: un fío de fondo que percorre unha vez os cartafoles de debaixo, en anchura, sen os que salta, as ocultas nin as ligazóns, ata os seus límites, garda os nomes e fíltraos con cada filtro que chega, e dá por partes as mellores entradas que casan; e as buscas dun explorador, que se cancelan cando cambia o que percorren, e que se agardan todas ao final. Desde a 5.6, nos cartafoles de WSL, as ocultas son tamén os nomes que empezan por punto. |
 | [`src/lock.rs`](#cratesmeiga-winsrclockrs) | Desde a subfase 7.2, `Lock`: un mutex con nome da sesión do usuario, que ten un só proceso de cada vez, o meiga que restaura a sesión gardada e a garda; Windows sóltao se o proceso remata sen soltalo. |
 | [`src/time.rs`](#cratesmeiga-winsrctimers) | Desde a subfase 7.3, `LocalTime` e `now`: a data e a hora do reloxo do ordenador, na súa zona horaria, coma as mostra Windows, coas que meiga nomea a copia dunha sesión gardada que non pode ler. |
-| [`src/open.rs`](#cratesmeiga-winsrcopenrs) | Desde a subfase 8.4, `open`: abrir un arquivo co programa que Windows asocia co seu tipo, coma o Explorador, ou, se non ten ningún ou non pode, co Bloc de notas, nun fío propio, con COM, e unha caixa de mensaxe que di por que, se tampouco pode; con `ShellExecuteExW` e `AssocQueryStringW`, que carga a primeira vez. O programa abre así `config.toml`. Desde a 8.5, `open_link`: abrir unha ligazón da saída, unha páxina web no navegador predeterminado, ou un arquivo ou un cartafol coma o elemento do shell que a súa ruta nomea tal cal (`SHParseDisplayName`), unha vez que Windows le os seus segmentos `.` e `..`, e un que pode executar un programa polo seu nome real, só despois de preguntar. |
+| [`src/open.rs`](#cratesmeiga-winsrcopenrs) | Desde a subfase 8.4, `open`: abrir un arquivo co programa que Windows asocia co seu tipo, coma o Explorador, ou, se non ten ningún ou non pode, co Bloc de notas, nun fío propio, con COM, e unha caixa de mensaxe que di por que, se tampouco pode; con `ShellExecuteExW` e `AssocQueryStringW`, que carga a primeira vez. O programa abre así `config.toml`. Desde a 8.5, `open_link`: abrir unha ligazón da saída, unha páxina web no navegador predeterminado, ou un arquivo ou un cartafol coma o elemento do shell que a súa ruta nomea tal cal (`SHParseDisplayName`), unha vez que Windows le os seus segmentos `.` e `..`, e un que pode executar un programa polo seu nome real, só despois de preguntar. Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), a súa caixa é a de [`dialog.rs`](#cratesmeiga-winsrcdialogrs). |
 | [`src/link.rs`](#cratesmeiga-winsrclinkrs) | Desde a subfase 8.5, o que di Windows dunha ligazón da saída: a ruta do arquivo que abre, coma a le Windows, sen os seus segmentos `.` e `..` (`GetFullPathNameW`); se ese arquivo pode executar un programa, polo `PATHEXT` ou porque Windows di que o seu tipo é perigoso (`AssocIsDangerous`, que carga a primeira vez); e o seu servidor en ASCII, en Punycode, coma o busca o navegador (`IdnToAscii`, de `kernel32.dll`). |
 | [`src/visibility.rs`](#cratesmeiga-winsrcvisibilityrs) | Desde a subfase 8.6, se o usuario pode ver a xanela, aínda que non estea minimizada (`Visibility`): se DWM a agocha (*cloaked*), coma noutro escritorio virtual, e se a sesión do usuario está bloqueada ou desconectada, cada motivo independente; o estado da sesión, que pregunta a `wtsapi32.dll`, que carga a primeira vez; e o que segue unha xanela, os avisos da sesión e o gancho dos WinEvents do *cloak*, que lle publica `WM_CLOAK` (`Watch`). |
 | [`src/taskbars.rs`](#cratesmeiga-winsrctaskbarsrs) | Desde a subfase 8.6, as barras de tarefas que se ocultan soas, nos bordos onde unha xanela maximizada deixa uns píxeles libres: un fío propio pregunta por elas ao Explorador (`SHAppBarMessage`), monitor por monitor, e avisa á xanela con `WM_TASKBARS` cando unha resposta cambia o que sabe; as respostas quedan por monitor, e a xanela colle a que hai, sen agardar nunca. Ata a 8.5, a pregunta estaba en `window.rs`, no fío da xanela. |
-| [`src/dwm.rs`](#cratesmeiga-winsrcdwmrs) | Desde a subfase 8.6, o que meiga lle pregunta a DWM, con `dwmapi.dll`, que carga só cando a necesita: se unha xanela está agochada (`DWMWA_CLOAKED`); e, en Windows 10, as compilacións anteriores á 22000, que di `RtlGetVersion`, o marco de DWM que entra na parte de arriba da área cliente dunha xanela coa barra de título de meiga, tan alto coma a parte de arriba do marco de Windows, para que DWM debuxe a liña de arriba da xanela. |
+| [`src/dwm.rs`](#cratesmeiga-winsrcdwmrs) | Desde a subfase 8.6, o que meiga lle pregunta a DWM, con `dwmapi.dll`, que carga só cando a necesita: se unha xanela está agochada (`DWMWA_CLOAKED`); e, en Windows 10, as compilacións anteriores á 22000, que di `RtlGetVersion`, o marco de DWM que entra na parte de arriba da área cliente dunha xanela coa barra de título de meiga, tan alto coma a parte de arriba do marco de Windows, para que DWM debuxe a liña de arriba da xanela. Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), tamén lle pide as cores da barra de título e do bordo dunha caixa de mensaxe (`set_colors`). |
 | [`src/icon.rs`](#cratesmeiga-winsrciconrs) | Desde o mantemento M9, a icona da xanela, dos recursos do programa, ao tamaño da escala que lle pide cada barra de tarefas. |
 | [`src/colors.rs`](#cratesmeiga-winsrccolorsrs) | Desde a subfase 10.2, se Windows ten as aplicacións en claro ou en escuro, que le do rexistro (`app_scheme`), e se unha mensaxe de Windows di que cambiaron as súas cores. |
+| [`src/dialog.rs`](#cratesmeiga-winsrcdialogrs) | Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), as caixas de mensaxe de meiga, coas cores do tema: unha caixa de diálogo de Windows, cos controis da de `MessageBoxW`, na que meiga debuxa o fondo, a icona e os botóns. |
 | [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) | Probas de integración: programas de verdade nos dous ConPTY, tamén nun cartafol e cun contorno; e, desde o M2, unha sesión que tarda en pecharse e un proceso que agarda polas súas sesións antes de saír; e, desde o M3, o que pasa mentres o escritor crea a sesión, os programas que non arrancan, o ConPTY que está ao lado do executábel e os erros do empaquetado; e, desde a 3.1, as secuencias do título e o reinicio da pantalla, e, desde a 4.1, o que di a shell de si mesma, que o ConPTY empaquetado pasa sen cambios; e, desde a 4.5, o cartafol preferido do programa; e, desde a 8.1, as celas de cada grafema en meiga fronte ás que lle dá o ConPTY empaquetado; e, desde a 8.5, a xanela dona da xanela da consola dun programa; e, desde a 8.6, que unha sesión do ConPTY de Windows remata axiña despois de pechala. E, desde o mantemento M10, o protocolo de teclado de kitty, que o ConPTY empaquetado deixa pasar. |
 | [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs) | Probas de integración: as shells do equipo onde corren e o contorno do programa da proba. |
 | [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) | Desde a subfase 4.2, probas de integración: PowerShell 7 e Windows PowerShell coa integración de meiga, no ConPTY empaquetado e coa liña de comandos que lles dá meiga; as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun *prompt* do usuario, co script cargado dúas veces, cos erros que paran unha orde, coas liñas que non se poden analizar e sen PSReadLine; o que aprende delas o terminal de meiga; e PowerShell coma sen o script: o *prompt* do depurador, o texto que PSReadLine pon en vermello, a directiva Restricted e a linguaxe restrinxida. Desde a 5.5, tamén o `cd` e as rutas que escribe o explorador, coas súas comiñas, e a liña do *prompt*, sen tocar ou tocada. Desde o mantemento M10, tamén que cada *prompt* apaga o protocolo de teclado de kitty que un programa deixou activo. |
@@ -40,7 +41,7 @@
 
 Os conceptos de Win32 (xanelas, clases, mensaxes, bucle de mensaxes) explícanse en [Tecnoloxías › Xanelas Win32](../tecnoloxias.md#22-xanelas-win32-e-o-bucle-de-mensaxes); os temporizadores, en [Tecnoloxías › Temporizadores](../tecnoloxias.md#26-temporizadores-e-a-espera-do-fío-da-interface); os avisos desde outros fíos, en [Tecnoloxías › Avisar á xanela desde outro fío](../tecnoloxias.md#36-avisar-á-xanela-desde-outro-fío-postmessage); o cursor, o foco e o título, en [Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor) e [› O foco e o título](../tecnoloxias.md#39-o-foco-e-o-título-da-xanela); o teclado, en [Tecnoloxías › O teclado en Windows](../tecnoloxias.md#41-o-teclado-en-windows); o rato, en [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows); o portapapeis e a caixa que pregunta antes de pegar, en [Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows) e [› Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste); o cambio de escala e a saída do punteiro, en [Tecnoloxías › A escala cambia](../tecnoloxias.md#50-a-escala-cambia-wm_dpichanged) e [› O punteiro sae da xanela](../tecnoloxias.md#51-o-punteiro-sae-da-xanela-trackmouseevent); o marco da xanela e a barra de título de meiga, en [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título); o ConPTY, os procesos e as tubaxes, en [Tecnoloxías › ConPTY](../tecnoloxias.md#31-conpty-a-pseudoconsola-de-windows) e [Tecnoloxías › Procesos, tubaxes e eventos](../tecnoloxias.md#32-procesos-tubaxes-e-eventos), e o cambio do tamaño dunha pseudoconsola, en [Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor); a prioridade dos fíos, en [Tecnoloxías › A prioridade dos fíos](../tecnoloxias.md#54-a-prioridade-dos-fíos-setthreadpriority); a creación das sesións fóra do fío da xanela, e os nomes dos fíos, en [Tecnoloxías › Crear os procesos fóra do fío da interface](../tecnoloxias.md#63-crear-os-procesos-fóra-do-fío-da-interface); o que fai o ConPTY cos títulos dun programa, que comproba unha proba de integración, en [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab), e co que di a shell de si mesma, que comproba outra, en [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell); a integración de PowerShell, que proban as probas de `tests/powershell.rs`, en [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas), e a de cmd, que proban as de `tests/cmd.rs`, en [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas), e a de bash, que proban as de `tests/wsl.rs`, en [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas); e o `cd` e as rutas que escribe o explorador no *prompt* destas tres shells, que proban tamén, en [Tecnoloxías › Levar a shell a un cartafol noutros programas](../tecnoloxias.md#77-levar-a-shell-a-un-cartafol-noutros-programas); os eventos de tecla da consola, que le o exemplo `field`, en [Tecnoloxías › As teclas no terminal](../tecnoloxias.md#42-as-teclas-no-terminal-win32-input-mode-e-vt), e os grafemas e as palabras do campo de texto que proba, en [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto); as shells instaladas, o rexistro de Windows e o contorno e o cartafol dos programas, en [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows); e a lectura dos cartafoles e a orde do Explorador de Windows, que proban as probas de `folders.rs`, o exemplo `folders` e o *benchmark* `listing`, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas); e a busca por debaixo dun cartafol, que proban as probas de `walk.rs` e mide o *benchmark* `search`, en [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas); e as rutas de WSL, as distribucións en This PC, os seus nomes con punto e a lectura por 9P, que proban as probas de `tests/wsl.rs`, `folders.rs` e `walk.rs` e miden os dous *benchmarks*, en [Tecnoloxías › As rutas de WSL noutros programas](../tecnoloxias.md#78-as-rutas-de-wsl-noutros-programas); e o fin da sesión de Windows e o rectángulo dunha xanela, cos que o programa garda a súa sesión, en [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox). O camiño dun clic, da xanela á selección, ao portapapeis ou ao programa, está en [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); o dun cambio de tamaño, da xanela ao ConPTY, en [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); e o dun perfil, do arquivo de configuración e das shells instaladas á sesión dunha tab, en [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); e o da barra de título de meiga, do programa a Windows, en [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); e o do campo de texto, en [Arquitectura › O campo de texto](../arquitectura.md#o-campo-de-texto); e o dun cartafol, do explorador ao fío que o le e de volta, e, desde a 5.4, o dunha busca por debaixo del, en [Arquitectura › O explorador](../arquitectura.md#o-explorador). As tabs, cada unha coa súa sesión, e o que fan as que non se ven, coa prioridade do seu fío lector máis baixa, decídense no [ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md); e os perfís, coas shells que atopa meiga e o contorno e o cartafol dos seus programas, no [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); e a barra de tabs coma barra de título, no [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md); e as sesións que crea o seu fío escritor, fóra do fío da xanela, no [ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md); e o campo de texto, que proba o exemplo `field`, no [ADR 0030](../adr/0030-o-campo-de-texto.md); e a integración de PowerShell, que proban as probas de `tests/powershell.rs`, no [ADR 0033](../adr/0033-a-integracion-de-powershell.md); e a de cmd, que proban as de `tests/cmd.rs`, no [ADR 0034](../adr/0034-a-integracion-de-cmd.md); e a de bash, que proban as de `tests/wsl.rs`, no [ADR 0035](../adr/0035-a-integracion-de-bash.md); e as accións do explorador, que proban tamén as tres, no [ADR 0041](../adr/0041-as-accions-do-explorador.md); e a listaxe dos cartafoles, coa súa lectura nun fío, o exemplo `folders` e o *benchmark* `listing`, no [ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md); e a busca por debaixo dun cartafol, co seu fío de fondo e o *benchmark* `search`, no [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md); e as rutas de WSL, con This PC, os nomes con punto, as probas de `tests/wsl.rs` e a medida por 9P, no [ADR 0042](../adr/0042-as-rutas-de-wsl.md); e o gardado da sesión, co rectángulo da xanela e o fin da sesión de Windows, no [ADR 0049](../adr/0049-o-gardado-da-sesion.md); e a restauración da sesión, coa xanela no seu sitio, a súa primeira vez na pantalla e o mutex, no [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), e o que fan o Windows Terminal, Chrome e Firefox, en [Tecnoloxías › Restaurar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#86-restaurar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox); e a recuperación ante erros, coa hora local que nomea a copia dun arquivo da sesión que non se pode ler e a xanela restaurada nun monitor con outros puntos por polgada, no [ADR 0051](../adr/0051-a-recuperacion-ante-erros.md); e a medida por grafemas do ConPTY empaquetado, coa proba que a compara coa de meiga, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e os modos de medir do ConPTY, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor); e a apertura de `config.toml` co programa do seu tipo ou co Bloc de notas, e o son e o botón da barra de tarefas da campá, no [ADR 0055](../adr/0055-a-configuracion-completa.md), e o que fan o Windows Terminal e Windows, en [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo); e a apertura das ligazóns da saída, o que di Windows delas e a xanela dona da consola dos programas, no [ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md); e a robustez do contorno, coa xanela que segue se o usuario a ve, as barras de tarefas que se ocultan, preguntadas nun fío propio, o marco de DWM en Windows 10 e a conexión do ConPTY de Windows, no [ADR 0057](../adr/0057-a-robustez-do-contorno.md), e o que fan o Windows Terminal, Chromium e Windows, en [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno); e o contexto de dispositivo propio da xanela, no [ADR 0060](../adr/0060-o-desprazamento-eficiente.md), e en que se diferencia dos da reserva común, en [Tecnoloxías › Desprazar o texto](../tecnoloxias.md#96-desprazar-o-texto); e o modo claro e o escuro de Windows, no [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), e coma o saben os programas, en [Tecnoloxías › O modo claro e o escuro](../tecnoloxias.md#102-o-modo-claro-e-o-escuro).
 
-O crate ten 143 probas unitarias nos arquivos de `src/`, unha delas nova no M11, en `conpty.rs` (142 desde a 10.2, que trouxo dúas, en `colors.rs`; 140 desde o M10, que trouxo dúas, en `keyboard.rs`; 138 desde o M9, que trouxo catro, tres en `icon.rs` e unha en `window.rs`; 134 desde o M7, que trouxo unha, en `link.rs`; 133 desde o M6, que trouxo unha, en `conpty.rs`; 132 desde a 9.2, que trouxo unha, en `window.rs`; 131 desde a 8.6, que trouxo nove, tres en `visibility.rs`, tres en `taskbars.rs`, dúas en `dwm.rs` e unha en `conpty.rs`; 122 desde a 8.5, que trouxo cinco, unha en `conpty.rs`, tres en `link.rs` e unha en `open.rs`; 117 desde a 8.4, que trouxo tres, en `open.rs`; 114 desde a 8.3, que trouxo unha, en `window.rs`; 113 desde a 7.3, que trouxo catro, tres en `window.rs` e unha en `time.rs`; 109 desde a 7.2, que trouxo sete, cinco en `window.rs`, unha delas desde `2fdfc88`, e dúas en `lock.rs`; 102 desde a 7.1, que trouxo tres, todas en `window.rs`; 99 desde a 6.4, que trouxo tres, dúas en `window.rs` e unha en `event.rs`; 96 desde a 5.6, que trouxo dúas, unha en `folders.rs` e outra en `walk.rs`; 94 desde a 5.4, que trouxo dezanove, en `walk.rs`; 75 desde a 5.2, que trouxo unha, en `folders.rs`; 74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 66 de integración desde o M11, 65 desde o M10, 61 desde o M6, 60 desde o M5, 59 desde a 8.6, 58 desde a 8.5, 57 desde o M4, 56 desde a 8.1, 55 desde a 5.6, 54 desde a 5.5, 50 desde a 5.3 e 49 antes: as 32 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (31 desde o M6, 30 no M5, 29 ata a 9.4, 28 ata a 8.5, 27 ata a 8.4, 26 ata a 8.2, 25 ata a 7.3, 24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 17 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) (16 desde o M10, 15 desde a 5.5 e 14 desde a 4.2), as 8 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs) (7 desde a 5.5 e 6 desde a 4.3), as 6 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) (5 desde a 5.6, 4 desde a 5.5 e 2 desde a 4.4), e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`32 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. A 5.4 trouxo dezanove, en `walk.rs`, a maioría con cartafoles de verdade e *junctions*: as entradas atopadas polos seus nomes, os cartafoles que salta, as ocultas, as ligazóns, os cartafoles na nube e os que teñen un nome que non é UTF-16 válido, un cartafol que non pode ler, os límites, outro filtro sen percorrer outra vez, a pausa, as buscas dun explorador, o que percorre unha busca, unha busca cuxo fío rematou, o fin dos fíos e se rematan a tempo, as mellores, as contas cada 50 ms, as primeiras entradas despois dunha parte só coas contas e as que veñen despois delas, e os nomes sen maiúsculas ([Probas da busca](#probas-da-busca)). A 5.5 non trouxo ningunha unitaria: o seu código está en `meiga-core` e en `meiga`; trouxo catro de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`, que levan as shells de verdade, no seu *prompt*, aos cartafoles do explorador, co `cd` que el escribe, e miran se a liña do *prompt* segue sen tocar, e se cada ruta entre as súas comiñas é a do seu arquivo, en bash desde `1ac6a30`; e que bash escribe D ao saír, tamén con Ctrl+D. Sen WSL, as dúas de `tests/wsl.rs` din que non hai nada que comprobar, e pasan. A 5.6 trouxo dúas, que comproban, con entradas feitas a man, sen o atributo de oculto, coma as dá WSL, que nos cartafoles de WSL os nomes que empezan por punto son ocultos: unha en `folders.rs`, na listaxe, e outra en `walk.rs`, na busca. A de This PC, en `folders.rs`, mira tamén as raíces das distribucións, cunha lista feita a man e coas do equipo; e as das ocultas, en `folders.rs` e en `walk.rs`, miran desde `d9cdb77` que un nome con punto sen o atributo non é oculto nun cartafol de Windows. E trouxo unha de integración, en `tests/wsl.rs`, que leva un bash de WSL de verdade aos cartafoles de Linux da súa distribución, que fai por `\\wsl.localhost`, polas súas rutas de Windows, e mira tamén This PC e unha ligazón de Linux; sen WSL, coma as outras catro, di que non hai nada que comprobar, e pasa. A 6.1, a 6.2 e a 6.3 non trouxeron ningunha. A 6.4 trouxo tres: dúas en `window.rs`, unha que comproba que o limiar do arrastre é o de Windows a calquera escala, e outra, que un 0 dá o valor por defecto e un número negativo, o seu valor absoluto ([Probas](#probas-1)); e unha en `event.rs`, que comproba que `WM_MOVE` é o evento `Moved` ([Probas](#probas)). A 6.5 non trouxo ningunha. A 7.1 trouxo tres, en `window.rs`: unha que comproba que a xanela responde 1 a `WM_QUERYENDSESSION` e 0 a `WM_ENDSESSION`, e lle dá ao *handler* os seus eventos, e que responde 1 tamén co *handler* ocupado e sen el; outra, que `placement_of` dá o rectángulo sen maximizar e se a xanela está maximizada, tamén minimizada, con posicións feitas a man; e outra, que unha xanela de verdade di onde está ([Probas](#probas-1)). A 7.2 trouxo sete: cinco en `window.rs`, que unha xanela restaurada se crea oculta onde estaba, que unha cuxa esquina non cae en ningún monitor vai a un, que, desde `2fdfc88`, unha contra o lado esquerdo dos monitores queda alí, que unha esquina fóra deles vai á área de traballo do máis próximo, con monitores inventados, e como se mostra a primeira vez ([Probas](#probas-1)); e dúas en `lock.rs`, que só un fío ten o *lock* de cada vez, e que se colle o que un fío deixou sen soltar ([Probas do *lock*](#probas-do-lock)). A 7.3 trouxo catro: tres en `window.rs`, que unha xanela restaurada que se gardou noutros puntos por polgada garda o tamaño da súa área cliente, coa mesma esquina, que a conta de `scaled` dá os tamaños dunha área cliente cos marcos de Windows, e, desde `b4cb2bc`, que unha gardada noutros puntos cuxa esquina non cae en ningún monitor vai a un, xa co seu tamaño novo ([Probas](#probas-1)); e unha en `time.rs`, que a hora de agora é unha data e unha hora do reloxo ([A proba da hora](#a-proba-da-hora)). Desde a 7.3, as probas da xanela que din onde está esperan tamén os puntos por polgada do seu monitor. A 8.1 non trouxo ningunha unitaria: o seu código está en `meiga-core` e en `meiga-render`, e eiquí só cambia o *flag* do ConPTY empaquetado; trouxo unha de integración, en `tests/conpty.rs`, que comproba que 54 textos con grafemas de todo tipo, 36 ata `eb8202f`, ocupan no terminal de meiga as celas que lles dá o ConPTY empaquetado ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). O M4 non trouxo ningunha unitaria; trouxo unha de integración, en `tests/conpty.rs`, que comproba que un Ctrl mantido antes de AltGr lle chega co seu carácter de control a un programa que le a entrada coma VT ([ADR 0014](../adr/0014-o-teclado.md)). A 8.3 trouxo unha, en `window.rs`, desde `633aed7`, polo que atopou `cargo mutants`: que `hover_time` dá o tempo de Windows ([Probas](#probas-1)). A 8.4 trouxo tres, en `open.rs`: que `ExecuteInfo` ten a forma de `SHELLEXECUTEINFOW` en x64, que un arquivo que nada pode abrir di por que e, desde `49a6f61`, que un tipo só ten programa se Windows o di ([Probas da apertura](#probas-da-apertura)). A 8.5 trouxo cinco: unha en `conpty.rs`, que a xanela da consola recibe a xanela dona do `Command` só se o ConPTY lla pode dar, cun ConPTY falso ([Probas](#probas-2)); tres en `link.rs`, que a ruta dun arquivo se le coma a le Windows, sen os seus segmentos `.` e `..`, que executan un programa os tipos do `PATHEXT` e os que Windows di perigosos, e non os outros, e que un servidor que non é ASCII ten o seu nome en Punycode ([Probas das ligazóns](#probas-das-ligazóns)); e unha en `open.rs`, que o arquivo dunha ligazón só se abre se está coma o nomea a súa ruta, tamén con `.` e `..`, e, se executa un programa polo seu nome real, tamén cun nome curto, só despois de preguntar ([Probas da apertura](#probas-da-apertura)). E trouxo unha de integración, en `tests/conpty.rs`, que a xanela da consola dun programa ten, no ConPTY empaquetado, a xanela dona do seu `Command` ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 8). A 8.6 trouxo nove: tres en `visibility.rs`, que a xanela só se ve sen *cloak*, sen bloqueo e sen desconexión, o que cambia cada cambio da sesión e o estado da sesión lido do que dá Windows ([Probas da visibilidade](#probas-da-visibilidade)); tres en `taskbars.rs`, os píxeles que se deixan nos bordos onde se oculta unha barra de tarefas, un só fío que pregunta por cada monitor, dun en dun, e que un cambio pregunta outra vez polo monitor da xanela e despois polos outros dos que hai resposta ([Probas das barras de tarefas](#probas-das-barras-de-tarefas)); dúas en `dwm.rs`, a compilación de Windows fronte á do rexistro, e a parte de arriba do marco, que medra coa escala ([Probas de DWM](#probas-de-dwm)); e unha en `conpty.rs`, que a primeira saída do ConPTY de Windows é a conexión do programa ([Probas](#probas-2)). E trouxo unha de integración, en `tests/conpty.rs`, que unha sesión do ConPTY de Windows remata menos de medio segundo despois de pechala ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 9). A 9.2 trouxo unha, en `window.rs`: que a xanela ten un contexto de dispositivo propio, sempre o mesmo ([Probas](#probas-1)). O M5 non trouxo ningunha unitaria; trouxo unha de integración, en `tests/conpty.rs`, que a liña que un programa empezou a ler na pantalla alternativa lle chega na principal ([Subfases › M5](../subfases/m5-conpty.md)). O M6 trouxo unha, en `conpty.rs`, que o lector apunta que o programa escribe antes de darlle eses bytes ao `Output`; e cambiou as da conexión dun programa, que miran tamén se xa escribe, e a do peche, que mira se o programa acaba de conectarse ([Probas](#probas-2)). E trouxo unha de integración, en `tests/conpty.rs`, que as sesións que se pechan mentres o seu programa se conecta rematan no momento ([Subfases › M6](../subfases/m6-comprobacions.md)). O M7 trouxo unha, en `link.rs`, que o fío que pregunta por un tipo de arquivo ten COM só mentres pregunta ([Probas das ligazóns](#probas-das-ligazóns)); o erro atopárao outra que xa había, a de `runs_program` ([Subfases › M7](../subfases/m7-ligazons.md)). O M10 trouxo dúas, en `keyboard.rs`: o que escribe unha tecla soa, segundo o que di Windows dela, e o que di de verdade o Windows onde corren as probas ([Probas do teclado](#probas-do-teclado)). E trouxo catro de integración, sobre o protocolo de teclado de kitty: unha en `tests/conpty.rs`, que un programa que o pide polo ConPTY empaquetado distingue Maiús+Intro de Intro; e unha en cada un de `tests/powershell.rs`, `tests/cmd.rs` e `tests/wsl.rs`, que o *prompt* apaga o que un programa deixou activo ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)). Sen WSL, a de `tests/wsl.rs` di, coma as outras, que non hai nada que comprobar, e pasa. A 10.2 trouxo dúas, en `colors.rs`: se Windows ten as aplicacións en claro ou en escuro, e que mensaxe di que cambiaron as súas cores ([Probas do modo de Windows](#probas-do-modo-de-windows)). O M11 trouxo unha, en `conpty.rs`, que un programa que non pode entrar no *job* da súa sesión non queda suspendido ([Probas](#probas-2)). E trouxo unha de integración, en `tests/powershell.rs`, que un programa da Microsoft Store arranca nunha sesión aínda que corra outro do seu paquete ([Subfases › M11](../subfases/m11-powershell-da-store.md)). Sen ningún, di que non hai nada que comprobar, e pasa. `cargo test` compila tamén os tres exemplos, sen correlos, pero non os *benchmarks*; e a CI revísaos todos con Clippy (`--all-targets`).
+O crate ten 148 probas unitarias nos arquivos de `src/`, cinco delas novas, en `dialog.rs`, coas caixas de mensaxe de meiga (143 desde o M11, que trouxo unha, en `conpty.rs`; 142 desde a 10.2, que trouxo dúas, en `colors.rs`; 140 desde o M10, que trouxo dúas, en `keyboard.rs`; 138 desde o M9, que trouxo catro, tres en `icon.rs` e unha en `window.rs`; 134 desde o M7, que trouxo unha, en `link.rs`; 133 desde o M6, que trouxo unha, en `conpty.rs`; 132 desde a 9.2, que trouxo unha, en `window.rs`; 131 desde a 8.6, que trouxo nove, tres en `visibility.rs`, tres en `taskbars.rs`, dúas en `dwm.rs` e unha en `conpty.rs`; 122 desde a 8.5, que trouxo cinco, unha en `conpty.rs`, tres en `link.rs` e unha en `open.rs`; 117 desde a 8.4, que trouxo tres, en `open.rs`; 114 desde a 8.3, que trouxo unha, en `window.rs`; 113 desde a 7.3, que trouxo catro, tres en `window.rs` e unha en `time.rs`; 109 desde a 7.2, que trouxo sete, cinco en `window.rs`, unha delas desde `2fdfc88`, e dúas en `lock.rs`; 102 desde a 7.1, que trouxo tres, todas en `window.rs`; 99 desde a 6.4, que trouxo tres, dúas en `window.rs` e unha en `event.rs`; 96 desde a 5.6, que trouxo dúas, unha en `folders.rs` e outra en `walk.rs`; 94 desde a 5.4, que trouxo dezanove, en `walk.rs`; 75 desde a 5.2, que trouxo unha, en `folders.rs`; 74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 66 de integración desde o M11, 65 desde o M10, 61 desde o M6, 60 desde o M5, 59 desde a 8.6, 58 desde a 8.5, 57 desde o M4, 56 desde a 8.1, 55 desde a 5.6, 54 desde a 5.5, 50 desde a 5.3 e 49 antes: as 32 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (31 desde o M6, 30 no M5, 29 ata a 9.4, 28 ata a 8.5, 27 ata a 8.4, 26 ata a 8.2, 25 ata a 7.3, 24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 17 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) (16 desde o M10, 15 desde a 5.5 e 14 desde a 4.2), as 8 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs) (7 desde a 5.5 e 6 desde a 4.3), as 6 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) (5 desde a 5.6, 4 desde a 5.5 e 2 desde a 4.4), e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`32 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. A 5.4 trouxo dezanove, en `walk.rs`, a maioría con cartafoles de verdade e *junctions*: as entradas atopadas polos seus nomes, os cartafoles que salta, as ocultas, as ligazóns, os cartafoles na nube e os que teñen un nome que non é UTF-16 válido, un cartafol que non pode ler, os límites, outro filtro sen percorrer outra vez, a pausa, as buscas dun explorador, o que percorre unha busca, unha busca cuxo fío rematou, o fin dos fíos e se rematan a tempo, as mellores, as contas cada 50 ms, as primeiras entradas despois dunha parte só coas contas e as que veñen despois delas, e os nomes sen maiúsculas ([Probas da busca](#probas-da-busca)). A 5.5 non trouxo ningunha unitaria: o seu código está en `meiga-core` e en `meiga`; trouxo catro de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`, que levan as shells de verdade, no seu *prompt*, aos cartafoles do explorador, co `cd` que el escribe, e miran se a liña do *prompt* segue sen tocar, e se cada ruta entre as súas comiñas é a do seu arquivo, en bash desde `1ac6a30`; e que bash escribe D ao saír, tamén con Ctrl+D. Sen WSL, as dúas de `tests/wsl.rs` din que non hai nada que comprobar, e pasan. A 5.6 trouxo dúas, que comproban, con entradas feitas a man, sen o atributo de oculto, coma as dá WSL, que nos cartafoles de WSL os nomes que empezan por punto son ocultos: unha en `folders.rs`, na listaxe, e outra en `walk.rs`, na busca. A de This PC, en `folders.rs`, mira tamén as raíces das distribucións, cunha lista feita a man e coas do equipo; e as das ocultas, en `folders.rs` e en `walk.rs`, miran desde `d9cdb77` que un nome con punto sen o atributo non é oculto nun cartafol de Windows. E trouxo unha de integración, en `tests/wsl.rs`, que leva un bash de WSL de verdade aos cartafoles de Linux da súa distribución, que fai por `\\wsl.localhost`, polas súas rutas de Windows, e mira tamén This PC e unha ligazón de Linux; sen WSL, coma as outras catro, di que non hai nada que comprobar, e pasa. A 6.1, a 6.2 e a 6.3 non trouxeron ningunha. A 6.4 trouxo tres: dúas en `window.rs`, unha que comproba que o limiar do arrastre é o de Windows a calquera escala, e outra, que un 0 dá o valor por defecto e un número negativo, o seu valor absoluto ([Probas](#probas-1)); e unha en `event.rs`, que comproba que `WM_MOVE` é o evento `Moved` ([Probas](#probas)). A 6.5 non trouxo ningunha. A 7.1 trouxo tres, en `window.rs`: unha que comproba que a xanela responde 1 a `WM_QUERYENDSESSION` e 0 a `WM_ENDSESSION`, e lle dá ao *handler* os seus eventos, e que responde 1 tamén co *handler* ocupado e sen el; outra, que `placement_of` dá o rectángulo sen maximizar e se a xanela está maximizada, tamén minimizada, con posicións feitas a man; e outra, que unha xanela de verdade di onde está ([Probas](#probas-1)). A 7.2 trouxo sete: cinco en `window.rs`, que unha xanela restaurada se crea oculta onde estaba, que unha cuxa esquina non cae en ningún monitor vai a un, que, desde `2fdfc88`, unha contra o lado esquerdo dos monitores queda alí, que unha esquina fóra deles vai á área de traballo do máis próximo, con monitores inventados, e como se mostra a primeira vez ([Probas](#probas-1)); e dúas en `lock.rs`, que só un fío ten o *lock* de cada vez, e que se colle o que un fío deixou sen soltar ([Probas do *lock*](#probas-do-lock)). A 7.3 trouxo catro: tres en `window.rs`, que unha xanela restaurada que se gardou noutros puntos por polgada garda o tamaño da súa área cliente, coa mesma esquina, que a conta de `scaled` dá os tamaños dunha área cliente cos marcos de Windows, e, desde `b4cb2bc`, que unha gardada noutros puntos cuxa esquina non cae en ningún monitor vai a un, xa co seu tamaño novo ([Probas](#probas-1)); e unha en `time.rs`, que a hora de agora é unha data e unha hora do reloxo ([A proba da hora](#a-proba-da-hora)). Desde a 7.3, as probas da xanela que din onde está esperan tamén os puntos por polgada do seu monitor. A 8.1 non trouxo ningunha unitaria: o seu código está en `meiga-core` e en `meiga-render`, e eiquí só cambia o *flag* do ConPTY empaquetado; trouxo unha de integración, en `tests/conpty.rs`, que comproba que 54 textos con grafemas de todo tipo, 36 ata `eb8202f`, ocupan no terminal de meiga as celas que lles dá o ConPTY empaquetado ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). O M4 non trouxo ningunha unitaria; trouxo unha de integración, en `tests/conpty.rs`, que comproba que un Ctrl mantido antes de AltGr lle chega co seu carácter de control a un programa que le a entrada coma VT ([ADR 0014](../adr/0014-o-teclado.md)). A 8.3 trouxo unha, en `window.rs`, desde `633aed7`, polo que atopou `cargo mutants`: que `hover_time` dá o tempo de Windows ([Probas](#probas-1)). A 8.4 trouxo tres, en `open.rs`: que `ExecuteInfo` ten a forma de `SHELLEXECUTEINFOW` en x64, que un arquivo que nada pode abrir di por que e, desde `49a6f61`, que un tipo só ten programa se Windows o di ([Probas da apertura](#probas-da-apertura)). A 8.5 trouxo cinco: unha en `conpty.rs`, que a xanela da consola recibe a xanela dona do `Command` só se o ConPTY lla pode dar, cun ConPTY falso ([Probas](#probas-2)); tres en `link.rs`, que a ruta dun arquivo se le coma a le Windows, sen os seus segmentos `.` e `..`, que executan un programa os tipos do `PATHEXT` e os que Windows di perigosos, e non os outros, e que un servidor que non é ASCII ten o seu nome en Punycode ([Probas das ligazóns](#probas-das-ligazóns)); e unha en `open.rs`, que o arquivo dunha ligazón só se abre se está coma o nomea a súa ruta, tamén con `.` e `..`, e, se executa un programa polo seu nome real, tamén cun nome curto, só despois de preguntar ([Probas da apertura](#probas-da-apertura)). E trouxo unha de integración, en `tests/conpty.rs`, que a xanela da consola dun programa ten, no ConPTY empaquetado, a xanela dona do seu `Command` ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 8). A 8.6 trouxo nove: tres en `visibility.rs`, que a xanela só se ve sen *cloak*, sen bloqueo e sen desconexión, o que cambia cada cambio da sesión e o estado da sesión lido do que dá Windows ([Probas da visibilidade](#probas-da-visibilidade)); tres en `taskbars.rs`, os píxeles que se deixan nos bordos onde se oculta unha barra de tarefas, un só fío que pregunta por cada monitor, dun en dun, e que un cambio pregunta outra vez polo monitor da xanela e despois polos outros dos que hai resposta ([Probas das barras de tarefas](#probas-das-barras-de-tarefas)); dúas en `dwm.rs`, a compilación de Windows fronte á do rexistro, e a parte de arriba do marco, que medra coa escala ([Probas de DWM](#probas-de-dwm)); e unha en `conpty.rs`, que a primeira saída do ConPTY de Windows é a conexión do programa ([Probas](#probas-2)). E trouxo unha de integración, en `tests/conpty.rs`, que unha sesión do ConPTY de Windows remata menos de medio segundo despois de pechala ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 9). A 9.2 trouxo unha, en `window.rs`: que a xanela ten un contexto de dispositivo propio, sempre o mesmo ([Probas](#probas-1)). O M5 non trouxo ningunha unitaria; trouxo unha de integración, en `tests/conpty.rs`, que a liña que un programa empezou a ler na pantalla alternativa lle chega na principal ([Subfases › M5](../subfases/m5-conpty.md)). O M6 trouxo unha, en `conpty.rs`, que o lector apunta que o programa escribe antes de darlle eses bytes ao `Output`; e cambiou as da conexión dun programa, que miran tamén se xa escribe, e a do peche, que mira se o programa acaba de conectarse ([Probas](#probas-2)). E trouxo unha de integración, en `tests/conpty.rs`, que as sesións que se pechan mentres o seu programa se conecta rematan no momento ([Subfases › M6](../subfases/m6-comprobacions.md)). O M7 trouxo unha, en `link.rs`, que o fío que pregunta por un tipo de arquivo ten COM só mentres pregunta ([Probas das ligazóns](#probas-das-ligazóns)); o erro atopárao outra que xa había, a de `runs_program` ([Subfases › M7](../subfases/m7-ligazons.md)). O M10 trouxo dúas, en `keyboard.rs`: o que escribe unha tecla soa, segundo o que di Windows dela, e o que di de verdade o Windows onde corren as probas ([Probas do teclado](#probas-do-teclado)). E trouxo catro de integración, sobre o protocolo de teclado de kitty: unha en `tests/conpty.rs`, que un programa que o pide polo ConPTY empaquetado distingue Maiús+Intro de Intro; e unha en cada un de `tests/powershell.rs`, `tests/cmd.rs` e `tests/wsl.rs`, que o *prompt* apaga o que un programa deixou activo ([Subfases › M10](../subfases/m10-teclado-de-kitty.md)). Sen WSL, a de `tests/wsl.rs` di, coma as outras, que non hai nada que comprobar, e pasa. A 10.2 trouxo dúas, en `colors.rs`: se Windows ten as aplicacións en claro ou en escuro, e que mensaxe di que cambiaron as súas cores ([Probas do modo de Windows](#probas-do-modo-de-windows)). O M11 trouxo unha, en `conpty.rs`, que un programa que non pode entrar no *job* da súa sesión non queda suspendido ([Probas](#probas-2)). E trouxo unha de integración, en `tests/powershell.rs`, que un programa da Microsoft Store arranca nunha sesión aínda que corra outro do seu paquete ([Subfases › M11](../subfases/m11-powershell-da-store.md)). Sen ningún, di que non hai nada que comprobar, e pasa. O [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md) trouxo cinco, en `dialog.rs`: o que responde unha caixa, os seus botóns, as súas cores, o sitio de cada cousa e as súas esquinas ([Probas das caixas](#probas-das-caixas)). `cargo test` compila tamén os tres exemplos, sen correlos, pero non os *benchmarks*; e a CI revísaos todos con Clippy (`--all-targets`).
 
 ## `crates/meiga-win/Cargo.toml`
 
@@ -135,7 +136,7 @@ Os metadatos e as regras de calidade son os comúns, como en [`meiga-render`](me
 | `Win32_System_Environment` | As variábeis de contorno. | `GetEnvironmentStringsW` e `FreeEnvironmentStringsW`, desde a subfase 2.5: o bloque co contorno de meiga ([`environment`](#environment)). |
 | `Win32_System_IO` | A E/S solapada. | Nada directamente: `ReadFile` e `WriteFile` reciben un `OVERLAPPED`, que meiga pasa nulo. O comentario de `Win32_Storage_FileSystem` explícao. |
 | `Win32_System_JobObjects` | Os *jobs*, que agrupan procesos. | `CreateJobObjectW`, `SetInformationJobObject`, `JOBOBJECT_EXTENDED_LIMIT_INFORMATION`, `JOB_OBJECT_LIMIT_BREAKAWAY_OK`, `QueryInformationJobObject`, `JOBOBJECT_BASIC_PROCESS_ID_LIST` e `TerminateJobObject`, desde a 1.4; e, desde o M11, `AssignProcessToJobObject`, que mete o programa no *job* da súa sesión ([`start`](#start-e-attributes)). Desde o M2, nas probas de integración, tamén `AssignProcessToJobObject`, `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, `JobObjectBasicAccountingInformation` e `JOBOBJECT_BASIC_ACCOUNTING_INFORMATION`: o *job* dunha proba, que conta os seus programas e remata os que queden. |
-| `Win32_System_LibraryLoader` | A carga de DLL e módulos. | `GetModuleHandleW` e, desde a 1.4, `LoadLibraryExW`, `GetProcAddress` e as opcións da busca das DLL. Desde a 2.9, tamén para `shell32.dll` ([`app_bar_message`](#shappbarmessage-appbardata-appbarfn-as-constantes-e-app_bar_message), desde a 8.6 en `taskbars.rs`). Desde a 8.4, tamén para `shell32.dll` e `shlwapi.dll`, as de `ShellExecuteExW` e `AssocQueryStringW` ([`load`](#as-dll-parse_function-name_function-execute_function-assoc_function-e-load)). Desde a 8.5, tamén para `SHParseDisplayName` e `SHGetNameFromIDList`, de `shell32.dll`, e `AssocIsDangerous`, de `shlwapi.dll` ([`dangerous_function`](#se-o-arquivo-executa-un-programa-runs_program-dangerous_type-ask-e-dangerous_function)); e, no ConPTY empaquetado, para `ConptyReparentPseudoConsole` ([`bundled`](#conptyload-bundled-e-system)). Desde a 8.6, tamén para `wtsapi32.dll` e `dwmapi.dll` ([`wts`](#wtsapi32dll-wts-wts-system_library-e-function) e [`dwm`](#dwmapidll-dwm-e-is_cloaked)); e, con `GetModuleHandleW`, para `RtlGetVersion`, de `ntdll.dll`, que xa está cargada en todo proceso ([`build`](#windows-10-draws_no_top_border-e-build)). |
+| `Win32_System_LibraryLoader` | A carga de DLL e módulos. | `GetModuleHandleW` e, desde a 1.4, `LoadLibraryExW`, `GetProcAddress` e as opcións da busca das DLL. Desde a 2.9, tamén para `shell32.dll` ([`app_bar_message`](#shappbarmessage-appbardata-appbarfn-as-constantes-e-app_bar_message), desde a 8.6 en `taskbars.rs`). Desde a 8.4, tamén para `shell32.dll` e `shlwapi.dll`, as de `ShellExecuteExW` e `AssocQueryStringW` ([`load`](#as-dll-parse_function-name_function-execute_function-assoc_function-e-load)). Desde a 8.5, tamén para `SHParseDisplayName` e `SHGetNameFromIDList`, de `shell32.dll`, e `AssocIsDangerous`, de `shlwapi.dll` ([`dangerous_function`](#se-o-arquivo-executa-un-programa-runs_program-dangerous_type-ask-e-dangerous_function)); e, no ConPTY empaquetado, para `ConptyReparentPseudoConsole` ([`bundled`](#conptyload-bundled-e-system)). Desde a 8.6, tamén para `wtsapi32.dll` e `dwmapi.dll` ([`wts`](#wtsapi32dll-wts-wts-system_library-e-function) e [`dwm`](#dwmapidll-dwm-is_cloaked-e-set_colors)); e, con `GetModuleHandleW`, para `RtlGetVersion`, de `ntdll.dll`, que xa está cargada en todo proceso ([`build`](#windows-10-draws_no_top_border-e-build)). |
 | `Win32_System_Memory` | A memoria: a global, a virtual, os *heaps*… | `GlobalAlloc`, `GlobalLock`, `GlobalSize`, `GlobalUnlock` e `GMEM_MOVEABLE`, desde a 1.8: a memoria onde vai o texto do portapapeis. |
 | `Win32_System_Pipes` | As tubaxes. | `CreatePipe`, desde a 1.4. |
 | `Win32_System_Registry` | O rexistro de Windows. | Desde a subfase 2.5, `RegOpenKeyExW`, `RegEnumKeyExW`, `RegGetValueW` e `RegCloseKey`, co tipo das chaves, `HKEY`, as dúas raíces que le meiga, `HKEY_CURRENT_USER` e `HKEY_LOCAL_MACHINE`, o dereito `KEY_ENUMERATE_SUB_KEYS` e as opcións `RRF_RT_REG_SZ` e `RRF_RT_REG_DWORD`, que din que tipo de valor se le: as distribucións de WSL e o cartafol de Git for Windows ([`profiles.rs`](#cratesmeiga-winsrcprofilesrs)). Desde a 5.6, as distribucións tamén para This PC e os *benchmarks*. Desde a 10.2, tamén se Windows ten as aplicacións en claro ou en escuro, coa mesma `RegGetValueW` e `RRF_RT_REG_DWORD` ([`colors.rs`](#cratesmeiga-winsrccolorsrs)), coma di agora o comentario. |
@@ -161,13 +162,14 @@ A subfase 1.6 non necesitou ningunha *feature* nova: `PostMessageW`, `SetWindowT
 //!
 //! Wraps ConPTY, the discovery of the shells and the environment of their
 //! programs, the file system, the clipboard, the opening of a file with its
-//! program and of a link, the Win32 window, DPI handling and the dark or
-//! light mode of Windows. Every `unsafe` block in this crate must explain
-//! why it is sound in a `// SAFETY:` comment.
+//! program and of a link, the Win32 window and its message boxes, DPI
+//! handling and the dark or light mode of Windows. Every `unsafe` block in
+//! this crate must explain why it is sound in a `// SAFETY:` comment.
 
 pub mod clipboard;
 pub mod colors;
 pub mod conpty;
+pub mod dialog;
 mod dwm;
 mod error;
 pub mod event;
@@ -198,13 +200,13 @@ pub(crate) fn wide(text: &str) -> Vec<u16> {
 }
 ```
 
-- A documentación do crate lembra a súa regra principal: este é o lugar con máis código `unsafe` do proxecto, e cada bloque ten que explicar por que é seguro. Clippy compróbao (`undocumented_unsafe_blocks`, ver [Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). Desde a subfase 2.5, di tamén o que fai o crate coas shells: atopalas e preparar o contorno dos seus programas. Desde a 8.4, tamén que abre un arquivo co seu programa ([`open.rs`](#cratesmeiga-winsrcopenrs)), coas súas liñas repartidas outra vez. Desde a 8.5, tamén unha ligazón ([`open.rs`](#cratesmeiga-winsrcopenrs) e [`link.rs`](#cratesmeiga-winsrclinkrs)), coas súas liñas repartidas outra vez. Desde a 10.2, tamén que sabe se Windows está en modo claro ou escuro ([`colors.rs`](#cratesmeiga-winsrccolorsrs)).
+- A documentación do crate lembra a súa regra principal: este é o lugar con máis código `unsafe` do proxecto, e cada bloque ten que explicar por que é seguro. Clippy compróbao (`undocumented_unsafe_blocks`, ver [Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). Desde a subfase 2.5, di tamén o que fai o crate coas shells: atopalas e preparar o contorno dos seus programas. Desde a 8.4, tamén que abre un arquivo co seu programa ([`open.rs`](#cratesmeiga-winsrcopenrs)), coas súas liñas repartidas outra vez. Desde a 8.5, tamén unha ligazón ([`open.rs`](#cratesmeiga-winsrcopenrs) e [`link.rs`](#cratesmeiga-winsrclinkrs)), coas súas liñas repartidas outra vez. Desde a 10.2, tamén que sabe se Windows está en modo claro ou escuro ([`colors.rs`](#cratesmeiga-winsrccolorsrs)). Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), tamén as caixas de mensaxe da xanela ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)).
 - `mod error;` declara o módulo `error` (`src/error.rs`) sen `pub`: é privado.
 - `pub use error::Error;` publica o tipo `Error` na raíz do crate. Os outros crates escriben `meiga_win::Error`, e non `meiga_win::error::Error`: o módulo só contén ese tipo, e non achega nada ao nome.
-- `pub mod clipboard;`, `pub mod colors;`, `pub mod conpty;`, `pub mod event;`, `pub mod folders;`, `pub mod link;`, `pub mod lock;`, `pub mod open;`, `pub mod profiles;`, `pub mod time;`, `pub mod visibility;`, `pub mod walk;` e `pub mod window;` declaran os trece módulos públicos: `meiga_win::clipboard::read_text`, `meiga_win::colors::app_scheme`, `meiga_win::conpty::Conpty`, `meiga_win::event::Event`, `meiga_win::folders::spawn`, `meiga_win::link::runs_program`, `meiga_win::lock::Lock`, `meiga_win::open::open`, `meiga_win::profiles::detect`, `meiga_win::time::now`, `meiga_win::visibility::Visibility`, `meiga_win::walk::Searches`, `meiga_win::window::Window`. `conpty` existe desde a subfase 1.4; `clipboard`, desde a 1.8; `profiles`, desde a 2.5; `folders`, desde a 5.1; `walk`, a busca por debaixo dun cartafol do explorador, desde a 5.4; `lock`, o mutex que di que meiga ten o arquivo da sesión, desde a 7.2 ([`lock.rs`](#cratesmeiga-winsrclockrs)); `time`, a data e a hora do reloxo, desde a 7.3 ([`time.rs`](#cratesmeiga-winsrctimers)); `open`, que abre un arquivo co seu programa, desde a 8.4 ([`open.rs`](#cratesmeiga-winsrcopenrs)); e `link`, o que di Windows dunha ligazón da saída, desde a 8.5 ([`link.rs`](#cratesmeiga-winsrclinkrs)); e `visibility`, se o usuario pode ver a xanela, desde a 8.6 ([`visibility.rs`](#cratesmeiga-winsrcvisibilityrs)): é pública porque o programa le o seu `Visibility`, o que dá [`Window::visibility`](#se-o-usuario-a-ve-visibility-watch_visibility-stop_watching-session_changed-cloak_changed-e-set_visibility). E `colors`, se Windows ten as aplicacións en claro ou en escuro, desde a 10.2 ([`colors.rs`](#cratesmeiga-winsrccolorsrs)). Ata a 7.2 eran oito; ata a 8.3, nove; ata a 8.4, dez; ata a 8.5, once; e ata a 10.1, doce. Os seus tipos e funcións non se publican na raíz, coma `Error`: os outros crates nómeanos co seu módulo, coma `meiga_win::conpty::Command`, desde a 2.5 o que corre unha sesión, ou `meiga_win::profiles::environment`.
+- `pub mod clipboard;`, `pub mod colors;`, `pub mod conpty;`, `pub mod dialog;`, `pub mod event;`, `pub mod folders;`, `pub mod link;`, `pub mod lock;`, `pub mod open;`, `pub mod profiles;`, `pub mod time;`, `pub mod visibility;`, `pub mod walk;` e `pub mod window;` declaran os catorce módulos públicos: `meiga_win::clipboard::read_text`, `meiga_win::colors::app_scheme`, `meiga_win::conpty::Conpty`, `meiga_win::dialog::set_ui`, `meiga_win::event::Event`, `meiga_win::folders::spawn`, `meiga_win::link::runs_program`, `meiga_win::lock::Lock`, `meiga_win::open::open`, `meiga_win::profiles::detect`, `meiga_win::time::now`, `meiga_win::visibility::Visibility`, `meiga_win::walk::Searches`, `meiga_win::window::Window`. `conpty` existe desde a subfase 1.4; `clipboard`, desde a 1.8; `profiles`, desde a 2.5; `folders`, desde a 5.1; `walk`, a busca por debaixo dun cartafol do explorador, desde a 5.4; `lock`, o mutex que di que meiga ten o arquivo da sesión, desde a 7.2 ([`lock.rs`](#cratesmeiga-winsrclockrs)); `time`, a data e a hora do reloxo, desde a 7.3 ([`time.rs`](#cratesmeiga-winsrctimers)); `open`, que abre un arquivo co seu programa, desde a 8.4 ([`open.rs`](#cratesmeiga-winsrcopenrs)); e `link`, o que di Windows dunha ligazón da saída, desde a 8.5 ([`link.rs`](#cratesmeiga-winsrclinkrs)); e `visibility`, se o usuario pode ver a xanela, desde a 8.6 ([`visibility.rs`](#cratesmeiga-winsrcvisibilityrs)): é pública porque o programa le o seu `Visibility`, o que dá [`Window::visibility`](#se-o-usuario-a-ve-visibility-watch_visibility-stop_watching-session_changed-cloak_changed-e-set_visibility). E `colors`, se Windows ten as aplicacións en claro ou en escuro, desde a 10.2 ([`colors.rs`](#cratesmeiga-winsrccolorsrs)). Ata a 7.2 eran oito; ata a 8.3, nove; ata a 8.4, dez; ata a 8.5, once; e ata a 10.1, doce. Os seus tipos e funcións non se publican na raíz, coma `Error`: os outros crates nómeanos co seu módulo, coma `meiga_win::conpty::Command`, desde a 2.5 o que corre unha sesión, ou `meiga_win::profiles::environment`. `dialog`, as caixas de mensaxe, desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md): é público só por `set_ui`, coa que o programa lles dá as cores do tema.
 - `mod keyboard;`, desde a subfase 1.7, é privado coma `error`: só o usa a xanela, e os outros crates reciben as teclas coma eventos.
 - `mod icon;`, desde o mantemento M9, tamén é privado: só o usa a xanela.
-- `mod taskbars;` e `mod dwm;`, desde a subfase 8.6, tamén son privados: só os usa a xanela, para as barras de tarefas que se ocultan ([`taskbars.rs`](#cratesmeiga-winsrctaskbarsrs)) e para o *cloak* e o marco de DWM ([`dwm.rs`](#cratesmeiga-winsrcdwmrs)). O programa sabe deles pola xanela: [`frame_rows`](#o-marco-de-dwm-en-windows-10-frame_rows-e-update_frame), por exemplo.
+- `mod taskbars;` e `mod dwm;`, desde a subfase 8.6, tamén son privados: só os usa o crate, para as barras de tarefas que se ocultan ([`taskbars.rs`](#cratesmeiga-winsrctaskbarsrs)) e para o *cloak* e o marco de DWM ([`dwm.rs`](#cratesmeiga-winsrcdwmrs)). O programa sabe deles pola xanela: [`frame_rows`](#o-marco-de-dwm-en-windows-10-frame_rows-e-update_frame), por exemplo.
 - **`HWND` e `HDC`.** O programa (`meiga`) recibe destes tipos de `meiga-win` e pásaos a `meiga-render`, que presenta o *framebuffer* na xanela. Publicalos eiquí permite que o programa os nomee sen depender de `windows-sys`. En `windows-sys`, os dous son o mesmo tipo, `*mut c_void`, un punteiro sen tipo: copialos é seguro, e só os usan as funcións de Windows, sempre dentro dos crates que teñen `unsafe`. Por iso o programa segue con `#![forbid(unsafe_code)]`. Desde a subfase 8.5, o programa nomea tamén `HWND` no seu *trait* `Wake`: a xanela que esperta o fío lector dunha sesión, que é a dona da xanela da súa consola ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs), [`Command`](#command)).
 - **`wide`.** As funcións de Windows que rematan en `W` (de *wide*) usan textos en UTF-16 rematados nun 0, como en C. Os textos de Rust son UTF-8 e levan a súa lonxitude, sen 0 ao final. `encode_utf16()` dá as unidades UTF-16 do texto, `.chain(Some(0))` engade o 0 ao final e `collect()` xúntaas nun `Vec<u16>`. Quen chama ten que manter o vector vivo mentres Windows usa o punteiro (`as_ptr()`). Ata a subfase 1.3 estaba en `window.rs`; desde a 1.4 está eiquí, porque tamén a usa `conpty.rs`. Desde a 5.1, úsaa tamén `folders.rs`, coa ruta de cada cartafol que le; e, desde a 5.4, as probas de `walk.rs`, coa ruta das entradas que marcan ocultas ou fóra do disco. Desde a 8.4, úsaa tamén `open.rs`, cos nomes das dúas DLL, o arquivo, os parámetros do Bloc de notas, a extensión do tipo e os textos da caixa de mensaxe; e, desde a 8.5, coa URI dunha páxina web e a ruta do arquivo dunha ligazón; e `link.rs`, coa ruta que le Windows e a extensión que lle pregunta. Desde a 8.6, úsana tamén `visibility.rs`, `taskbars.rs` e `dwm.rs`, cos nomes das DLL que cargan ou buscan, e `taskbars.rs`, co da mensaxe `TaskbarCreated`. Desde a 10.2, tamén `colors.rs`, co texto da mensaxe das cores de Windows. Con `pub(crate)`, véna todos os módulos do crate, pero non os outros crates.
 
@@ -1223,6 +1225,7 @@ const FRAME_TIMER_ID: usize = 1;
 - **Desde a subfase 9.2**, `CS_OWNDC`, o estilo da clase que lle dá á xanela un contexto de dispositivo propio ([`create`](#windowcreate)), tamén de `Win32_UI_WindowsAndMessaging`, unha *feature* que xa estaba.
 - **Desde o mantemento M9**, `Icons`, do módulo novo ([`icon.rs`](#cratesmeiga-winsrciconrs)), e `WM_GETICON`, a mensaxe que pide a icona, tamén de `Win32_UI_WindowsAndMessaging`.
 - **Desde a subfase 10.2**, `colors`, o módulo que sabe se unha mensaxe di que cambiaron as cores de Windows ([`colors.rs`](#cratesmeiga-winsrccolorsrs)). `WM_SETTINGCHANGE` xa estaba, desde a 8.6.
+- **Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md)**, `dialog`, con `Buttons` e `Kind`: as caixas de mensaxe ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)). O arquivo xa non importa `MessageBoxW`, `IDOK` nin as opcións `MB_…`, menos `MB_ICONERROR`, o son de `beep`. `rustfmt` reparte outra vez as liñas do `use` de `windows-sys`.
 
 ### `CUSTOM_FRAME` e `TOP_LEFT_CORNER`
 
@@ -1548,7 +1551,7 @@ Desde a subfase 8.6. **Se o usuario pode ver a xanela, aínda que non estea mini
   4. **A resposta**: se a visibilidade cambiou, coma nunha sesión xa bloqueada, coma di o comentario. Non dá o evento: quen chama xa o sabe, e mira entón a visibilidade.
 - **`stop_watching`**: deixa de seguilo, antes de que se destrúa a xanela, coma di o seu comentario: `Cell::take` saca o `Watch` e deixa `None`, e [`stop`](#seguir-a-xanela-watched-watch-e-cloak_changed) desfai o rexistro e quita o gancho. Chámana `WM_DESTROY`, cando a xanela aínda existe, coma quere Windows para o rexistro da sesión ([`window_proc`](#window_proc)), e o `Drop` da `Window` ([`WindowOptions` e `Window`](#windowoptions-e-window)); a segunda chamada xa non atopa nada.
 - **`session_changed`**: `WM_WTSSESSION_CHANGE`, a sesión do usuario cambiou, coma di `change`, o `wParam` da mensaxe, coma di o seu comentario: pregunta o estado outra vez (`of_session`), e, se Windows non o di, colle o que di o cambio ([`after`](#visibility-seen-after-e-of_session)). O *cloak* queda coma estaba.
-- **`cloak_changed`**: `WM_CLOAK`, o *cloak* da xanela cambiou: ao que di o `wParam` (`cloaked`), salvo que DWM diga outra cousa, coma di o seu comentario, e cando chega a mensaxe DWM xa o sabe ([`is_cloaked`](#dwmapidll-dwm-e-is_cloaked)). Así, un *cloak* e o seu contrario seguidos deixan a xanela coma está cando se tratan. A primeira vez carga `dwmapi.dll`; se non a pode cargar, ou DWM non responde, `unwrap_or` colle o do `wParam`. O bloqueo e a desconexión quedan coma estaban.
+- **`cloak_changed`**: `WM_CLOAK`, o *cloak* da xanela cambiou: ao que di o `wParam` (`cloaked`), salvo que DWM diga outra cousa, coma di o seu comentario, e cando chega a mensaxe DWM xa o sabe ([`is_cloaked`](#dwmapidll-dwm-is_cloaked-e-set_colors)). Así, un *cloak* e o seu contrario seguidos deixan a xanela coma está cando se tratan. A primeira vez carga `dwmapi.dll`; se non a pode cargar, ou DWM non responde, `unwrap_or` colle o do `wParam`. O bloqueo e a desconexión quedan coma estaban.
 - **`set_visibility`**: a xanela vese, ou non, coma di `visibility`; se cambiou, o *handler* sábeo, coma di o seu comentario. `Cell::replace` garda a nova e dá a de antes, e só se son distintas dá `VisibilityChanged`. Coma calquera evento, non chega mentres o *handler* corre, coma cunha caixa de mensaxe súa aberta, nin despois dun erro seu ([`State`](#state-e-installed-o-handler-dentro-do-window-procedure)): a xanela garda igual o que sabe, e o programa míraa cando se pecha a caixa.
 - **Só dentro de `run`.** As dúas mensaxes trátaas a parte do *window procedure* que ten o *handler* ([`window_proc`](#window_proc)): `session_changed` e `cloak_changed` reciben o `State`, que fai falta para dar o evento. Antes de `Shown` non chegan: a xanela aínda non se rexistrou.
 
@@ -2461,62 +2464,51 @@ Desde a subfase 1.8. A forma do punteiro do rato na área cliente: a frecha (`Ar
 
 ```rust
 pub fn confirm(&self, title: &str, text: &str) -> bool {
-    self.message_box(title, text, MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) == IDOK
+    self.message_box(title, text, Buttons::OkCancel)
 }
 ```
 
-Desde a subfase 1.8. Pregúntalle ao usuario, nunha caixa de mensaxe de Windows, se quere seguir, e devolve se escolleu *OK*. O programa úsaa antes de pegar varias liñas nun programa que non pediu o *bracketed paste*, onde cada liña podería executarse ao chegar ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Tecnoloxías › Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste), [Código › meiga › `clipboard.rs`](meiga.md#cratesmeigasrcclipboardrs)). Desde a subfase 8.5, úsaa tamén antes de abrir unha ligazón da saída a un arquivo que pode executar un programa ([`runs_program`](#se-o-arquivo-executa-un-programa-runs_program-dangerous_type-ask-e-dangerous_function)), coa súa ruta coma a le Windows, a que se abre ([`full_path`](#a-ruta-coma-a-le-windows-full_path)): só con *OK* se abre ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 5; [Código › meiga › `links.rs`](meiga.md#cratesmeigasrclinksrs)). Ata a 10.1, chamaba ela mesma a `MessageBoxW`; desde a 10.2, faino [`message_box`](#windowmessage_box), coas opcións que lle dá:
+Desde a subfase 1.8. Pregúntalle ao usuario, nunha caixa de mensaxe, se quere seguir, e devolve se escolleu *OK*. O programa úsaa antes de pegar varias liñas nun programa que non pediu o *bracketed paste*, onde cada liña podería executarse ao chegar ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Tecnoloxías › Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste), [Código › meiga › `clipboard.rs`](meiga.md#cratesmeigasrcclipboardrs)). Desde a subfase 8.5, úsaa tamén antes de abrir unha ligazón da saída a un arquivo que pode executar un programa ([`runs_program`](#se-o-arquivo-executa-un-programa-runs_program-dangerous_type-ask-e-dangerous_function)), coa súa ruta coma a le Windows, a que se abre ([`full_path`](#a-ruta-coma-a-le-windows-full_path)): só con *OK* se abre ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 5; [Código › meiga › `links.rs`](meiga.md#cratesmeigasrclinksrs)). Ata a 10.1, chamaba ela mesma a `MessageBoxW`; desde a 10.2, faino [`message_box`](#windowmessage_box); e, desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), a caixa é a de meiga, coas cores do tema ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)).
 
-| Opción | Que fai |
-|---|---|
-| `MB_OKCANCEL` | Os botóns *OK* e *Cancel*, no idioma de Windows. |
-| `MB_ICONWARNING` | A icona de aviso. |
-| `MB_DEFBUTTON2` | O botón escollido é o segundo, *Cancel*: Intro non pega nada, e desde a 8.5 tampouco abre o arquivo dunha ligazón. |
-
+- **`Buttons::OkCancel`**: os botóns *OK* e *Cancel*, co segundo escollido. Intro non pega nada, e desde a 8.5 tampouco abre o arquivo dunha ligazón.
 - **Con dona.** Ao contrario que a de [`show_error`](#is_remote_session-e-show_error), esta caixa ten dona, a xanela (`self.handle`): vai diante dela, e o usuario ten que responder antes de seguir na xanela.
-- **A resposta.** `MessageBoxW` devolve o botón escollido, `IDOK` ou `IDCANCEL`; Esc e o botón de pechar da caixa tamén dan `IDCANCEL`. Se falla, devolve 0. `confirm` só devolve `true` con `IDOK`.
-- **O seu bucle de mensaxes.** `MessageBoxW` non volta ata que se pecha a caixa, e mentres tanto o seu propio bucle de mensaxes reparte tamén as da xanela. Os seus eventos non chegan ao *handler*, que está esperando por esta chamada: pérdense, coma di a documentación da función. Cales son, e como o compensa o programa, explícase en [`State`](#state-e-installed-o-handler-dentro-do-window-procedure). Só `MouseLeft` chega despois, ao pecharse a caixa, se o punteiro está entón fóra da xanela ([`message_box`](#windowmessage_box)).
+- **A resposta.** `true` só con *OK*. Con *Cancel*, con Esc ou co botón de pechar da caixa, `false`.
+- **O seu bucle de mensaxes.** A chamada non volta ata que se pecha a caixa, e mentres tanto o seu propio bucle de mensaxes reparte tamén as da xanela. Os seus eventos non chegan ao *handler*, que está esperando por esta chamada: pérdense, coma di a documentación da función. Cales son, e como o compensa o programa, explícase en [`State`](#state-e-installed-o-handler-dentro-do-window-procedure). Só `MouseLeft` chega despois, ao pecharse a caixa, se o punteiro está entón fóra da xanela ([`message_box`](#windowmessage_box)).
 
 ### `Window::alert`
 
 ```rust
 pub fn alert(&self, title: &str, text: &str) {
-    self.message_box(title, text, MB_OK | MB_ICONWARNING);
+    self.message_box(title, text, Buttons::Ok);
 }
 ```
 
-Desde a subfase 2.5. Mostra un texto nunha caixa de mensaxe de Windows co botón *OK*, diante da xanela, e non volta ata que o usuario a pecha. O programa úsaa unha vez, ao recibir [`Shown`](#event-e-mousebutton), para os erros do arquivo de configuración, se os hai: co título «meiga», a ruta do arquivo, unha liña por erro, como moito 20 e despois cantos quedan, e o que fixo meiga con eles ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 8, [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Desde a subfase 8.4, úsaa tamén cando a xanela recupera o foco e rele `config.toml`, para os seus problemas, coma ao arrancar; e cando non pode crear `config.toml` para abrilo, ou o fío que o abre ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 5; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). A caixa que di que nin o programa do tipo nin o Bloc de notas puideron abrilo non é esta, senón unha sen dona, do fío que o abre ([`open`](#abrir-open-open_link-on_its_thread-e-open_now)). Desde a subfase 8.5, úsaa tamén para unha ligazón da saída que meiga non abre, co motivo e a URI, e cando non pode crear o fío que abre unha ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 4; [Código › meiga › `links.rs`](meiga.md#cratesmeigasrclinksrs)); a que di que Windows non puido abrir a ligazón, ou que o seu arquivo non está, é tamén a do fío que a abre ([`open_link`](#abrir-open-open_link-on_its_thread-e-open_now)).
+Desde a subfase 2.5. Mostra un texto nunha caixa de mensaxe co botón *OK*, diante da xanela, e non volta ata que o usuario a pecha. O programa úsaa unha vez, ao recibir [`Shown`](#event-e-mousebutton), para os erros do arquivo de configuración, se os hai: co título «meiga», a ruta do arquivo, unha liña por erro, como moito 20 e despois cantos quedan, e o que fixo meiga con eles ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 8, [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Desde a subfase 8.4, úsaa tamén cando a xanela recupera o foco e rele `config.toml`, para os seus problemas, coma ao arrancar; e cando non pode crear `config.toml` para abrilo, ou o fío que o abre ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 5; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). A caixa que di que nin o programa do tipo nin o Bloc de notas puideron abrilo non é esta, senón unha sen dona, do fío que o abre ([`open`](#abrir-open-open_link-on_its_thread-e-open_now)). Desde a subfase 8.5, úsaa tamén para unha ligazón da saída que meiga non abre, co motivo e a URI, e cando non pode crear o fío que abre unha ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 4; [Código › meiga › `links.rs`](meiga.md#cratesmeigasrclinksrs)); a que di que Windows non puido abrir a ligazón, ou que o seu arquivo non está, é tamén a do fío que a abre ([`open_link`](#abrir-open-open_link-on_its_thread-e-open_now)).
 
-| Opción | Que fai |
-|---|---|
-| `MB_OK` | Un só botón, *OK*, no idioma de Windows. |
-| `MB_ICONWARNING` | A icona de aviso, coma na de `confirm`: meiga segue, pero ignorou o que estaba mal. |
-
+- **`Buttons::Ok`**: un só botón, *OK*. A icona é a de aviso, coma na de `confirm`: meiga segue, pero ignorou o que estaba mal.
 - **Coma `confirm`.** É a mesma chamada, con outros botóns e sen resposta: desde a 10.2, unha soa función para as dúas, [`message_box`](#windowmessage_box). A caixa ten dona, a xanela: vai diante dela, e o usuario ten que pechala antes de seguir na xanela.
 - **O seu bucle de mensaxes.** Mentres está aberta, os eventos da xanela non chegan ao *handler*, que está esperando por esta chamada, coma di a documentación da función e coma coa caixa de `confirm`. Ao pecharse, o programa compénsao igual: a xanela pinta todo outra vez, e mostra o que escribiu mentres tanto o programa da primeira tab, que xa corre ([`State`](#state-e-installed-o-handler-dentro-do-window-procedure), [Código › meiga › `respond`](meiga.md#respond-o-que-pide-a-vista)).
-- **Non devolve nada.** Só hai un botón, e o programa segue igual se a caixa se pecha con el, con Esc ou co botón de pechar da caixa, ou se `MessageBoxW` falla e devolve 0.
-- **O botón é `IDCANCEL`.** Nunha caixa só con *OK*, Windows dálle ao botón o identificador 2, `IDCANCEL`, e non o 1, `IDOK`: así a pecha tamén Esc, que lle envía á caixa un `WM_COMMAND` con `IDCANCEL`, e `MessageBoxW` devolve igual `IDOK`. Un `WM_COMMAND` con `IDOK` non fai nada. Atopouno unha comprobación a man, que pechaba a caixa enviándolle `IDOK`: a caixa seguía aberta, e meiga parecía bloqueada, porque o seu fío estaba no bucle da caixa. [`tools/check-profiles.ps1`](ferramentas.md#toolscheck-profilesps1) preme o botón co identificador que ten (`GetDlgCtrlID`).
+- **Non devolve nada.** Só hai un botón, e o programa segue igual se a caixa se pecha con el, con Esc ou co botón de pechar da caixa.
+- **O botón é `IDCANCEL`.** Nunha caixa só con *OK*, o botón ten o identificador 2, `IDCANCEL`, e non o 1, `IDOK`, coma na de `MessageBoxW`: así a pecha tamén Esc, que lle envía á caixa un `WM_COMMAND` con `IDCANCEL`. Un `WM_COMMAND` con `IDOK` non fai nada. Atopouno unha comprobación a man, que pechaba a caixa enviándolle `IDOK`: a caixa seguía aberta, e meiga parecía bloqueada, porque o seu fío estaba no bucle da caixa. [`tools/check-profiles.ps1`](ferramentas.md#toolscheck-profilesps1) preme o botón co identificador que ten (`GetDlgCtrlID`).
 - **E `show_error`.** A caixa de [`show_error`](#is_remote_session-e-show_error) tamén ten só *OK*, pero coa icona de erro e sen dona, porque se pode mostrar sen a xanela: meiga non segue. A de `alert` é un aviso, cunha xanela que segue funcionando detrás.
 
 ### `Window::message_box`
 
 ```rust
-fn message_box(&self, title: &str, text: &str, style: u32) -> i32 {
-    let title = wide(title);
-    let text = wide(text);
-    let button = unsafe { MessageBoxW(self.handle, text.as_ptr(), title.as_ptr(), style) };
+fn message_box(&self, title: &str, text: &str, buttons: Buttons) -> bool {
+    let accepted = dialog::show(self.handle, title, text, buttons, Kind::Warning);
     // The pointer may have left the window while the box was open, and
     // the handler did not learn it: the button that it was over would
     // stay lit until it came back. If it is elsewhere, Windows tells it
     // now.
     self.track_mouse_leave();
-    button
+    accepted
 }
 ```
 
-Desde a subfase 10.2. Abre a caixa de [`confirm`](#windowconfirm) e a de [`alert`](#windowalert), agarda a que se peche e devolve o botón que a pechou. Só cambian nos botóns e na icona, que van en `style`.
+Desde a subfase 10.2. Abre a caixa de [`confirm`](#windowconfirm) e a de [`alert`](#windowalert), agarda a que se peche e devolve se o usuario escolleu *OK* en vez de *Cancel*. Só cambian nos botóns, que van en `buttons`. Ata o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), chamaba a `MessageBoxW`, coas opcións en `style`, e devolvía o botón.
 
-- **Os textos** van en UTF-16 rematado en 0 (ver [`lib.rs`](#cratesmeiga-winsrclibrs)), e viven ata o final da función, despois da chamada. Dío o comentario `// SAFETY:`, que o extracto omite, e tamén que a xanela é deste fío.
+- **[`dialog::show`](#set_ui-show-e-native)** abre a caixa, con esta xanela de dona (`self.handle`) e a icona de aviso (`Kind::Warning`).
 - **O punteiro xa non está.** Para premer na caixa, o punteiro adoita saír da xanela, e Windows avisa entón. Pero o *handler* está esperando pola caixa, e ese aviso pérdese, coma os outros eventos ([`State`](#state-e-installed-o-handler-dentro-do-window-procedure)). Ata a 10.1, o botón da barra que abrira a caixa quedaba resaltado ata que o punteiro voltaba pasar pola xanela.
 - **Pídese outra vez.** Ao pecharse a caixa, [`track_mouse_leave`](#windowtrack_mouse_leave) pide o aviso de novo. Se o punteiro está fóra, Windows avisa no momento, e `MouseLeft` chega en canto o *handler* remata co evento que abriu a caixa. Se está na xanela, chega cando saia: un aviso de máis non cambia nada.
 - **Como se comproba.** Na CI da 10.2 atopouno [`check-mode.ps1`](ferramentas.md#toolscheck-modeps1), que preme no botón do modo co `config.toml` aberto noutro programa: meiga avisa cunha caixa, e ao pechala, o botón ten que ter outra vez a cor da barra.
@@ -2654,26 +2646,21 @@ Se o programa corre nunha sesión de Escritorio remoto. Pode cambiar mentres cor
 
 ```rust
 pub fn show_error(title: &str, text: &str) {
-    let title = wide(title);
-    let text = wide(text);
+    // A WM_QUIT waiting in the queue, posted when the window was destroyed,
+    // would close the message box at once: its message loop ends when it
+    // finds one. Take it out while the box is shown, and post it again
+    // after.
     let mut quit = MSG::default();
     let pending =
         unsafe { PeekMessageW(&mut quit, ptr::null_mut(), WM_QUIT, WM_QUIT, PM_REMOVE) } != 0;
-    unsafe {
-        MessageBoxW(
-            ptr::null_mut(),
-            text.as_ptr(),
-            title.as_ptr(),
-            MB_OK | MB_ICONERROR,
-        )
-    };
+    dialog::show(ptr::null_mut(), title, text, Buttons::Ok, Kind::Error);
     if pending {
         unsafe { PostQuitMessage(quit.wParam as i32) };
     }
 }
 ```
 
-Mostra unha caixa de mensaxe co botón Aceptar (`MB_OK`) e a icona de erro (`MB_ICONERROR`). `|` combina as dúas opcións, que son bits dun mesmo número. Non ten xanela dona (`ptr::null_mut()`), porque se pode mostrar cando a xanela de meiga aínda non existe ou xa non existe. A función non volta ata que o usuario a pecha.
+Mostra unha caixa de mensaxe co botón *OK* (`Buttons::Ok`) e a icona de erro (`Kind::Error`), desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md) a de [`dialog.rs`](#cratesmeiga-winsrcdialogrs). Non ten xanela dona (`ptr::null_mut()`), porque se pode mostrar cando a xanela de meiga aínda non existe ou xa non existe. A función non volta ata que o usuario a pecha. Se meiga falla antes de ler a configuración, aínda non hai tema, e a caixa leva as cores do tema por defecto.
 
 - **O `WM_QUIT` pendente.** A caixa ten o seu propio bucle de mensaxes, que remata en canto atopa un `WM_QUIT`. Se meiga falla ao arrancar, a xanela destrúese antes de mostrar o erro (o `Drop` de `Window`), e `WM_DESTROY` deixa un `WM_QUIT` na cola: a caixa pecharíase soa, sen que se vise. Por iso, antes de mostrala, `PeekMessageW` saca o `WM_QUIT` que haxa (o filtro de `WM_QUIT` a `WM_QUIT` só colle esa mensaxe) e, despois, `PostQuitMessage` publícao outra vez co mesmo código, que vai no seu `wParam`. Comprobouse cunha copia de meiga que falla despois de crear a xanela: sen isto, remataba co código 1 sen mostrar nada.
 
@@ -2930,7 +2917,7 @@ fn check(&self, result: Result<(), HandlerError>) {
 ```
 
 - **Mensaxes dentro doutras.** Algunhas funcións de Windows envían mensaxes á xanela e esperan a resposta: `ReleaseCapture`, `SetWindowPos`, `DestroyWindow`… Se o *handler* chama a unha delas, o *window procedure* recibe a nova mensaxe **mentres o *handler* aínda está a traballar**. Darlle outra referencia `&mut` ao *handler* nese momento sería un erro de memoria que Rust prohíbe. `try_borrow_mut` detecta o caso, e esa mensaxe non se entrega. Por iso o *trait* `Handler` advirte de que non se chamen esas funcións desde o *handler*. Pódese facer cando ese evento non fai falta: desde a subfase 1.8, o programa solta o rato desde o *handler* ([`release_mouse`](#a-captura-do-rato-e-o-repintado)), e o `WM_CAPTURECHANGED` que envía `ReleaseCapture` pérdese así. Deste xeito, `CaptureLost` só chega cando a captura remata fóra das chamadas ao *handler*: por exemplo, cando outra xanela colle o rato.
-- **Unha caixa de mensaxe dentro do *handler*.** Desde a subfase 1.8, o *handler* tamén abre a caixa que pregunta antes de pegar ([`confirm`](#windowconfirm)) e, desde a 2.5, a que mostra os erros da configuración ([`alert`](#windowalert)), e `MessageBoxW` non volta ata que se pecha. Mentres tanto, a xanela segue recibindo mensaxes, as que lle envía Windows e as da cola, que reparte o bucle de mensaxes da caixa: o *window procedure* recíbeas dentro da chamada ao *handler*, `try_borrow_mut` falla, e os seus eventos pérdense. Así, o *handler* non recibe:
+- **Unha caixa de mensaxe dentro do *handler*.** Desde a subfase 1.8, o *handler* tamén abre a caixa que pregunta antes de pegar ([`confirm`](#windowconfirm)) e, desde a 2.5, a que mostra os erros da configuración ([`alert`](#windowalert)), e a chamada non volta ata que se pecha. Mentres tanto, a xanela segue recibindo mensaxes, as que lle envía Windows e as da cola, que reparte o bucle de mensaxes da caixa: o *window procedure* recíbeas dentro da chamada ao *handler*, `try_borrow_mut` falla, e os seus eventos pérdense. Así, o *handler* non recibe:
   - as teclas nin os botóns do rato que soben coa caixa aberta, coma a tecla ou o botón que a abriu: van á caixa ou, se chegan á xanela, pérdense;
   - `WM_KILLFOCUS` nin `WM_SETFOCUS`: a caixa colle o foco e, ao pecharse, devólvello á xanela, así que os dous avisos pérdense xuntos;
   - `WM_CAPTURECHANGED`: ao abrirse a caixa, Windows envíalle á xanela `WM_CANCELMODE`, e `DefWindowProcW` solta a captura do rato;
@@ -4378,7 +4365,7 @@ const RETRIES: [Duration; 4] = [
 
 ```rust
 pub fn read_text(window: &Window) -> Result<Option<String>, Error> {
-    let _open = Open::new(window)?;
+    let _open = Open::new(window.handle())?;
     // SAFETY: the clipboard is open. The data belongs to it, and stays
     // valid while it is open.
     let data = unsafe { GetClipboardData(CF_UNICODETEXT) };
@@ -4415,10 +4402,14 @@ Paso a paso:
 - O texto vén coma o garda Windows, con CR LF ao final das liñas: ao pegar, o filtro converte cada fin de liña nun CR ([Tecnoloxías › Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste), [Código › meiga-core › `paste.rs`](meiga-core.md#cratesmeiga-coresrcpasters)).
 - `GetClipboardData` devolve un `HANDLE`, e `GlobalLock` recibe un `HGLOBAL`: en `windows-sys` son o mesmo tipo, un punteiro sen tipo.
 
-### `write_text` e `units`
+### `write_text`, `write_text_of` e `units`
 
 ```rust
 pub fn write_text(window: &Window, text: &str) -> Result<(), Error> {
+    write_text_of(window.handle(), text)
+}
+
+pub(crate) fn write_text_of(window: HWND, text: &str) -> Result<(), Error> {
     let units = units(text);
     // SAFETY: GlobalAlloc has no preconditions. It returns null on failure.
     let memory = Global(unsafe { GlobalAlloc(GMEM_MOVEABLE, units.len() * 2) });
@@ -4452,6 +4443,8 @@ pub fn write_text(window: &Window, text: &str) -> Result<(), Error> {
     Ok(())
 }
 ```
+
+`write_text` é para a xanela de meiga. Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), o traballo faino `write_text_of`, para calquera xanela deste fío: tamén unha caixa de mensaxe, cuxo texto copia Ctrl+C ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)).
 
 Paso a paso:
 
@@ -4489,12 +4482,12 @@ fn units(text: &str) -> Vec<u16> {
 struct Open;
 
 impl Open {
-    fn new(window: &Window) -> Result<Self, Error> {
+    fn new(window: HWND) -> Result<Self, Error> {
         let mut retries = RETRIES.iter();
         loop {
             // SAFETY: the window is of this thread, and stays while the
             // clipboard is open.
-            if unsafe { OpenClipboard(window.handle()) } != 0 {
+            if unsafe { OpenClipboard(window) } != 0 {
                 return Ok(Self);
             }
             match retries.next() {
@@ -9988,18 +9981,17 @@ use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MessageBoxW, SW_SHOWNORMAL,
-};
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+use crate::dialog::{self, Buttons, Kind};
 use crate::link::{full_path, runs_program};
 use crate::wide;
 ```
 
 - De `std`: `CStr`, o nome dunha función para `GetProcAddress`, e `c_void`, os punteiros sen tipo de COM, de `SHELLEXECUTEINFOW` e, desde a 8.5, dos elementos do shell; `Path`, coa que se le a extensión do arquivo; `OnceLock`, que garda as funcións despois de buscalas a primeira vez; `io`, os erros; `mem`, o tamaño da estrutura e a firma das funcións; `ptr`, os punteiros nulos; desde a 8.5, `slice`, co que se le o texto que dá `SHGetNameFromIDList`; e `thread`, o fío.
 - De `meiga-core`, desde a 8.5, `Target`: o que abre unha ligazón, unha páxina web ou un arquivo ([Código › meiga-core › `link.rs`](meiga-core.md#cratesmeiga-coresrclinkrs)).
-- De `windows-sys`: `HWND`, a xanela dona de `SHELLEXECUTEINFOW`, que vai nula; a carga das DLL; e a caixa de mensaxe e como se mostra a xanela do programa. Todas en *features* que xa estaban ([`Cargo.toml`](#cratesmeiga-wincargotoml)).
-- De `crate`, `wide`, que pasa os textos a UTF-16 ([`lib.rs`](#cratesmeiga-winsrclibrs)); e, desde a 8.5, de [`link.rs`](#cratesmeiga-winsrclinkrs), `full_path`, a ruta dun arquivo coma a le Windows, e `runs_program`, se un arquivo pode executar un programa.
+- De `windows-sys`: `HWND`, a xanela dona de `SHELLEXECUTEINFOW`, que vai nula; a carga das DLL; e como se mostra a xanela do programa. Todas en *features* que xa estaban ([`Cargo.toml`](#cratesmeiga-wincargotoml)).
+- De `crate`, `wide`, que pasa os textos a UTF-16 ([`lib.rs`](#cratesmeiga-winsrclibrs)); desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), `dialog`, a caixa de mensaxe ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)); e, desde a 8.5, de [`link.rs`](#cratesmeiga-winsrclinkrs), `full_path`, a ruta dun arquivo coma a le Windows, e `runs_program`, se un arquivo pode executar un programa.
 
 ### COM no fío: `CoInitializeEx`, `CoUninitialize`, `CoTaskMemFree` e `COINIT`
 
@@ -10101,18 +10093,9 @@ fn on_its_thread(
         .name("meiga open".to_owned())
         .spawn(move || {
             if let Err(error) = work(&what) {
-                let text = wide(&format!("meiga could not open {what}:\n\n{error}"));
-                let title = wide(&title);
-                // SAFETY: both strings are null-terminated and outlive the
-                // call. Without an owner, the box comes to the front itself.
-                unsafe {
-                    MessageBoxW(
-                        ptr::null_mut(),
-                        text.as_ptr(),
-                        title.as_ptr(),
-                        MB_OK | MB_ICONWARNING | MB_SETFOREGROUND,
-                    )
-                };
+                let text = format!("meiga could not open {what}:\n\n{error}");
+                // Without an owner, the box comes to the front itself.
+                dialog::show(ptr::null_mut(), &title, &text, Buttons::Ok, Kind::Warning);
             }
         })
         .map(drop)
@@ -10140,7 +10123,7 @@ fn open_now(path: &str, notepad: &str) -> io::Result<()> {
 - **O traballo**, unha clausura que se chama unha vez (`FnOnce`) co texto, e devolve se puido: `open_now`, `shell_execute` ou `open_item`. Vai a outro fío, así que ten que poder ir a el (`Send`), e non pode prestar nada de quen chama (`'static`): por iso `open` e `open_link` lle moven o que levan.
 - **O fío**, «meiga open», coma o `folder reader` dos cartafoles ([O fío](#o-fío-reading-spawn-e-spawn_with)): así se ve nun depurador. Leva o texto e o título, copiados (`to_owned`) e movidos a el (`move`), e o traballo. `.map(drop)` solta o seu `JoinHandle`, así que ninguén o agarda: remata só, despois de abrir o arquivo ou a ligazón, ou de que se peche a súa caixa; se meiga sae antes, Windows remata o fío co proceso.
 - **O erro do fío.** `thread::Builder::spawn`, ao contrario ca `thread::spawn`, devolve un erro en vez de parar o programa, se Windows non pode crear o fío. O programa dío entón nunha caixa da xanela ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs) e [`links.rs`](meiga.md#cratesmeigasrclinksrs)).
-- **A caixa**, se o traballo falla: «meiga could not open», o arquivo ou a ligazón, unha liña baleira e o erro. Dunha páxina web, a súa URI; do arquivo dunha ligazón, a súa ruta, e non a URI. Coa icona de aviso, coma a de [`alert`](#windowalert), pero sen dona (`ptr::null_mut()`), coma a de [`show_error`](#is_remote_session-e-show_error): é doutro fío, e a xanela, que non a agarda, segue funcionando. `MB_SETFOREGROUND` pona diante, coma di o comentario de `SAFETY`, porque sen dona ninguén a traería. O título dáo o programa, «meiga». Dun arquivo dunha ligazón que non está, o erro é o de Windows, coma `The system cannot find the file specified. (os error 2)` nun Windows en inglés; dun que executa un programa e do que non se preguntou, o de [`item_to_open`](#o-arquivo-dunha-ligazón-open_item-e-item_to_open).
+- **A caixa**, se o traballo falla: «meiga could not open», o arquivo ou a ligazón, unha liña baleira e o erro. Dunha páxina web, a súa URI; do arquivo dunha ligazón, a súa ruta, e non a URI. Coa icona de aviso, coma a de [`alert`](#windowalert), pero sen dona (`ptr::null_mut()`), coma a de [`show_error`](#is_remote_session-e-show_error): é doutro fío, e a xanela, que non a agarda, segue funcionando. Sen dona, a caixa ponse diante ela mesma, coma di o comentario, porque ninguén a traería. Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), é a de [`dialog.rs`](#cratesmeiga-winsrcdialogrs), coas cores do tema. O título dáo o programa, «meiga». Dun arquivo dunha ligazón que non está, o erro é o de Windows, coma `The system cannot find the file specified. (os error 2)` nun Windows en inglés; dun que executa un programa e do que non se preguntou, o de [`item_to_open`](#o-arquivo-dunha-ligazón-open_item-e-item_to_open).
 
 **`open_now`** abre o arquivo coma `open`, neste fío, e agarda a que arranque o seu programa, coma di o seu comentario. Paso a paso:
 
@@ -11445,7 +11428,7 @@ Tres probas, sen Windows nin fío:
 
 ## `crates/meiga-win/src/dwm.rs`
 
-Desde a subfase 8.6: **o que meiga lle pregunta a DWM**, cuxa `dwmapi.dll` só carga cando a necesita, coma di o comentario do módulo: se unha xanela está agochada, coma noutro escritorio virtual ([`visibility.rs`](#cratesmeiga-winsrcvisibilityrs)); e, en Windows 10, o marco que entra na parte de arriba da área cliente dunha xanela coa barra de título de meiga ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 1 e 7).
+Desde a subfase 8.6: **o que meiga lle pregunta a DWM**, cuxa `dwmapi.dll` só carga cando a necesita, coma di o comentario do módulo: se unha xanela está agochada, coma noutro escritorio virtual ([`visibility.rs`](#cratesmeiga-winsrcvisibilityrs)); e, en Windows 10, o marco que entra na parte de arriba da área cliente dunha xanela coa barra de título de meiga ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 1 e 7). Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), tamén lle pide as cores da barra de título dunha caixa de mensaxe ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)).
 
 O comentario do módulo explica tamén o marco:
 
@@ -11459,6 +11442,7 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::{mem, ptr};
 
+use meiga_core::theme::Ui;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
@@ -11467,26 +11451,34 @@ use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows_sys::Win32::UI::HiDpi::AdjustWindowRectExForDpi;
 use windows_sys::Win32::UI::WindowsAndMessaging::WS_OVERLAPPEDWINDOW;
 
+use crate::dialog::colorref;
 use crate::wide;
 ```
 
 - De `std`: `c_void`, o valor que enche `DwmGetWindowAttribute`; `OnceLock`, as funcións de `dwmapi.dll` e a resposta de `draws_no_top_border`, unha vez por proceso; `mem`, as firmas (`transmute`) e a estrutura a ceros (`zeroed`); e `ptr`, os punteiros nulos.
 - De `windows-sys`, todo en *features* que o crate xa usaba ([`Cargo.toml`](#cratesmeiga-wincargotoml)): `HWND` e `RECT`; a carga de `dwmapi.dll` e a busca de `ntdll.dll`, que xa está cargada (`GetModuleHandleW`), de `Win32_System_LibraryLoader`; `OSVERSIONINFOW`, a versión de Windows, de `Win32_System_SystemInformation`; `AdjustWindowRectExForDpi`, o marco a un DPI, de `Win32_UI_HiDpi`; e `WS_OVERLAPPEDWINDOW`, o estilo dunha xanela normal, de `Win32_UI_WindowsAndMessaging`. As funcións de `dwmapi.dll` están en `Win32_Graphics_Dwm`, que o crate non usa, e `RtlGetVersion`, en `Wdk_System_SystemServices`: o módulo búscaas el mesmo.
-- De `crate`, `wide`, cos nomes de `dwmapi.dll` e de `ntdll.dll` ([`lib.rs`](#cratesmeiga-winsrclibrs)).
+- De `crate`, `wide`, cos nomes de `dwmapi.dll` e de `ntdll.dll` ([`lib.rs`](#cratesmeiga-winsrclibrs)); e, desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md), `colorref`, unha cor coma a quere Windows ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)), e, de `meiga-core`, `Ui`, as cores da xanela no tema.
 
 ### As constantes e as firmas: `DWMWA_CLOAKED`, `WINDOWS_11`, `Dwm` e `Margins`
 
 ```rust
 const DWMWA_CLOAKED: u32 = 14;
 
+const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+const DWMWA_BORDER_COLOR: u32 = 34;
+const DWMWA_CAPTION_COLOR: u32 = 35;
+const DWMWA_TEXT_COLOR: u32 = 36;
+
 const WINDOWS_11: u32 = 22_000;
 
 struct Dwm {
     attribute: AttributeFn,
+    set_attribute: SetAttributeFn,
     extend: ExtendFn,
 }
 
 type AttributeFn = unsafe extern "system" fn(HWND, u32, *mut c_void, u32) -> i32;
+type SetAttributeFn = unsafe extern "system" fn(HWND, u32, *const c_void, u32) -> i32;
 type ExtendFn = unsafe extern "system" fn(HWND, *const Margins) -> i32;
 type VersionFn = unsafe extern "system" fn(*mut OSVERSIONINFOW) -> i32;
 type AnyFn = unsafe extern "system" fn() -> isize;
@@ -11503,13 +11495,15 @@ struct Margins {
 | Nome | Que é |
 |---|---|
 | `DWMWA_CLOAKED` | O atributo de `DwmGetWindowAttribute` que di se DWM agocha a xanela, e por que, coma di o seu comentario: 14, do `DWMWINDOWATTRIBUTE` de `dwmapi.h`. Está en `Win32_Graphics_Dwm`, que o crate non usa. |
+| `DWMWA_USE_IMMERSIVE_DARK_MODE` | Se a barra de título é a escura de Windows, desde Windows 10 2004: 20. |
+| `DWMWA_BORDER_COLOR`, `DWMWA_CAPTION_COLOR` e `DWMWA_TEXT_COLOR` | As cores do bordo, da barra de título e do seu texto, desde Windows 11: 34, 35 e 36. |
 | `WINDOWS_11` | A primeira compilación de Windows 11, 22000, coma di o seu comentario: o seu DWM debuxa o bordo de arriba dunha xanela sen o marco de Windows alí. As anteriores son as de Windows 10, tamén a de Windows Server 2022, a 20348 (ADR 0057, contexto). |
-| `Dwm` | As dúas funcións de `dwmapi.dll` que usa meiga, coma di o seu comentario. |
-| `AttributeFn`, `ExtendFn` e `VersionFn` | As firmas de `DwmGetWindowAttribute`, de `DwmExtendFrameIntoClientArea` e de `RtlGetVersion`, de `ntdll.dll`, coma din os seus comentarios: as dúas primeiras devolven un `HRESULT`, e a terceira un `NTSTATUS`, dous `i32` que son negativos cando fallan. |
+| `Dwm` | As tres funcións de `dwmapi.dll` que usa meiga, coma di o seu comentario. |
+| `AttributeFn`, `SetAttributeFn`, `ExtendFn` e `VersionFn` | As firmas de `DwmGetWindowAttribute`, de `DwmSetWindowAttribute`, de `DwmExtendFrameIntoClientArea` e de `RtlGetVersion`, de `ntdll.dll`, coma din os seus comentarios: as tres primeiras devolven un `HRESULT`, e a última un `NTSTATUS`, dous `i32` que son negativos cando fallan. |
 | `AnyFn` | O que dá `GetProcAddress`, coma en `visibility.rs`. |
 | `Margins` | O `MARGINS` de `uxtheme.h`: canto entra o marco en cada lado da área cliente, coma di o seu comentario, na orde de C, esquerda, dereita, arriba e abaixo (`#[repr(C)]`). Está en `Win32_UI_Controls`, que o crate non usa. |
 
-### `dwmapi.dll`: `dwm` e `is_cloaked`
+### `dwmapi.dll`: `dwm`, `is_cloaked` e `set_colors`
 
 ```rust
 fn dwm() -> Option<&'static Dwm> {
@@ -11525,16 +11519,18 @@ fn dwm() -> Option<&'static Dwm> {
         }
         // The module is never freed: the functions point into it.
         // SAFETY: the module is loaded, and the names are null-terminated.
-        let (attribute, extend) = unsafe {
+        let (attribute, set_attribute, extend) = unsafe {
             (
                 GetProcAddress(module, c"DwmGetWindowAttribute".as_ptr().cast())?,
+                GetProcAddress(module, c"DwmSetWindowAttribute".as_ptr().cast())?,
                 GetProcAddress(module, c"DwmExtendFrameIntoClientArea".as_ptr().cast())?,
             )
         };
-        // SAFETY: dwmapi.h declares both functions with these signatures.
+        // SAFETY: dwmapi.h declares the functions with these signatures.
         unsafe {
             Some(Dwm {
                 attribute: mem::transmute::<AnyFn, AttributeFn>(attribute),
+                set_attribute: mem::transmute::<AnyFn, SetAttributeFn>(set_attribute),
                 extend: mem::transmute::<AnyFn, ExtendFn>(extend),
             })
         }
@@ -11557,10 +11553,36 @@ pub(crate) fn is_cloaked(window: HWND) -> Option<bool> {
     };
     (result >= 0).then_some(cloaked != 0)
 }
+
+pub(crate) fn set_colors(window: HWND, ui: &Ui) {
+    let Some(dwm) = dwm() else {
+        return;
+    };
+    let dark = ui.bar.luminance() < ui.tab_text.luminance();
+    for (attribute, value) in [
+        (DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark)),
+        (DWMWA_BORDER_COLOR, colorref(ui.border)),
+        (DWMWA_CAPTION_COLOR, colorref(ui.bar)),
+        (DWMWA_TEXT_COLOR, colorref(ui.tab_text)),
+    ] {
+        // SAFETY: the function has the signature of dwmapi.h, and `value`,
+        // which outlives the call, is the BOOL or the COLORREF that each
+        // attribute takes, both of 4 bytes.
+        unsafe {
+            (dwm.set_attribute)(
+                window,
+                attribute,
+                (&raw const value).cast(),
+                size_of::<u32>() as u32,
+            )
+        };
+    }
+}
 ```
 
-- **`dwm`**: `dwmapi.dll`, que carga a primeira chamada, ou `None` se non pode, coma di o seu comentario; coma [`wts`](#wtsapi32dll-wts-wts-system_library-e-function) en `visibility.rs`, cun `OnceLock` coa estrutura enteira, e `LoadLibraryExW` só no cartafol do sistema. A DLL nunca se solta, coma di o comentario: as funcións apuntan a ela. `GetProcAddress` busca as dúas, e `?` dá `None` se falta algunha. A primeira chamada vén da xanela: co primeiro `WM_CLOAK`, ou, en Windows 10 coa barra de título de meiga, ao creala ([`update_frame`](#o-marco-de-dwm-en-windows-10-frame_rows-e-update_frame)).
+- **`dwm`**: `dwmapi.dll`, que carga a primeira chamada, ou `None` se non pode, coma di o seu comentario; coma [`wts`](#wtsapi32dll-wts-wts-system_library-e-function) en `visibility.rs`, cun `OnceLock` coa estrutura enteira, e `LoadLibraryExW` só no cartafol do sistema. A DLL nunca se solta, coma di o comentario: as funcións apuntan a ela. `GetProcAddress` busca as tres, e `?` dá `None` se falta algunha. A primeira chamada vén da xanela: co primeiro `WM_CLOAK`, ou, en Windows 10 coa barra de título de meiga, ao creala ([`update_frame`](#o-marco-de-dwm-en-windows-10-frame_rows-e-update_frame)).
 - **`is_cloaked`**: se DWM agocha `window`, coma noutro escritorio virtual, ou `None` se non o di, coma di o seu comentario. [`DwmGetWindowAttribute`](https://learn.microsoft.com/windows/win32/api/dwmapi/nf-dwmapi-dwmgetwindowattribute) con `DWMWA_CLOAKED` enche un `DWORD`: 0 se a xanela non está agochada, e se non, por que, coma `DWM_CLOAKED_SHELL` (2), o do shell, que agocha as xanelas doutro escritorio virtual. `&raw mut cloaked` dá o punteiro sen facer unha referencia, e `cast` pásao a `*mut c_void`. Un `HRESULT` negativo é un fallo: `None`. Chámao a xanela con cada `WM_CLOAK` ([`cloak_changed`](#se-o-usuario-a-ve-visibility-watch_visibility-stop_watching-session_changed-cloak_changed-e-set_visibility)), que colle entón o que dixo o gancho. Ata `6f793e3`, estaba en `visibility.rs`.
+- **`set_colors`**, desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md): pídelle a DWM as cores do tema para a barra de título e o bordo de `window`, que debuxa Windows. Chámaa unha caixa de mensaxe ao crearse ([`dialog.rs`](#cratesmeiga-winsrcdialogrs)). Son catro atributos de 4 bytes cada un, con [`DwmSetWindowAttribute`](https://learn.microsoft.com/windows/win32/api/dwmapi/nf-dwmapi-dwmsetwindowattribute): se a barra é escura, que o é se o seu fondo ten menos luminancia ca o seu texto, e as tres cores. Windows 10 só colle o primeiro; dos outros dá un erro, que se ignora, e a barra queda coma a de Windows, escura ou clara.
 
 ### Windows 10: `draws_no_top_border` e `build`
 
@@ -11853,6 +11875,760 @@ pub(crate) unsafe fn changed(wparam: WPARAM, lparam: LPARAM) -> bool {
 | `only_the_message_of_the_colours_says_that_they_changed` | Só vale a mensaxe co texto enteiro e `wParam` 0: non un texto baleiro, doutro axuste, máis curto, máis longo ou en minúsculas, nin ningún. |
 
 Que a xanela cambia de tema con Windows compróbao [`tools/check-mode.ps1`](ferramentas.md#toolscheck-modeps1). Na CI cambia tamén o valor do rexistro.
+
+## `crates/meiga-win/src/dialog.rs`
+
+Desde o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md): **as caixas de mensaxe de meiga**, coas cores do tema que ten a xanela. Ata entón eran as de `MessageBoxW`, sempre claras. Úsanas a xanela ([`confirm`](#windowconfirm), [`alert`](#windowalert) e [`show_error`](#is_remote_session-e-show_error)) e o fío que abre arquivos e ligazóns ([`on_its_thread`](#abrir-open-open_link-on_its_thread-e-open_now)).
+
+Coma di o comentario do módulo, unha caixa segue sendo **unha caixa de diálogo de Windows**, cos controis da de `MessageBoxW` e os seus identificadores. Así, o teclado, os lectores de pantalla e o bucle de mensaxes son os de Windows: Tab e as frechas van dun botón ao outro, Intro e Espazo premen o que ten o foco, Esc é *Cancel* e Ctrl+C copia o texto. meiga só debuxa o que hai dentro, con GDI: o fondo, a icona e os botóns. As cores da barra de título pídellas a DWM ([`set_colors`](#dwmapidll-dwm-is_cloaked-e-set_colors)). Os fragmentos omiten os comentarios `// SAFETY:`.
+
+Non fai falta ningunha *feature* nova de `windows-sys`, nin ningunha DLL: todo está en `user32.dll` e en `gdi32.dll`, que `meiga.exe` xa importaba.
+
+### As constantes
+
+```rust
+const TEXT_ID: i32 = 0xffff;
+const DWLP_USER: i32 = 2 * size_of::<isize>() as i32;
+
+const SS_NOPREFIX: u32 = 0x80;
+const SS_EDITCONTROL: u32 = 0x2000;
+
+const TEXT_FORMAT: DRAW_TEXT_FORMAT = DT_WORDBREAK | DT_EDITCONTROL | DT_EXPANDTABS | DT_NOPREFIX;
+
+const ODS_SELECTED: u32 = 0x1;
+const ODS_FOCUS: u32 = 0x10;
+
+const FONT_FAMILIES: [&str; 2] = ["Cascadia Mono", "Consolas"];
+const FONT_POINTS: u32 = 9;
+
+const ICON_FAMILY: &str = "Segoe MDL2 Assets";
+
+const MARGIN: u32 = 20;
+const ICON: u32 = 24;
+const ICON_GAP: u32 = 14;
+const TEXT_WIDTH: u32 = 460;
+const MIN_WIDTH: u32 = 320;
+const BUTTON_WIDTH: u32 = 92;
+const BUTTON_HEIGHT: u32 = 30;
+const BUTTON_GAP: u32 = 8;
+const RADIUS: u32 = 4;
+```
+
+| Nome | Que é |
+|---|---|
+| `TEXT_ID` | O identificador do texto, o mesmo ca na caixa de `MessageBoxW`: alí o buscan os programas que len as caixas de Windows, tamén [as comprobacións](ferramentas.md#toolscheck-profilesps1). |
+| `DWLP_USER` | Onde garda a caixa o seu `Dialog`: o `DWLP_USER` de `winuser.h`, que en `windows-sys` non é unha constante para 64 bits. |
+| `SS_NOPREFIX` e `SS_EDITCONTROL` | Un `&` do texto é un `&`, e non un subliñado; e unha palabra que non cabe nunha liña, coma unha ruta, segue na seguinte. |
+| `TEXT_FORMAT` | Como se mide o texto: igual ca como o debuxa o seu control. |
+| `ODS_SELECTED` e `ODS_FOCUS` | O estado dun botón en `DRAWITEMSTRUCT`: premido, ou co foco. |
+| `FONT_FAMILIES` e `FONT_POINTS` | A fonte do texto: a da barra e a dos menús de meiga, Cascadia Mono, ou Consolas se non está, a 9 puntos. |
+| `ICON_FAMILY` | A fonte das iconas, que teñen Windows 10 e 11. |
+| `MARGIN` … `RADIUS` | As medidas da caixa, en píxeles á escala do 100 %. |
+
+### `Buttons` e `Kind`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Buttons {
+    Ok,
+    OkCancel,
+}
+
+const fn list(self) -> &'static [(i32, &'static str)] {
+    match self {
+        Self::Ok => &[(IDCANCEL, "OK")],
+        Self::OkCancel => &[(IDOK, "OK"), (IDCANCEL, "Cancel")],
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Warning,
+    Error,
+}
+```
+
+- **`Buttons`**: que botóns ten. Con dous, o escollido é *Cancel*.
+- **`list`**, un método de `Buttons`: cada botón, desde a esquerda, co seu identificador e o seu texto. O que está só ten o de *Cancel*, coma en `MessageBoxW`: prémeno Esc e o botón da barra de título. Os textos van en inglés, coma todos os de meiga; `MessageBoxW` poñíaos no idioma de Windows.
+- **`Kind`**: se é un aviso ou un erro. Cambian a icona e o son.
+
+### `set_ui`, `show` e `native`
+
+```rust
+static UI: Mutex<Ui> = Mutex::new(theme::DEFAULT.ui);
+
+pub fn set_ui(ui: Ui) {
+    *UI.lock().unwrap_or_else(PoisonError::into_inner) = ui;
+}
+
+pub(crate) fn show(owner: HWND, title: &str, text: &str, buttons: Buttons, kind: Kind) -> bool {
+    let ui = *UI.lock().unwrap_or_else(PoisonError::into_inner);
+    let dialog = Dialog {
+        owner,
+        title: wide(title),
+        text,
+        buttons,
+        kind,
+        ui,
+        surface: Object::brush(ui.surface),
+        scaled: RefCell::new(None),
+        hovered: Cell::new(ptr::null_mut()),
+        button_proc: Cell::new(None),
+    };
+    match dialog.run() {
+        IDOK => true,
+        IDCANCEL => false,
+        _ => native(owner, title, text, buttons, kind),
+    }
+}
+
+fn native(owner: HWND, title: &str, text: &str, buttons: Buttons, kind: Kind) -> bool {
+    let (title, text) = (wide(title), wide(text));
+    let mut style = match buttons {
+        Buttons::Ok => MB_OK,
+        Buttons::OkCancel => MB_OKCANCEL | MB_DEFBUTTON2,
+    } | icon_style(kind);
+    if owner.is_null() {
+        style |= MB_SETFOREGROUND;
+    }
+    let button = unsafe { MessageBoxW(owner, text.as_ptr(), title.as_ptr(), style) };
+    buttons == Buttons::OkCancel && button == IDOK
+}
+
+const fn icon_style(kind: Kind) -> u32 {
+    match kind {
+        Kind::Warning => MB_ICONWARNING,
+        Kind::Error => MB_ICONERROR,
+    }
+}
+```
+
+- **`set_ui`**: as cores das caixas desde agora. Dáas o programa ao crear as tabs e cada vez que colle outro tema ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Son do proceso, e non da xanela, porque hai unha xanela por proceso e porque outro fío pode mostrar unha caixa. Por iso van nun `Mutex`. Ata a primeira chamada son as do tema por defecto.
+- **`show`**: mostra a caixa e agarda a que se peche. Devolve `true` só se o usuario escolleu *OK* nunha que tamén ten *Cancel*. Unha caixa aberta queda coas cores que tiña ao abrirse.
+- **`native`**: a caixa de `MessageBoxW`, se Windows non puido crear a de meiga. O que di importa máis ca as súas cores. `run` devolve entón 0 ou −1, que non son ningún botón.
+- **`icon_style`**: a icona de `MessageBoxW`, que é tamén o son que toca `MessageBeep`.
+
+### O sitio de cada cousa: `Layout`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Layout {
+    client: Size,
+    icon: Rect,
+    text: Rect,
+    button: Rect,
+    step: i32,
+}
+
+fn new(text: Size, buttons: u32, dpi: u32) -> Self {
+    let px = |size| scaled(size, dpi);
+    let (margin, icon) = (px(MARGIN), px(ICON));
+    let (width, height, gap) = (px(BUTTON_WIDTH), px(BUTTON_HEIGHT), px(BUTTON_GAP));
+    let text_left = margin + icon + px(ICON_GAP);
+    let text_top = margin + icon.saturating_sub(text.height) / 2;
+    let row = buttons * width + buttons.saturating_sub(1) * gap;
+    let client_width = (text_left + text.width)
+        .max(margin + row)
+        .saturating_add(margin)
+        .max(px(MIN_WIDTH));
+    let button_top = (text_top + text.height).max(margin + icon) + margin;
+    Self {
+        client: Size::new(client_width, button_top + height + margin),
+        icon: rect(margin, margin, icon, icon),
+        text: rect(text_left, text_top, text.width, text.height),
+        button: rect(client_width - margin - row, button_top, width, height),
+        step: (width + gap) as i32,
+    }
+}
+
+fn button(&self, index: usize) -> Rect {
+    let by = self.step * index as i32;
+    Rect::new(
+        self.button.left + by,
+        self.button.top,
+        self.button.right + by,
+        self.button.bottom,
+    )
+}
+
+const fn scaled(size: u32, dpi: u32) -> u32 {
+    (size * dpi + 48) / 96
+}
+```
+
+- **`Layout::new`**: dado o tamaño do texto, di onde vai cada cousa á escala `dpi`. A icona vai á esquerda, o texto ao seu lado e os botóns debaixo, á dereita. Un texto máis baixo ca a icona céntrase con ela. A caixa non é máis estreita ca `MIN_WIDTH`.
+- **`button`**: o botón que fai o número `index`, a `step` píxeles do anterior.
+- **Sen Windows**: é só unha conta, e por iso se proba soa.
+
+### A caixa: `Dialog`, `run` e `create`
+
+```rust
+struct Scaled {
+    dpi: u32,
+    layout: Layout,
+    font: Object,
+    icon_font: Object,
+}
+
+struct Dialog<'a> {
+    owner: HWND,
+    title: Vec<u16>,
+    text: &'a str,
+    buttons: Buttons,
+    kind: Kind,
+    ui: Ui,
+    surface: Object,
+    scaled: RefCell<Option<Scaled>>,
+    hovered: Cell<HWND>,
+    button_proc: Cell<WNDPROC>,
+}
+
+#[repr(C, align(4))]
+struct Template {
+    header: DLGTEMPLATE,
+    menu: u16,
+    class: u16,
+    title: u16,
+}
+
+fn run(&self) -> i32 {
+    let mut style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN | DS_MODALFRAME as u32;
+    if self.owner.is_null() {
+        style |= DS_SETFOREGROUND as u32;
+    }
+    let template = Template {
+        header: DLGTEMPLATE {
+            style,
+            dwExtendedStyle: 0,
+            cdit: 0,
+            x: 0,
+            y: 0,
+            cx: 0,
+            cy: 0,
+        },
+        menu: 0,
+        class: 0,
+        title: 0,
+    };
+    let button = unsafe {
+        DialogBoxIndirectParamW(
+            GetModuleHandleW(ptr::null()),
+            (&raw const template).cast(),
+            self.owner,
+            Some(dialog_proc),
+            ptr::from_ref(self) as isize,
+        )
+    };
+    button as i32
+}
+
+fn create(&self, window: HWND) -> bool {
+    unsafe {
+        SetWindowTextW(window, self.title.as_ptr());
+        SetDialogDpiChangeBehavior(window, DDC_DISABLE_ALL, DDC_DISABLE_ALL);
+    }
+    dwm::set_colors(window, &self.ui);
+    let text = child(
+        window,
+        "STATIC",
+        self.text,
+        SS_NOPREFIX | SS_EDITCONTROL,
+        TEXT_ID,
+    );
+    let mut last = ptr::null_mut();
+    for (index, &(id, label)) in self.buttons.list().iter().enumerate() {
+        let group = if index == 0 { WS_GROUP } else { 0 };
+        let style = BS_OWNERDRAW as u32 | WS_TABSTOP | group;
+        last = child(window, "BUTTON", label, style, id);
+        if last.is_null() {
+            return false;
+        }
+        let procedure = unsafe {
+            std::mem::transmute::<isize, WNDPROC>(SetWindowLongPtrW(
+                last,
+                GWLP_WNDPROC,
+                button_proc as *const () as isize,
+            ))
+        };
+        self.button_proc.set(procedure);
+    }
+    let dpi = unsafe {
+        GetDpiForWindow(if self.owner.is_null() {
+            window
+        } else {
+            self.owner
+        })
+    };
+    if text.is_null() || dpi == 0 || !self.place(window, dpi, None) {
+        return false;
+    }
+    unsafe { SetFocus(last) };
+    true
+}
+```
+
+- **`Scaled`** é o que depende da escala do monitor: o sitio de cada cousa e as dúas fontes. **`Dialog`** é unha caixa aberta. Os seus campos que cambian van en `Cell` e en `RefCell`, porque Windows chama o procedemento da caixa dentro doutras chamadas del mesmo.
+- **`Template`** é o modelo que pide [`DialogBoxIndirectParamW`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-dialogboxindirectparamw): unha caixa baleira. O que leva dentro créao `create`, en píxeles, porque o modelo mide nas unidades dos diálogos.
+- **`run`** mostra a caixa. `DialogBoxIndirectParamW` desactiva a dona, leva o bucle de mensaxes e non volta ata que a caixa se pecha. Sen dona, `DS_SETFOREGROUND` ponna diante. `WS_CLIPCHILDREN` fai que o fondo non se pinte enriba dos botóns: sen el, nas probas, ás veces un botón quedaba sen debuxar.
+- **`create`** pon o título, as cores da barra, o texto e os botóns, e dálle o foco ao último: *Cancel*, ou o *OK* que está só. Os botóns debúxaos meiga (`BS_OWNERDRAW`), e as súas mensaxes pasan antes por `button_proc`. Cambiar de escala é cousa de meiga, e non de Windows (`SetDialogDpiChangeBehavior`). Se algo falla, devolve `false`, e a caixa péchase sen verse.
+
+### O tamaño e o sitio: `place`
+
+```rust
+fn place(&self, window: HWND, dpi: u32, at: Option<(i32, i32)>) -> bool {
+    let Some(work) = work_area(if self.owner.is_null() {
+        window
+    } else {
+        self.owner
+    }) else {
+        return false;
+    };
+    let (style, extended) = unsafe {
+        (
+            GetWindowLongPtrW(window, GWL_STYLE) as u32,
+            GetWindowLongPtrW(window, GWL_EXSTYLE) as u32,
+        )
+    };
+    let mut frame = RECT::default();
+    if unsafe { AdjustWindowRectExForDpi(&mut frame, style, 0, extended, dpi) } == 0 {
+        return false;
+    }
+    let (frame_width, frame_height) = (frame.right - frame.left, frame.bottom - frame.top);
+    let room = Size::new(
+        (work.width() as i32 - frame_width).max(0) as u32,
+        (work.height() as i32 - frame_height).max(0) as u32,
+    );
+
+    let size = -(scaled(FONT_POINTS * 4, dpi) as i32) / 3;
+    let Some(font) = Object::font(window, &FONT_FAMILIES, size) else {
+        return false;
+    };
+    let icon = -(scaled(ICON, dpi) as i32);
+    let Some(icon_font) = Object::font(window, &[ICON_FAMILY], icon) else {
+        return false;
+    };
+    let buttons = self.buttons.list();
+    let layout = |width| {
+        let text = measure(window, &font, self.text, width);
+        Layout::new(text, buttons.len() as u32, dpi)
+    };
+    // What the text leaves to its sides. If it does not fit in the height
+    // of the monitor, it takes the width.
+    let sides = scaled(2 * MARGIN + ICON + ICON_GAP, dpi);
+    let widest = room.width.saturating_sub(sides).max(1);
+    let mut layout = match layout(scaled(TEXT_WIDTH, dpi).min(widest)) {
+        tall if tall.client.height > room.height => layout(widest),
+        layout => layout,
+    };
+    // And if it does not fit either, its end is cut, and not the buttons.
+    let cut = layout.client.height.saturating_sub(room.height) as i32;
+    if cut > 0 {
+        layout.text.bottom -= cut;
+        layout.button.top -= cut;
+        layout.button.bottom -= cut;
+        layout.client.height = room.height;
+    }
+
+    let fonts = font.0;
+    // The fonts of the old scale live until the controls have the new
+    // ones.
+    let old = self.scaled.replace(Some(Scaled {
+        dpi,
+        layout,
+        font,
+        icon_font,
+    }));
+    set_place(window, TEXT_ID, layout.text, fonts);
+    for (index, &(id, _)) in buttons.iter().enumerate() {
+        set_place(window, id, layout.button(index), fonts);
+    }
+    drop(old);
+
+    let width = layout.client.width as i32 + frame_width;
+    let height = layout.client.height as i32 + frame_height;
+    let (left, top) = at.unwrap_or_else(|| {
+        let around = owner_rect(self.owner).unwrap_or(work);
+        (
+            around.left + (around.width() as i32 - width) / 2,
+            around.top + (around.height() as i32 - height) / 2,
+        )
+    });
+    let left = left.min(work.right - width).max(work.left);
+    let top = top.min(work.bottom - height).max(work.top);
+    unsafe {
+        SetWindowPos(
+            window,
+            ptr::null_mut(),
+            left,
+            top,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+        InvalidateRect(window, ptr::null(), 1);
+    }
+    true
+}
+```
+
+- **O tamaño.** O texto ten liñas de 460 píxeles como moito, á escala do 100 %. Se así a caixa non cabe no alto do monitor, colle todo o ancho. Se tampouco cabe, córtase o final do texto, e nunca os botóns.
+- **O sitio.** No medio da dona ou, se non hai ou está minimizada, do monitor; e sempre dentro da área de traballo, sen tapar a barra de tarefas. Cando a caixa pasa a un monitor con outra escala, vai onde di Windows (`at`).
+- **As fontes vellas** (`old`) viven ata que os controis teñen as novas.
+
+### O debuxo: `paint`, `draw_button`, `hover`, `fill_rounded` e `coverage`
+
+```rust
+fn paint(&self, window: HWND) {
+    let mut paint = PAINTSTRUCT::default();
+    let dc = unsafe { BeginPaint(window, &mut paint) };
+    if let Some(scaled) = &*self.scaled.borrow()
+        && !dc.is_null()
+    {
+        // The glyphs Warning and ErrorBadge.
+        let (glyph, color) = match self.kind {
+            Kind::Warning => ("\u{e7ba}", self.ui.bell),
+            Kind::Error => ("\u{ea39}", self.ui.ended),
+        };
+        draw_text(dc, &scaled.icon_font, glyph, scaled.layout.icon, color);
+    }
+    unsafe { EndPaint(window, &paint) };
+}
+
+fn draw_button(&self, item: &DrawItem) {
+    let scaled = self.scaled.borrow();
+    let Some(scaled) = &*scaled else {
+        return;
+    };
+    let Some(&(_, label)) = self
+        .buttons
+        .list()
+        .iter()
+        .find(|&&(id, _)| id as u32 == item.id)
+    else {
+        return;
+    };
+    let ui = &self.ui;
+    let fill = if item.state & ODS_SELECTED != 0 {
+        ui.pressed
+    } else if self.hovered.get() == item.window {
+        ui.selected
+    } else {
+        ui.highlight
+    };
+    let (border, thick) = if item.state & ODS_FOCUS != 0 {
+        (ui.matched, 2)
+    } else {
+        (ui.border, 1)
+    };
+    let area = Rect::new(
+        item.area.left,
+        item.area.top,
+        item.area.right,
+        item.area.bottom,
+    );
+    let thick = scaled_line(thick, scaled.dpi);
+    let inside = Rect::new(
+        area.left + thick,
+        area.top + thick,
+        area.right - thick,
+        area.bottom - thick,
+    );
+    let radius = self::scaled(RADIUS, scaled.dpi) as i32;
+    fill_rounded(item.dc, area, radius, border, ui.surface);
+    fill_rounded(item.dc, inside, (radius - thick).max(0), fill, border);
+    draw_text(item.dc, &scaled.font, label, area, ui.text);
+}
+
+fn hover(&self, button: HWND) {
+    let old = self.hovered.replace(button);
+    if old == button {
+        return;
+    }
+    for button in [old, button] {
+        if !button.is_null() {
+            unsafe { InvalidateRect(button, ptr::null(), 0) };
+        }
+    }
+}
+
+const fn scaled_line(width: i32, dpi: u32) -> i32 {
+    let scale = (dpi / 96) as i32;
+    if scale > 1 { width * scale } else { width }
+}
+
+fn fill_rounded(dc: HDC, area: Rect, radius: i32, color: Rgb, behind: Rgb) {
+    let brush = Object::brush(color);
+    let fill = |left, top, right, bottom| {
+        let rect = RECT {
+            left,
+            top,
+            right,
+            bottom,
+        };
+        unsafe { FillRect(dc, &rect, brush.0) };
+    };
+    let (inner_top, inner_bottom) = (area.top + radius, area.bottom - radius);
+    fill(area.left, inner_top, area.right, inner_bottom);
+    fill(area.left + radius, area.top, area.right - radius, inner_top);
+    fill(
+        area.left + radius,
+        inner_bottom,
+        area.right - radius,
+        area.bottom,
+    );
+    for y in 0..radius {
+        for x in 0..radius {
+            let color = colorref(behind.mix(color, coverage(x, y, radius)));
+            for (x, y) in [
+                (area.left + x, area.top + y),
+                (area.right - 1 - x, area.top + y),
+                (area.left + x, area.bottom - 1 - y),
+                (area.right - 1 - x, area.bottom - 1 - y),
+            ] {
+                unsafe { SetPixelV(dc, x, y, color) };
+            }
+        }
+    }
+}
+
+fn coverage(x: i32, y: i32, radius: i32) -> u8 {
+    let (radius, x, y) = (radius as f32, x as f32 + 0.5, y as f32 + 0.5);
+    let distance = (radius - x).hypot(radius - y);
+    ((radius - distance + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+pub(crate) const fn colorref(color: Rgb) -> COLORREF {
+    u32::from_le_bytes([color.r, color.g, color.b, 0])
+}
+```
+
+| Parte | Cor do tema (`Ui`) |
+|---|---|
+| O fondo | `surface` |
+| O texto | `text` |
+| Un botón | `highlight`; co punteiro enriba, `selected`; premido, `pressed` |
+| O bordo dun botón | `border`; co foco, `matched`, o dobre de groso |
+| A icona de aviso | `bell` |
+| A icona de erro | `ended` |
+| A barra de título | `bar`, co texto en `tab_text` e o bordo en `border` |
+
+- **`draw_button`** debuxa o botón enteiro cada vez, coma os da páxina de configuración. **`hover`** garda o que ten o punteiro enriba e só pide debuxar os dous que cambian.
+- **`fill_rounded`** enche un rectángulo coas esquinas redondas. GDI non as suaviza: por iso meiga calcula canto de cada píxel da esquina queda dentro do arco (`coverage`) e mestura as dúas cores.
+- **`colorref`** dá unha cor coma a queren GDI e DWM, `0x00BBGGRR`. Úsaa tamén [`dwm.rs`](#cratesmeiga-winsrcdwmrs).
+
+### As fontes e os pinceis: `Object`
+
+```rust
+struct Object(HGDIOBJ);
+
+fn brush(color: Rgb) -> Self {
+    Self(unsafe { CreateSolidBrush(colorref(color)) })
+}
+
+fn font(window: HWND, families: &[&str], height: i32) -> Option<Self> {
+    let mut font = None;
+    for family in families {
+        let name = wide(family);
+        let handle = unsafe {
+            CreateFontW(
+                height,
+                0,
+                0,
+                0,
+                FW_NORMAL as i32,
+                0,
+                0,
+                0,
+                DEFAULT_CHARSET as _,
+                OUT_DEFAULT_PRECIS as _,
+                CLIP_DEFAULT_PRECIS as _,
+                ANTIALIASED_QUALITY as _,
+                FF_DONTCARE as _,
+                name.as_ptr(),
+            )
+        };
+        if handle.is_null() {
+            continue;
+        }
+        let object = Self(handle);
+        let found = face(window, &object).eq_ignore_ascii_case(family);
+        font = Some(object);
+        if found {
+            break;
+        }
+    }
+    font
+}
+
+fn face(window: HWND, font: &Object) -> String {
+    // The longest name of a family has 31 letters.
+    let mut name = [0u16; 32];
+    unsafe {
+        let dc = GetDC(window);
+        let old = SelectObject(dc, font.0);
+        GetTextFaceW(dc, name.len() as i32, name.as_mut_ptr());
+        SelectObject(dc, old);
+        ReleaseDC(window, dc);
+    }
+    let end = name
+        .iter()
+        .position(|&unit| unit == 0)
+        .unwrap_or(name.len());
+    String::from_utf16_lossy(&name[..end])
+}
+
+impl Drop for Object {
+    fn drop(&mut self) {
+        unsafe { DeleteObject(self.0) };
+    }
+}
+```
+
+Un obxecto de GDI, que se borra só ao soltalo. `font` colle a primeira familia instalada: `CreateFontW` nunca di que unha non está, senón que dá outra, e por iso `face` pregunta con cal debuxa Windows de verdade.
+
+### As mensaxes: `dialog_proc` e `button_proc`
+
+```rust
+#[repr(C)]
+struct DrawItem {
+    kind: u32,
+    id: u32,
+    item: u32,
+    action: u32,
+    state: u32,
+    window: HWND,
+    dc: HDC,
+    area: RECT,
+    data: usize,
+}
+
+fn dialog_of<'a>(window: HWND) -> Option<&'a Dialog<'a>> {
+    unsafe { (GetWindowLongPtrW(window, DWLP_USER) as *const Dialog<'a>).as_ref() }
+}
+
+unsafe extern "system" fn dialog_proc(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> isize {
+    if message == WM_INITDIALOG {
+        unsafe { SetWindowLongPtrW(window, DWLP_USER, lparam) };
+    }
+    let Some(dialog) = dialog_of(window) else {
+        return 0;
+    };
+    match message {
+        WM_INITDIALOG => {
+            if dialog.create(window) {
+                // The boxes of the tests are silent.
+                if !cfg!(test) {
+                    unsafe { MessageBeep(icon_style(dialog.kind)) };
+                }
+            } else {
+                unsafe { EndDialog(window, 0) };
+            }
+            // The focus is already where it goes.
+            0
+        }
+        // The box moved to a monitor with another scale: what is in it, and
+        // the box, take their new size, where Windows suggests.
+        WM_DPICHANGED => {
+            let suggested = unsafe { &*(lparam as *const RECT) };
+            let dpi = u32::from(wparam as u16);
+            dialog.place(window, dpi, Some((suggested.left, suggested.top)));
+            1
+        }
+        // The brush of the background, and the colours of the text, which are
+        // the result of these messages.
+        WM_CTLCOLORDLG | WM_CTLCOLORBTN | WM_CTLCOLORSTATIC => {
+            let dc = wparam as HDC;
+            unsafe {
+                SetTextColor(dc, colorref(dialog.ui.text));
+                SetBkColor(dc, colorref(dialog.ui.surface));
+            }
+            dialog.surface.0 as isize
+        }
+        WM_PAINT => {
+            dialog.paint(window);
+            1
+        }
+        WM_DRAWITEM => {
+            dialog.draw_button(unsafe { &*(lparam as *const DrawItem) });
+            1
+        }
+        // A button was pressed, which is 0 in the high word, or Esc or the
+        // button of the title bar, which are Cancel.
+        WM_COMMAND => {
+            let (button, what) = ((wparam & 0xffff) as i32, (wparam >> 16) as u16);
+            let has = dialog.buttons.list().iter().any(|&(id, _)| id == button);
+            if what == 0 && has {
+                unsafe { EndDialog(window, button as isize) };
+            }
+            1
+        }
+        _ => 0,
+    }
+}
+
+unsafe extern "system" fn button_proc(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let parent = unsafe { GetParent(window) };
+    let Some(dialog) = dialog_of(parent) else {
+        return unsafe { DefWindowProcW(window, message, wparam, lparam) };
+    };
+    match message {
+        // Windows does it for its own buttons, but not for the ones that the
+        // program draws.
+        WM_SETFOCUS => {
+            unsafe { SendMessageW(parent, DM_SETDEFID, GetDlgCtrlID(window) as usize, 0) };
+        }
+        WM_MOUSEMOVE if dialog.hovered.get() != window => {
+            let mut track = TRACKMOUSEEVENT {
+                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                dwFlags: TME_LEAVE,
+                hwndTrack: window,
+                dwHoverTime: 0,
+            };
+            unsafe { TrackMouseEvent(&mut track) };
+            dialog.hover(window);
+        }
+        WM_MOUSELEAVE => dialog.hover(ptr::null_mut()),
+        WM_KEYDOWN if wparam == usize::from(b'C') => {
+            if unsafe { GetKeyState(i32::from(VK_CONTROL)) } < 0 {
+                // If another program keeps the clipboard, nothing is copied,
+                // as in the box of Windows.
+                let _ = clipboard::write_text_of(parent, dialog.text);
+                return 0;
+            }
+        }
+        _ => {}
+    }
+    unsafe { CallWindowProcW(dialog.button_proc.get(), window, message, wparam, lparam) }
+}
+```
+
+- **`DrawItem`** é o `DRAWITEMSTRUCT` de `winuser.h`. Está en `Win32_UI_Controls`, que o crate non usa.
+- **`dialog_proc`** recibe as mensaxes da caixa. Ao crearse, garda nela o punteiro ao `Dialog` e, se todo foi ben, toca o son. Despois dá o fondo e as cores do texto ([`WM_CTLCOLORDLG`](https://learn.microsoft.com/windows/win32/dlgbox/wm-ctlcolordlg) e as súas irmás), debuxa a icona e os botóns, colle a escala nova e péchase cando se preme un botón.
+- **`button_proc`** recibe antes as dos botóns. Fai tres cousas que Windows non fai cos botóns que debuxa o programa ou que faría só `MessageBoxW`: o botón co foco é o que preme Intro (`DM_SETDEFID`), o que ten o punteiro enriba cambia de cor, e Ctrl+C copia o texto. O resto segue ao procedemento que tiña o botón.
+
+### Probas das caixas
+
+Cinco, no mesmo arquivo. As que abren caixas de verdade fano noutro escritorio de Windows, que non se ve (`CreateDesktopW` e `SetThreadDesktop`): así non lle collen o foco a quen as corre. Tampouco soan.
+
+| Proba | Que comproba |
+|---|---|
+| `a_question_has_the_text_and_cancel_chosen_and_says_what_the_user_chose` | Unha pregunta ten o seu texto no control `0xFFFF`, tamén cun `&`, e *Cancel* escollido. Con *OK* devolve `true`; con *Cancel* e co botón de pechar, `false`. |
+| `a_text_has_one_button_which_closes_it` | Un aviso ten un só botón, co identificador de *Cancel*, e péchase co da barra de título. |
+| `a_box_has_the_colours_of_the_theme` | O fondo que pinta a caixa é o do tema que se lle deu, con tres temas, un deles claro. |
+| `the_layout_keeps_everything_apart_and_inside_at_any_scale` | Con textos de tres tamaños e a seis escalas, nada se pisa nin sae da caixa, e a marxe é a mesma á dereita e abaixo. |
+| `the_corners_are_empty_outside_their_arc_and_full_inside` | Canto enche o arco en catro píxeles dunha esquina. |
+
+**O que non poden ver**: as cores da barra de título, que pon DWM, e como queda o debuxo. Mirouse nunha caixa de verdade, e en imaxes dela con tres temas e a tres escalas. Que a caixa de meiga funciona coa xanela enteira compróbano as ferramentas que xa lían e pechaban as de Windows, sen cambiar nada nelas: a caixa ten a mesma clase, `#32770`, e os mesmos identificadores.
 
 ## `crates/meiga-win/tests/conpty.rs`
 
@@ -17087,7 +17863,7 @@ O que fai o exemplo con cada resposta do campo:
 
 | Resposta | Que fai o exemplo |
 |---|---|
-| `Copy(text)` | Pon `text` no portapapeis, con [`write_text`](#write_text-e-units). Chega con Ctrl+C e Ctrl+Insert, que copian a selección, e con Ctrl+X e Maiús+Supr, que a cortan: o campo xa a quitou do texto. |
+| `Copy(text)` | Pon `text` no portapapeis, con [`write_text`](#write_text-write_text_of-e-units). Chega con Ctrl+C e Ctrl+Insert, que copian a selección, e con Ctrl+X e Maiús+Supr, que a cortan: o campo xa a quitou do texto. |
 | `Paste` | Le o portapapeis con [`read_text`](#read_text) e dálle o texto a `Field::paste`, que o pega nunha liña, no canto da selección, e só o que colle (ADR 0030, decisións 5 e 6). Chega con Ctrl+V e Maiús+Insert; con F5, que baixa, dáa o propio exemplo, sen pasarlle a tecla ao campo. |
 | `Taken` | Nada máis: o campo xa fixo o seu traballo. |
 | `Ignored`, cunha tecla que sobe | Nada: a liña de abaixo queda coma estaba. |

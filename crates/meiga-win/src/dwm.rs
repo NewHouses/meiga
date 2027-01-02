@@ -1,6 +1,7 @@
 //! What meiga asks of DWM, whose `dwmapi.dll` it loads only when it needs
 //! it: whether a window is cloaked, as on another virtual desktop
-//! ([`crate::visibility`]), and, on Windows 10, the frame that goes into the
+//! ([`crate::visibility`]); the colours of the title bar of a message box
+//! (`dialog.rs`, ADR 0071); and, on Windows 10, the frame that goes into the
 //! top of the client area of a window with the title bar of meiga (subphase
 //! 8.6).
 //!
@@ -26,6 +27,7 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::{mem, ptr};
 
+use meiga_core::theme::Ui;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
@@ -34,10 +36,20 @@ use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows_sys::Win32::UI::HiDpi::AdjustWindowRectExForDpi;
 use windows_sys::Win32::UI::WindowsAndMessaging::WS_OVERLAPPEDWINDOW;
 
+use crate::dialog::colorref;
 use crate::wide;
 
 /// `DWMWA_CLOAKED`: whether DWM hides the window, and why.
 const DWMWA_CLOAKED: u32 = 14;
+
+/// `DWMWA_USE_IMMERSIVE_DARK_MODE`: whether the title bar is the dark one of
+/// Windows, from Windows 10 2004. And `DWMWA_BORDER_COLOR`,
+/// `DWMWA_CAPTION_COLOR` and `DWMWA_TEXT_COLOR`: the colours of the border,
+/// of the title bar and of its text, from Windows 11.
+const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+const DWMWA_BORDER_COLOR: u32 = 34;
+const DWMWA_CAPTION_COLOR: u32 = 35;
+const DWMWA_TEXT_COLOR: u32 = 36;
 
 /// The first build of Windows 11, whose DWM draws the border of a window on
 /// top without the frame of Windows there.
@@ -46,11 +58,14 @@ const WINDOWS_11: u32 = 22_000;
 /// The functions of `dwmapi.dll` that meiga uses.
 struct Dwm {
     attribute: AttributeFn,
+    set_attribute: SetAttributeFn,
     extend: ExtendFn,
 }
 
 /// `DwmGetWindowAttribute`.
 type AttributeFn = unsafe extern "system" fn(HWND, u32, *mut c_void, u32) -> i32;
+/// `DwmSetWindowAttribute`.
+type SetAttributeFn = unsafe extern "system" fn(HWND, u32, *const c_void, u32) -> i32;
 /// `DwmExtendFrameIntoClientArea`.
 type ExtendFn = unsafe extern "system" fn(HWND, *const Margins) -> i32;
 /// `RtlGetVersion`, of ntdll.dll.
@@ -82,16 +97,18 @@ fn dwm() -> Option<&'static Dwm> {
         }
         // The module is never freed: the functions point into it.
         // SAFETY: the module is loaded, and the names are null-terminated.
-        let (attribute, extend) = unsafe {
+        let (attribute, set_attribute, extend) = unsafe {
             (
                 GetProcAddress(module, c"DwmGetWindowAttribute".as_ptr().cast())?,
+                GetProcAddress(module, c"DwmSetWindowAttribute".as_ptr().cast())?,
                 GetProcAddress(module, c"DwmExtendFrameIntoClientArea".as_ptr().cast())?,
             )
         };
-        // SAFETY: dwmapi.h declares both functions with these signatures.
+        // SAFETY: dwmapi.h declares the functions with these signatures.
         unsafe {
             Some(Dwm {
                 attribute: mem::transmute::<AnyFn, AttributeFn>(attribute),
+                set_attribute: mem::transmute::<AnyFn, SetAttributeFn>(set_attribute),
                 extend: mem::transmute::<AnyFn, ExtendFn>(extend),
             })
         }
@@ -115,6 +132,34 @@ pub(crate) fn is_cloaked(window: HWND) -> Option<bool> {
         )
     };
     (result >= 0).then_some(cloaked != 0)
+}
+
+/// Asks DWM for the colours `ui` in the title bar and the border of `window`,
+/// which Windows draws. Windows 10 only makes the bar dark or light, and what
+/// it does not know changes nothing.
+pub(crate) fn set_colors(window: HWND, ui: &Ui) {
+    let Some(dwm) = dwm() else {
+        return;
+    };
+    let dark = ui.bar.luminance() < ui.tab_text.luminance();
+    for (attribute, value) in [
+        (DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark)),
+        (DWMWA_BORDER_COLOR, colorref(ui.border)),
+        (DWMWA_CAPTION_COLOR, colorref(ui.bar)),
+        (DWMWA_TEXT_COLOR, colorref(ui.tab_text)),
+    ] {
+        // SAFETY: the function has the signature of dwmapi.h, and `value`,
+        // which outlives the call, is the BOOL or the COLORREF that each
+        // attribute takes, both of 4 bytes.
+        unsafe {
+            (dwm.set_attribute)(
+                window,
+                attribute,
+                (&raw const value).cast(),
+                size_of::<u32>() as u32,
+            )
+        };
+    }
 }
 
 /// Whether DWM draws the top border of a window only on the frame of

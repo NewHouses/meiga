@@ -1,8 +1,8 @@
 # Código › `meiga-core`
 
-> Estado: subfase 10.4. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), as esquinas redondeadas das súas tabs, dos seus botóns e dos glifos de maximizar e restaurar, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor, os menús veciños, os atallos á dereita dos elementos e as esquinas redondeadas), onde vai a descrición emerxente dun botón da barra e, desde a 8.5, a dunha cela do terminal, a dunha ligazón, a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), a disposición da páxina de configuración (a columna das seccións, as filas dos axustes, o control de cada un, o que hai debaixo dun punto, e como se desprazan as filas), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, coa aparencia (o modo, o tema de cada un, o degradado, a gamma, o contraste e, desde a 8.4, a fonte), os temas propios, os fotogramas, o fin dos programas, a campá e, desde a 8.6, as liñas do historial de cada tab, e o exemplo que crea meiga se non hai ningún, o que mostra a páxina de configuración de cada axuste, e o cambio que lle fai ao arquivo, só na clave que toca, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba, como os escriben os menús e o arquivo, e cales se poden premer na páxina de configuración), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, os temas (**fraga**, o por defecto, **noite**, **queimada** e **lousa**, escuros, e **clareira**, claro, coas cores do terminal, un acento, un degradado e as cores da xanela, que saen das do terminal, menos as de lousa, e os propios, co que non din coma neles, e o degradado do seu fondo), as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, cos de `max_fps` e, desde a 9.2, menos coa saída masiva, os grafemas e as celas de cada un, coma os mide o ConPTY, coas súas táboas, as celas do texto, por grafemas, cos de varios caracteres nunha táboa de cada fío, o sitio do grafema de cada unha, e como cortalo con «…», polo final, polo principio ou nun número de grafemas, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, as ligazóns da saída (o que abre cada unha, unha páxina web ou un arquivo deste ordenador, ou por que non, se un arquivo executa un programa polo seu nome, o servidor dunha páxina web coma o le o navegador, e a URI sen o que pode agochar o que di), e o terminal: a fachada sobre `alacritty_terminal`, cos grafemas da saída, cada un nas celas que lle dá o ConPTY, e a cor dos subliñados, e as ligazóns das súas celas, cun subliñado de puntos, liso nas da ligazón co punteiro enriba, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección, o historial, coas liñas que lle din, ata 100 000, e a súa vista, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, desde a 9.2, as filas da pantalla que se moveron entre dúas copias, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2. Na 8.1, para os emoji en cor e os grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o texto vai por grafemas, coas celas que lles dá o ConPTY empaquetado, que meiga crea agora no seu modo de grafemas: chegou o módulo `grapheme`, coas regras e as táboas do Windows Terminal 1.25, de Unicode 16, copiadas en `grapheme/tables.rs`, coas que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2, e na consola polo menos unha cela (`Cluster`). O terminal escribe a saída coma a consola do ConPTY (`term::cluster`): un carácter xúntase co grafema da cela de antes do cursor, se as regras os xuntan, e se o grafema medra a dúas celas, escríbese outra vez coma un ancho, coas súas cores e os seus estilos; se non se xuntan, empeza outro grafema, coas celas do ConPTY, tamén onde `alacritty_terminal` mediría outras, cun substituto que este mide igual. Unha cela debuxa como moito 32 caracteres do seu grafema (`text::MAX_CLUSTER`), e garda eses e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema mida o que lle dá o ConPTY e se xunte co carácter seguinte coma nel (`grapheme::adds_width` e `Cluster::add`); ningún deles se debuxa. Para a maior parte do texto, o terminal sáltase as regras (`grapheme::joins_only_prepended` e `is_prepended`): un carácter da clase da maioría, coma as letras, as cifras, o CJK ou as liñas dos cadros, só se xunta cun grafema que remata nun carácter *prepend*, coma U+0600, e un grafema así empeza por un; despois de calquera outro, empeza un grafema sen mirar as regras, e un de ASCII imprimíbel vai directo a `alacritty_terminal`. E escribe a saída coma a consola do ConPTY, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída e dentro de cada lectura (`term::cluster::Run`): o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes, e unha racha que empeza despois da última columna empeza na fila seguinte, ou, sen *autowrap*, mira a cela de antes da última columna, e `?7h` quita o salto que deixaría pendente un carácter escrito nela, pero non o que devolven DECRC ou `?1049l`, coma o ConPTY; a pantalla alternativa empeza sen salto pendente e só coas cores do estilo do cursor; o DEL non ocupa ningunha cela, e remata a racha; o SUB é ␦, nunha racha súa; e cada carácter mapéase co xogo de caracteres activo antes de medilo, coma `─` dun `q` cos gráficos especiais de DEC, co xogo que segue o `Hooked` (SI, SO e `ESC c`), e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`, coma no ConPTY. O que mostra unha cela é agora un `Grapheme`: o carácter mesmo, ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 (`MAX_CLUSTERS`), cos seus números nunha árbore B, e se baleira cando se enche, cunha xeración nova (`renew_clusters`); as pantallas lembran a xeración das súas celas, e `copy_damage` cópiaas todas outra vez cando cambia (`Screen::set_generation`), e a cabeceira do explorador lembra a súa (`Header::generation`). As celas levan tamén a cor dos seus subliñados (`Cell::underline`), a que lles dá o programa con `SGR 58`. E o texto da interface vai por grafemas de UAX #29, co ancho do terminal: `text::cells`, `width`, `offsets`, `fit` e `fit_end`; `text::elide`, que corta un texto nun número de grafemas, para o título dun grupo sen nome nos menús; e `ui::explorer::wrap`, que parte as liñas entre grafemas. Chegaron corenta e cinco probas, e quitáronse tres: dez en `grapheme.rs`, unha delas desde `7b0d29e` e dúas desde `e47c3ab`; vinte e catro en `term/tests.rs`, vinte dos grafemas, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, unha da cor dos subliñados, dúas, desde `e568496` e `4528b3e`, da pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e unha, desde `dde719a`, da principal que un cambio de tamaño deixou á parte, que devolve o seu salto; nove en `text.rs`, unha delas desde `aea1fb9`, cos números dos grafemas en cada xeración, e outra, a de `elide`, cos casos da que tiña `tabs.rs` de `meiga`, e quitáronse dúas, que cambiaron de nome e de casos cos grafemas; e dúas en `term/screen.rs`, e quitouse unha, igual: 594 en total, 552 na 7.3. No M4, o código non cambiou: o ConPTY empaquetado é o 1.25.261218001, coas mesmas táboas dos grafemas. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou o módulo `theme`, coas cores do terminal e as da xanela arredor del: `Theme`, un tema, coa paleta do terminal, un acento, un degradado vertical (`Gradient`, que dá a cor de cada fila de píxeles) e as cores da xanela (`Ui`), da barra de tabs aos menús, ao panel do explorador, ás descricións emerxentes e á barra de desprazamento, que nos temas escuros saen do fondo, do texto, do acento e da paleta do terminal nun só sitio (`Ui::derive`), en pasos que deixan os textos principais polo menos a 4,5:1 do seu fondo; os catro temas, constantes: fraga, o tema por defecto, noite e queimada, escuros, cunha paleta pastel propia (`PASTEL`) e o cursor da cor do acento, e lousa, as cores de meiga de antes, escritas, coa paleta de *Campbell*; e `named`, o tema dun nome en calquera caixa. `color` xa non ten as cores de meiga, `FOREGROUND`, `BACKGROUND`, `SELECTION` e `Palette::MEIGA`, que son as de lousa, e a paleta por defecto é a de fraga, tamén a dun terminal e a dunha pantalla novos. `config` le unha táboa nova, `[appearance]` (`Appearance`): o tema, polo seu nome, se o fondo do terminal é o seu degradado, e a gamma do texto, de 1,0 a 2,2, e o seu contraste, de 0,0 a 1,0, cos de antes por defecto, 1,5 e 0,5; un nome que non é un tema, ou un número fóra do seu rango, é un problema coa súa liña, e queda o valor por defecto; e `Config`, que leva dous `f32`, xa non é `Eq`. Un acorde escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `Shortcuts::chord_of` dá o primeiro que fai unha acción, o que mostran os menús e as descricións emerxentes. Os menús teñen as esquinas redondeadas, a 8 píxeles, e os seus resaltes, a 4, e `covers` di o que cobre un menú sen os cadrados das súas esquinas; e un elemento pode levar á súa dereita o acorde do seu atallo (`Entry::shortcut`), nunha columna a 24 píxeles polo menos do texto, que nunha xanela estreita cede o seu sitio primeiro. A disposición da barra de tabs dá os radios das esquinas de arriba das tabs, 6, dos resaltes dos seus botóns, 4, e dos glifos de maximizar e restaurar, 1,5 píxeles á escala da xanela, arredondados ao píxel. E chegou o módulo `ui::tooltip`, onde vai a descrición emerxente dun botón da barra: debaixo da barra, no medio do botón e dentro da xanela, co seu bordo, as súas esquinas a 4, coma as de WinUI 3, e 8 píxeles a cada lado do texto e 4 por riba e por debaixo. Chegaron dezaseis probas: seis en `theme.rs`, tres en `ui/menu.rs`, tres en `ui/tooltip.rs`, dúas en `config.rs` e dúas en `shortcut.rs`; `the_palette_has_the_256_colours_of_xterm`, en `color.rs`, e tres de `term/tests.rs` esperan as cores novas, e dúas de `ui/menu.rs` e dúas de `ui/tabbar.rs` miran tamén os radios das esquinas: 610 en total, 594 na 8.2. Na 8.4, para a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md)), que meiga rele cando a súa xanela recupera o foco, `config` le na raíz tres chaves novas, as dúas últimas cos nomes do Windows Terminal: `max_fps` (`MaxFps`), `"auto"`, 30 ou 60 fotogramas por segundo; `close_on_exit` (`CloseOnExit`), que tabs se pechan cando remata o seu programa, `"graceful"`, as do código 0, coma ata entón, `"always"` ou `"never"`; e `bell` (`Bell`), como avisa a campá dunha tab, `"none"`, `"audible"`, `"window"`, `"taskbar"`, o por defecto, `"all"` ou unha lista dos tres estilos. En `[appearance]`, le a familia da fonte (`font`), co seu sitio, para o problema dunha que non está instalada; o seu tamaño, un enteiro de 6 a 72 puntos (`size`, con `whole`); e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`). E le os temas propios, na lista `[[themes]]`, que `theme` escolle polo seu nome, en calquera caixa, aínda que veñan despois de `[appearance]`, cos nomes das cores dos esquemas do Windows Terminal, desde `7418733` tamén os outros do maxenta, `magenta` e `brightMagenta`, en `"#rrggbb"` ou `"#rgb"` (`parse_color`), e dos que deixa fóra, cos seus problemas, un sen nome, sen fondo ou sen texto, que non é escuro ou co nome doutro; e os problemas dos valores que poden ser dun tipo ou doutro mostran o valor (`shown`). E ten o exemplo que crea «Open config.toml», `config.example.toml` (`EXAMPLE`), cada opción comentada co seu valor por defecto. O módulo `theme` fai un tema propio co que este non di coma nos temas de meiga (`Colors` e `Theme::own`), e atopa o sitio dunha cor polo seu nome (`color_index`, cos de `COLOR_NAMES` e os de `COLOR_ALIASES`), e o degradado dun fondo coma o de fraga desde o seu, cos mesmos pasos de ton, de luz e de saturación, coas contas de `colorsys` de Python (`gradient_of`), que dá outra vez os catro degradados de meiga; `luminance` e `is_dark` din se un tema é escuro; e `Theme` xa non leva o seu nome: `THEMES` garda os catro cos seus. `pacing::interval` dá o intervalo dos fotogramas de `max_fps`, no lugar de `auto_interval`; e `shortcut` ten unha acción nova, `open_config`, con Ctrl+Maiús+Coma, o atallo do Windows Terminal para o seu arquivo. Chegaron doce probas: seis en `config.rs`; cinco en `theme.rs`, unha delas desde `41f1c99`, polo que atopou `cargo mutants`, que compara `hls` e `from_hls` co `colorsys` de Python; e unha en `pacing.rs`; e dúas de `config.rs` miran tamén as chaves novas de `[appearance]`, dúas de `shortcut.rs`, a acción nova, e a de `auto` de `pacing.rs`, a función nova: 622 en total, 610 na 8.3. Na 8.5, para as ligazóns da saída e os diálogos ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md)), chegou o módulo `link`, o que abre unha ligazón de OSC 8, sen Windows: `target` dálle a cada URI o seu `Target`, unha páxina web, `http` ou `https`, coa URI coma a escribiu o programa, ou un arquivo deste ordenador, a ruta dun `file:` cunha letra de unidade ou de WSL, que fai meiga, sen a consulta nin o fragmento e coa codificación por cento en UTF-8; ou o seu `Refusal`, por que non se abre: outro esquema, outro sitio, ou unha URI mal formada, cun espazo, unha comiña ou un carácter que agocha o que di, os de control e os que cambian a dirección do texto, ou unha web sen servidor ou cunha codificación por cento nel. `shown` dá a URI con eses caracteres cambiados por U+FFFD; `extension` e `in_pathext`, a extensión da ruta dun arquivo e se remata nunha do `PATHEXT`, coma a le Windows (`trimmed`); e `web_host`, o servidor dunha páxina web, coma o le o navegador. O terminal ten un submódulo novo, `term::link`: `Link`, a ligazón dunha cela, que dá `Terminal::link_at`; `Terminal::hover`, a cela co punteiro enriba: a copia subliña cun subliñado liso todas as celas da súa ligazón, e as das outras cun de puntos, se a cela non ten o seu (`link_underline`, con `CellFlags::UNDERLINES`, `intersects` e `without`), e copia outra vez todas as filas cando esa ligazón cambia; e os límites do VTE, unha URI de ata 2 083 bytes (`MAX_URI`) e un `id` de ata 250 (`MAX_ID`), que aplica `Hooked::set_hyperlink`. `ui::tooltip` fai tamén a descrición emerxente dunha cela do terminal, de varias liñas, debaixo dela, enriba ou na parte de abaixo do terminal (`Layout::near`), e di as columnas que lle caben (`columns_near`); e `text::elide_start` corta un texto polo principio, despois dunha «…», nunhas columnas, coma o servidor dunha ligazón. Chegaron vinte e cinco probas: quince en `link.rs`, tres delas desde `9d90bc0`, `16f7631` e `33bde77`; seis en `term/tests.rs`; tres en `ui/tooltip.rs`, unha delas desde `16f7631`; e unha en `text.rs`, desde `16f7631`; e a proba ao chou da copia, en `term/tests.rs`, escribe tamén ligazóns e move o punteiro: 647 en total, 622 na 8.4. Na 8.6, para a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 3, 4 e 5, decididas contigo), `config` le `history_size`, as liñas de historial de cada tab, de 0 a 100 000 (`Config::HISTORY_SIZE`), 10 000 por defecto, coma o `historySize` do Windows Terminal; e o seu lector de enteiros, `whole`, é xenérico no tipo do número. O terminal garda as liñas que lle din, como moito `MAX_SCROLLBACK_LINES`, 100 000 (`Terminal::set_history_size`): ao baixalas, vanse as máis vellas, e con elas a selección e o lugar da liña de ordes do *prompt*, e `alacritty_terminal` devolve a súa memoria cando sobran máis de 1 000 filas; mentres se mostra a pantalla alternativa, cámbiaas na principal. O `Hooked` desmarca a fila partida da que sae un salto de liña, coma o Windows Terminal (`unwrap_cursor_row`); e `ESC [ 2 J`, que o ConPTY de Windows escribe ao arrancar cada tab, xa non mete unha fila en branco no historial dunha pantalla principal baleira e sen historial, coma no Windows Terminal (`clear_screen`). Chegaron catro probas: unha en `config.rs` e tres en `term/tests.rs`: 651 en total, 647 na 8.5. Na 8.7, para a seguridade fronte á saída e ao pegado ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisións 7, 8 e 10, tomadas de noite, sen ti), o terminal dálle ao parser o que lle dá `Intake` (`term/limit.rs`): sen os bytes do texto dunha OSC despois dos primeiros 8 MiB (`MAX_OSC`), e cun `!` antes do seu final, para que unha copia cortada con OSC 52 non copie nada, cun límite que segue a `vte` exactamente, tamén nas OSC que o escáner non ve; e sen o final dun carácter de UTF-8 que unha lectura deixa incompleto, que agarda pola seguinte, porque `vte` 0.15 perdía o byte despois dun carácter partido entre dúas lecturas. O escáner le á parte o que di o texto dun OSC (`said`), e as referencias do escáner e do límite contra `vte` (`scanner/reference.rs` e `limit/reference.rs`) compílanse tamén coa *feature* `fuzzing`, para os obxectivos de *fuzzing* ([Código › fuzz](fuzz.md)). `Paste::is_long` di se un texto pegado é longo, de máis de 5 120 unidades de UTF-16 (`LONG_PASTE`). Chegaron dezaseis probas: once en `term/limit/tests.rs`, tres en `term/tests.rs`, unha en `term/scanner/tests.rs` e unha en `paste.rs`: 667 en total, 651 na 8.6. Na 9.1 non cambiou o código. Na 9.2, para o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)), chegou o módulo `term::moves`, que atopa as filas da pantalla que se moveron entre dúas copias do terminal, coma cando o texto se despraza, para que o programa as mova en vez de debuxalas outra vez: o *hash* do texto de cada unha vota a que distancia foi, e as súas celas deciden. Se a vista lle di que pode mover filas (`Screen::follow_moves`), a pantalla garda as celas de antes de cada copia, e `Screen::moves` dá os `Moves`: de que fila colle cada unha os seus píxeles, o que hai que debuxar despois, e a parte que pode desprazar unha xanela (`Scrolled`), co que lle falta entón. O terminal conta as filas que botan fóra da pantalla os saltos de liña (`Terminal::take_scrolled`), e `pacing::Flood` deixa 100 ms entre os fotogramas cando a saída despraza a pantalla enteira dúas veces ou máis entre dous, en tres seguidos, salvo durante un segundo desde que o usuario fai algo na xanela, que adianta tamén o fotograma que agarda (`FramePacer::hurry`). Chegaron dezasete probas: trece en `term/moves.rs`, unha delas con 4 800 fotogramas dunha saída ao chou, tres en `pacing.rs` e unha en `term/tests.rs`: 684 en total, 667 na 8.7. No M5, o código non cambiou: o ConPTY empaquetado é o 1.25.261221001, coas mesmas táboas dos grafemas. No M8, agrandar a xanela xa non deixa as tabs con memoria de máis: `term/resize.rs` dálles ás filas o sitio que precisan, e non o dobre (`fit_rows`), e solta as 1 000 de reserva que `alacritty_terminal` lles engade ás dúas pantallas cando medra o alto (`drop_spare_rows`). E unha fila borrada cunha cor xa non queda con ela despois de ensanchar a xanela. Chegaron seis probas, en `tests/memory.rs`, que contan a memoria que pide o terminal, e unha en `term/tests.rs`: 685 en `src/`. No M10, para que un programa distinga Maiús+Intro de Intro ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)), chegou o protocolo de teclado de kitty: `term::keyboard` leva o que pide o programa, en cada pantalla, e `Hooked` respóndelle; e `input::kitty` codifica as teclas nel, co código do que escribe cada unha soa, que trae o evento (`KeyEvent::unshifted`). O `PROMPT` de cmd apágao en cada liña de ordes, por se un programa o deixou activado. Chegaron dezaseis probas: dez en `input/kitty.rs` e seis en `term/tests.rs`: 701 en `src/`. Na 10.1, para a páxina de configuración ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md)), chegaron tres módulos: `settings`, as súas seccións, as filas de cada unha e o que escribe cada fila; `ui::settings`, onde vai cada parte; e `config::edit`, que cambia no texto do `config.toml` só a clave que toca, e volta ler o arquivo novo antes de dalo por bo. `Chord::pressed` di que combinación se preme, ou por que non pode ser un atallo (`Refusal`), e `Action::title`, o que fai cada acción; e hai unha acción máis, `settings`, Ctrl+Coma, que abre a páxina. A barra de tabs ten o botón da roda dentada, antes dos da xanela, e un menú máis alto ca a xanela desprázase. Chegaron cincuenta e oito probas: vinte en `ui/settings/tests.rs`, dezaseis en `config/edit/tests.rs`, trece en `settings/tests.rs`, cinco en `ui/menu.rs`, dúas en `shortcut.rs`, unha en `config.rs` e outra en `ui/tabbar.rs`: 759 en `src/`. Na 10.2, para o tema claro e o modo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md)), chegou `CLAREIRA`, o primeiro tema claro, coas súas cores da xanela (`Ui::derive_light`), e `Scheme`, se un tema é escuro ou claro. `Rgb` di se unha cor se le ben sobre outra, e dá a máis próxima que si (`readable_on`). `config` le `mode` (`Mode`) e `light_theme`, e a páxina de configuración ten unha fila para cada un. A barra de tabs ten o botón ◐, antes do da configuración, e hai unha acción máis, `switch_mode`, Ctrl+Maiús+L. E o terminal dille ao programa se o tema é claro ou escuro, cando llo pregunta (`CSI ? 996 n`) e, se o pediu, cando cambia (o modo 2031). Chegaron vinte e unha probas: cinco en `color.rs`, catro en `term/limit/tests.rs`, catro en `term/tests.rs`, tres en `config.rs`, tres en `theme.rs`, unha en `settings/tests.rs` e outra en `ui/tabbar.rs`: 780 en `src/`. Na 10.3, para o anel das tabs nas que algo traballa ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md)), chegaron dous módulos: `term::work`, que le o que din os programas do seu traballo, co estado de OSC 7501 e co progreso de OSC 9;4, e garda o último que dixo cada parte; e `ui::spinner`, cando sae e marcha o anel dunha tab, e en que paso da súa volta van todos. O escáner atopa as dúas secuencias na saída; `Terminal::work` di se algo traballa, se agardan polo usuario ou se non din nada, e contesta ao programa que pregunta se meiga le o seu estado; e `Terminal::retitled`, se o título cambiou desde o último *prompt*. `config` le `spinner`, e a páxina de configuración ten unha fila para el. Chegaron dezaoito probas: oito en `term/work.rs`, cinco en `term/tests.rs`, tres en `ui/spinner.rs`, unha en `term/scanner/tests.rs` e outra en `config.rs`: 798 en `src/`. Na 10.4, para as tabs en vertical ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)), a disposición da barra pon as tabs, se o usuario quere, nunha columna á esquerda do terminal, coa mesma conta ca na barra, pero de enriba a abaixo no canto de esquerda a dereita; e di onde vai o bordo da columna, que cambia o seu ancho, e onde o título da tab que se mostra, na barra. `config` le a táboa `[tabs]`, e a páxina de configuración ten unha sección nova, a das tabs. `Folder::path` dá a ruta do cartafol dunha tab, con `~` no canto da do usuario, e `fit_path` córtaa polo principio se non cabe. Chegaron vinte e unha probas: dezasete en `ui/tabbar.rs`, e unha en `config.rs`, en `settings/tests.rs`, en `term/tests.rs` e en `text.rs`: 819 en `src/`.
+> Estado: subfase 11.1. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), as esquinas redondeadas das súas tabs, dos seus botóns e dos glifos de maximizar e restaurar, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor, os menús veciños, os atallos á dereita dos elementos e as esquinas redondeadas), onde vai a descrición emerxente dun botón da barra e, desde a 8.5, a dunha cela do terminal, a dunha ligazón, a disposición do panel do explorador (onde vai cada parte, as súas filas, as das favoritas, os botóns de cada unha, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), a disposición da páxina de configuración (a columna das seccións, as filas dos axustes, o control de cada un, o que hai debaixo dun punto, e como se desprazan as filas), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, coa aparencia (o modo, o tema de cada un, o degradado, a gamma, o contraste e, desde a 8.4, a fonte), os temas propios, os fotogramas, o fin dos programas, a campá e, desde a 8.6, as liñas do historial de cada tab, e o exemplo que crea meiga se non hai ningún, o que mostra a páxina de configuración de cada axuste, e o cambio que lle fai ao arquivo, só na clave que toca, ou no elemento dunha lista, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba, como os escriben os menús e o arquivo, e cales se poden premer na páxina de configuración), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), os cartafoles favoritos do usuario, a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, os temas (**fraga**, o por defecto, **noite**, **queimada** e **lousa**, escuros, e **clareira**, claro, coas cores do terminal, un acento, un degradado e as cores da xanela, que saen das do terminal, menos as de lousa, e os propios, co que non din coma neles, e o degradado do seu fondo), as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, cos de `max_fps` e, desde a 9.2, menos coa saída masiva, os grafemas e as celas de cada un, coma os mide o ConPTY, coas súas táboas, as celas do texto, por grafemas, cos de varios caracteres nunha táboa de cada fío, o sitio do grafema de cada unha, e como cortalo con «…», polo final, polo principio ou nun número de grafemas, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, as ligazóns da saída (o que abre cada unha, unha páxina web ou un arquivo deste ordenador, ou por que non, se un arquivo executa un programa polo seu nome, o servidor dunha páxina web coma o le o navegador, e a URI sen o que pode agochar o que di), e o terminal: a fachada sobre `alacritty_terminal`, cos grafemas da saída, cada un nas celas que lle dá o ConPTY, e a cor dos subliñados, e as ligazóns das súas celas, cun subliñado de puntos, liso nas da ligazón co punteiro enriba, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección, o historial, coas liñas que lle din, ata 100 000, e a súa vista, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, desde a 9.2, as filas da pantalla que se moveron entre dúas copias, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2. Na 8.1, para os emoji en cor e os grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o texto vai por grafemas, coas celas que lles dá o ConPTY empaquetado, que meiga crea agora no seu modo de grafemas: chegou o módulo `grapheme`, coas regras e as táboas do Windows Terminal 1.25, de Unicode 16, copiadas en `grapheme/tables.rs`, coas que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2, e na consola polo menos unha cela (`Cluster`). O terminal escribe a saída coma a consola do ConPTY (`term::cluster`): un carácter xúntase co grafema da cela de antes do cursor, se as regras os xuntan, e se o grafema medra a dúas celas, escríbese outra vez coma un ancho, coas súas cores e os seus estilos; se non se xuntan, empeza outro grafema, coas celas do ConPTY, tamén onde `alacritty_terminal` mediría outras, cun substituto que este mide igual. Unha cela debuxa como moito 32 caracteres do seu grafema (`text::MAX_CLUSTER`), e garda eses e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema mida o que lle dá o ConPTY e se xunte co carácter seguinte coma nel (`grapheme::adds_width` e `Cluster::add`); ningún deles se debuxa. Para a maior parte do texto, o terminal sáltase as regras (`grapheme::joins_only_prepended` e `is_prepended`): un carácter da clase da maioría, coma as letras, as cifras, o CJK ou as liñas dos cadros, só se xunta cun grafema que remata nun carácter *prepend*, coma U+0600, e un grafema así empeza por un; despois de calquera outro, empeza un grafema sen mirar as regras, e un de ASCII imprimíbel vai directo a `alacritty_terminal`. E escribe a saída coma a consola do ConPTY, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída e dentro de cada lectura (`term::cluster::Run`): o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes, e unha racha que empeza despois da última columna empeza na fila seguinte, ou, sen *autowrap*, mira a cela de antes da última columna, e `?7h` quita o salto que deixaría pendente un carácter escrito nela, pero non o que devolven DECRC ou `?1049l`, coma o ConPTY; a pantalla alternativa empeza sen salto pendente e só coas cores do estilo do cursor; o DEL non ocupa ningunha cela, e remata a racha; o SUB é ␦, nunha racha súa; e cada carácter mapéase co xogo de caracteres activo antes de medilo, coma `─` dun `q` cos gráficos especiais de DEC, co xogo que segue o `Hooked` (SI, SO e `ESC c`), e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`, coma no ConPTY. O que mostra unha cela é agora un `Grapheme`: o carácter mesmo, ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 (`MAX_CLUSTERS`), cos seus números nunha árbore B, e se baleira cando se enche, cunha xeración nova (`renew_clusters`); as pantallas lembran a xeración das súas celas, e `copy_damage` cópiaas todas outra vez cando cambia (`Screen::set_generation`), e a cabeceira do explorador lembra a súa (`Header::generation`). As celas levan tamén a cor dos seus subliñados (`Cell::underline`), a que lles dá o programa con `SGR 58`. E o texto da interface vai por grafemas de UAX #29, co ancho do terminal: `text::cells`, `width`, `offsets`, `fit` e `fit_end`; `text::elide`, que corta un texto nun número de grafemas, para o título dun grupo sen nome nos menús; e `ui::explorer::wrap`, que parte as liñas entre grafemas. Chegaron corenta e cinco probas, e quitáronse tres: dez en `grapheme.rs`, unha delas desde `7b0d29e` e dúas desde `e47c3ab`; vinte e catro en `term/tests.rs`, vinte dos grafemas, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, unha da cor dos subliñados, dúas, desde `e568496` e `4528b3e`, da pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e unha, desde `dde719a`, da principal que un cambio de tamaño deixou á parte, que devolve o seu salto; nove en `text.rs`, unha delas desde `aea1fb9`, cos números dos grafemas en cada xeración, e outra, a de `elide`, cos casos da que tiña `tabs.rs` de `meiga`, e quitáronse dúas, que cambiaron de nome e de casos cos grafemas; e dúas en `term/screen.rs`, e quitouse unha, igual: 594 en total, 552 na 7.3. No M4, o código non cambiou: o ConPTY empaquetado é o 1.25.261218001, coas mesmas táboas dos grafemas. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou o módulo `theme`, coas cores do terminal e as da xanela arredor del: `Theme`, un tema, coa paleta do terminal, un acento, un degradado vertical (`Gradient`, que dá a cor de cada fila de píxeles) e as cores da xanela (`Ui`), da barra de tabs aos menús, ao panel do explorador, ás descricións emerxentes e á barra de desprazamento, que nos temas escuros saen do fondo, do texto, do acento e da paleta do terminal nun só sitio (`Ui::derive`), en pasos que deixan os textos principais polo menos a 4,5:1 do seu fondo; os catro temas, constantes: fraga, o tema por defecto, noite e queimada, escuros, cunha paleta pastel propia (`PASTEL`) e o cursor da cor do acento, e lousa, as cores de meiga de antes, escritas, coa paleta de *Campbell*; e `named`, o tema dun nome en calquera caixa. `color` xa non ten as cores de meiga, `FOREGROUND`, `BACKGROUND`, `SELECTION` e `Palette::MEIGA`, que son as de lousa, e a paleta por defecto é a de fraga, tamén a dun terminal e a dunha pantalla novos. `config` le unha táboa nova, `[appearance]` (`Appearance`): o tema, polo seu nome, se o fondo do terminal é o seu degradado, e a gamma do texto, de 1,0 a 2,2, e o seu contraste, de 0,0 a 1,0, cos de antes por defecto, 1,5 e 0,5; un nome que non é un tema, ou un número fóra do seu rango, é un problema coa súa liña, e queda o valor por defecto; e `Config`, que leva dous `f32`, xa non é `Eq`. Un acorde escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `Shortcuts::chord_of` dá o primeiro que fai unha acción, o que mostran os menús e as descricións emerxentes. Os menús teñen as esquinas redondeadas, a 8 píxeles, e os seus resaltes, a 4, e `covers` di o que cobre un menú sen os cadrados das súas esquinas; e un elemento pode levar á súa dereita o acorde do seu atallo (`Entry::shortcut`), nunha columna a 24 píxeles polo menos do texto, que nunha xanela estreita cede o seu sitio primeiro. A disposición da barra de tabs dá os radios das esquinas de arriba das tabs, 6, dos resaltes dos seus botóns, 4, e dos glifos de maximizar e restaurar, 1,5 píxeles á escala da xanela, arredondados ao píxel. E chegou o módulo `ui::tooltip`, onde vai a descrición emerxente dun botón da barra: debaixo da barra, no medio do botón e dentro da xanela, co seu bordo, as súas esquinas a 4, coma as de WinUI 3, e 8 píxeles a cada lado do texto e 4 por riba e por debaixo. Chegaron dezaseis probas: seis en `theme.rs`, tres en `ui/menu.rs`, tres en `ui/tooltip.rs`, dúas en `config.rs` e dúas en `shortcut.rs`; `the_palette_has_the_256_colours_of_xterm`, en `color.rs`, e tres de `term/tests.rs` esperan as cores novas, e dúas de `ui/menu.rs` e dúas de `ui/tabbar.rs` miran tamén os radios das esquinas: 610 en total, 594 na 8.2. Na 8.4, para a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md)), que meiga rele cando a súa xanela recupera o foco, `config` le na raíz tres chaves novas, as dúas últimas cos nomes do Windows Terminal: `max_fps` (`MaxFps`), `"auto"`, 30 ou 60 fotogramas por segundo; `close_on_exit` (`CloseOnExit`), que tabs se pechan cando remata o seu programa, `"graceful"`, as do código 0, coma ata entón, `"always"` ou `"never"`; e `bell` (`Bell`), como avisa a campá dunha tab, `"none"`, `"audible"`, `"window"`, `"taskbar"`, o por defecto, `"all"` ou unha lista dos tres estilos. En `[appearance]`, le a familia da fonte (`font`), co seu sitio, para o problema dunha que non está instalada; o seu tamaño, un enteiro de 6 a 72 puntos (`size`, con `whole`); e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`). E le os temas propios, na lista `[[themes]]`, que `theme` escolle polo seu nome, en calquera caixa, aínda que veñan despois de `[appearance]`, cos nomes das cores dos esquemas do Windows Terminal, desde `7418733` tamén os outros do maxenta, `magenta` e `brightMagenta`, en `"#rrggbb"` ou `"#rgb"` (`parse_color`), e dos que deixa fóra, cos seus problemas, un sen nome, sen fondo ou sen texto, que non é escuro ou co nome doutro; e os problemas dos valores que poden ser dun tipo ou doutro mostran o valor (`shown`). E ten o exemplo que crea «Open config.toml», `config.example.toml` (`EXAMPLE`), cada opción comentada co seu valor por defecto. O módulo `theme` fai un tema propio co que este non di coma nos temas de meiga (`Colors` e `Theme::own`), e atopa o sitio dunha cor polo seu nome (`color_index`, cos de `COLOR_NAMES` e os de `COLOR_ALIASES`), e o degradado dun fondo coma o de fraga desde o seu, cos mesmos pasos de ton, de luz e de saturación, coas contas de `colorsys` de Python (`gradient_of`), que dá outra vez os catro degradados de meiga; `luminance` e `is_dark` din se un tema é escuro; e `Theme` xa non leva o seu nome: `THEMES` garda os catro cos seus. `pacing::interval` dá o intervalo dos fotogramas de `max_fps`, no lugar de `auto_interval`; e `shortcut` ten unha acción nova, `open_config`, con Ctrl+Maiús+Coma, o atallo do Windows Terminal para o seu arquivo. Chegaron doce probas: seis en `config.rs`; cinco en `theme.rs`, unha delas desde `41f1c99`, polo que atopou `cargo mutants`, que compara `hls` e `from_hls` co `colorsys` de Python; e unha en `pacing.rs`; e dúas de `config.rs` miran tamén as chaves novas de `[appearance]`, dúas de `shortcut.rs`, a acción nova, e a de `auto` de `pacing.rs`, a función nova: 622 en total, 610 na 8.3. Na 8.5, para as ligazóns da saída e os diálogos ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md)), chegou o módulo `link`, o que abre unha ligazón de OSC 8, sen Windows: `target` dálle a cada URI o seu `Target`, unha páxina web, `http` ou `https`, coa URI coma a escribiu o programa, ou un arquivo deste ordenador, a ruta dun `file:` cunha letra de unidade ou de WSL, que fai meiga, sen a consulta nin o fragmento e coa codificación por cento en UTF-8; ou o seu `Refusal`, por que non se abre: outro esquema, outro sitio, ou unha URI mal formada, cun espazo, unha comiña ou un carácter que agocha o que di, os de control e os que cambian a dirección do texto, ou unha web sen servidor ou cunha codificación por cento nel. `shown` dá a URI con eses caracteres cambiados por U+FFFD; `extension` e `in_pathext`, a extensión da ruta dun arquivo e se remata nunha do `PATHEXT`, coma a le Windows (`trimmed`); e `web_host`, o servidor dunha páxina web, coma o le o navegador. O terminal ten un submódulo novo, `term::link`: `Link`, a ligazón dunha cela, que dá `Terminal::link_at`; `Terminal::hover`, a cela co punteiro enriba: a copia subliña cun subliñado liso todas as celas da súa ligazón, e as das outras cun de puntos, se a cela non ten o seu (`link_underline`, con `CellFlags::UNDERLINES`, `intersects` e `without`), e copia outra vez todas as filas cando esa ligazón cambia; e os límites do VTE, unha URI de ata 2 083 bytes (`MAX_URI`) e un `id` de ata 250 (`MAX_ID`), que aplica `Hooked::set_hyperlink`. `ui::tooltip` fai tamén a descrición emerxente dunha cela do terminal, de varias liñas, debaixo dela, enriba ou na parte de abaixo do terminal (`Layout::near`), e di as columnas que lle caben (`columns_near`); e `text::elide_start` corta un texto polo principio, despois dunha «…», nunhas columnas, coma o servidor dunha ligazón. Chegaron vinte e cinco probas: quince en `link.rs`, tres delas desde `9d90bc0`, `16f7631` e `33bde77`; seis en `term/tests.rs`; tres en `ui/tooltip.rs`, unha delas desde `16f7631`; e unha en `text.rs`, desde `16f7631`; e a proba ao chou da copia, en `term/tests.rs`, escribe tamén ligazóns e move o punteiro: 647 en total, 622 na 8.4. Na 8.6, para a robustez do contorno ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisións 3, 4 e 5, decididas contigo), `config` le `history_size`, as liñas de historial de cada tab, de 0 a 100 000 (`Config::HISTORY_SIZE`), 10 000 por defecto, coma o `historySize` do Windows Terminal; e o seu lector de enteiros, `whole`, é xenérico no tipo do número. O terminal garda as liñas que lle din, como moito `MAX_SCROLLBACK_LINES`, 100 000 (`Terminal::set_history_size`): ao baixalas, vanse as máis vellas, e con elas a selección e o lugar da liña de ordes do *prompt*, e `alacritty_terminal` devolve a súa memoria cando sobran máis de 1 000 filas; mentres se mostra a pantalla alternativa, cámbiaas na principal. O `Hooked` desmarca a fila partida da que sae un salto de liña, coma o Windows Terminal (`unwrap_cursor_row`); e `ESC [ 2 J`, que o ConPTY de Windows escribe ao arrancar cada tab, xa non mete unha fila en branco no historial dunha pantalla principal baleira e sen historial, coma no Windows Terminal (`clear_screen`). Chegaron catro probas: unha en `config.rs` e tres en `term/tests.rs`: 651 en total, 647 na 8.5. Na 8.7, para a seguridade fronte á saída e ao pegado ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisións 7, 8 e 10, tomadas de noite, sen ti), o terminal dálle ao parser o que lle dá `Intake` (`term/limit.rs`): sen os bytes do texto dunha OSC despois dos primeiros 8 MiB (`MAX_OSC`), e cun `!` antes do seu final, para que unha copia cortada con OSC 52 non copie nada, cun límite que segue a `vte` exactamente, tamén nas OSC que o escáner non ve; e sen o final dun carácter de UTF-8 que unha lectura deixa incompleto, que agarda pola seguinte, porque `vte` 0.15 perdía o byte despois dun carácter partido entre dúas lecturas. O escáner le á parte o que di o texto dun OSC (`said`), e as referencias do escáner e do límite contra `vte` (`scanner/reference.rs` e `limit/reference.rs`) compílanse tamén coa *feature* `fuzzing`, para os obxectivos de *fuzzing* ([Código › fuzz](fuzz.md)). `Paste::is_long` di se un texto pegado é longo, de máis de 5 120 unidades de UTF-16 (`LONG_PASTE`). Chegaron dezaseis probas: once en `term/limit/tests.rs`, tres en `term/tests.rs`, unha en `term/scanner/tests.rs` e unha en `paste.rs`: 667 en total, 651 na 8.6. Na 9.1 non cambiou o código. Na 9.2, para o desprazamento eficiente ([ADR 0060](../adr/0060-o-desprazamento-eficiente.md)), chegou o módulo `term::moves`, que atopa as filas da pantalla que se moveron entre dúas copias do terminal, coma cando o texto se despraza, para que o programa as mova en vez de debuxalas outra vez: o *hash* do texto de cada unha vota a que distancia foi, e as súas celas deciden. Se a vista lle di que pode mover filas (`Screen::follow_moves`), a pantalla garda as celas de antes de cada copia, e `Screen::moves` dá os `Moves`: de que fila colle cada unha os seus píxeles, o que hai que debuxar despois, e a parte que pode desprazar unha xanela (`Scrolled`), co que lle falta entón. O terminal conta as filas que botan fóra da pantalla os saltos de liña (`Terminal::take_scrolled`), e `pacing::Flood` deixa 100 ms entre os fotogramas cando a saída despraza a pantalla enteira dúas veces ou máis entre dous, en tres seguidos, salvo durante un segundo desde que o usuario fai algo na xanela, que adianta tamén o fotograma que agarda (`FramePacer::hurry`). Chegaron dezasete probas: trece en `term/moves.rs`, unha delas con 4 800 fotogramas dunha saída ao chou, tres en `pacing.rs` e unha en `term/tests.rs`: 684 en total, 667 na 8.7. No M5, o código non cambiou: o ConPTY empaquetado é o 1.25.261221001, coas mesmas táboas dos grafemas. No M8, agrandar a xanela xa non deixa as tabs con memoria de máis: `term/resize.rs` dálles ás filas o sitio que precisan, e non o dobre (`fit_rows`), e solta as 1 000 de reserva que `alacritty_terminal` lles engade ás dúas pantallas cando medra o alto (`drop_spare_rows`). E unha fila borrada cunha cor xa non queda con ela despois de ensanchar a xanela. Chegaron seis probas, en `tests/memory.rs`, que contan a memoria que pide o terminal, e unha en `term/tests.rs`: 685 en `src/`. No M10, para que un programa distinga Maiús+Intro de Intro ([ADR 0065](../adr/0065-o-protocolo-de-teclado-de-kitty.md)), chegou o protocolo de teclado de kitty: `term::keyboard` leva o que pide o programa, en cada pantalla, e `Hooked` respóndelle; e `input::kitty` codifica as teclas nel, co código do que escribe cada unha soa, que trae o evento (`KeyEvent::unshifted`). O `PROMPT` de cmd apágao en cada liña de ordes, por se un programa o deixou activado. Chegaron dezaseis probas: dez en `input/kitty.rs` e seis en `term/tests.rs`: 701 en `src/`. Na 10.1, para a páxina de configuración ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md)), chegaron tres módulos: `settings`, as súas seccións, as filas de cada unha e o que escribe cada fila; `ui::settings`, onde vai cada parte; e `config::edit`, que cambia no texto do `config.toml` só a clave que toca, e volta ler o arquivo novo antes de dalo por bo. `Chord::pressed` di que combinación se preme, ou por que non pode ser un atallo (`Refusal`), e `Action::title`, o que fai cada acción; e hai unha acción máis, `settings`, Ctrl+Coma, que abre a páxina. A barra de tabs ten o botón da roda dentada, antes dos da xanela, e un menú máis alto ca a xanela desprázase. Chegaron cincuenta e oito probas: vinte en `ui/settings/tests.rs`, dezaseis en `config/edit/tests.rs`, trece en `settings/tests.rs`, cinco en `ui/menu.rs`, dúas en `shortcut.rs`, unha en `config.rs` e outra en `ui/tabbar.rs`: 759 en `src/`. Na 10.2, para o tema claro e o modo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md)), chegou `CLAREIRA`, o primeiro tema claro, coas súas cores da xanela (`Ui::derive_light`), e `Scheme`, se un tema é escuro ou claro. `Rgb` di se unha cor se le ben sobre outra, e dá a máis próxima que si (`readable_on`). `config` le `mode` (`Mode`) e `light_theme`, e a páxina de configuración ten unha fila para cada un. A barra de tabs ten o botón ◐, antes do da configuración, e hai unha acción máis, `switch_mode`, Ctrl+Maiús+L. E o terminal dille ao programa se o tema é claro ou escuro, cando llo pregunta (`CSI ? 996 n`) e, se o pediu, cando cambia (o modo 2031). Chegaron vinte e unha probas: cinco en `color.rs`, catro en `term/limit/tests.rs`, catro en `term/tests.rs`, tres en `config.rs`, tres en `theme.rs`, unha en `settings/tests.rs` e outra en `ui/tabbar.rs`: 780 en `src/`. Na 10.3, para o anel das tabs nas que algo traballa ([ADR 0068](../adr/0068-o-anel-das-tabs-que-traballan.md)), chegaron dous módulos: `term::work`, que le o que din os programas do seu traballo, co estado de OSC 7501 e co progreso de OSC 9;4, e garda o último que dixo cada parte; e `ui::spinner`, cando sae e marcha o anel dunha tab, e en que paso da súa volta van todos. O escáner atopa as dúas secuencias na saída; `Terminal::work` di se algo traballa, se agardan polo usuario ou se non din nada, e contesta ao programa que pregunta se meiga le o seu estado; e `Terminal::retitled`, se o título cambiou desde o último *prompt*. `config` le `spinner`, e a páxina de configuración ten unha fila para el. Chegaron dezaoito probas: oito en `term/work.rs`, cinco en `term/tests.rs`, tres en `ui/spinner.rs`, unha en `term/scanner/tests.rs` e outra en `config.rs`: 798 en `src/`. Na 10.4, para as tabs en vertical ([ADR 0069](../adr/0069-as-tabs-en-vertical.md)), a disposición da barra pon as tabs, se o usuario quere, nunha columna á esquerda do terminal, coa mesma conta ca na barra, pero de enriba a abaixo no canto de esquerda a dereita; e di onde vai o bordo da columna, que cambia o seu ancho, e onde o título da tab que se mostra, na barra. `config` le a táboa `[tabs]`, e a páxina de configuración ten unha sección nova, a das tabs. `Folder::path` dá a ruta do cartafol dunha tab, con `~` no canto da do usuario, e `fit_path` córtaa polo principio se non cabe. Chegaron vinte e unha probas: dezasete en `ui/tabbar.rs`, e unha en `config.rs`, en `settings/tests.rs`, en `term/tests.rs` e en `text.rs`: 819 en `src/`. Na 11.1, para abrir un terminal nun cartafol co rato, e para as favoritas ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md)), chegou o módulo `explorer::favorite`, que le os cartafoles favoritos do `config.toml`, sabe se un cartafol é un deles e di que cambia no arquivo a súa estrela. `config` le a lista, `favorites`, e `config::edit` engade ou quita un só elemento dunha lista, sen tocar os outros nin os comentarios. A disposición do panel pon as favoritas enriba da cabeceira, e os botóns á dereita dela e das filas; `Explorer::path_of` dá a ruta de calquera entrada; e un elemento dun menú pode levar á dereita un texto que non é un atallo. Chegaron once probas: cinco en `explorer/favorite.rs`, dúas en `config/edit/tests.rs`, dúas en `ui/explorer/tests.rs`, unha en `config.rs` e outra en `ui/menu.rs`: 830 en `src/`.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; desde a 8.1, os grafemas de Unicode e as celas de cada un, coma os mide o ConPTY, no terminal e no texto da interface; desde a 8.3, os temas, coas cores do terminal e as da xanela arredor del, desde a 8.4, os temas propios do usuario, e, desde a 10.2, o tema claro e as cores que se len ben sobre outras; desde a 8.5, o que abre unha ligazón da saída, e por que non; desde a 8.7, o límite do texto dunha OSC e cando é longo un texto pegado; desde a 9.2, as filas da pantalla que se moveron entre dúas copias, e cando pasa a saída demasiado rápido para lela; desde a 10.1, a páxina de configuración, o que mostra de cada axuste, onde vai cada parte, e o cambio que lle fai ao `config.toml`, sen tocar o resto do arquivo; desde a 10.3, o que di se algo traballa nunha tab, e cando se ve o seu anel; desde a 10.4, a disposición das tabs nunha columna; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas, desde a 8.3 tamén a aparencia, e desde a 8.4 tamén a fonte, os fotogramas, o fin dos programas, a campá e o exemplo de `config.toml`, e desde a 8.6, as liñas do historial de cada tab. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; desde a 8.1, os grafemas de Unicode e as celas de cada un, coma os mide o ConPTY, no terminal e no texto da interface; desde a 8.3, os temas, coas cores do terminal e as da xanela arredor del, desde a 8.4, os temas propios do usuario, e, desde a 10.2, o tema claro e as cores que se len ben sobre outras; desde a 8.5, o que abre unha ligazón da saída, e por que non; desde a 8.7, o límite do texto dunha OSC e cando é longo un texto pegado; desde a 9.2, as filas da pantalla que se moveron entre dúas copias, e cando pasa a saída demasiado rápido para lela; desde a 10.1, a páxina de configuración, o que mostra de cada axuste, onde vai cada parte, e o cambio que lle fai ao `config.toml`, sen tocar o resto do arquivo; desde a 10.3, o que di se algo traballa nunha tab, e cando se ve o seu anel; desde a 10.4, a disposición das tabs nunha columna; desde a 11.1, os cartafoles favoritos do usuario; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas, desde a 8.3 tamén a aparencia, e desde a 8.4 tamén a fonte, os fotogramas, o fin dos programas, a campá e o exemplo de `config.toml`, e desde a 8.6, as liñas do historial de cada tab. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
@@ -24,10 +24,10 @@
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. Desde a 6.4, `DragThreshold`, o limiar do arrastre de Windows, que o punteiro ten que pasar para arrastrar unha tab. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. Desde a 8.7, `is_long`, se é longo, de máis de 5 120 unidades de UTF-16 (`LONG_PASTE`). |
 | [`src/link.rs`](#cratesmeiga-coresrclinkrs) | Desde a 8.5, o que abre unha ligazón da saída (OSC 8): `target`, unha páxina web (`Target::Web`) ou un arquivo deste ordenador (`Target::File`), coa ruta que saca meiga dun `file:`, ou por que non (`Refusal`); `shown`, a URI sen os caracteres que poden agochar o que di; `extension` e `in_pathext`, a extensión dun arquivo e se está no `PATHEXT`; e `web_host`, o servidor dunha páxina web, coma o le o navegador. |
-| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. Desde a 7.1, comparte co lector da sesión gardada a marca BOM, a frase de cada tipo de valor, a liña e a columna, e a orde dos problemas. Desde a 7.2, `session`, se meiga restaura e garda a sesión, e o lector da sesión usa tamén o seu límite, `MAX_SIZE`. Desde a 8.3, `[appearance]`, a aparencia de meiga (`Appearance`): o tema, se o fondo do terminal é o seu degradado, e a gamma e o contraste do texto. Desde a 8.4, `max_fps` (`MaxFps`), e `close_on_exit` e `bell` (`CloseOnExit` e `Bell`), cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte e `builtin_glyphs`; os temas propios de `[[themes]]`, coas súas cores; e `EXAMPLE`, o exemplo que crea «Open config.toml». Desde a 8.6, `history_size`, as liñas de historial de cada tab, de 0 a 100 000 (`Config::HISTORY_SIZE`). Desde a 10.1, `Config::own_themes`, os temas propios, e `Config::themes`, todos os que pode nomear `theme`, os de meiga diante, que son os que ofrece a páxina de configuración; `Appearance::theme_name`, o nome do que está en uso; e `text_of` e `table_of`, a lectura do texto e a das súas claves, que usa tamén o módulo `edit`. Desde a 10.2, en `[appearance]`, o modo (`Mode`), escuro, claro ou o de Windows, e `light_theme`, o tema do claro; e `Config::themes_of`, os temas escuros ou os claros. Desde a 10.3, `spinner`, se as tabs mostran o anel das que traballan, que é que si sen ela. Desde a 10.4, a táboa `[tabs]` (`Tabs`): se as tabs van na barra ou nunha columna (`TabLayout`), o ancho dela, e se mostran os seus cartafoles. |
-| [`src/config.example.toml`](#cratesmeiga-coresrcconfigexampletoml) | Desde a 8.4, o exemplo de `config.toml`, en inglés, que crea meiga se non hai ningún e se pide abrilo: cada opción co seu valor por defecto, comentada, e exemplos das outras. Desde a 10.1, a cabeceira conta que a páxina de configuración tamén escribe eiquí, e as explicacións do perfil por defecto e da fonte van enteiras antes das súas mostras, para que a liña que engade a páxina quede debaixo delas. Desde a 10.2, tamén `mode` e `light_theme`. Desde a 10.3, `spinner`. Desde a 10.4, a táboa `[tabs]`. |
-| [`src/config/edit.rs`](#cratesmeiga-coresrcconfigeditrs) | Desde a 10.1, os cambios que a páxina de configuración escribe en `config.toml`: `Edit`, outro valor para unha clave (`Place`), ou quitala; e `apply`, o texto do arquivo despois deles, que deixa coma estaban os comentarios, a orde e os finais de liña, e que volta ler antes de dalo por bo. E `Quoted`, un texto coas súas comiñas, que ata entón estaba en `saved.rs`. |
-| [`src/config/edit/tests.rs`](#cratesmeiga-coresrcconfigedittestsrs) | Desde a 10.1, as probas deses cambios, unha delas con `proptest`, con 4 000 arquivos feitos ao chou. |
+| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. Desde a 7.1, comparte co lector da sesión gardada a marca BOM, a frase de cada tipo de valor, a liña e a columna, e a orde dos problemas. Desde a 7.2, `session`, se meiga restaura e garda a sesión, e o lector da sesión usa tamén o seu límite, `MAX_SIZE`. Desde a 8.3, `[appearance]`, a aparencia de meiga (`Appearance`): o tema, se o fondo do terminal é o seu degradado, e a gamma e o contraste do texto. Desde a 8.4, `max_fps` (`MaxFps`), e `close_on_exit` e `bell` (`CloseOnExit` e `Bell`), cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte e `builtin_glyphs`; os temas propios de `[[themes]]`, coas súas cores; e `EXAMPLE`, o exemplo que crea «Open config.toml». Desde a 8.6, `history_size`, as liñas de historial de cada tab, de 0 a 100 000 (`Config::HISTORY_SIZE`). Desde a 10.1, `Config::own_themes`, os temas propios, e `Config::themes`, todos os que pode nomear `theme`, os de meiga diante, que son os que ofrece a páxina de configuración; `Appearance::theme_name`, o nome do que está en uso; e `text_of` e `table_of`, a lectura do texto e a das súas claves, que usa tamén o módulo `edit`. Desde a 10.2, en `[appearance]`, o modo (`Mode`), escuro, claro ou o de Windows, e `light_theme`, o tema do claro; e `Config::themes_of`, os temas escuros ou os claros. Desde a 10.3, `spinner`, se as tabs mostran o anel das que traballan, que é que si sen ela. Desde a 10.4, a táboa `[tabs]` (`Tabs`): se as tabs van na barra ou nunha columna (`TabLayout`), o ancho dela, e se mostran os seus cartafoles. Desde a 11.1, `explorer_favorites`, os cartafoles favoritos de `[explorer]`. |
+| [`src/config.example.toml`](#cratesmeiga-coresrcconfigexampletoml) | Desde a 8.4, o exemplo de `config.toml`, en inglés, que crea meiga se non hai ningún e se pide abrilo: cada opción co seu valor por defecto, comentada, e exemplos das outras. Desde a 10.1, a cabeceira conta que a páxina de configuración tamén escribe eiquí, e as explicacións do perfil por defecto e da fonte van enteiras antes das súas mostras, para que a liña que engade a páxina quede debaixo delas. Desde a 10.2, tamén `mode` e `light_theme`. Desde a 10.3, `spinner`. Desde a 10.4, a táboa `[tabs]`. Desde a 11.1, `favorites`, en `[explorer]`. |
+| [`src/config/edit.rs`](#cratesmeiga-coresrcconfigeditrs) | Desde a 10.1, os cambios que a páxina de configuración escribe en `config.toml`: `Edit`, outro valor para unha clave (`Place`), ou quitala; e `apply`, o texto do arquivo despois deles, que deixa coma estaban os comentarios, a orde e os finais de liña, e que volta ler antes de dalo por bo. E `Quoted`, un texto coas súas comiñas, que ata entón estaba en `saved.rs`. Desde a 11.1, `Effect`, o que fai un cambio: tamén engadir un texto a unha lista, ou quitalo, sen tocar os outros. |
+| [`src/config/edit/tests.rs`](#cratesmeiga-coresrcconfigedittestsrs) | Desde a 10.1, as probas deses cambios, unha delas con `proptest`, con 4 000 arquivos feitos ao chou. Desde a 11.1, tamén as dos elementos dunha lista. |
 | [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e, desde a 5.6, a distribución do bash da tab, coa que un `wsl.exe` só empeza nos cartafoles de Linux da súa, e unha tab nova de WSL recibe a ruta de Linux do cartafol, e `Refused`, por que unha tab nova non pode empezar nun cartafol. Desde a 7.1, o `Launch` leva tamén o que escolleu o usuario, o seu perfil ou a liña de comandos de meiga (`program`), que gardan as copias da tab e a sesión gardada. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
@@ -63,7 +63,7 @@
 | [`src/ui/mod.rs`](#cratesmeiga-coresrcuimodrs) | As partes da interface que debuxa meiga, sen Windows: as disposicións da barra de tabs e dos menús, e, desde a 2.9, o que é a barra de tabs para Windows, coma barra de título; `scale`, que leva as súas medidas ao DPI da xanela; e, desde a 3.2, o campo de texto, que edita unha liña de texto; e, desde a 5.2, a disposición do panel do explorador; e, desde a 8.3, a dunha descrición emerxente; e, desde a 10.1, a da páxina de configuración. Desde a 10.3, tamén `spinner`, cando se ve o anel dunha tab que traballa. |
 | [`src/ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs) | `Layout`: onde van as tabs da barra, os seus títulos, os seus botóns de pechar e os separadores, e os botóns que abren unha tab e o menú dos perfís, ao DPI da xanela; desde a 2.8, o ancho mínimo das tabs e, cando nin así caben, a franxa entre os dous botóns que as desprazan, e o seu desprazamento; desde a 2.9, a banda enriba das tabs, os botóns da xanela e os seus glifos, o sitio para arrastrar a xanela e o ancho da barra máis estreita; desde a 5.2, o botón que abre o explorador, á esquerda das tabs, co seu cartafol; e `Part`, a parte da barra que hai debaixo dun punto. Desde a 6.2, os grupos: `Item`, a fila que mostra a barra, coas súas tabs, a etiqueta de cada grupo antes delas e o contador das que oculta un grupo pregado, e onde vai cada un; as pastillas das etiquetas e dos contadores, co seu texto, e a liña de cada grupo; as partes `Part::Label` e `Part::Counter`; e `wheel`, que despraza a franxa coa roda, un elemento por cada paso. Desde a 6.3, `reveal_label`, que trae á vista a etiqueta dun grupo. Desde a 6.4, o arrastre dunha tab pola fila: `drag`, que a leva onde a quere o punteiro, na franxa, e move o seu oco ao sitio máis preto, sen partir os grupos; o elemento despois do que caería, o lado da franxa contra o que a empurra o punteiro, e cancelar e soltar, cos índices novos das tabs. E traer á vista unha tab ou unha etiqueta, ou un paso cara á primeira tab, despraza só o que fai falta unha franxa pasada do final da fila. Desde a 6.5, o arrastre cos grupos: a etiqueta di se o grupo está pregado; unha tab entra e sae dos grupos coma en Chrome, co grupo onde caería (`dragged_into`) e a liña do grupo ata ela; a única tab dun grupo arrastra o grupo coa súa etiqueta; e o punteiro arrastra un grupo enteiro pola súa etiqueta (`drag_group`), que nunca cae dentro doutro. Desde a 8.3, os radios das esquinas redondeadas: as de arriba das tabs, as dos resaltes dos botóns e as dos glifos de maximizar e restaurar. Desde a 10.1, o botón da configuración, a roda dentada, antes dos botóns da xanela (`settings`, `settings_highlight` e `gear`). Desde a 10.2, o botón do modo, antes do da configuración (`mode`, `mode_highlight` e `disc`). Desde a 10.4, as tabs tamén nunha columna á esquerda do terminal (`Column`), unha debaixo doutra, cunha liña ou con dúas (`subtitle`), cos botóns que as desprazan enriba e debaixo; o bordo da columna, que cambia o seu ancho (`edge` e `column_width`); e o título da tab que se mostra, na barra (`heading`). |
 | [`src/ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs) | `TitleBar`: a barra de tabs coma barra de título da xanela, e `Hit`, o que é para Windows cada punto dela: a barra de título, que arrastra a xanela, o bordo de arriba e a súa esquina, que a redimensionan, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto; onde se abre con Alt+Espazo o menú da xanela, `menu_corner`; e `min_client`, o tamaño mínimo da área cliente. Desde a 6.2, `TitleBar` garda só o que necesita Windows da disposición da barra, que deixou de ser `Copy`: a barra, a banda, os botóns da xanela e as columnas das partes de meiga. Desde a 6.3, cun menú de meiga aberto, tamén os botóns da xanela son a área cliente. Desde a 10.1, unha parte máis, o botón da configuración. Desde a 10.2, outra máis, o do modo. Desde a 10.4, sen os botóns que desprazan as tabs cando van nunha columna, que non é parte da barra. |
-| [`src/ui/menu.rs`](#cratesmeiga-coresrcuimenurs) | `Menu`: as entradas dun menú, elementos, tamén en negra, e liñas, e o resalte, que moven o teclado e o punteiro; e `Layout`: onde van o menú e as súas entradas, ao DPI da xanela, e a entrada que hai debaixo dun punto. Desde a 6.3, os elementos que abren un submenú ao seu carón, cun chevrón despois do texto; os cadrados de cor antes del; e os veciños dun menú, que piden ← e →. Desde a 8.3, as esquinas redondeadas do menú e dos resaltes, e `covers`, o que cobre un menú sen os cadrados das súas esquinas; e o acorde do atallo dun elemento, nunha columna á dereita do texto, que nunha xanela estreita cede o seu sitio primeiro. Desde a 10.1, un menú máis alto ca a xanela desprázase, cunha marca que di que parte mostra (`view`, `scroll`, `reveal` e `mark`), e a lista dun axuste sabe que elemento está escollido (`with_current`). |
+| [`src/ui/menu.rs`](#cratesmeiga-coresrcuimenurs) | `Menu`: as entradas dun menú, elementos, tamén en negra, e liñas, e o resalte, que moven o teclado e o punteiro; e `Layout`: onde van o menú e as súas entradas, ao DPI da xanela, e a entrada que hai debaixo dun punto. Desde a 6.3, os elementos que abren un submenú ao seu carón, cun chevrón despois do texto; os cadrados de cor antes del; e os veciños dun menú, que piden ← e →. Desde a 8.3, as esquinas redondeadas do menú e dos resaltes, e `covers`, o que cobre un menú sen os cadrados das súas esquinas; e o acorde do atallo dun elemento, nunha columna á dereita do texto, que nunha xanela estreita cede o seu sitio primeiro. Desde a 10.1, un menú máis alto ca a xanela desprázase, cunha marca que di que parte mostra (`view`, `scroll`, `reveal` e `mark`), e a lista dun axuste sabe que elemento está escollido (`with_current`). Desde a 11.1, un elemento sen atallo pode levar no seu sitio un detalle (`detail`), coma o cartafol dunha favorita. |
 | [`src/ui/tooltip.rs`](#cratesmeiga-coresrcuitooltiprs) | Desde a 8.3, `Layout`: onde vai a descrición emerxente dun botón da barra, debaixo da barra, no medio do botón e dentro da xanela, co seu bordo, as súas esquinas redondeadas e o sitio do seu texto, ao DPI da xanela. Desde a 8.5, `Layout::near`, a dunha cela do terminal, a dunha ligazón, de varias liñas, debaixo da cela, enriba ou na parte de abaixo do terminal; e `columns_near`, as columnas que lle caben. |
 | [`src/ui/spinner.rs`](#cratesmeiga-coresrcuispinnerrs) | Desde a 10.3, o tempo do anel dunha tab que traballa: `Spinner`, que o mostra ao medio segundo e o quita no momento, e `Turn`, en que paso da súa volta van todos, doce de 80 ms. |
 | [`src/ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs) | Desde a 3.2, `Field`: o campo de texto sen xanela, unha liña que o usuario edita, co texto, o cursor e a selección entre os grafemas; `set_text`, `select_all` e `paste`, que pega nunha liña o que colla no límite; o rato en celas, con `press` e `drag`; `show`, a parte do texto que se ve, que segue o cursor, e onde van o cursor e a selección; e `take_changes`, o que cambiou. `Reply`, o que fixo unha tecla. |
@@ -71,11 +71,12 @@
 | [`src/ui/field/history.rs`](#cratesmeiga-coresrcuifieldhistoryrs) | `History`: os pasos para desfacer e refacer nun campo de texto, ata 100, e cando se xunta unha edición co paso anterior. |
 | [`src/ui/field/keys.rs`](#cratesmeiga-coresrcuifieldkeysrs) | `Field::key`: o que fai cada tecla nun campo de texto, coma nos de Chrome en Windows. |
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
-| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. Desde a 8.1, a cabeceira lembra a xeración da táboa dos grafemas das súas celas, e `wrap` parte as liñas entre grafemas. |
+| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. Desde a 8.1, a cabeceira lembra a xeración da táboa dos grafemas das súas celas, e `wrap` parte as liñas entre grafemas. Desde a 11.1, as favoritas, enriba da cabeceira, e os botóns (`Tool`), á dereita dela e das filas. |
 | [`src/ui/explorer/tests.rs`](#cratesmeiga-coresrcuiexplorertestsrs) | Desde a 5.2, as probas da disposición do panel do explorador. |
 | [`src/ui/settings.rs`](#cratesmeiga-coresrcuisettingsrs) | Desde a 10.1, a disposición da páxina de configuración, sen Windows: `Layout`, onde van a columna das seccións, as filas e o control de cada unha, ao DPI da xanela, e canto se desprazan as filas; e `Part`, a parte que hai debaixo dun punto, coas dos controis (`Item`). |
 | [`src/ui/settings/tests.rs`](#cratesmeiga-coresrcuisettingstestsrs) | Desde a 10.1, as probas da disposición da páxina de configuración. |
-| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta; e, desde a 5.6, `set_distribution`, a distribución de WSL da tab, coa que vai desde o cartafol onde esta monta unha unidade á unidade, e This PC, que lista tamén as distribucións. |
+| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta; e, desde a 5.6, `set_distribution`, a distribución de WSL da tab, coa que vai desde o cartafol onde esta monta unha unidade á unidade, e This PC, que lista tamén as distribucións. Desde a 11.1, `path_of`, a ruta de calquera entrada das que mostra. |
+| [`src/explorer/favorite.rs`](#cratesmeiga-coresrcexplorerfavoriters) | Desde a 11.1, os cartafoles favoritos: `Favorites`, os que ten `config.toml`, coas súas variábeis e o `~` no seu sitio, cada un unha vez; se un cartafol é un deles (`has`); e o cambio do arquivo que fai a súa estrela (`toggle`). |
 | [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz; e, desde a 5.6, `this_pc_name`, o nome da entrada dunha raíz en This PC, tamén da dunha distribución de WSL. |
 | [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`; desde a 5.3, tamén as do filtro; e, desde a 5.4, as da busca por debaixo do cartafol; e, desde a 5.6, as das distribucións de WSL. |
 | [`src/search/mod.rs`](#cratesmeiga-coresrcsearchmodrs) | Desde a 5.3, a busca difusa do filtro do explorador: `Query`, as letras dun filtro, sen maiúsculas nin acentos; e `Matcher`, que puntúa os nomes que teñen esas letras en orde, coas regras e os números de fzf, e di onde van nel. |
@@ -5090,7 +5091,7 @@ pub fn web_host(uri: &str) -> Option<Range<usize>> {
 
 ## `crates/meiga-core/src/config.rs`
 
-Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6). Desde a 8.6, tamén cantas liñas de historial garda cada tab (`history_size`), coma o `historySize` do Windows Terminal ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3, decidido contigo; [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)), coma di agora o comentario do módulo. Desde a 10.1, a páxina de configuración cambia o arquivo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): cámbiao un submódulo, [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs), que este declara con `pub mod edit;` e que o le coas mesmas funcións ca [`parse`](#ler-o-arquivo-parse), `text_of` e `table_of`. E a configuración garda, para esa páxina, todos os temas propios e o nome do tema escollido ([`Config::themes`](#profileentry-e-config)). Desde a 10.2, `[appearance]` di dous temas, o escuro, con `theme`, coma ata entón, e o claro, con `light_theme`, e cal deles se ve, con `mode` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), e un tema propio pode ser claro (decisión 6), coma di agora o comentario do módulo, que nomea tamén o ADR. Desde a 10.4, `[tabs]` di onde van as tabs, na barra ou nunha columna á esquerda, e como son nela ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), coma di tamén o comentario do módulo.
+Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6). Desde a 8.6, tamén cantas liñas de historial garda cada tab (`history_size`), coma o `historySize` do Windows Terminal ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3, decidido contigo; [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)), coma di agora o comentario do módulo. Desde a 10.1, a páxina de configuración cambia o arquivo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): cámbiao un submódulo, [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs), que este declara con `pub mod edit;` e que o le coas mesmas funcións ca [`parse`](#ler-o-arquivo-parse), `text_of` e `table_of`. E a configuración garda, para esa páxina, todos os temas propios e o nome do tema escollido ([`Config::themes`](#profileentry-e-config)). Desde a 10.2, `[appearance]` di dous temas, o escuro, con `theme`, coma ata entón, e o claro, con `light_theme`, e cal deles se ve, con `mode` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), e un tema propio pode ser claro (decisión 6), coma di agora o comentario do módulo, que nomea tamén o ADR. Desde a 10.4, `[tabs]` di onde van as tabs, na barra ou nunha columna á esquerda, e como son nela ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), coma di tamén o comentario do módulo. Desde a 11.1, `[explorer]` di tamén os cartafoles favoritos, con `favorites` ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 5), coma di o mesmo comentario.
 
 ```toml
 default_profile = "Ubuntu"
@@ -5116,6 +5117,7 @@ directory = 'C:\src\meiga'
 
 [explorer]
 ignore = [".git", "node_modules", "target", "dist"]
+favorites = ['C:\src\meiga', '~\Documents']
 
 [appearance]
 mode = "system"
@@ -5140,7 +5142,7 @@ foreground = "#CCCCCC"
 red = "#C50F1F"
 ```
 
-Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, pon o fondo do terminal no degradado do seu tema, cunha gamma de 1,8, máis ca a de sempre, 1,5, e o contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). E, desde a 8.4, debuxa como moito 30 fotogramas por segundo, tamén en local; pecha as tabs cando remata o seu programa, co código que sexa; e, coa campá dunha tab, soa o son de erro do sistema e escintila o botón de meiga na barra de tarefas, se a xanela non ten o foco ([`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). E, desde a 8.6, cada tab garda 20 000 liñas de historial, o dobre das de sempre ([`history_size`](#profileentry-e-config)). O seu tema, que ata a 8.3 era noite, é «Campbell», un tema propio de `[[themes]]`, aínda que vaia despois de `[appearance]`: o fondo, o texto e o vermello do esquema Campbell do Windows Terminal, e o resto coma nos temas de meiga, co degradado que sae do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). E a fonte do terminal é Consolas, a 11 puntos, cos caracteres de caixa, de bloque e de Powerline da fonte, e non os de meiga. E, desde a 10.2, ese tema só se ve se as aplicacións de Windows están en escuro: o modo é `"system"`, e, se están en claro, meiga ten o tema claro, clareira, que xa é o de por defecto ([`Mode`](#o-modo-mode)). Desde a 10.4, as tabs van nunha columna de 240 píxeles, ao 100 %, cada unha co seu cartafol debaixo do título. As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas. E as cores son cadeas, coma `"#0C0C0C"`, coma nos esquemas do Windows Terminal: TOML non ten cores.
+Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, pon o fondo do terminal no degradado do seu tema, cunha gamma de 1,8, máis ca a de sempre, 1,5, e o contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). E, desde a 8.4, debuxa como moito 30 fotogramas por segundo, tamén en local; pecha as tabs cando remata o seu programa, co código que sexa; e, coa campá dunha tab, soa o son de erro do sistema e escintila o botón de meiga na barra de tarefas, se a xanela non ten o foco ([`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). E, desde a 8.6, cada tab garda 20 000 liñas de historial, o dobre das de sempre ([`history_size`](#profileentry-e-config)). O seu tema, que ata a 8.3 era noite, é «Campbell», un tema propio de `[[themes]]`, aínda que vaia despois de `[appearance]`: o fondo, o texto e o vermello do esquema Campbell do Windows Terminal, e o resto coma nos temas de meiga, co degradado que sae do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). E a fonte do terminal é Consolas, a 11 puntos, cos caracteres de caixa, de bloque e de Powerline da fonte, e non os de meiga. E, desde a 10.2, ese tema só se ve se as aplicacións de Windows están en escuro: o modo é `"system"`, e, se están en claro, meiga ten o tema claro, clareira, que xa é o de por defecto ([`Mode`](#o-modo-mode)). Desde a 10.4, as tabs van nunha columna de 240 píxeles, ao 100 %, cada unha co seu cartafol debaixo do título. Desde a 11.1, o cartafol de meiga e os documentos do usuario son favoritos: van enriba da ruta do explorador, e no menú dos perfís. As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas. E as cores son cadeas, coma `"#0C0C0C"`, coma nos esquemas do Windows Terminal: TOML non ten cores.
 
 **Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 7 a 12; e, desde a 8.6, [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3; e, desde a 10.2, [ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 6; e, desde a 10.4, [ADR 0069](../adr/0069-as-tabs-en-vertical.md)). meiga ignora o que está mal, e segue co resto:
 
@@ -5153,6 +5155,7 @@ Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por def
 | Unha entrada de `[shortcuts]` cunha combinación mal, coma `"ctrl+a+b"`, ou cunha acción mal, coma `"quit"`, un número ou unha cadea baleira | Esa entrada. |
 | Unha combinación que xa tiña unha entrada anterior, escrita doutra maneira, coma `"Ctrl+T"` despois de `"ctrl+t"` | A entrada seguinte: vale a primeira. |
 | Desde a 5.4, un nome de `ignore`, en `[explorer]`, baleiro, cun `\` ou cun `/`, coma unha ruta, ou que non é unha cadea | Ese nome: os outros quedan. |
+| Desde a 11.1, un elemento de `favorites`, en `[explorer]`, que non é unha ruta enteira, coma `'src'`, que ten un carácter que ningunha ruta ten, ou que non é unha cadea | Ese elemento: os outros quedan. Unha ruta cunha variábel que non existe neste equipo non é ningún problema ([`Favorites::new`](#as-favoritas-do-arquivo-favorites)). |
 | Desde a 8.3, en `[appearance]`, un `theme` que non é un tema, coma `"willow_dream"`, ou unha `gamma` ou un `contrast` fóra do seu rango, coma `gamma = 2.5`, ou que non é un número | Ese valor: queda o por defecto, fraga, 1,5 ou 0,5. |
 | Desde a 10.2, en `[appearance]`, un `mode` que non é `"dark"`, `"light"` nin `"system"`, coma `"auto"` | Ese valor: queda o por defecto, `"dark"`. |
 | Desde a 10.2, en `[appearance]`, un `light_theme` que non é un tema; un tema escuro nel, coma `light_theme = "noite"`; ou un claro en `theme` | Ese valor: queda o por defecto, clareira ou fraga. O problema dun tema do outro esquema di a clave na que vai. |
@@ -5241,6 +5244,7 @@ pub struct Config {
     pub profiles: Vec<ProfileEntry>,
     pub shortcuts: Vec<shortcut::Entry>,
     pub explorer_ignore: Option<Vec<String>>,
+    pub explorer_favorites: Vec<String>,
     pub appearance: Appearance,
     pub tabs: Tabs,
     pub own_themes: Vec<(String, Theme)>,
@@ -5277,6 +5281,7 @@ impl Default for Config {
             profiles: Vec::new(),
             shortcuts: Vec::new(),
             explorer_ignore: None,
+            explorer_favorites: Vec::new(),
             appearance: Appearance::default(),
             tabs: Tabs::default(),
             own_themes: Vec::new(),
@@ -5308,8 +5313,9 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `directory` | Unha cadea | O cartafol onde empeza, coas variábeis `%NOME%`; `~` é o persoal. |
 | `hidden` | `true` ou `false` | Se o menú o deixa fóra. Sen el, `false`. |
 | `[shortcuts]` | Unha táboa | Desde a 2.6: os atallos que engaden, cambian ou liberan os de meiga, cunha combinación de chave e o nome dunha acción, ou `"none"`, de valor. Son os [`shortcut::Entry`](#os-atallos-entry-e-shortcuts), na orde do arquivo, cada combinación unha vez ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)). |
-| `[explorer]` | Unha táboa | Desde a 5.4: o que di o arquivo da busca do explorador. Só ten unha chave, `ignore` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). |
+| `[explorer]` | Unha táboa | Desde a 5.4: o que di o arquivo do explorador ([`explorer`](#os-cartafoles-do-explorador-explorer-e-folders)). Ten dúas chaves, `ignore` e `favorites`; ata o M11, só a primeira. |
 | `ignore` | Unha lista de cadeas | Desde a 5.4, en `[explorer]`: os nomes dos cartafoles que salta a busca por debaixo dun cartafol do explorador, que nin se mostran nin se percorren, no lugar dos de meiga, [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept). Van en `explorer_ignore`, na orde do arquivo. `ignore = []` non salta ningún. |
+| `favorites` | Unha lista de cadeas | Desde a 11.1, en `[explorer]`: as rutas dos cartafoles favoritos, que van enriba da ruta do panel do explorador e no menú dos perfís. Son rutas enteiras de Windows, e poden empezar por `~` ou por unha variábel, `%NOME%`. Van en `explorer_favorites`, na orde do arquivo e coma as escribe; [`Favorites`](#as-favoritas-do-arquivo-favorites) resólveas. Tamén as cambia a estrela do explorador. |
 | `[appearance]` | Unha táboa | Desde a 8.3: a aparencia de meiga, coas chaves seguintes, catro na 8.3, sete desde a 8.4 e nove desde a 10.2, que van en `appearance` ([`Appearance`](#a-aparencia-appearance); [`appearance`](#a-aparencia-do-arquivo-appearance-e-number)). |
 | `mode` | `"dark"`, `"light"` ou `"system"` | Desde a 10.2, en `[appearance]`: cal dos dous temas se ve, en calquera caixa ([`Mode`](#o-modo-mode)): o escuro, o claro, ou o do modo que teñen as aplicacións en Windows. Sen el, `"dark"`. |
 | `theme` | Unha cadea | Desde a 8.3, en `[appearance]`: o nome do tema, desde a 10.2 o do escuro, `fraga`, `noite`, `queimada` ou `lousa`, en calquera caixa ([`theme.rs`](#cratesmeiga-coresrcthemers)); desde a 8.4, tamén o dun tema propio de `[[themes]]`, en calquera caixa, aínda que veña despois. Sen el, fraga. |
@@ -5332,10 +5338,11 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `gradient` | Unha lista de dúas cores | Desde a 8.4, en `[[themes]]`: o degradado do tema, a cor de arriba e a de abaixo, este de meiga. Sen el, o que sae do fondo. |
 
 - Os textos gárdanse coma no arquivo: as variábeis expándeas `Profiles::merge`, co contorno de meiga, e `~` convérteo `Folder::of` ([`profile.rs`](#cratesmeiga-coresrcprofilers)). Os atallos, en cambio, gárdanse xa lidos, coma combinacións e accións: o programa só ten que xuntalos cos de meiga, con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts). E, desde a 8.4, os temas propios fainos o lector, cada un cun [`Theme::own`](#os-temas-propios-colors-color_names-e-themeown), e `Config` gardaba só o tema escollido, na aparencia; desde a 10.1, gárdaos todos, en `own_themes`.
-- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre; desde a 8.4, coa fonte de meiga, a 12 puntos, e os caracteres de caixa de meiga. E, desde a 8.4, cos fotogramas de `auto`, o fin `graceful` e a campá na barra de tarefas (`Bell::TASKBAR`), coma din os comentarios dos seus campos. E, desde a 8.6, coas liñas de historial de sempre, `SCROLLBACK_LINES`, 10 000. E, desde a 10.1, sen temas propios. E, desde a 10.3, co anel das tabs acendido (`spinner: true`), polo mesmo motivo ca a integración e a sesión. E, desde a 10.4, coas tabs na barra (`Tabs::default`).
+- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre; desde a 8.4, coa fonte de meiga, a 12 puntos, e os caracteres de caixa de meiga. E, desde a 8.4, cos fotogramas de `auto`, o fin `graceful` e a campá na barra de tarefas (`Bell::TASKBAR`), coma din os comentarios dos seus campos. E, desde a 8.6, coas liñas de historial de sempre, `SCROLLBACK_LINES`, 10 000. E, desde a 10.1, sen temas propios. E, desde a 10.3, co anel das tabs acendido (`spinner: true`), polo mesmo motivo ca a integración e a sesión. E, desde a 10.4, coas tabs na barra (`Tabs::default`). E, desde a 11.1, sen cartafoles favoritos.
 - **`HISTORY_SIZE`**, desde a 8.6: as liñas de historial que pode dicir `history_size`, de 0 a [`MAX_SCROLLBACK_LINES`](#constantes), 100 000, coma di o seu comentario. É unha constante asociada a `Config`, coma as de [`Appearance`](#a-aparencia-appearance), e un rango cos dous extremos dentro, de `usize`, que o lector lle dá a [`whole`](#un-número-enteiro-whole). As dúas constantes do historial veñen do terminal (`use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};`), que garda as liñas.
 - **Desde a 8.3, `Config` xa non é `Eq`**, só `PartialEq`: a súa aparencia leva dous `f32`, a gamma e o contraste, e un `f32` non é `Eq`, porque NaN non é igual a si mesmo. Ningún código o necesitaba: as probas compárana con `==`, que só pide `PartialEq`.
 - **`explorer_ignore`**, desde a 5.4, é un `Option`, coma di o comentario do campo: `None` se o arquivo non di os cartafoles, e entón o programa dálle á busca os de meiga, `explorer::IGNORED`; e `Some`, cos do arquivo, que os substitúen, tamén cunha lista baleira, que non salta ningún ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Unha lista baleira non é o mesmo ca ningunha: por iso o `Option`.
+- **`explorer_favorites`**, desde a 11.1, é só unha lista: meiga non trae ningún favorito, así que non ter a clave e tela baleira é o mesmo. Garda os textos do arquivo, e non as rutas que saen deles, porque a estrela ten que atopalos outra vez no arquivo para quitalos ([`Favorites::toggle`](#a-estrela-has-toggle-same-e-same_name)).
 - **`own_themes`**, desde a 10.1: os temas propios de `[[themes]]`, cos seus nomes, na orde do arquivo, coma di o seu comentario. Ata o M10, o lector só os quería para buscar o que escolle `theme`, e despois perdíanse; agora ofréceos a páxina de configuración.
 - **`themes`**, desde a 10.1: todos os temas, cada un co seu nome: os de meiga, na orde de [`THEMES`](#themes-default-e-named), e despois os propios, coma di o seu comentario. Ata a 10.1, era tamén a lista do problema dun nome que non é un tema e a das tarxetas da páxina ([`settings.rs`](#cratesmeiga-coresrcsettingsrs)); desde a 10.2, buscan nela o lector e a proba, e as listas son as de `themes_of`. Dá un iterador de pares de referencias, `impl Iterator`, e non unha lista nova: `chain` pon uns despois dos outros, e os dous `map` danlles o mesmo tipo, `(&str, &Theme)`, porque `THEMES` garda referencias, e `own_themes`, un `String` e un `Theme`.
 - **`themes_of`**, desde a 10.2: os dun esquema ([`Scheme`](#escuro-ou-claro-scheme)), coma di o seu comentario: os que pode nomear `theme`, se é o escuro, ou `light_theme`, se é o claro. Son os de `themes`, filtrados polo esquema de cada tema, na mesma orde.
@@ -5713,11 +5720,7 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
             }
             "profiles" => config.profiles = self.profiles(key, value),
             "shortcuts" => config.shortcuts = self.shortcuts(key, value),
-            "explorer" => {
-                if let Some(ignore) = self.explorer(key, value) {
-                    config.explorer_ignore = Some(ignore);
-                }
-            }
+            "explorer" => self.explorer(key, value, &mut config),
             "appearance" => named = self.appearance(key, value, &mut config.appearance),
             "tabs" => self.tabs(key, value, &mut config.tabs),
             "themes" => config.own_themes = self.themes(key, value),
@@ -5736,7 +5739,7 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
 }
 ```
 
-- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto. Desde a 8.4, tamén `max_fps`, `close_on_exit` e `bell`, que van aos seus campos, e `themes`, a lista dos temas propios, que ata o M10 quedaba no lector, e desde a 10.1 vai a `config.own_themes` ([Os fotogramas, o fin e a campá do arquivo](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown); [Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Desde a 8.6, tamén `history_size`, un enteiro de `Config::HISTORY_SIZE`, que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, e queda o que había, 10 000. Desde a 10.3, tamén `spinner`, outro booleano, que vai ao seu campo. Desde a 10.4, tamén [`tabs`](#as-tabs-do-arquivo-tabs), que cambia o que di `config.tabs`, coma `appearance`.
+- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-do-explorador-explorer-e-folders)). Desde a 11.1, `explorer` recibe a configuración enteira, coma xa facía `tabs`, e cambia nela os seus dous campos. Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto. Desde a 8.4, tamén `max_fps`, `close_on_exit` e `bell`, que van aos seus campos, e `themes`, a lista dos temas propios, que ata o M10 quedaba no lector, e desde a 10.1 vai a `config.own_themes` ([Os fotogramas, o fin e a campá do arquivo](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown); [Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Desde a 8.6, tamén `history_size`, un enteiro de `Config::HISTORY_SIZE`, que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, e queda o que había, 10 000. Desde a 10.3, tamén `spinner`, outro booleano, que vai ao seu campo. Desde a 10.4, tamén [`tabs`](#as-tabs-do-arquivo-tabs), que cambia o que di `config.tabs`, coma `appearance`.
 - `default_profile` garda o seu valor co sitio do valor, e non co da chave, coma os erros dos valores: en `default_profile = "Ubuntu"`, a columna 19.
 - **`shell_integration`**, desde a 4.2, coma o `hidden` dunha entrada: `boolean` dá o valor, se é `true` ou `false`; se non, anota o erro, `` `shell_integration` has to be true or false, not a string ``, e `unwrap_or` deixa o valor que había, o de `Config::default`: a integración queda acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). Unha chave repetida non chega eiquí: é un erro de TOML, e o arquivo enteiro ignórase.
 - **`session`**, desde a 7.2, coma `shell_integration`: un valor que non é `true` nin `false` anota o erro, `` `session` has to be true or false, not an integer ``, e deixa a sesión acendida ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). `rustfmt` escribe o seu brazo nunha liña menos: o nome é máis curto. Os de `max_fps` e `bell`, desde a 8.4, van nunha soa liña, sen chaves, porque caben nela; o de `close_on_exit`, non, nin, desde a 8.6, o de `history_size`.
@@ -6025,56 +6028,79 @@ fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry
 - **Vale a primeira**, coma cun perfil co nome doutro ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2). `find` percorre as entradas anteriores: con poucas, nada.
 - Os atallos non se aplican eiquí: `Config::shortcuts` garda as entradas, e o programa pono por riba dos de meiga con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts), que, con cada combinación unha vez, non ten que decidir cal vale.
 
-### Os cartafoles que salta a busca: `explorer` e `folder_names`
+### Os cartafoles do explorador: `explorer` e `folders`
 
-Desde a subfase 5.4: a táboa `[explorer]`, cos cartafoles que salta a busca do explorador por debaixo do seu cartafol ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5). É unha táboa nova da configuración do [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), coma `[shortcuts]`, e estes dous métodos do lector lena coas mesmas regras: o que está mal déixase fóra, co seu erro no seu sitio.
+Desde a subfase 5.4: a táboa `[explorer]`, cos cartafoles que salta a busca do explorador por debaixo do seu cartafol ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), e, desde a 11.1, cos favoritos ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 5). É unha táboa da configuración do [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), coma `[shortcuts]`, e estes dous métodos do lector lena coas mesmas regras: o que está mal déixase fóra, co seu erro no seu sitio.
 
 ```rust
-fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
-    let table = self.table(key, value)?;
-    let mut ignore = None;
+fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>, config: &mut Config) {
+    let Some(table) = self.table(key, value) else {
+        return;
+    };
     for (key, value) in table {
         match key.get_ref().as_ref() {
-            "ignore" => ignore = self.folder_names(key, value),
+            "ignore" => {
+                config.explorer_ignore = self.folders(key, value, "names", |name| {
+                    if name.is_empty() {
+                        Some("the name of a folder cannot be empty".to_owned())
+                    } else if name.contains(['\\', '/']) {
+                        Some(format!(
+                            "`{name}` is not the name of a folder: it has a \\ or a /"
+                        ))
+                    } else {
+                        None
+                    }
+                });
+            }
+            "favorites" => {
+                let favorites = self.folders(key, value, "paths", |path| {
+                    (!favorite::is_path(path)).then(|| {
+                        format!("`{path}` is not the whole path of a folder, such as C:\\src")
+                    })
+                });
+                config.explorer_favorites = favorites.unwrap_or_default();
+            }
             _ => self.unknown(key),
         }
     }
-    ignore
 }
 ```
 
-**`explorer`**: a táboa `[explorer]`. Devolve os cartafoles que salta a busca, se os di.
+**`explorer`**: a táboa `[explorer]`, que cambia na configuración o que di. Ata o M11 só tiña unha chave, e devolvía os seus cartafoles.
 
-1. **Unha táboa.** `explorer` ten que ser unha táboa: `[explorer]` ou, en liña, `explorer = { ignore = ["bin"] }`. Se non o é, coma en `explorer = 1`, é un erro no sitio do valor, `` `explorer` has to be a table ([explorer]), not an integer ``, e `None`. Desde a 10.4, míraa [`table`](#o-lector-reader), co mesmo erro. O `?` sae con `None` se non o é.
-2. **As súas chaves.** `ignore` lena `folder_names`; calquera outra é unha chave que meiga non coñece, co seu erro no sitio da chave, coma `` unknown key `colour` ``.
-3. **O que deu `ignore`**, ou `None` sen el: unha táboa `[explorer]` baleira non cambia nada, e a busca salta os cartafoles de meiga.
+1. **Unha táboa.** `explorer` ten que ser unha táboa: `[explorer]` ou, en liña, `explorer = { ignore = ["bin"] }`. Se non o é, coma en `explorer = 1`, é un erro no sitio do valor, `` `explorer` has to be a table ([explorer]), not an integer ``, e a configuración queda coma estaba. Desde a 10.4, míraa [`table`](#o-lector-reader), co mesmo erro.
+2. **As súas chaves.** As dúas son listas de cadeas, e lenas `folders`. Cada unha dálle o seu xeito de chamar o que ten, `names` ou `paths`, para o erro dunha que non é unha lista, e unha *closure* que di por que un texto non vale, ou `None` se vale:
+   - **`ignore`**, os nomes dos cartafoles que salta a busca: un nome que non está baleiro, sen `\` nin `/`, que farían del unha ruta. Os erros son `the name of a folder cannot be empty` e `` `a\b` is not the name of a folder: it has a \ or a / ``.
+   - **`favorites`**, desde a 11.1, as rutas dos favoritos: as que pode ter unha favorita ([`is_path`](#que-rutas-valen-is_path-whole-after_home-is_folder-e-is_possible)), enteiras ou cun comezo que se sabe despois, `~` ou unha variábel. O erro é `` `src` is not the whole path of a folder, such as C:\src ``. Sen a lista, ou se non é unha lista, `unwrap_or_default` deixa ningunha.
+
+   Calquera outra é unha chave que meiga non coñece, co seu erro no sitio da chave, coma `` unknown key `colour` ``.
 
 ```rust
-fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
+fn folders(
+    &mut self,
+    key: &Key<'_>,
+    value: &Value<'_>,
+    what: &str,
+    wrong: impl Fn(&str) -> Option<String>,
+) -> Option<Vec<String>> {
     let DeValue::Array(array) = value.get_ref() else {
         self.problem(
             value.span(),
             format!(
-                "`{}` has to be an array of names of folders, not {}",
+                "`{}` has to be an array of {what} of folders, not {}",
                 key.get_ref(),
                 kind(value.get_ref())
             ),
         );
         return None;
     };
-    let mut names = Vec::with_capacity(array.len());
+    let mut folders = Vec::with_capacity(array.len());
     for item in array {
         match item.get_ref() {
-            DeValue::String(name) if name.is_empty() => {
-                self.problem(item.span(), "the name of a folder cannot be empty");
-            }
-            DeValue::String(name) if name.contains(['\\', '/']) => {
-                self.problem(
-                    item.span(),
-                    format!("`{name}` is not the name of a folder: it has a \\ or a /"),
-                );
-            }
-            DeValue::String(name) => names.push(name.to_string()),
+            DeValue::String(folder) => match wrong(folder) {
+                Some(why) => self.problem(item.span(), why),
+                None => folders.push(folder.to_string()),
+            },
             other => self.problem(
                 item.span(),
                 format!(
@@ -6085,20 +6111,20 @@ fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<Strin
             ),
         }
     }
-    Some(names)
+    Some(folders)
 }
 ```
 
-**`folder_names`**: os nomes de cartafoles dunha lista de cadeas, na súa orde.
+**`folders`**: os cartafoles dunha lista de cadeas, na súa orde. Ata o M11 chamábase `folder_names`, e só sabía ler os nomes de `ignore`.
 
-1. **Unha lista.** `ignore` ten que ser unha lista. Se non o é, coma en `ignore = ".git"`, é un erro no sitio do valor, `` `ignore` has to be an array of names of folders, not a string ``, e `None`: a busca salta os cartafoles de meiga.
-2. **Cada nome** ten que ser o dun cartafol: unha cadea que non está baleira, sen `\` nin `/`, que farían dela unha ruta. Un que non o é déixase fóra, cun erro no seu sitio, e os outros quedan: `the name of a folder cannot be empty`, `` `a\b` is not the name of a folder: it has a \ or a / `` ou `` a folder of `ignore` has to be a string, not an integer ``. O primeiro `match` que casa decide: unha cadea baleira dá só o seu erro.
+1. **Unha lista.** O valor ten que ser unha lista. Se non o é, coma en `ignore = ".git"`, é un erro no sitio do valor, `` `ignore` has to be an array of names of folders, not a string ``, e `None`: a busca salta os cartafoles de meiga.
+2. **Cada elemento** ten que ser unha cadea á que `wrong` non lle atopa nada. Un que non o é déixase fóra, cun erro no seu sitio, e os outros quedan: o de `wrong`, ou `` a folder of `ignore` has to be a string, not an integer ``.
 3. **Os que quedan**, nun `Some`, tamén se non queda ningún.
 
-- **Unha lista baleira non salta ningún** cartafol: `ignore = []` dá `Some` cunha lista baleira, e non `None`, e a busca entra en todos, tamén en `.git` e en `node_modules` (ADR 0040, decisión 5). Tamén se todos os nomes estaban mal: dan os seus erros, e queda unha lista baleira, coma decidiches despois da documentación do código (ADR 0040, alternativas).
+- **Unha lista baleira de `ignore` non salta ningún** cartafol: `ignore = []` dá `Some` cunha lista baleira, e non `None`, e a busca entra en todos, tamén en `.git` e en `node_modules` (ADR 0040, decisión 5). Tamén se todos os nomes estaban mal: dan os seus erros, e queda unha lista baleira, coma decidiches despois da documentación do código (ADR 0040, alternativas).
 - **Substitúen os de meiga**, e non se engaden a eles (ADR 0040, alternativas consideradas): para saltar `dist` e os de meiga, hai que escribilos todos, coma no exemplo do comentario do módulo; e así tamén se pode quitar un. Sen `ignore`, o programa dálle á busca os de meiga, [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept) ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)).
-- **Os nomes gárdanse tal cal**, coas súas maiúsculas: a busca compáraos coma Windows compara os nomes, sen distinguir maiúsculas ([Código › meiga-win › `same_name`](meiga-win.md#o-que-percorre-walk-ignores-e-same_name)). Un nome que ningún cartafol pode ter, coma `a*`, ou un repetido, non fai nada.
-- `with_capacity(array.len())` reserva unha vez para todos os nomes.
+- **Os textos gárdanse tal cal.** Os nomes, coas súas maiúsculas: a busca compáraos coma Windows compara os nomes, sen distinguir maiúsculas ([Código › meiga-win › `same_name`](meiga-win.md#o-que-percorre-walk-ignores-e-same_name)). Un nome que ningún cartafol pode ter, coma `a*`, ou un repetido, non fai nada. E as rutas dos favoritos, coas súas variábeis e co seu `~`, e tantas veces como estean: ponas no seu sitio [`Favorites::new`](#as-favoritas-do-arquivo-favorites).
+- `with_capacity(array.len())` reserva unha vez para todos.
 
 ### A aparencia do arquivo: `appearance` e `number`
 
@@ -6734,12 +6760,12 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 - `try_from` deixa a liña e a columna en `u32::MAX` se non cupesen nun `u32`, en vez de cortalas; con 1 MiB, nunca pasa.
 - Desde a 7.1, `pub(crate)`: dá tamén a liña e a columna dos problemas do arquivo da sesión ([`problem`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)), e a do seu primeiro byte que non é UTF-8 ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 
-**Probas.** Vinte e cinco, vinte e dúas ata a 10.1, vinte e unha ata o M10, vinte ata a 8.5, catorce ata a 8.3, doce ata a 8.2, once ata a 7.1 e nove ata a 5.4. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
+**Probas.** Vinte e oito, vinte e sete ata o M11, vinte e seis ata a 10.3, vinte e cinco ata a 10.2, vinte e dúas ata a 10.1, vinte e unha ata o M10, vinte ata a 8.5, catorce ata a 8.3, doce ata a 8.2, once ata a 7.1 e nove ata a 5.4. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
 
 | Proba | Que comproba |
 |---|---|
 | `an_empty_file_says_nothing` | Un arquivo baleiro, e un só cun comentario e CR LF, dan a configuración por defecto, sen erros. |
-| `the_example_has_each_setting_with_its_default_value` | Desde a 8.4. O exemplo, [`EXAMPLE`](#cratesmeiga-coresrcconfigexampletoml), coma está, dá a configuración por defecto, sen erros: non cambia nada, coma di o comentario. Coma di o segundo, sen o `#` das súas opcións, o que vai pegado a unha letra, dá tamén os valores por defecto, sen erros, cos cartafoles que salta a busca escritos, os de meiga (`explorer::IGNORED`); e son dezanove, as liñas cun ` = ` que xa non empezan por `#` (dezaseis na 10.3, sen as tres de `[tabs]`, quince na 10.2, sen `spinner`, trece ata a 10.1, sen `mode` nin `light_theme`, e doce ata a 8.6, sen `history_size`); se non, a mensaxe mostra o texto enteiro. Coma di o terceiro, sen o `#` e os tres espazos dos seus exemplos, estes tamén están ben, sen erros, tamén o do tema propio: o perfil por defecto, `Ubuntu`, un perfil, dous atallos e a fonte `Fira Code`. E, coma di o último, nomea entre comiñas cada tema de meiga, desde a 10.2 no comentario da clave que o pode ter: os escuros, no de `theme`, e clareira, no de `light_theme`. |
+| `the_example_has_each_setting_with_its_default_value` | Desde a 8.4. O exemplo, [`EXAMPLE`](#cratesmeiga-coresrcconfigexampletoml), coma está, dá a configuración por defecto, sen erros: non cambia nada, coma di o comentario. Coma di o segundo, sen o `#` das súas opcións, o que vai pegado a unha letra, dá tamén os valores por defecto, sen erros, cos cartafoles que salta a busca escritos, os de meiga (`explorer::IGNORED`); e son dezanove, as liñas cun ` = ` que xa non empezan por `#` (dezaseis na 10.3, sen as tres de `[tabs]`, quince na 10.2, sen `spinner`, trece ata a 10.1, sen `mode` nin `light_theme`, e doce ata a 8.6, sen `history_size`); se non, a mensaxe mostra o texto enteiro. Coma di o terceiro, sen o `#` e os tres espazos dos seus exemplos, estes tamén están ben, sen erros, tamén o do tema propio: o perfil por defecto, `Ubuntu`, un perfil, dous atallos, desde a 11.1, tres cartafoles favoritos, e a fonte `Fira Code`. E, coma di o último, nomea entre comiñas cada tema de meiga, desde a 10.2 no comentario da clave que o pode ter: os escuros, no de `theme`, e clareira, no de `light_theme`. |
 | `it_takes_the_default_profile_and_the_profiles_in_their_order` | O arquivo do exemplo, sen `shell_integration` nin os atallos: `Ubuntu`, na liña 1, columna 19, e as dúas entradas na súa orde, coas comiñas e as barras invertidas das cadeas entre comiñas simples tal cal, e ningún atallo; desde a 4.2, a configuración que espera dá eses campos, e o resto, o de `Config::default()` (`..Config::default()`): tamén a integración acendida, coma sen a chave. E as táboas en liña, `profiles = [{ name = "a" }, { name = "b", hidden = false }]`, son dúas entradas. |
 | `wrong_values_and_unknown_keys_are_ignored_with_their_place` | Nun arquivo con CR LF, un `default_profile` que é un número, unha chave `colour`, un `command` baleiro, un `hidden = "yes"`, unha chave `shortcut` e un `directory` que é unha lista dan seis erros, na orde do arquivo, cada un co seu sitio: o do valor nos valores, e o da chave nas chaves. O que está ben queda: as dúas entradas, sen eses valores, e sen perfil por defecto. |
 | `the_shell_integration_is_on_unless_the_file_turns_it_off` | Desde a 4.2. Sen arquivo, a integración está acendida; `shell_integration = true` déixaa acendida, e `false` apágaa; e un valor que non é `true` nin `false`, coma a cadea `"no"`, é un erro no sitio do valor, `` Line 1, column 21: `shell_integration` has to be true or false, not a string ``, e déixaa acendida, coma di o comentario. |
@@ -6753,6 +6779,7 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 | `the_file_is_utf8_with_or_without_its_mark_and_not_too_large` | Co BOM, o arquivo lese igual, e `default_profile = "ñ"` ten o valor na columna 19; un byte que non é UTF-8 (`E1`), `Line 2, column 20: the file is not UTF-8 text`; e un arquivo de `MAX_SIZE + 1` bytes, `the file has more than 1 MiB`, pero un de `MAX_SIZE`, non. |
 | `the_folders_that_the_search_of_the_explorer_skips` | Desde a 5.4. `[explorer]` con `ignore = [".git", "dist", "Node_Modules"]` dá eses tres nomes, na orde do arquivo e coas súas maiúsculas, sen erros. Sen arquivo, e cunha táboa `[explorer]` baleira, `None`: os de meiga, coma di o comentario; e `ignore = []`, unha lista baleira, que non salta ningún, coma di o outro. |
 | `wrong_folders_to_skip_are_left_out_with_their_place` | Desde a 5.4. Con `ignore = ["bin", "", 3, 'a\b', "c/d", "obj"]`, quedan `bin` e `obj`, e hai catro erros na liña 2, cada un na columna do seu nome: o baleiro, na 18; o número, na 22; `a\b`, na 25; e `c/d`, na 32; e outro na liña 3, columna 1, o de `colour`, unha chave de `[explorer]` que meiga non coñece. `ignore = ".git"`, unha cadea, dá o erro do tipo na columna 10, e `None`; e `explorer = 1`, un número, o da táboa, na columna 12. |
+| `the_favourites_are_whole_paths_as_the_file_writes_them` | Desde a 11.1. `favorites = ['C:\src', "~/Música", '%SRC%\x', 'C:\src']` dá os catro textos, na orde do arquivo, sen erros, coa variábel e o `~` coma están, e o repetido tamén, coma di o comentario; e `ignore`, na mesma táboa, segue valendo. Coma di o outro, cada un que está mal queda fóra só: de `'src'`, `""`, `3`, `'D:\'` e `'/home/ana'`, queda `D:\`, e hai catro erros na liña 2, cada un na súa columna. E `favorites = 'C:\src'`, unha cadea, dá o erro do tipo, e ningunha favorita. |
 | `the_appearance_is_fraga_unless_the_file_says_another_one` | Desde a 8.3. Sen arquivo, fraga e, desde a 10.2, o modo escuro, e clareira coma tema claro, tamén cun arquivo que non os diga; sen degradado, coa gamma 1,5 e o contraste 0,5; e, desde a 8.4, sen familia, a 12 puntos e cos caracteres de meiga. `[appearance]` con `theme = "noite"`, `gradient = true`, `gamma = 1.8` e `contrast = 0.25`, e, desde a 8.4, `font = "Consolas"`, `size = 14` e `builtin_glyphs = false`, dá iso, sen erros, a familia co sitio do seu valor, na liña 6, columna 8. E, coma di o comentario, os nomes en calquera caixa, os enteiros e os extremos dos rangos: unha táboa en liña con `theme = "Lousa"`, `gamma = 2`, `contrast = 1` e, desde a 8.4, `size = 6` dá lousa, 2,0, 1,0 e 6; `gamma = 1.0`, `contrast = 0.0` e `size = 72`, eses; e `gamma = 2.2`, `contrast = -0` e `size = 0x10`, en hexadecimal, 2,2, 0,0 e 16. Desde a 10.1, tamén o nome do tema: `noite`; e `lousa`, coma o escribe meiga, aínda que o arquivo diga `Lousa`. |
 | `the_mode_is_dark_unless_the_file_says_another_one` | Desde a 10.2. Cunha táboa baleira e con `"dark"`, o escuro; con `"light"` e `"Light"`, o claro; e con `"system"`, o de Windows; e, coma di o comentario, nada máis cambia. Coma di o outro, un valor mal, `"auto"`, é un erro no seu sitio, deixa o escuro, e o que está ben queda, coma `theme = "noite"`. E `mode = true` é o mesmo erro, con `a boolean`. |
 | `the_mode_chooses_the_theme_and_only_system_follows_windows` | Desde a 10.2. Cada modo, con Windows en escuro e en claro: só `System` colle o de Windows. `of` dá o modo de cada esquema. E `theme_of`, cun `theme = "lousa"`, dá lousa para o escuro e clareira para o claro. |
@@ -6770,7 +6797,7 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 
 Desde a 2.6, `check-shortcuts.ps1` dálle a meiga na CI un `config.toml` cunha táboa `[shortcuts]` con catro erros: unha combinación con dúas teclas, `"ctrl+t+w"`; unha acción que non existe, `open_explorer`; `profile_0`; e `"Alt+O"`, despois de `"alt+o"`. Comproba a caixa que os mostra, cada un coa súa liña e a súa columna, a da combinación ou a da acción; e, despois, que Alt+O pecha as outras tabs, coma di a súa primeira liña, e non a tab que se mostra, coma diría a segunda ([Código › ferramentas › `check-shortcuts.ps1`](ferramentas.md#toolscheck-shortcutsps1)). As copias de meiga estragadas a propósito que non len `[shortcuts]`, que non anotan o erro dunha combinación, que poñen o erro dunha acción no sitio da combinación, ou nas que vale a última entrada dunha combinación, fallan a comprobación.
 
-Desde a 5.4, ningunha comprobación con xanela le `[explorer]`: a de [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) dálle a meiga un `%APPDATA%` baleiro, sen `config.toml`, e a busca salta os cartafoles de meiga. Os nomes do arquivo compróbanos estas probas, e os cartafoles que salta a busca, as súas ([Código › meiga-win › Probas da busca](meiga-win.md#probas-da-busca)).
+Ningunha comprobación con xanela le o `ignore` de `[explorer]` con algún nome: a de [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) busca sen `config.toml`, e salta os cartafoles de meiga. Os nomes do arquivo compróbanos estas probas, e os cartafoles que salta a busca, as súas ([Código › meiga-win › Probas da busca](meiga-win.md#probas-da-busca)). Desde a 11.1, o seu paso 15 si escribe un `config.toml` con `[explorer]`, e comproba como queda despois de premer as estrelas.
 
 Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha comprobación con xanela nova, que corre tamén na CI, dálle a meiga un `config.toml` con `shell_integration = false`: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa, sen o script cargado. Desde a 4.3, dálle outro, con `shell_integration = false` e o Command Prompt coma perfil por defecto: a tab de cmd ten o `PROMPT` que pon cmd sen ningún, `$P$G`, e non o de meiga.
 
@@ -6790,7 +6817,7 @@ Desde a 10.4, [`check-verticaltabs.ps1`](ferramentas.md#toolscheck-verticaltabsp
 
 ## `crates/meiga-core/src/config/edit.rs`
 
-Desde a subfase 10.1. Os **cambios que a páxina de configuración escribe en `config.toml`** ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 5; [Tecnoloxías › Cambiar un arquivo TOML sen perder o que ten](../tecnoloxias.md#100-cambiar-un-arquivo-toml-sen-perder-o-que-ten)). O arquivo é do usuario, que puido escribilo á man: os seus comentarios, a súa orde, as liñas baleiras, as sangrías e os finais de liña quedan coma están, coma di o comentario do módulo. Un cambio toca unha soa clave: pon outro valor onde está o vello, engade unha liña coa clave, ou quita a súa:
+Desde a subfase 10.1. Os **cambios que a páxina de configuración escribe en `config.toml`** ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 5; [Tecnoloxías › Cambiar un arquivo TOML sen perder o que ten](../tecnoloxias.md#100-cambiar-un-arquivo-toml-sen-perder-o-que-ten)). O arquivo é do usuario, que puido escribilo á man: os seus comentarios, a súa orde, as liñas baleiras, as sangrías e os finais de liña quedan coma están, coma di o comentario do módulo. Un cambio toca unha soa clave: pon outro valor onde está o vello, engade unha liña coa clave, ou quita a súa. Desde a 11.1, pode tocar só un elemento dunha lista, que é o que fai a estrela do explorador ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 6): engade un texto ao final, ou quítao, e deixa os outros coma están, cos seus comentarios.
 
 ```toml
 [appearance]
@@ -6800,13 +6827,13 @@ theme = "fraga"  # the one of the forest    <- só cambia "fraga"
 size = 14                                   <- unha clave nova, debaixo do seu comentario
 ```
 
-Unha clave nova vai, nesta orde, debaixo da liña comentada que a ten, coma as do [exemplo](#cratesmeiga-coresrcconfigexampletoml); debaixo da última clave da súa táboa; ou debaixo da cabeceira da táboa. Unha táboa que o arquivo non ten vai ao final. O arquivo pode escribir a táboa tamén nunha liña, `appearance = { size = 12 }`, ou con claves con puntos, `appearance.size = 12`: a clave nova vai alí do mesmo xeito.
+Unha clave nova vai, nesta orde, debaixo da liña comentada que a ten, coma as do [exemplo](#cratesmeiga-coresrcconfigexampletoml); debaixo da última clave da súa táboa; ou debaixo da cabeceira da táboa. Unha táboa que o arquivo non ten vai ao final. O arquivo pode escribir a táboa tamén nunha liña, `appearance = { size = 12 }`, ou con claves con puntos, `appearance.size = 12`: a clave nova vai alí do mesmo xeito. Un elemento novo dunha lista vai nunha liña de seu se o último a ten, e se non, detrás del.
 
-Eiquí non hai ningún analizador: o do crate `toml`, o mesmo que le o arquivo, di onde está cada clave e cada valor (`span`). E **ningún cambio se dá por bo**: o arquivo novo volta lerse, e ten que dicir o mesmo ca o vello, agás esa clave, que ten que dicir o valor novo ([`holds`](#o-arquivo-novo-volta-lerse-holds-same-e-same_table)). Así, unha liña comentada que en realidade está dentro dun texto de varias liñas, por exemplo, non colle ningunha clave: próbase o seguinte sitio e, se ningún vale, o arquivo queda coma está, e a páxina dío.
+Eiquí non hai ningún analizador: o do crate `toml`, o mesmo que le o arquivo, di onde está cada clave e cada valor (`span`). E **ningún cambio se dá por bo**: o arquivo novo volta lerse, e ten que dicir o mesmo ca o vello, agás esa clave, que ten que dicir o valor novo ([`holds`](#o-arquivo-novo-volta-lerse-outcome-holds-same-e-same_table)). Así, unha liña comentada que en realidade está dentro dun texto de varias liñas, por exemplo, non colle ningunha clave: próbase o seguinte sitio e, se ningún vale, o arquivo queda coma está, e a páxina dío.
 
 O módulo é puro: recibe os bytes do arquivo e devolve os novos. Quen os le e os escribe é o programa ([`Shells::change`](meiga.md#cambiar-o-arquivo-change-take-e-config)); e que cambios hai que facer para cada axuste dío o modelo da páxina ([`settings.rs`](#cratesmeiga-coresrcsettingsrs)).
 
-### O que cambia: `Place`, `Edit` e `Splice`
+### O que cambia: `Place`, `Edit`, `Effect` e `Splice`
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -6824,16 +6851,37 @@ pub enum Place {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Edit {
     pub place: Place,
-    /// The new value of the key, as TOML writes it; or `None`, which takes
-    /// the key out of the file.
-    pub value: Option<String>,
+    pub effect: Effect,
+}
+
+/// What a change does to its key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// The key has this value, as TOML writes it.
+    Set(String),
+    /// The key goes out of the file.
+    Remove,
+    /// The array of the key has this text too, at its end, unless it has it
+    /// already. Without the key, the array is a new one.
+    Add(String),
+    /// The array of the key does not have this text any more.
+    Take(String),
 }
 
 type Splice = (Range<usize>, String);
 ```
 
 - **`Place`**: de que clave do arquivo é un cambio, coma di o seu comentario: unha que non está en ningunha táboa (`Root`), unha dunha táboa (`In`), ou o atallo dunha combinación (`Shortcut`). Os atallos van á parte porque a súa clave pódese escribir de moitas maneiras, e por erro máis dunha vez; das repetidas conta a primeira, coma ao ler o arquivo ([Os atallos do arquivo](#os-atallos-do-arquivo-shortcuts)). Os nomes son `&'static str`: sempre os que coñece meiga, nunca un texto do usuario.
-- **`Edit`**: un cambio: onde, e o valor novo tal como o escribe TOML (`14`, `"noite"`, `["window", "taskbar"]`), ou `None`, que quita a clave do arquivo.
+- **`Edit`**: un cambio: onde, e que lle fai á clave.
+- **`Effect`**: o que lle fai. Ata o M11, `Edit` levaba un `Option` co valor novo, ou `None` para quitala; agora hai catro cousas que facer:
+
+  | | Que fai |
+  |---|---|
+  | `Set` | A clave ten este valor, tal como o escribe TOML: `14`, `"noite"`, `["window", "taskbar"]`. |
+  | `Remove` | A clave sae do arquivo. |
+  | `Add` | Desde a 11.1: a lista da clave ten tamén este texto, ao final, se non o tiña xa. Sen a clave, fai a lista. |
+  | `Take` | Desde a 11.1: a lista xa non ten este texto, todas as veces que estea. |
+
 - **`Splice`**: o que un cambio lle fai ao texto: este rango de bytes pasa a ser este outro texto, coma di o seu comentario. Un rango baleiro é un sitio onde poñer algo.
 
 ### Cambiar o arquivo: `apply`
@@ -6855,9 +6903,11 @@ pub fn apply(bytes: &[u8], edits: &[Edit]) -> Result<Vec<u8>, Problem> {
 fn apply(&self, text: &str) -> Result<String, Problem> {
     let root = table_of(text)?;
     let root = root.get_ref();
-    let edited = match &self.value {
-        Some(value) => self.set(text, root, value),
-        None => self.remove(text),
+    let edited = match &self.effect {
+        Effect::Set(value) => self.set(text, root, value),
+        Effect::Remove => self.remove(text),
+        Effect::Add(item) => self.add(text, root, item),
+        Effect::Take(item) => self.take(text, item),
     };
     edited.ok_or_else(|| {
         // Where the key is, or else the table where it would go.
@@ -6882,7 +6932,7 @@ fn apply(&self, text: &str) -> Result<String, Problem> {
 3. **A marca** volta ao seu sitio, se a había.
 4. **O límite**: un arquivo que quedaría con máis de 1 MiB non se cambia, porque meiga non o lería.
 
-Ou todos ou ningún, coma di o comentario: se un falla, `?` devolve o seu problema, e o texto a medio facer pérdese. **`Edit::apply`** le o arquivo (`table_of`, a mesma de [`parse`](#ler-o-arquivo-parse)), e fai o cambio (`set`), ou quita a clave (`remove`). Se o arquivo non é TOML, non se cambia, e o problema é o mesmo que di meiga ao lelo. Se a clave non ten sitio nel, o problema di en que liña e columna está, ou, se non está, a da táboa onde iría: ``Line 2, column 14: meiga cannot change `size` here: change it in the file``.
+Ou todos ou ningún, coma di o comentario: se un falla, `?` devolve o seu problema, e o texto a medio facer pérdese. **`Edit::apply`** le o arquivo (`table_of`, a mesma de [`parse`](#ler-o-arquivo-parse)), e fai o que di o seu `Effect`: pon o valor (`set`), quita a clave (`remove`), ou, desde a 11.1, engade un elemento á súa lista (`add`) ou quítao dela (`take`). Se o arquivo non é TOML, non se cambia, e o problema é o mesmo que di meiga ao lelo. Se a clave non ten sitio nel, o problema di en que liña e columna está, ou, se non está, a da táboa onde iría: ``Line 2, column 14: meiga cannot change `size` here: change it in the file``.
 
 ### Atopar a clave: `table`, `is`, `written`, `find`, `table_value`, `table_named` e `is_inline`
 
@@ -6961,7 +7011,7 @@ fn set(&self, text: &str, root: &DeTable<'_>, value: &str) -> Option<String> {
     places
         .into_iter()
         .map(|(range, new)| splice(text, range, &new))
-        .find(|edited| self.holds(root, edited))
+        .find(|edited| self.holds(text, root, edited))
 }
 
 fn places(&self, text: &str, root: &DeTable<'_>, value: &str) -> Option<Vec<Splice>> {
@@ -7171,7 +7221,7 @@ fn remove(&self, text: &str) -> Option<String> {
         };
         edited = next;
     }
-    self.holds(old.get_ref(), &edited).then_some(edited)
+    self.holds(text, old.get_ref(), &edited).then_some(edited)
 }
 
 fn line(text: &str, start: usize, end: usize) -> Range<usize> {
@@ -7205,16 +7255,172 @@ fn item(text: &str, start: usize, end: usize) -> Range<usize> {
 - **`line`**: a liña enteira; ou, se ten un comentario detrás, só ata el, porque o comentario é do usuario: queda na súa liña.
 - **`item`**: nunha táboa entre chaves, a clave, o seu valor e a coma que vai con eles: a de despois, ou, na última clave, a de antes.
 
-### O arquivo novo volta lerse: `holds`, `same` e `same_table`
+### Un elemento dunha lista: `add`, `take`, `items`, `is_text`, `next_item`, `own_line` e `starts_line`
+
+Desde a 11.1. Cambiar a lista enteira sería doado, pero perdería o que o usuario escribiu dentro: as liñas, os comentarios, e o `~` ou as variábeis dos outros cartafoles. Por iso estes cambios só tocan o anaco dun elemento.
 
 ```rust
-fn holds(&self, old: &DeTable<'_>, edited: &str) -> bool {
+fn add(&self, text: &str, root: &DeTable<'_>, item: &str) -> Option<String> {
+    let new = Quoted(item).to_string();
+    let Some((_, value)) = self.place.find(root) else {
+        return self.set(text, root, &format!("[{new}]"));
+    };
+    let items = items(value)?;
+    if items.iter().any(|other| is_text(other, item)) {
+        return Some(text.to_owned());
+    }
+    let last = items.last().map(Spanned::span);
+    let (range, new) = next_item(text, &value.span(), last, &new);
+    let edited = splice(text, range, &new);
+    self.holds(text, root, &edited).then_some(edited)
+}
+
+fn take(&self, text: &str, item: &str) -> Option<String> {
+    let old = table_of(text).ok()?;
+    let mut edited = text.to_owned();
+    loop {
+        let next = {
+            let root = table_of(&edited).ok()?;
+            let Some((_, value)) = self.place.find(root.get_ref()) else {
+                break;
+            };
+            let Some(found) = items(value)?.iter().find(|other| is_text(other, item)) else {
+                break;
+            };
+            let (array, span) = (value.span(), found.span());
+            // Its line; or it with its comma; or, if that one is not there,
+            // but in a comment, only it.
+            let with_comma = self::item(&edited, span.start, span.end);
+            let places = [
+                own_line(&edited, &array, &span),
+                Some(with_comma),
+                Some(span),
+            ];
+            places
+                .into_iter()
+                .flatten()
+                .map(|range| splice(&edited, range, ""))
+                .find(|next| table_of(next).is_ok())?
+        };
+        edited = next;
+    }
+    self.holds(text, old.get_ref(), &edited).then_some(edited)
+}
+```
+
+```rust
+fn items<'t, 'i>(value: &'t Value<'i>) -> Option<&'t [Value<'i>]> {
+    match value.get_ref() {
+        DeValue::Array(items) => Some(items),
+        _ => None,
+    }
+}
+
+fn is_text(value: &Value<'_>, text: &str) -> bool {
+    matches!(value.get_ref(), DeValue::String(string) if string == text)
+}
+
+fn next_item(text: &str, array: &Range<usize>, last: Option<Range<usize>>, new: &str) -> Splice {
+    let Some(last) = last else {
+        // The first one goes right after the bracket.
+        let at = array.start + 1;
+        return (at..at, new.to_owned());
+    };
+    let next = next_line(text, last.end);
+    if !starts_line(text, array, &last) || next >= array.end {
+        return (last.end..last.end, format!(", {new}"));
+    }
+    // With a comma after it if the last one has it, as the user writes them.
+    let rest = &text[last.end..next];
+    let (before, after) = if rest.trim_start().starts_with(',') {
+        ("", ",")
+    } else {
+        (",", "")
+    };
+    let (indent, newline) = (indent(text, last.start), newline(text));
+    let below = format!("{before}{rest}{indent}{new}{after}{newline}");
+    (last.end..next, below)
+}
+
+fn own_line(text: &str, array: &Range<usize>, item: &Range<usize>) -> Option<Range<usize>> {
+    let next = next_line(text, item.end);
+    if !starts_line(text, array, item) || next >= array.end {
+        return None;
+    }
+    let rest = text[item.end..next].trim_start();
+    let rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
+    if rest.is_empty() {
+        Some(line_start(text, item.start)..next)
+    } else if rest.starts_with('#') {
+        Some(item.start..next - rest.len())
+    } else {
+        None
+    }
+}
+
+fn starts_line(text: &str, array: &Range<usize>, item: &Range<usize>) -> bool {
+    let start = line_start(text, item.start);
+    start > array.start && text[start..item.start].trim().is_empty()
+}
+```
+
+**`add`** pon un texto ao final da lista:
+
+1. **Sen a clave**, faina, cunha lista que só ten ese texto: é un `set` coma outro calquera, que a pon no mellor sitio ([`places`](#poñer-un-valor-set-e-places)).
+2. **Se o valor non é unha lista**, `items` dá `None`, e o cambio non se fai.
+3. **Se a lista xa o ten**, o arquivo queda coma está.
+4. **Se non**, `next_item` di onde vai e con que arredor; e o arquivo novo ten que dicir o que ten que dicir (`holds`).
+
+**`next_item`** escolle entre tres sitios:
+
+| A lista | O elemento novo |
+|---|---|
+| Está baleira | Xusto despois do `[`. |
+| O último ten a súa liña para el só | Nunha liña nova debaixo, coa mesma sangría. Se o último leva unha coma detrás, o novo tamén; se non, ponlla ao último, que agora a precisa. |
+| Van varios nunha liña, ou o `]` vai na do último | Detrás do último, cunha coma. |
+
+**`take`** quita o texto da lista, todas as veces que estea, coma `remove` fai cunha combinación repetida: volta ler o texto despois de cada unha. Hai tres anacos que se poden quitar, e vale o primeiro co que o arquivo segue sendo TOML:
+
+1. **A súa liña**, se a ten para el só (`own_line`): enteira ou, se ten un comentario detrás, só ata el, que queda na súa liña.
+2. **O texto coa súa coma** (`item`), coma nunha táboa entre chaves. É o que vale se está nunha liña con outros, ou se a súa coma está na liña de debaixo.
+3. **Só o texto**, se non ten coma, e a que hai antes está nun comentario.
+
+Sen a clave, ou sen ese texto, o arquivo queda coma está.
+
+- **`items`** dá os elementos dun valor, se é unha lista, e **`is_text`** di se un deles é esa cadea, escríbaa o arquivo coma a escriba: `'C:\src'` e `"C:\\src"` son a mesma.
+- **`starts_line`**: se un elemento é o primeiro da súa liña, e a liña non é a do `[`.
+
+### O arquivo novo volta lerse: `outcome`, `holds`, `same` e `same_table`
+
+```rust
+fn outcome(&self, text: &str, root: &DeTable<'_>) -> Option<String> {
+    let value = self.place.find(root).map(|(_, value)| value);
+    let old = value.and_then(items).unwrap_or_default().iter();
+    // Each item as the file writes it.
+    let written = |item: &Value<'_>| text[item.span()].to_owned();
+    let array = |items: Vec<String>| format!("[{}]", items.join(", "));
+    match &self.effect {
+        Effect::Set(value) => Some(value.clone()),
+        Effect::Remove => None,
+        Effect::Add(item) => {
+            let has = old.clone().any(|other| is_text(other, item));
+            let new = (!has).then(|| Quoted(item).to_string());
+            Some(array(old.map(written).chain(new).collect()))
+        }
+        Effect::Take(item) => {
+            let others = old.filter(|other| !is_text(other, item));
+            value.map(|_| array(others.map(written).collect()))
+        }
+    }
+}
+
+fn holds(&self, text: &str, old: &DeTable<'_>, edited: &str) -> bool {
     let Ok(new) = table_of(edited) else {
         return false;
     };
     let new = new.get_ref();
     let found = self.place.find(new).map(|(_, value)| value);
-    let is_new = match (&self.value, found) {
+    let is_new = match (self.outcome(text, old), found) {
         (None, None) => true,
         (Some(value), Some(found)) => {
             let wanted = format!("value = {value}");
@@ -7274,8 +7480,10 @@ fn same_table(a: &DeTable<'_>, b: &DeTable<'_>, skip: impl Fn(&str) -> bool) -> 
 
 **`holds`** di se o arquivo novo di o mesmo ca o vello, agás a clave do cambio, que ten o seu valor novo, ou que xa non está. Lese o arquivo novo enteiro, co mesmo analizador, e:
 
-1. **A clave**: se o cambio a quita, non pode estar; se lle pon un valor, o que atopa `find` ten que ser ese. O valor novo lese tamén coma TOML, nun texto cunha soa clave (`value = …`), e compárase o que di cada un.
+1. **A clave**: ten que dicir o que di `outcome`. Se o cambio a quita, non pode estar; se lle pon un valor, o que atopa `find` ten que ser ese. O valor novo lese tamén coma TOML, nun texto cunha soa clave (`value = …`), e compárase o que di cada un.
 2. **O resto**: a táboa principal ten que ter as mesmas claves cos mesmos valores, agás a do cambio, ou a súa táboa enteira; e esa táboa, as mesmas agás a do cambio. Unha táboa que non está é igual ca unha baleira.
+
+**`outcome`**, desde a 11.1, di que ten que ter a clave despois do cambio, tal como o escribe TOML, ou `None` se non ten que estar. Para `Set` e `Remove` xa o di o cambio. Para un elemento dunha lista faina: os que había, cada un co seu texto do arquivo, máis o novo ou sen o que se quita. Así, `holds` comproba tamén que os outros elementos seguen todos, e na súa orde.
 
 **`same`** compara dous valores polo que din, estean onde estean, e **`same_table`**, dúas táboas, coas claves que `skip` deixa fóra. Nos números compáranse as cifras e a base, tal como están escritas: o vello e o novo son o mesmo texto, salvo na clave que cambia.
 
@@ -7379,7 +7587,7 @@ impl fmt::Display for Quoted<'_> {
 
 ## `crates/meiga-core/src/config/edit/tests.rs`
 
-Desde a subfase 10.1. As probas de [`edit.rs`](#cratesmeiga-coresrcconfigeditrs): quince con arquivos escritos á man, case todas co texto novo enteiro, byte a byte, e unha con arquivos feitos ao azar.
+Desde a subfase 10.1. As probas de [`edit.rs`](#cratesmeiga-coresrcconfigeditrs): dezasete, e quince ata o M11, con arquivos escritos á man, case todas co texto novo enteiro, byte a byte, e unha con arquivos feitos ao azar.
 
 ```rust
 const SIZE: Place = Place::In("appearance", "size");
@@ -7393,12 +7601,31 @@ fn chord(text: &str) -> Place {
 fn set(place: Place, value: &str) -> Edit {
     Edit {
         place,
-        value: Some(value.to_owned()),
+        effect: Effect::Set(value.to_owned()),
     }
 }
 
 fn without(place: Place) -> Edit {
-    Edit { place, value: None }
+    Edit {
+        place,
+        effect: Effect::Remove,
+    }
+}
+
+const FAVORITES: Place = Place::In("explorer", "favorites");
+
+fn add(item: &str) -> Edit {
+    Edit {
+        place: FAVORITES,
+        effect: Effect::Add(item.to_owned()),
+    }
+}
+
+fn take(item: &str) -> Edit {
+    Edit {
+        place: FAVORITES,
+        effect: Effect::Take(item.to_owned()),
+    }
 }
 
 fn edited(text: &str, edits: &[Edit]) -> String {
@@ -7410,7 +7637,7 @@ fn refused(text: &str, edit: Edit) -> String {
 }
 ```
 
-`SIZE`, `FONT` e `FPS` son os sitios de tres claves, `chord` o dunha combinación; `set` e `without`, un cambio que pon un valor e outro que quita a clave; `edited` dá o texto despois duns cambios, e `refused`, o problema dun que non se pode facer.
+`SIZE`, `FONT` e `FPS` son os sitios de tres claves, `chord` o dunha combinación; `set` e `without`, un cambio que pon un valor e outro que quita a clave; desde a 11.1, `add` e `take`, un que engade un texto ás favoritas e outro que o quita; `edited` dá o texto despois duns cambios, e `refused`, o problema dun que non se pode facer.
 
 | Proba | Que comproba |
 |---|---|
@@ -7421,6 +7648,8 @@ fn refused(text: &str, edit: Edit) -> String {
 | `the_first_key_that_is_in_no_table_goes_at_the_start` | A primeira clave das de fóra: ao principio, debaixo do comentario do arquivo enteiro, e enriba do da primeira táboa; tamén nun arquivo que só é un comentario, ou baleiro. |
 | `an_inline_table_and_dotted_keys_keep_their_form` | As táboas entre chaves e as claves con puntos conservan a súa forma. Unha táboa que só nomea outra (`[appearance.more]`) recibe a súa cabeceira; e a súa cabeceira pode vir despois da da táboa de dentro. |
 | `a_key_goes_away_with_its_line_but_not_with_its_comment` | Quitar unha clave leva a súa liña, pero deixa o comentario do final, na súa; e, nunha táboa entre chaves, leva a coma, cos espazos que a rodean. Unha clave que non está non cambia nada. |
+| `a_new_item_goes_after_the_last_one_as_the_user_writes_them` | Desde a 11.1. Un texto novo ao final dunha lista: nunha liña, detrás do último; en varias, debaixo del, coa súa sangría, tamén se é un tabulador, e cunha coma detrás só se o último a ten. Con dous na liña do último, ou co `]` nela, detrás del. Nunha lista baleira, despois do `[`, tamén se ten un comentario dentro. Sen a clave, debaixo da súa liña comentada, nunha táboa entre chaves ou nun arquivo baleiro. Se xa está, escrito doutra maneira, non cambia nada; e o que non é unha lista, ou unha táboa, dá o problema de sempre, co seu sitio. |
+| `an_item_goes_away_with_its_comma_and_its_line_but_not_with_its_comment` | Desde a 11.1. Vinte e dúas listas, cada unha nunha táboa e nunha entre chaves: o texto vaise coa súa coma, a de despois ou a de antes, tamén se está na liña de debaixo, pero non coa dun comentario; coa súa liña, se a ten, pero non co seu comentario; todas as veces que está, escrito coma estea; e os outros elementos, tamén os que non son cadeas, quedan. Sen a clave ou sen a táboa non hai nada que quitar, e o que non é unha lista dá o seu problema. |
 | `a_chord_is_found_however_the_file_writes_it` | Unha combinación escrita doutra maneira é a mesma. Con ela dúas veces, cambia a primeira, que é a que conta; e quitala quítaas todas. |
 | `a_commented_line_inside_a_string_takes_no_key` | Un `#size = 12` dentro dun texto de varias liñas non colle a clave: vai debaixo da última da táboa. |
 | `a_file_with_no_place_for_the_key_stays_as_it_is` | Sen sitio, o problema di a liña e a columna: unha táboa que é un número, unha lista de táboas, unha táboa onde ten que ir un valor. E un valor que non é TOML, unha tecla sen nome no arquivo, e, con dous cambios, ningún se un non se pode facer. |
@@ -7428,9 +7657,9 @@ fn refused(text: &str, edit: Edit) -> String {
 | `the_example_takes_every_setting_below_its_comment` | Sobre o exemplo de meiga, cada axuste cae na liña de debaixo da súa comentada, o arquivo segue lendo sen problemas, e, sen as liñas novas, é outra vez o exemplo. O primeiro atallo vai debaixo das súas mostras. |
 | `what_the_page_writes_is_what_meiga_reads` | O que escribe a páxina é o que le meiga: un tamaño, unha fonte con comiñas e unha barra no nome, unha combinación solta e outra cunha acción. |
 | `the_settings_of_the_page_have_their_place_in_the_default_file` | Nun arquivo baleiro, o tema e o tamaño por defecto dan a configuración por defecto, sen problemas. |
-| `a_change_is_right_if_its_key_says_it_and_the_other_ones_say_the_same` | O que mira meiga antes de escribir, [`holds`](#o-arquivo-novo-volta-lerse-holds-same-e-same_table), sen pasar por ningún cambio: vale o arquivo que ten o valor novo, e non o que ten o vello, outro, ningún, ou o que non é TOML. E dezanove valores de todos os tipos, cada un con cada un, noutra clave da táboa e nunha de fóra: só vale o arquivo novo que di o mesmo ca o vello. |
+| `a_change_is_right_if_its_key_says_it_and_the_other_ones_say_the_same` | O que mira meiga antes de escribir, [`holds`](#o-arquivo-novo-volta-lerse-outcome-holds-same-e-same_table), sen pasar por ningún cambio: vale o arquivo que ten o valor novo, e non o que ten o vello, outro, ningún, ou o que non é TOML. E dezanove valores de todos os tipos, cada un con cada un, noutra clave da táboa e nunha de fóra: só vale o arquivo novo que di o mesmo ca o vello. |
 
-**`any_file_keeps_all_but_the_key`**, con 4 000 arquivos feitos ao azar (`proptest`): claves de meiga, boas e malas, en calquera orde e forma, con comentarios, táboas entre chaves, claves con puntos, textos de varias liñas que parecen comentarios ou cabeceiras, combinacións repetidas, os dous finais de liña, e con marca ou sen ela (`file`). Un cambio calquera (`edit`) fai o que di ou non fai nada: o arquivo novo di o mesmo agás a clave (`holds`), todos os comentarios seguen e na mesma orde, e o mesmo cambio outra vez xa non cambia nada. Só pode negarse cun arquivo que está mal, ou cunha táboa onde ten que ir un valor, ou ao revés.
+**`any_file_keeps_all_but_the_key`**, con 4 000 arquivos feitos ao azar (`proptest`): claves de meiga, boas e malas, en calquera orde e forma, con comentarios, táboas entre chaves, claves con puntos, textos de varias liñas que parecen comentarios ou cabeceiras, combinacións repetidas, os dous finais de liña, e con marca ou sen ela (`file`). Desde a 11.1, tamén as favoritas, nunha liña ou en varias, cos seus comentarios, e os cambios que engaden unha ou a quitan. Un cambio calquera (`edit`) fai o que di ou non fai nada: o arquivo novo di o mesmo agás a clave (`holds`), todos os comentarios seguen e na mesma orde, e o mesmo cambio outra vez xa non cambia nada. Só pode negarse cun arquivo que está mal, ou cunha táboa onde ten que ir un valor, ou ao revés.
 
 ## `crates/meiga-core/src/config.example.toml`
 
@@ -7561,7 +7790,7 @@ Desde a subfase 8.4: **o exemplo** de `config.toml`, o arquivo que crea meiga ca
 
 - **A cabeceira** di o que é o arquivo, como se cambia unha opción, quitándolle o `#`, e que meiga o rele cando a súa xanela recupera o foco, e di o que está mal nel. Desde a 10.1, di tamén que a súa páxina de configuración, Ctrl+Coma, escribe nel, debaixo da liña de cada opción, e que nada máis cambia.
 - **As opcións co seu valor por defecto** levan o `#` pegado ao nome, coma `#max_fps = "auto"`. Son dezanove, dezaseis na 10.3, quince na 10.2 e trece ata a 10.1: na raíz, `shell_integration`, `session`, `max_fps`, `close_on_exit`, `bell`, desde a 10.3, `spinner`, e, desde a 8.6, `history_size`; en `[appearance]`, desde a 10.2, `mode`, `theme`, desde a 10.2, `light_theme`, `gradient`, `gamma`, `contrast`, `size` e `builtin_glyphs`; desde a 10.4, en `[tabs]`, `layout`, `folders` e `width`; e, en `[explorer]`, `ignore`, cos cartafoles que salta a busca de meiga escritos, os de [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept): descomentada, a liña deixa a busca coma estaba, e a lista pódese cambiar desde eles.
-- **Os exemplos**, das opcións que non teñen un valor por defecto, van despois dun `#` e tres espazos: `default_profile = "Ubuntu"`, que sen el é o primeiro perfil; un perfil novo, «Build», que corre un script de PowerShell nun cartafol; a fonte `"Fira Code"`, que sen ela é Cascadia Mono, ou Consolas; dous atallos, Ctrl+T para abrir unha tab e Ctrl+Maiús+W liberado; e un tema propio, o esquema Campbell do Windows Terminal, coas súas vinte cores, o acento de meiga, o seu azul brillante, e un degradado de `#1A1A1A` a negro, cun comentario que di que só fan falta o nome, o fondo e o texto, e que, desde a 10.2, é claro se o fondo é máis claro ca o texto; ata a 10.1, tiña que ser escuro. Desde a 10.1, os de `default_profile` e `font` van na última liña da súa explicación, que di antes o que pasa sen eles: a páxina de configuración escribe o valor debaixo da liña comentada coa súa chave ([`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs)), e, ata entón, quedaría no medio da explicación.
+- **Os exemplos**, das opcións que non teñen un valor por defecto, van despois dun `#` e tres espazos: `default_profile = "Ubuntu"`, que sen el é o primeiro perfil; un perfil novo, «Build», que corre un script de PowerShell nun cartafol; a fonte `"Fira Code"`, que sen ela é Cascadia Mono, ou Consolas; dous atallos, Ctrl+T para abrir unha tab e Ctrl+Maiús+W liberado; desde a 11.1, tres cartafoles favoritos, un enteiro, un que empeza por `~` e outro por unha variábel, despois do que son e de quen os escribe tamén, a estrela do explorador; e un tema propio, o esquema Campbell do Windows Terminal, coas súas vinte cores, o acento de meiga, o seu azul brillante, e un degradado de `#1A1A1A` a negro, cun comentario que di que só fan falta o nome, o fondo e o texto, e que, desde a 10.2, é claro se o fondo é máis claro ca o texto; ata a 10.1, tiña que ser escuro. Desde a 10.1, os de `default_profile` e `font` van na última liña da súa explicación, que di antes o que pasa sen eles: a páxina de configuración escribe o valor debaixo da liña comentada coa súa chave ([`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs)), e, ata entón, quedaría no medio da explicación. O dos favoritos tamén, polo mesmo: a primeira estrela escribe a súa lista debaixo del.
 - **As cabeceiras** `[appearance]`, `[shortcuts]` e `[explorer]` van sen comentar, cada unha coas súas opcións debaixo: unha liña descomentada queda na súa táboa, e unha táboa baleira non cambia nada. As listas de táboas, `[[profiles]]` e `[[themes]]`, só están nos exemplos: unha entrada sen nome sería un problema. O perfil vai antes de `[appearance]`, e o tema, ao final: descomentados, as súas chaves quedan na súa entrada, ata a cabeceira seguinte ou o final do arquivo.
 - **Os nomes dos temas de meiga** van, entre comiñas, coma os escribe o arquivo, na explicación de `theme`, cos dos temas propios. Desde a 10.2, os escuros alí, e clareira, o claro, na de `light_theme`. A de `mode` di tamén que o cambia o disco que está á esquerda da roda, na barra ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisións 2 e 3).
 - **Os seus fins de liña son LF**, coma os de todos os arquivos de texto do repositorio ([Código › workspace › `.gitattributes`](workspace.md#gitattributes-e-gitignore)): o texto que leva `meiga.exe` é o mesmo, se o repositorio se descarga en Windows ou noutro sistema.
@@ -9560,7 +9789,7 @@ Desde a subfase 10.1. **O que ten a páxina de configuración** ([ADR 0066](../a
 
 A páxina mostra **o que fai meiga, decidíseo quen o decidise**, coma di o comentario do módulo: o perfil que abre o botón **+** e a fonte da terminal son os que están en uso, aínda que o arquivo non diga ningún, ou diga un que non hai. Por iso `Settings` leva, ademais da configuración, o que atopou meiga.
 
-Cada fila **leva xa os seus cambios**, coma [`Edit`](#o-que-cambia-place-edit-e-splice)s dunha clave: un clic nun interruptor ou nun número non ten nada que calcular. O valor que se escolle escríbese tamén se é o que meiga ten por defecto, para que o arquivo diga o que escolleu o usuario, e para que siga valendo se un día cambia o valor por defecto. Só a fonte por defecto e os atallos de meiga quitan a súa liña do arquivo: non fai falta dicilos.
+Cada fila **leva xa os seus cambios**, coma [`Edit`](#o-que-cambia-place-edit-effect-e-splice)s dunha clave: un clic nun interruptor ou nun número non ten nada que calcular. O valor que se escolle escríbese tamén se é o que meiga ten por defecto, para que o arquivo diga o que escolleu o usuario, e para que siga valendo se un día cambia o valor por defecto. Só a fonte por defecto e os atallos de meiga quitan a súa liña do arquivo: non fai falta dicilos.
 
 ### As seccións: `Section`
 
@@ -9604,7 +9833,7 @@ impl Section {
 
 Catro, na orde da páxina; tres ata a 10.3, sen `Tabs`, a das tabs ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), que vai despois da aparencia porque tamén di como se ve meiga. `note` é o texto que vai enriba das súas filas, se non se ve só como funcionan: só o ten a dos atallos.
 
-### As filas: `Row`, `Control`, `Card`, `List`, `Choice`, `row`, `set` e `switch`
+### As filas: `Row`, `Control`, `Card`, `List`, `Choice`, `row`, `set`, `without` e `switch`
 
 ```rust
 #[derive(Clone, Debug, PartialEq)]
@@ -9676,7 +9905,14 @@ fn row(label: &str, note: &'static str, control: Control) -> Row {
 fn set(place: Place, value: impl Into<String>) -> Edit {
     Edit {
         place,
-        value: Some(value.into()),
+        effect: Effect::Set(value.into()),
+    }
+}
+
+const fn without(place: Place) -> Edit {
+    Edit {
+        place,
+        effect: Effect::Remove,
     }
 }
 
@@ -9698,7 +9934,7 @@ Unha fila é un axuste, ou unha acción cos seus atallos: o seu nome, unha nota 
 | **`Themes`** | Os temas dun esquema, todos á vista; ata a 10.1, os de todos. | Un `Card` por tema: o nome, as súas cores, se é o de agora, e o cambio que o escolle. |
 | **`Keys`** | Os atallos dunha acción. | As combinacións, e se non son as de meiga (`changed`): entón a fila ten o botón **Reset**. |
 
-`row`, `set` e `switch` son os tres axudantes que as fan: `switch` escribe o contrario do que hai.
+`row`, `set`, `without` e `switch` son os axudantes que as fan: `set` é o cambio que lle dá un valor a unha clave, `without`, o que a quita do arquivo, e `switch` escribe o contrario do que hai. Ata o M11 non había `without`: cada un facía o seu `Edit` cun `None`.
 
 ### Os axustes: `Settings`, `rows`, `appearance`, `tabs` e `terminal`
 
@@ -10092,7 +10328,7 @@ pub fn fonts(&self, installed: &[String], default: &str) -> Vec<Choice> {
             let chosen = is(name, self.font);
             if is(name, default) {
                 let label = format!("{name} (default)");
-                let change = Edit { place, value: None };
+                let change = without(place);
                 return Choice {
                     label,
                     chosen,
@@ -10217,10 +10453,7 @@ pub fn reset(entries: &[Entry], action: Action) -> Change {
         if !is_own && entry.action != Some(action) {
             continue;
         }
-        change.edits.push(Edit {
-            place: Place::Shortcut(entry.chord),
-            value: None,
-        });
+        change.edits.push(without(Place::Shortcut(entry.chord)));
         if let Some(other) = entry.action.filter(|other| *other != action) {
             change.taken.push((entry.chord, other));
         }
@@ -10234,7 +10467,7 @@ fn give(entries: &[Entry], chord: Chord, action: Option<Action>) -> Option<Edit>
     }
     let place = Place::Shortcut(chord);
     if Shortcuts::default().action(chord) == action {
-        return Some(Edit { place, value: None });
+        return Some(without(place));
     }
     let name = action.map_or_else(|| shortcut::NONE.to_owned(), Action::name);
     Some(set(place, Quoted(&name).to_string()))
@@ -22633,12 +22866,14 @@ Vale para calquera menú, cunha acción en cada elemento, do tipo que escolla qu
 
 **Desde a subfase 10.1**, un menú que non cabe na xanela xa non se corta por abaixo: mide coma ela, e as súas entradas desprázanse, cunha marca á dereita que di que parte se ve ([Desprazar un menú longo](#desprazar-un-menú-longo-view-item-scroll-reveal-e-mark)). E un menú pode ser a lista dos valores dunha opción da páxina de configuración, coma a das fontes: ábrese debaixo do valor que mostra a opción, polo menos tan ancho coma el ([`Anchor::List`](#onde-se-abre-anchor-e-place)), e sabe cal é o elemento do valor que ten agora ([`with_current`](#menu-as-entradas-e-o-resalte)) ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisión 9). Desprazar as entradas coa roda, ou co teclado ata o elemento resaltado, faino `MenuView`.
 
+**Desde a subfase 11.1**, un elemento sen atallo pode levar no seu sitio un detalle, tamén máis tenue ca o texto: o que o distingue doutro que se chama igual, coma o cartafol no que está un favorito, no menú dos perfís ([`Entry::detail`](#entry-os-elementos-e-as-liñas)) ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 2).
+
 **A forma do menú**, coas medidas dos menús de WinUI (`MenuFlyout`), coma o da tab no Windows Terminal, co rato e co teclado, en píxeles a escala 100 % ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisións 1, 3 e 4; desde a 6.3, [ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 3; desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 5 e 12):
 
 - un bordo de 1 píxel e, dentro, 2 máis por riba do primeiro elemento e por debaixo do último; desde a 8.3, coas esquinas redondeadas a 8;
 - cada elemento, 32 de alto: o seu resalte, de 28, a 4 píxeles dos lados e a 2 de arriba e de abaixo, desde a 8.3 coas esquinas redondeadas a 4; e o seu texto, a 11 píxeles dos lados do resalte;
 - desde a 6.3, se algún elemento abre un submenú, despois do texto de todos, unha columna de 16 píxeles, e no medio dela, nos que o abren, un chevrón ▸ de 4 × 8, con trazos de 1, coma as frechas dos botóns de desprazamento da barra;
-- desde a 8.3, se algún elemento ten un atallo, despois do texto de todos e antes da columna dos chevróns, unha columna co acorde máis longo, contado en celas, e un oco de 24 antes del; o acorde de cada elemento vai á dereita desa columna;
+- desde a 8.3, se algún elemento ten un atallo, despois do texto de todos e antes da columna dos chevróns, unha columna co acorde máis longo, contado en celas, e un oco de 24 antes del; o acorde de cada elemento vai á dereita desa columna; desde a 11.1, conta tamén o detalle dos que teñen un e non teñen atallo;
 - desde a 6.3, se algún elemento ten unha cor, antes do texto de todos, unha columna de 20: un cadrado de 12 × 12 da súa cor, no medio do alto do resalte, e 8 ata o texto;
 - cada liña, de 1 píxel, de lado a lado dentro do bordo, con 1 por riba e outro por debaixo: 3 de alto;
 - tan ancho coma o seu elemento máis longo, co texto contado en celas, e desde a 6.3 coas columnas do cadrado e do chevrón, se as ten, e desde a 8.3 coa dos atallos, e nunca máis ca a xanela: nunha xanela máis estreita, desde a 8.3, a columna dos atallos cede primeiro o seu sitio, e só despois o texto; e tan alto coma as súas entradas, desde a 10.1 ata o alto da xanela;
@@ -22753,6 +22988,7 @@ pub enum Entry<A> {
         bold: bool,
         swatch: Option<Rgb>,
         shortcut: Option<Chord>,
+        detail: Option<String>,
     },
     Submenu {
         label: Cow<'static, str>,
@@ -22767,7 +23003,7 @@ Unha entrada dun menú:
 
 | Variante | Que é |
 |---|---|
-| `Item` | Un elemento: o seu texto (`label`), a acción que pide cando se escolle (`action`), se se pode escoller (`enabled`) e, desde a subfase 2.5, se o seu texto vai en negra (`bold`): a escolla por defecto, coma o perfil que abre o +. Un elemento desactivado vese, co texto máis apagado, pero non se resalta nin se escolle ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Desde a 6.3, tamén a cor do cadrado que leva antes do texto, se ten unha (`swatch`): un grupo, no submenú *Add tab to group*, ou unha cor, no submenú *Colour* ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 3). Desde a 8.3, tamén o acorde do atallo que leva á súa dereita, se ten un (`shortcut`), coma di o comentario da variante: o que fai a súa acción, coma Ctrl+Shift+R en *Rename tab* ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12). |
+| `Item` | Un elemento: o seu texto (`label`), a acción que pide cando se escolle (`action`), se se pode escoller (`enabled`) e, desde a subfase 2.5, se o seu texto vai en negra (`bold`): a escolla por defecto, coma o perfil que abre o +. Un elemento desactivado vese, co texto máis apagado, pero non se resalta nin se escolle ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Desde a 6.3, tamén a cor do cadrado que leva antes do texto, se ten unha (`swatch`): un grupo, no submenú *Add tab to group*, ou unha cor, no submenú *Colour* ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 3). Desde a 8.3, tamén o acorde do atallo que leva á súa dereita, se ten un (`shortcut`), coma di o comentario da variante: o que fai a súa acción, coma Ctrl+Shift+R en *Rename tab* ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12). Desde a 11.1, tamén un detalle (`detail`), que vai no mesmo sitio se non ten atallo. |
 | `Submenu` | Desde a 6.3: un elemento que abre ao seu carón un menú coas súas entradas (`entries`), se se pode abrir (`enabled`), co seu texto (`label`) e un chevrón despois: *Add tab to group*, cos outros grupos, e *Colour*, coas cores ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 1 a 3). Non ten acción nin negra nin cadrado: escollelo abre o submenú. Coma un elemento, desactivado vese máis apagado, e non se resalta nin se abre. Os menús de meiga abren un só submenú, e ningún desde el, coma di o seu comentario: un destes elementos dentro dun submenú non fai nada. |
 | `Separator` | Unha liña entre dous grupos de elementos. |
 
@@ -22786,6 +23022,7 @@ pub fn item(label: impl Into<Cow<'static, str>>, action: A, enabled: bool) -> Se
         bold: false,
         swatch: None,
         shortcut: None,
+        detail: None,
     }
 }
 
@@ -22821,6 +23058,14 @@ pub fn shortcut(mut self, chord: Option<Chord>) -> Self {
     self
 }
 
+#[must_use]
+pub fn detail(mut self, text: String) -> Self {
+    if let Self::Item { detail, .. } = &mut self {
+        *detail = Some(text);
+    }
+    self
+}
+
 pub fn label(&self) -> Option<&str> {
     match self {
         Self::Item { label, .. } | Self::Submenu { label, .. } => Some(label),
@@ -22842,6 +23087,17 @@ pub const fn chord(&self) -> Option<Chord> {
     }
 }
 
+pub fn about(&self) -> Option<&str> {
+    match self {
+        Self::Item {
+            shortcut: None,
+            detail,
+            ..
+        } => detail.as_deref(),
+        _ => None,
+    }
+}
+
 pub const fn is_submenu(&self) -> bool {
     matches!(self, Self::Submenu { .. })
 }
@@ -22859,16 +23115,18 @@ pub const fn is_enabled(&self) -> bool {
 - **`bold`**, desde a 2.5: a mesma entrada, co texto en negra se é un elemento; unha liña e, desde a 6.3, un submenú quedan iguais. Así se encadea: o menú dos perfís pono no perfil por defecto, `item.bold()`, coma o Windows Terminal ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6); e, desde a 6.3, o submenú *Colour* na cor que ten o grupo. `#[must_use]`: o compilador avisa se se chama sen usar a entrada que devolve, que levaría a negra. Ata a 6.2, facía outro `Item` co mesmo texto e a mesma acción, movidos, e `..` descartaba o `bold` de antes; desde a 6.3, recibe a entrada mutábel (`mut self`) e cambia só o campo: `if let Self::Item { bold, .. } = &mut self` colle unha referencia mutábel a `bold`, e `*bold = true` cambia o valor ao que apunta. Así non hai que nomear cada campo, nin o novo, `swatch`.
 - **`swatch`**, desde a 6.3: a mesma entrada, cun cadrado de `color` antes do texto se é un elemento; un submenú e unha liña quedan iguais. Faise coma `bold`, e encadéase igual: o menú dunha tab pon en cada grupo do submenú *Add tab to group* o cadrado da súa cor, `Entry::item(…).swatch(group_color(other.color()))`, e o dun grupo, en cada cor de *Colour*, a súa, e despois `bold` na do grupo.
 - **`shortcut`**, desde a 8.3: a mesma entrada, co acorde do seu atallo á súa dereita, se é un elemento e `chord` é un, coma di o seu comentario; un submenú e unha liña quedan iguais. Faise coma `swatch`, pero recibe un `Option`, para encadeala co que dá [`Shortcuts::chord_of`](#os-atallos-entry-e-shortcuts), que non ten acorde para todas as accións: o menú dunha tab fai `Entry::item("Rename tab", …).shortcut(chord(Action::RenameTab))`, e `None` deixa o elemento sen atallo.
+- **`detail`**, desde a 11.1: a mesma entrada, con `text` á súa dereita, se é un elemento; un submenú e unha liña quedan iguais. Faise coma `swatch`. O menú dos perfís dálles aos favoritos o cartafol no que están: dous poden chamarse igual.
 - **`label`**: o texto dun elemento, desde a 6.3 tamén o dun submenú, coma un `&str`, ou `None` nunha liña. O patrón `Self::Item { label, .. } | Self::Submenu { label, .. }` colle o texto das dúas variantes. A disposición mide os textos con el, e o menú do programa debúxaos.
 - **`color`**, desde a 6.3: a cor do cadrado dun elemento, se a ten; un submenú e unha liña non teñen. `*swatch` copia o `Option<Rgb>`, que é `Copy`, e por iso pode ser unha `const fn`. A disposición mira se algunha entrada a ten, para deixar a columna dos cadrados, e o menú do programa enche o cadrado con ela.
 - **`chord`**, desde a 8.3: o acorde do atallo dun elemento, se o ten, coma `color`: un submenú e unha liña non teñen, e `*shortcut` copia o `Option<Chord>`, que tamén é `Copy`. A disposición mide os acordes para a columna dos atallos, e o menú do programa escríbeos.
+- **`about`**, desde a 11.1: o detalle dun elemento, se o ten e non ten atallo. O patrón `shortcut: None` di as dúas cousas: á dereita só hai un sitio, e o atallo vai antes.
 - **`is_submenu`**, desde a 6.3: se abre un submenú, estea activado ou non. A disposición deixa a columna do chevrón se algunha entrada o abre, e o menú do programa debuxa o chevrón.
 - **`is_enabled`**: se é un elemento que se pode escoller ou, desde a 6.3, un submenú que se pode abrir; unha liña, nunca. `matches!` compara a entrada cos patróns, un `Item` ou un `Submenu` con `enabled` en `true`, sen movela. É unha `const fn`. A negra non ten un método coma este: o menú do programa le `bold` no patrón co que colle o texto e `enabled` de cada elemento.
 - **A negra non cambia a disposición.** O menú do programa debuxa cada carácter na súa cela, coa mesma fonte en negra, así que [`Layout::new`](#facer-o-menú-layoutnew) mide igual un texto en negra e un normal ([Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs)).
 
 **O menú dunha tab** ten once entradas, en inglés, coma o resto da interface: *Rename tab*, desde a 3.3; *Duplicate tab*; *Restart tab*, desde a 2.7; unha liña; *Add tab to new group*, *Add tab to group* e *Remove from group*, desde a 6.3; outra liña; *Close tab*; *Close other tabs*, que só se pode escoller con máis dunha tab; e *Close tabs to the right*, que non se pode escoller na última. Na 2.4 tiña cinco ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Cada elemento leva unha `TabAction` coa tab do menú, coma `TabAction::Duplicate(id)` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 8.3, *Rename tab*, *Duplicate tab* e *Close tab* levan á súa dereita os seus atallos, Ctrl+Shift+R, Ctrl+Shift+D e Ctrl+Shift+W, e *Close other tabs* e *Close tabs to the right*, o que lles dea `config.toml`, se lles dá algún ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
 
-**O menú dos perfís**, desde a 2.5, ten un elemento por perfil visíbel, co seu nome, na orde da lista, todos activados; o perfil por defecto vai en negra ([`Profiles`](#os-perfís-do-menú-profiles-e-merge); [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Cada elemento leva unha `TabAction::OpenProfile` coa posición do seu perfil, e ábrese debaixo dos dous botóns, o + e o ▾ ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 8.3, cada perfil leva á súa dereita o seu atallo: Ctrl+Shift+1…9 os nove primeiros, ou o que lle dea `config.toml`. Ata a 8.3, non tiña liñas; desde a 8.4, remata cunha liña e un elemento máis, «Open config.toml», cunha `TabAction::OpenConfig` e o seu atallo, Ctrl+Shift+Comma, que abre `config.toml` e o crea antes, co exemplo, se non está ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+**O menú dos perfís**, desde a 2.5, ten un elemento por perfil visíbel, co seu nome, na orde da lista, todos activados; o perfil por defecto vai en negra ([`Profiles`](#os-perfís-do-menú-profiles-e-merge); [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Cada elemento leva unha `TabAction::OpenProfile` coa posición do seu perfil, e ábrese debaixo dos dous botóns, o + e o ▾ ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 8.3, cada perfil leva á súa dereita o seu atallo: Ctrl+Shift+1…9 os nove primeiros, ou o que lle dea `config.toml`. Desde a 11.1, se hai cartafoles favoritos, van despois dos perfís, tras unha liña: un elemento por cada un, co seu nome e, á dereita, o cartafol no que está, e unha `TabAction::OpenFavorite` coa súa posición ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 2). Ata a 8.3, non tiña liñas; desde a 8.4, remata cunha liña e un elemento máis, «Open config.toml», cunha `TabAction::OpenConfig` e o seu atallo, Ctrl+Shift+Comma, que abre `config.toml` e o crea antes, co exemplo, se non está ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
 **Os menús dos grupos**, desde a 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 1 a 3; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)):
 
@@ -23253,8 +23511,10 @@ pub fn new<A>(
     let shortcut_gap = size(SHORTCUT_GAP);
     let shortcuts = entries
         .iter()
-        .filter_map(Entry::chord)
-        .map(|chord| text::width(&chord.to_string()))
+        .filter_map(|entry| match entry.chord() {
+            Some(chord) => Some(text::width(&chord.to_string())),
+            None => entry.about().map(text::width),
+        })
         .max()
         .map_or(0, |columns| {
             let cells = u64::from(cell.width).saturating_mul(columns as u64);
@@ -23281,8 +23541,8 @@ pub fn new<A>(
         .unwrap_or(u32::MAX)
         .max(least)
         .min(bounds.width());
-    // In a window too narrow for the whole menu, the chords give up their
-    // room before the text does.
+    // In a window too narrow for the whole menu, the chords and the
+    // details give up their room before the text does.
     let shortcuts = shortcuts
         .min(u32::try_from(u64::from(width).saturating_sub(needed)).unwrap_or(u32::MAX));
     let room = |entry: &Entry<A>| match entry {
@@ -23348,7 +23608,7 @@ pub fn new<A>(
 **`new`** fai o menú de `entries` a `dpi`, co texto en celas de `cell` píxeles, onde di `anchor`, dentro de `bounds`, a área cliente da xanela. O menú dunha tab e, desde a 2.5, o dos perfís danlle as celas da fonte da barra, Cascadia Mono a 9 puntos, e o DPI da xanela ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 3); e, desde a 6.3, tamén o dun grupo e os submenús. Paso a paso:
 
 1. **As medidas.** Escala cada unha con [`scale`](#os-axudantes-base_dpi-scale-e-coord), a través da *closure* `size`, coma a barra. O sitio dun elemento, `item`, é o seu resalte co espazo de enriba e o de abaixo: 32 a 100 %, e 48 a 150 %; e o dunha liña, `separator`, a liña cos seus dous espazos: 3, e 6. Desde a 6.3, tamén o cadrado, o chevrón e o seu trazo; e as dúas columnas: `swatches`, o cadrado e o seu espazo, 20 a 100 % e 30 a 150 %, se algunha entrada ten cor (`color`), e `arrows`, 16 e 24, se algunha abre un submenú (`is_submenu`), estea activada ou non; se non, 0. `any` para na primeira que a ten. Desde a 8.3, tamén os radios das esquinas do menú e dos resaltes, que van directos ao `Self`, e o oco dos atallos, `shortcut_gap`: 24 a 100 % e 36 a 150 %.
-2. **O ancho.** `columns` son as celas do texto máis longo: `filter_map` salta as liñas, que non teñen texto, `text::width` conta as celas de cada un ([`text.rs`](#cratesmeiga-coresrctextrs)), e `max` colle o maior; sen elementos, 0. Desde a 6.3, os textos dos elementos que abren un submenú tamén contan. O texto ocupa `columns` celas de `cell.width` píxeles, e arredor del, a cada lado, van o espazo ata o resalte, o espazo ata o bordo e o bordo: `chrome`, 32 a 100 % e 50 a 150 %; e, desde a 6.3, as dúas columnas, se o menú as deixa: no [exemplo cun submenú](#cratesmeiga-coresrcuimenurs), o menú co chevrón, 32 + 16 = 48, e o submenú cos cadrados, 32 + 20 = 52. Desde a 8.3, `needed` é o que precisan o texto e o resto, e o ancho leva tamén a columna dos atallos, `shortcuts`: as celas do acorde máis longo, que `chord.to_string()` escribe coma os menús ([`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display)) e `text::width` conta, en celas de `cell.width`, máis o oco, `shortcut_gap`; e 0 se ningún elemento ten acorde (`map_or`). Desde a 10.1, `max` fai a lista dunha opción polo menos tan ancha coma ela (`least`), e 0 non cambia os outros menús. Despois, `min` déixao como moito tan ancho coma a xanela: os textos que non caben córtaos con «…» o menú do programa (decisión 1). E, desde a 8.3, coma di o comentario, nunha xanela estreita de máis para o menú enteiro, os acordes ceden o seu sitio antes ca o texto: `shortcuts` queda no que lle sobra ao ancho despois de `needed`, ou en 0, e o texto conserva o seu ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
+2. **O ancho.** `columns` son as celas do texto máis longo: `filter_map` salta as liñas, que non teñen texto, `text::width` conta as celas de cada un ([`text.rs`](#cratesmeiga-coresrctextrs)), e `max` colle o maior; sen elementos, 0. Desde a 6.3, os textos dos elementos que abren un submenú tamén contan. O texto ocupa `columns` celas de `cell.width` píxeles, e arredor del, a cada lado, van o espazo ata o resalte, o espazo ata o bordo e o bordo: `chrome`, 32 a 100 % e 50 a 150 %; e, desde a 6.3, as dúas columnas, se o menú as deixa: no [exemplo cun submenú](#cratesmeiga-coresrcuimenurs), o menú co chevrón, 32 + 16 = 48, e o submenú cos cadrados, 32 + 20 = 52. Desde a 8.3, `needed` é o que precisan o texto e o resto, e o ancho leva tamén a columna dos atallos, `shortcuts`: as celas do acorde máis longo, que `chord.to_string()` escribe coma os menús ([`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display)) e `text::width` conta, en celas de `cell.width`, máis o oco, `shortcut_gap`; e 0 se ningún elemento ten acorde (`map_or`). Desde a 11.1, `filter_map` colle tamén o detalle (`about`) dos que non teñen acorde: a columna é tan ancha coma o máis longo de todos. Desde a 10.1, `max` fai a lista dunha opción polo menos tan ancha coma ela (`least`), e 0 non cambia os outros menús. Despois, `min` déixao como moito tan ancho coma a xanela: os textos que non caben córtaos con «…» o menú do programa (decisión 1). E, desde a 8.3, coma di o comentario, nunha xanela estreita de máis para o menú enteiro, os acordes, e os detalles, ceden o seu sitio antes ca o texto: `shortcuts` queda no que lle sobra ao ancho despois de `needed`, ou en 0, e o texto conserva o seu ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
 3. **O alto.** `content` suma o sitio de cada entrada, en `u64`, e o menú leva ademais o bordo e o espazo de enriba e de abaixo, 6 a 100 %. Desde a 10.1, `min` déixao como moito tan alto coma a xanela, e o que non cabe desprázase ([Desprazar un menú longo](#desprazar-un-menú-longo-view-item-scroll-reveal-e-mark)); ata o M10, cortábase por abaixo, e o que quedaba cortado non o tiña o punteiro. Desde a 6.3, a *closure* `room` dá o sitio de cada entrada, o dun elemento, tamén o dun que abre un submenú, ou o dunha liña; o alto e os sitios usan a mesma, onde ata entón repetían o `match`.
 4. **O menú.** [`place`](#onde-se-abre-anchor-e-place) dá a súa esquina de arriba á esquerda, e `Rect::at` fai o rectángulo con ela e co tamaño. Desde a 6.3, recibe tamén `lead`, o bordo e o espazo de enriba, 3 a 100 %, para poñer un submenú coa súa primeira entrada á altura do seu elemento.
 5. **As entradas.** Desde a 10.1, `view` é onde se ven, dentro do bordo e dos espazos de enriba e de abaixo; nunha xanela sen sitio para ningunha, `max` déixaa baleira. Van unha debaixo doutra, desde `lead`, o bordo e o espazo de enriba, tamén as que non caben na vista: cada sitio vai de lado a lado dentro do bordo, co alto dun elemento ou dunha liña. `top` é onde empeza a seguinte: a *closure* de `map` móveo despois de cada unha, e `collect` garda os sitios nun vector.
@@ -23637,7 +23897,7 @@ No exemplo, `the_pointer_is_on_an_item_anywhere_in_its_room` comproba:
 | (200, 52) e (200, 185) | `None` | No espazo por riba da primeira entrada e por debaixo da última. |
 | (99, 60) | `None` | Fóra do menú. |
 
-**Probas.** Vinte e dúas, con coordenadas exactas, seis delas desde a 6.3, tres desde a 8.3 e cinco desde a 10.1. `entries` fai as entradas do exemplo, as do menú dunha tab, con *Close other tabs* desactivado e os números do 1 ao 4 coma accións; e `layout`, o menú do exemplo onde diga a ancla: a 96 DPI, con celas de 7 × 16 píxeles, nunha xanela de 800 × 600. Desde a 6.3, `group_entries` fai as do [exemplo cun submenú](#cratesmeiga-coresrcuimenurs), coma as dun grupo, e `colours`, as do seu submenú, *Blue*, en negra, e *Purple*, coas cores azul e morada dos grupos na barra (`BLUE` e `PURPLE`); `at_100`, o menú dunhas entradas, coas mesmas celas, DPI e xanela, onde diga a ancla; e `layout_with`, o mesmo co punteiro en (100, 50). Desde a 8.3, `with_shortcuts` fai as entradas de `entries` cos acordes dos atallos dos seus dous primeiros elementos, coma di o seu comentario, as do [exemplo cos atallos](#cratesmeiga-coresrcuimenurs); e `ctrl_shift`, o acorde de Ctrl, Maiús e unha tecla. Desde a 10.1, `short` fai o menú do exemplo nunha xanela de 100 de alto, onde as súas entradas, de 131, teñen 94: de y = 3 a 97.
+**Probas.** Vinte e tres, con coordenadas exactas, seis delas desde a 6.3, tres desde a 8.3, cinco desde a 10.1 e unha desde a 11.1. `entries` fai as entradas do exemplo, as do menú dunha tab, con *Close other tabs* desactivado e os números do 1 ao 4 coma accións; e `layout`, o menú do exemplo onde diga a ancla: a 96 DPI, con celas de 7 × 16 píxeles, nunha xanela de 800 × 600. Desde a 6.3, `group_entries` fai as do [exemplo cun submenú](#cratesmeiga-coresrcuimenurs), coma as dun grupo, e `colours`, as do seu submenú, *Blue*, en negra, e *Purple*, coas cores azul e morada dos grupos na barra (`BLUE` e `PURPLE`); `at_100`, o menú dunhas entradas, coas mesmas celas, DPI e xanela, onde diga a ancla; e `layout_with`, o mesmo co punteiro en (100, 50). Desde a 8.3, `with_shortcuts` fai as entradas de `entries` cos acordes dos atallos dos seus dous primeiros elementos, coma di o seu comentario, as do [exemplo cos atallos](#cratesmeiga-coresrcuimenurs); e `ctrl_shift`, o acorde de Ctrl, Maiús e unha tecla. Desde a 10.1, `short` fai o menú do exemplo nunha xanela de 100 de alto, onde as súas entradas, de 131, teñen 94: de y = 3 a 97.
 
 | Proba | Que comproba |
 |---|---|
@@ -23657,6 +23917,7 @@ No exemplo, `the_pointer_is_on_an_item_anywhere_in_its_room` comproba:
 | `a_menu_without_items_to_choose_highlights_nothing` | Cun elemento desactivado e unha liña, `Next` e `Last` non resaltan nada; e `label` dá o texto do elemento, e nada na liña. |
 | `an_item_with_a_submenu_has_a_chevron_after_its_text` | Desde a 6.3. O menú do [exemplo cun submenú](#cratesmeiga-coresrcuimenurs), en (100, 50, 232, 155), coma di o comentario, de 12 × 7 + 2 × (11 + 4 + 1) + 16 de ancho e 3 × 32 + 3 + 2 × 3 de alto; o texto de *Rename group* e o de *Colour*, que rematan no 200, coa columna do chevrón tamén no primeiro, que non abre ningún submenú; ningún cadrado; o chevrón de *Colour*, de 4 × 8, en (206, 97, 210, 105), no medio dos 16 despois do texto; e o trazo de 1. E no menú do primeiro exemplo, sen submenús, ningún chevrón, e o texto de *Duplicate tab* en (116, 55, 277, 83), coma ata a 6.2. |
 | `the_shortcuts_go_on_the_right_of_the_texts` | Desde a 8.3. O [exemplo cos atallos](#cratesmeiga-coresrcuimenurs): coma di o comentario, as 23 celas do texto máis longo, e as 12 de «Ctrl+Shift+D» despois dun oco de 24, 301 de ancho, en (100, 50, 401, 187); os textos conservan o seu sitio, e os acordes van despois del, antes do espazo do lado: o texto de *Duplicate tab* en (116, 55, 277, 83), e o seu acorde en (301, 55, 385, 83). Coma di o segundo, todos os elementos, con acorde ou sen el, teñen o seu sitio, *Close other tabs* en (301, 122, 385, 150), e a liña, ningún. Un menú sen atallos non deixa sitio para eles, e mide 193. Antes dos chevróns, se o menú ten submenús: o dun grupo, con Ctrl+Shift+R en *Rename group*, en (100, 50, 340, 155), co texto en (116, 55, 200, 83), o acorde en (224, 55, 308, 83) e o chevrón de *Colour* en (314, 97, 318, 105). E a 150 %, un oco de 36, e o acorde, de 12 × 11. |
+| `a_detail_goes_where_the_shortcuts_go` | Desde a 11.1. O mesmo menú, con `~\source\repos` de detalle en *Close other tabs*, que non ten atallo: coma di o comentario, son 14 celas, dúas máis ca as dos acordes, e o menú mide 315 de ancho, en (100, 50, 415, 187), coa columna en (301, 122, 399, 150) tamén para os acordes. Coma di o outro, se o elemento ten os dous, `about` non dá nada, e `chord`, o acorde; e unha liña queda igual con `detail`. |
 | `in_a_narrow_window_the_shortcuts_give_up_their_room_first` | Desde a 8.3. Coma di o comentario, nunha xanela de 261, 40 píxeles menos ca os 301 do menú, os textos conservan os seus 161, en (16, 5, 177, 33), e os acordes teñen 44 dos seus 84, en (201, 5, 245, 33). Coma di o segundo, nunha de 200, sen sitio para o oco, non hai ningún para os acordes, e o texto segue igual; e nunha de 150, o texto cede tamén o seu: (16, 5, 134, 33). |
 | `items_with_colours_have_their_squares_before_their_texts` | Desde a 6.3. O submenú das cores ao carón de *Colour*, en (232, 82, 326, 152), de 94 de ancho, coma di o comentario, á dereita do menú, coa súa primeira entrada á altura de *Colour*; os cadrados de *Blue* e de *Purple*, de 12, no medio do alto, en (248, 95, 260, 107) e (248, 127, 260, 139); o texto de *Blue* en (268, 87, 310, 115), despois do cadrado e do espazo; e ningún chevrón. A 150 %, o cadrado mide 18 × 18, o texto empeza 12 píxeles despois del, e o trazo é de 2. E, desde `8d5ff22`, nunha xanela de 40 píxeles de ancho, máis estreita ca o cadrado e as marxes, o menú mide 40, e o texto non ten sitio: `Rect::EMPTY`. |
 | `a_submenu_goes_on_the_left_or_higher_when_it_does_not_fit` | Desde a 6.3. Os casos de `Beside` que non caben da táboa de [`place`](#onde-se-abre-anchor-e-place): á esquerda dun menú preto do lado dereito da xanela, en (506, 82, 600, 152); por riba, cun elemento preto do bordo de abaixo, en (232, 505, 326, 575), coa súa última entrada rematando no 572, coma o elemento; e, nunha xanela de 50 de alto, desde o seu bordo de arriba. |
@@ -25845,9 +26106,9 @@ fn random_edits_keep_the_field_whole_and_undo_to_the_start() {
 
 ## `crates/meiga-core/src/ui/explorer.rs`
 
-Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Desde a 5.3, tamén a fila do filtro, entre a cabeceira e as filas, mentres o filtro ten letras, e a icona de This PC, á esquerda da ruta, que leva alí ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 6 e 9). Desde a 5.5, tamén a nota ao pé do panel, que di por que non pode facer o que se lle pide ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). Ten catro partes:
+Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Desde a 5.3, tamén a fila do filtro, entre a cabeceira e as filas, mentres o filtro ten letras, e a icona de This PC, á esquerda da ruta, que leva alí ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 6 e 9). Desde a 5.5, tamén a nota ao pé do panel, que di por que non pode facer o que se lle pide ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). Desde a 11.1, tamén os cartafoles favoritos, enriba da cabeceira, e os botóns á dereita dela e das filas ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisións 1, 2 e 7). Ten catro partes:
 
-- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`); desde a 5.3, coa fila do filtro ou sen ela, e con This PC; e, desde a 5.5, coa nota ou sen ela;
+- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`); desde a 5.3, coa fila do filtro ou sen ela, e con This PC; desde a 5.5, coa nota ou sen ela; e, desde a 11.1, coas favoritas ou sen elas, e os botóns (`Tool`);
 - **`Header`** e **`Crumb`**: o que mostra a cabeceira da ruta do seu cartafol, e as súas partes, que levan cada unha ao seu cartafol; e, desde a 5.3, se This PC leva a algures;
 - **`Scroll`**: que entradas mostran as filas, desde a de arriba;
 - e **`wrap`**: un texto en liñas, coma a mensaxe de Windows dun cartafol que non se puido ler.
@@ -25859,7 +26120,9 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 - á esquerda da xanela, desde o bordo de abaixo da barra de tabs ata o de abaixo da xanela, por riba do terminal, que non cambia de tamaño nin se move, coma o explorador de Visual Studio Code e o de Zed;
 - un terzo do ancho da xanela, entre 240 e 480, ou toda a xanela se é máis estreita ca 240; sen redimensionar;
 - un bordo de 1 á súa dereita, coma os menús;
-- arriba, a cabeceira, de 28, e unha liña de 1 debaixo dela. Desde a 5.3, leva á esquerda a icona de This PC, de 16, a 8 do seu lado esquerdo e no medio do seu alto, coma as iconas das filas, e a ruta despois dela, a 6, coma os nomes, e ata 8 antes do lado dereito: o texto da ruta empeza a 30 do lado esquerdo do panel. Ata a 5.2, a ruta ía a 8 dos dous lados;
+- desde a 11.1, arriba de todo, se hai favoritas, unha fila de 24 para cada unha, coma as das entradas, e unha liña de 1 debaixo delas. Como moito, as filas enteiras que caben nun terzo do panel, sen contar a cabeceira: as outras desprázanse;
+- arriba, a cabeceira, de 28, e unha liña de 1 debaixo dela. Desde a 5.3, leva á esquerda a icona de This PC, de 16, a 8 do seu lado esquerdo e no medio do seu alto, coma as iconas das filas, e a ruta despois dela, a 6, coma os nomes, e ata 8 antes do lado dereito: o texto da ruta empeza a 30 do lado esquerdo do panel. Ata a 5.2, a ruta ía a 8 dos dous lados; desde a 11.1, remata 4 antes dos seus botóns;
+- desde a 11.1, á dereita da cabeceira e das filas, os botóns: cadrados de 20, no medio do alto, a 2 un do outro e a 4 da franxa da barra de desprazamento. Van uns debaixo dos outros, tamén os da cabeceira. Na fila que os mostra, o nome remata 4 antes deles;
 - desde a 5.3, mentres o filtro ten letras, a fila do filtro, de 28, debaixo da liña da cabeceira, e outra liña de 1 debaixo dela: a lupa, de 16, e o texto do filtro van onde as filas teñen a súa icona e o seu nome, e as filas, debaixo;
 - despois, as filas das entradas, de 24 (as das listas de Visual Studio Code miden 22), cada unha cunha icona de 16, a 8 do lado esquerdo da fila e no medio do seu alto, e o nome, a 6 da icona e ata 8 antes do lado dereito da fila; unha fila resáltase enteira;
 - á dereita das filas, a franxa da barra de desprazamento, co ancho que lle dea quen o usa: o programa dálle a da barra do terminal, 12 ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs));
@@ -25876,18 +26139,23 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 | A cabeceira | `header()` | (0, 32, 399, 60) |
 | A icona de This PC | `this_pc()` | (8, 38, 24, 54) |
 | O seu resalte | `this_pc_highlight()` | (6, 35, 26, 57) |
-| O sitio do texto da ruta | `header_text()` | (30, 32, 391, 60) |
+| O sitio do texto da ruta | `header_text()` | (30, 32, 337, 60) |
+| O seu botón `>_` | `tool(header(), Tool::Open)` | (363, 36, 383, 56) |
+| A súa estrela | `tool(header(), Tool::Star)` | (341, 36, 361, 56) |
 | A liña debaixo dela | `line()` | (0, 60, 399, 61) |
 | As filas | `list()` | (0, 61, 387, 800) |
 | A franxa | `strip()` | (387, 61, 399, 800) |
 | A primeira fila | `row(0)` | (0, 61, 387, 85) |
 | A terceira | `row(2)` | (0, 109, 387, 133) |
-| A súa icona | `icon(2)` | (8, 113, 24, 129) |
-| O sitio do seu nome | `name(2)` | (30, 109, 379, 133) |
+| A súa icona | `icon(row(2))` | (8, 113, 24, 129) |
+| O sitio do seu nome | `name(row(2), false)` | (30, 109, 379, 133) |
+| O sitio do seu nome, se mostra os botóns | `name(row(2), true)` | (30, 109, 337, 133) |
+| O seu botón `>_` | `tool(row(2), Tool::Open)` | (363, 111, 383, 131) |
+| A súa estrela | `tool(row(2), Tool::Star)` | (341, 111, 361, 131) |
 | A fila 31, que a xanela corta | `row(30)` | (0, 781, 387, 805) |
 | O resalte de `Users` en `C:\Users\ana` | `crumb(…)` | (49, 35, 88, 57) |
 
-Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `top`, `right`, `bottom`), e os dous últimos non se inclúen. O panel mide un terzo dos 1200, 400. As filas teñen 739 píxeles de alto: caben 30 enteiras, de 24, e 19 píxeles da seguinte, que se debuxa cortada. O sitio dun nome mide 349 píxeles, 49 celas de 7; e o da ruta, desde a 5.3, 361, 51 celas: ata a 5.2, sen This PC, ía desde o 8, e medía 383, 54 celas, e o resalte de `Users` ía de 27 a 66. A 150 % (144 DPI), nunha xanela de 1800 × 1200, con celas de 11 × 24 e unha franxa de 18, o panel mide 600, e as outras medidas, a metade máis: o bordo e a liña, 2, a cabeceira, 42, e as filas, 36, cunha icona de 24, a 12 do lado da fila e a 9 do nome.
+Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `top`, `right`, `bottom`), e os dous últimos non se inclúen. O panel mide un terzo dos 1200, 400. As filas teñen 739 píxeles de alto: caben 30 enteiras, de 24, e 19 píxeles da seguinte, que se debuxa cortada. O sitio dun nome mide 349 píxeles, 49 celas de 7; e o da ruta, 307, 43 celas, coma o dun nome cos botóns. Desde a 5.3 ata o M11, sen botóns, o da ruta medía 361, 51 celas; e ata a 5.2, sen This PC, ía desde o 8, e medía 383, 54 celas, e o resalte de `Users` ía de 27 a 66. A 150 % (144 DPI), nunha xanela de 1800 × 1200, con celas de 11 × 24 e unha franxa de 18, o panel mide 600, e as outras medidas, a metade máis: o bordo e a liña, 2, a cabeceira, 42, e as filas, 36, cunha icona de 24, a 12 do lado da fila e a 9 do nome.
 
 **Co filtro**, desde a 5.3, no mesmo exemplo ([`with_filter(true)`](#facer-o-panel-layoutnew-with_filter-e-build)), a cabeceira e a súa liña quedan igual, e a fila do filtro vai debaixo, coas filas despois dela:
 
@@ -25901,7 +26169,7 @@ Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `
 | A franxa | `strip()` | (387, 90, 399, 800) |
 | A primeira fila | `row(0)` | (0, 90, 387, 114) |
 
-As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O texto do filtro ten 361 píxeles, 51 celas, coma o da ruta. A 150 %, a fila do filtro mide 42, e a súa liña, 2.
+As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O texto do filtro ten 361 píxeles, 51 celas: a súa fila non ten botóns. A 150 %, a fila do filtro mide 42, e a súa liña, 2.
 
 **Coa nota**, desde a 5.5, no mesmo exemplo, sen o filtro e cunha nota de dúas liñas ([`with_note(2)`](#facer-o-panel-layoutnew-with_filter-e-build)), a nota vai abaixo, coa súa liña enriba, e as filas e a franxa rematan enriba dela:
 
@@ -25915,6 +26183,19 @@ As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O
 | O da segunda | `note_text(1)` | (8, 780, 391, 796) |
 
 A nota mide dúas liñas de 16, as celas da fonte da barra, e 4 enriba e debaixo delas: 40 píxeles, desde o 760. As filas teñen 698 píxeles de alto: caben 29 enteiras. Cada liña da nota ten 383 píxeles, 54 celas de 7, entre os lados do panel, a 8, onde as filas teñen as súas iconas e os seus nomes.
+
+**Coas favoritas**, desde a 11.1, no mesmo exemplo, con dúas ([`with_favorites(2)`](#facer-o-panel-layoutnew-with_filter-e-build)), van arriba de todo, e o resto queda igual, 49 píxeles máis abaixo: dúas filas e unha liña.
+
+| Parte | Método | Rectángulo |
+|---|---|---|
+| As súas filas | `favorites()` | (0, 32, 387, 80) |
+| A segunda | `favorite_row(1)` | (0, 56, 387, 80) |
+| A súa franxa | `favorites_strip()` | (387, 32, 399, 80) |
+| A liña debaixo delas | `favorites_line()` | (0, 80, 399, 81) |
+| A cabeceira | `header()` | (0, 81, 399, 109) |
+| As filas das entradas | `list()` | (0, 110, 387, 800) |
+
+Con cincuenta, só se ven dez: o panel mide 768, e 739 sen a cabeceira nin a súa liña; nun terzo deles, 246, caben dez filas de 24.
 
 ```rust
 //! The panel of the explorer (subphase 5.2, ADR 0038): where each part of it
@@ -25937,6 +26218,15 @@ A nota mide dúas liñas de 16, as celas da fonte da barra, e 4 enriba e debaixo
 //! ADR 0041), its note goes at the bottom, with a line of 1 above it, in as
 //! many lines of text as it needs, with 4 above and below them: the rows and
 //! the strip end above it, but the note never takes the room of the filter.
+//!
+//! The favourite folders (subphase 11.1, ADR 0070), if there are any, go
+//! above the header, in rows as the ones of the entries, with a line of 1
+//! below them: all of them or, if they would take more than a third of the
+//! panel without its header, as many as fit in it, and the others scroll. The
+//! header and the rows have buttons on their right ([`Tool`]), one below
+//! another: squares of 20, 2 apart and 4 from the strip, where the text of a
+//! row that shows them ends before them. The pointer is on a button anywhere
+//! in the height of its row.
 //!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
@@ -25961,7 +26251,7 @@ use crate::geometry::{Point, Rect, Size};
 use crate::text::{self, CellChar};
 ```
 
-- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures. Desde a 5.5, di tamén que, mentres o panel di por que non pode facer o que se lle pediu, a súa nota vai abaixo, coa súa liña, e que nunca colle o sitio do filtro.
+- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures. Desde a 5.5, di tamén que, mentres o panel di por que non pode facer o que se lle pediu, a súa nota vai abaixo, coa súa liña, e que nunca colle o sitio do filtro. Desde a 11.1, di tamén onde van as favoritas e os botóns, e que o punteiro está nun botón en todo o alto da súa fila.
 - **`mem`**, para `mem::replace`, en [`Scroll::set`](#que-entradas-mostran-as-filas-scroll); **`Range`**, as celas de cada parte da ruta e os seus bytes; e, desde a 8.1, **`UnicodeSegmentation`**, os grafemas de UAX #29, en [`wrap`](#as-mensaxes-en-liñas-wrap), que parte entre eles; ata a 7.3, `UnicodeWidthChar`, o ancho de cada carácter, coma o mide `alacritty_terminal`.
 - **`scale`** e **`coord`**, os axudantes de `ui` ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)), coma na barra e nos menús; **`path`** e **`THIS_PC`**, as rutas do explorador ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)), para a raíz de cada ruta e para This PC; e **`text`** e **`CellChar`**, as celas dun texto, e o seu corte con «…» ([`text.rs`](#cratesmeiga-coresrctextrs)); desde a 8.1, tamén a xeración da táboa dos grafemas, para a cabeceira, e as celas de cada grafema, en `wrap`.
 
@@ -25980,6 +26270,9 @@ const HEADER: u32 = 28;
 const LINE: u32 = 1;
 /// The row of the filter, with another line below it.
 const FILTER: u32 = 28;
+/// The part of the panel, without its header, that the rows of the
+/// favourites take at most.
+const FAVORITES_PART: u32 = 3;
 /// The space above and below the lines of the note, at the bottom of the
 /// panel, with a line above it.
 const NOTE_GAP: u32 = 4;
@@ -25991,6 +26284,12 @@ const ROW: u32 = 24;
 const PADDING: u32 = 8;
 const ICON: u32 = 16;
 const ICON_GAP: u32 = 6;
+/// The square of a button of the header or of a row; the space between two of
+/// them; and the one on the right of the last one, and on the left of the
+/// first one, before the text.
+const TOOL: u32 = 20;
+const TOOL_GAP: u32 = 2;
+const TOOL_SIDE: u32 = 4;
 /// How far the highlight of a part of the path, or of This PC, goes beyond
 /// its text or its icon on its sides, and how far it stays from the top and
 /// the bottom of the header.
@@ -26012,36 +26311,74 @@ As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layou
 | `HEADER` | 28 | 42 | O alto da cabeceira, coa ruta, coma un elemento dun menú. |
 | `LINE` | 1 | 2 | A liña debaixo dela; desde a 5.3, tamén a de debaixo da fila do filtro, e desde a 5.5, a de enriba da nota. |
 | `FILTER` | 28 | 42 | Desde a 5.3, o alto da fila do filtro, coma a cabeceira (ADR 0039, decisión 6). |
+| `FAVORITES_PART` | 3 | 3 | Desde a 11.1, a parte do panel, sen a cabeceira, que ocupan as favoritas como moito: un terzo. Non se escala. |
 | `NOTE_GAP` | 4 | 6 | Desde a 5.5, o espazo enriba e debaixo das liñas da nota, ao pé do panel, que leva enriba unha liña de `LINE` (ADR 0041, decisión 6). |
 | `ROW` | 24 | 36 | O alto dunha fila. |
 | `PADDING` | 8 | 12 | O espazo á esquerda da icona e á dereita do nome, que ten tamén a cabeceira aos seus lados, e desde a 5.3 a fila do filtro. |
 | `ICON` | 16 | 24 | O lado da icona; desde a 5.3, tamén o da de This PC e o da lupa do filtro. |
 | `ICON_GAP` | 6 | 9 | O espazo entre a icona e o nome; desde a 5.3, tamén entre This PC e a ruta, e entre a lupa e o texto do filtro. |
+| `TOOL` | 20 | 30 | Desde a 11.1, o lado dun botón da cabeceira ou dunha fila. |
+| `TOOL_GAP` | 2 | 3 | Desde a 11.1, o espazo entre dous botóns. |
+| `TOOL_SIDE` | 4 | 6 | Desde a 11.1, o espazo entre o último botón e a franxa, e entre o texto e o primeiro. |
 | `CRUMB_SIDE` | 2 | 3 | Canto vai o resalte dunha parte da ruta máis alá do seu texto, a cada lado; desde a 5.3, tamén o de This PC, máis alá da súa icona. |
 | `CRUMB_GAP` | 3 | 5 | Canto se aparta ese resalte do bordo de arriba e do de abaixo da cabeceira. |
 
 - **As filas de 24**, e non de 28 coma os elementos dos menús: caben máis entradas, e o nome vai coa fonte da barra, que cabe de sobra; as listas de Visual Studio Code miden 22 (ADR 0038, decisión 2). Coma di o comentario, o espazo dos lados da fila vale tamén para os da cabeceira, e desde a 5.3, para os da fila do filtro; e a icona, para This PC e para a lupa.
-- Son privadas, coma as dos menús: fóra do módulo só se ven escaladas, a través de `Layout`. `PART` non é unha medida, e non se escala: o ancho do panel sae del antes de limitalo.
+- Son privadas, coma as dos menús: fóra do módulo só se ven escaladas, a través de `Layout`. `PART` non é unha medida, e non se escala: o ancho do panel sae del antes de limitalo. Nin, desde a 11.1, `FAVORITES_PART`.
 - **`THIS_PC_NAME`**: como chama a cabeceira a This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)), coma Windows, coma di o seu comentario. É pública, coma o resto dos textos que mostra o panel, en inglés coma toda a interface (ADR 0038, decisión 10).
 
-### O que hai debaixo dun punto: `Part`
+### O que hai debaixo dun punto: `Part` e `Tool`
 
 ```rust
+/// A button on the right of the header or of a row, for its folder (subphase
+/// 11.1, ADR 0070).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    /// The star, which makes the folder a favourite, or takes it out of them.
+    Star,
+    /// It opens a tab in the folder: in the header and in the entries, where a
+    /// click on the row selects it.
+    Open,
+    /// It shows the folder in the panel: in the favourites, where a click on
+    /// the row opens a tab.
+    Enter,
+}
+
+impl Tool {
+    /// Its place, from the right.
+    const fn place(self) -> u32 {
+        match self {
+            Self::Open | Self::Enter => 0,
+            Self::Star => 1,
+        }
+    }
+}
+
 /// What is under a point of the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
+    /// The row of the favourite at this index, outside its buttons.
+    Favorite(usize),
+    /// A button of the row of the favourite at this index.
+    FavoriteTool(usize, Tool),
     /// The icon of This PC, on the left of the header, which goes there.
     ThisPc,
     /// The part of the path at this index of the crumbs of the header.
     Crumb(usize),
+    /// A button of the header, for the folder of its path.
+    HeaderTool(Tool),
     /// The row of the entry at this index, among the ones that the explorer
-    /// shows.
+    /// shows, outside its buttons.
     Entry(usize),
+    /// A button of the row of the entry at this index. Only the folders have
+    /// buttons, but the layout does not know which entries are: it says it of
+    /// the files too.
+    EntryTool(usize, Tool),
     /// The strip of the scroll bar.
     Strip,
     /// The rest of the panel: its border, the lines, the header outside This
-    /// PC and the parts of the path, the row of the filter, the rows without
-    /// entries, and the note at its bottom.
+    /// PC, the parts of the path and the buttons, the row of the filter, the
+    /// rows without entries, and the note at its bottom.
     Panel,
     /// The window outside the panel.
     Outside,
@@ -26052,36 +26389,61 @@ A parte do panel que hai nun punto da xanela, a resposta de [`part_at`](#o-que-h
 
 | Variante | Que é |
 |---|---|
+| `Favorite(índice)` | Desde a 11.1, a fila da favorita nesa posición, fóra dos seus botóns: abre unha tab no seu cartafol. |
+| `FavoriteTool(índice, botón)` | Desde a 11.1, un botón desa fila. |
 | `ThisPc` | Desde a 5.3, a icona de This PC, á esquerda da cabeceira, co seu resalte: leva a This PC ([`this_pc_highlight`](#this-pc-this_pc-e-this_pc_highlight)). |
 | `Crumb(índice)` | A parte da ruta nesa posición das da cabeceira ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)): leva ao seu cartafol. |
-| `Entry(índice)` | A fila da entrada nesa posición, entre as que mostra o explorador, contada desde a primeira, e non desde a de arriba. |
+| `HeaderTool(botón)` | Desde a 11.1, un botón da cabeceira, que vale para o cartafol da ruta. |
+| `Entry(índice)` | A fila da entrada nesa posición, entre as que mostra o explorador, contada desde a primeira, e non desde a de arriba. Desde a 11.1, fóra dos seus botóns. |
+| `EntryTool(índice, botón)` | Desde a 11.1, un botón desa fila. Só os cartafoles teñen botóns, pero a disposición non sabe que entradas o son, coma di o comentario: dío tamén dos arquivos, e o programa fai deles `Entry` ([Código › meiga › `part_at`](meiga.md#o-que-mostra-shown_len-hides_entries-part_at-folder_of-e-area_of)). |
 | `Strip` | A franxa da barra de desprazamento. |
 | `Panel` | O resto do panel: o bordo, as liñas, a cabeceira fóra de This PC e das partes da ruta, desde a 5.3 a fila do filtro, e as filas sen entradas, onde un clic non fai nada. Desde a 5.5, tamén a nota ao seu pé, coa súa liña, coma di o comentario desde `a05b058`. |
 | `Outside` | A xanela fóra do panel: a barra de tabs e o terminal á dereita do panel. |
 
 - **`Entry` leva o índice da entrada**, e non o da fila: o programa selecciona esa entrada sen saber que fila é. A fila de arriba é a entrada de arriba do desprazamento ([`Scroll`](#que-entradas-mostran-as-filas-scroll)).
 - **`Outside`** e **`Panel`** son distintas porque o panel fai cousas distintas con elas: un botón que baixa fóra pecha o panel, e non fai nada máis; dentro, non fai nada (ADR 0038, decisión 8).
+- **`Tool`**, desde a 11.1, é un botón, coma din os comentarios:
+
+  | Botón | Que fai | Onde está |
+  |---|---|---|
+  | `Star`, a estrela | Fai do cartafol un favorito, ou quítao. | Na cabeceira, nos cartafoles e nas favoritas. |
+  | `Open`, `>_` | Abre unha tab no cartafol. | Na cabeceira e nos cartafoles, onde un clic na fila selecciónaa. |
+  | `Enter`, `›` | Mostra o cartafol no panel. | Nas favoritas, onde un clic na fila abre a tab. |
+
+  Cada fila ten dous. `place` é o seu sitio desde a dereita: `Open` e `Enter` van no último, e a estrela, antes, así que todas as estrelas quedan unhas debaixo das outras.
 - É `Copy`, coma o `Part` da barra: un `usize` e unha variante. Non é ese `Part`: cada un úsase co seu módulo, `tabbar::Part` e `explorer::Part`.
 
 ### O sitio de cada parte: `Layout`
 
 ```rust
+/// What the panel has besides its header and its rows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Extras {
+    /// How many favourites there are.
+    favorites: usize,
+    /// Whether it has the row of the filter.
+    filtering: bool,
+    /// How many lines the note has.
+    note_lines: usize,
+}
+
 /// Where each part of the panel goes, in the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// What it was made from: the part of the window below the tab bar, the
-    /// scale, the width of the strip, whether it has the row of the filter,
-    /// and how many lines the note has.
+    /// scale, the width of the strip, and what else it has.
     area: Rect,
     dpi: u32,
     strip_width: u32,
-    filtering: bool,
-    note_lines: usize,
+    extras: Extras,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
     icon: u32,
     icon_gap: u32,
+    tool: u32,
+    tool_gap: u32,
+    tool_side: u32,
     crumb_side: u32,
     crumb_gap: u32,
     note_gap: u32,
@@ -26089,6 +26451,10 @@ pub struct Layout {
     cell: Size,
     panel: Rect,
     border: Rect,
+    /// The rows of the favourites that show, without the strip, and the line
+    /// below them: empty without favourites.
+    favorites: Rect,
+    favorites_line: Rect,
     header: Rect,
     line: Rect,
     this_pc: Rect,
@@ -26105,15 +26471,16 @@ pub struct Layout {
 }
 ```
 
-Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa, e, desde a 5.3, coa fila do filtro ou sen ela, e, desde a 5.5, cunha nota dunhas liñas ou sen ela:
+Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa, e, desde a 5.3, coa fila do filtro ou sen ela, desde a 5.5, cunha nota dunhas liñas ou sen ela, e, desde a 11.1, cunhas favoritas ou sen elas:
 
 | Campo | Que é |
 |---|---|
-| De `area` a `note_lines` | Desde a 5.3, aquilo co que se fixo, coma di o comentario: a parte da xanela debaixo da barra de tabs, a escala, o ancho da franxa e se ten a fila do filtro; e, desde a 5.5, cantas liñas ten a nota, 0 sen ela. [`with_filter`](#facer-o-panel-layoutnew-with_filter-e-build) e `with_note` fan con eles o mesmo panel, coa fila ou sen ela, e coa nota ou sen ela. |
-| De `row` a `note_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario; desde a 5.5, tamén `note_gap`, o espazo enriba e debaixo das liñas da nota. As do ancho, do bordo, da cabeceira, da liña e da fila do filtro só se usan ao facelo, e non se gardan. |
+| De `area` a `extras` | Desde a 5.3, aquilo co que se fixo, coma di o comentario: a parte da xanela debaixo da barra de tabs, a escala, o ancho da franxa e, en `Extras`, o que ten ademais da cabeceira e das filas: cantas favoritas hai, desde a 11.1, se ten a fila do filtro, e cantas liñas ten a nota, desde a 5.5. Ata o M11, os dous últimos eran campos de `Layout`. [`with_favorites`](#facer-o-panel-layoutnew-with_filter-e-build), `with_filter` e `with_note` fan con eles o mesmo panel, cambiando só un. |
+| De `row` a `note_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario; desde a 5.5, tamén `note_gap`, o espazo enriba e debaixo das liñas da nota; e, desde a 11.1, as dos botóns. As do ancho, do bordo, da cabeceira, da liña e da fila do filtro só se usan ao facelo, e non se gardan. |
 | `cell` | O tamaño dunha cela do texto, a da fonte da barra: con el saen as columnas dun nome e da ruta, e onde vai cada parte da ruta. |
 | `panel` | O panel enteiro, co seu bordo. |
 | `border` | O bordo, á dereita. |
+| `favorites` e `favorites_line` | Desde a 11.1, as filas das favoritas que se ven, sen a súa franxa, e a liña debaixo delas: baleiras sen favoritas, coma di o comentario. |
 | `header` | A cabeceira, sen o bordo. |
 | `line` | A liña debaixo dela. |
 | `this_pc` | Desde a 5.3, a icona de This PC, á esquerda da cabeceira. |
@@ -26122,9 +26489,9 @@ Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do text
 | `strip` | A franxa da barra de desprazamento, á dereita das filas. |
 | `note_line` e `note` | Desde a 5.5, a liña enriba da nota e a nota, abaixo, coma di o comentario: baleiras sen ela, no bordo de abaixo do panel. |
 
-- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), e desde a 5.3 cando a fila do filtro chega ou se vai, e desde a 5.5 cando a nota chega, cambia de liñas ou se vai, e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
+- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), e desde a 5.3 cando a fila do filtro chega ou se vai, desde a 5.5 cando a nota chega, cambia de liñas ou se vai, e desde a 11.1 cando cambia o número de favoritas; e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
 - Os campos son privados: cada parte sempre corresponde ao panel.
-- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: desde a 5.5, nove números de 32 bits, un `bool`, un `usize`, un tamaño e doce rectángulos; na 5.3, oito números, un `bool`, un tamaño e dez rectángulos; e ata entón, seis números, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
+- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: desde a 11.1, doce números de 32 bits, dous `usize`, un `bool`, un tamaño e catorce rectángulos; na 5.5, nove números, un `bool`, un `usize`, un tamaño e doce rectángulos; na 5.3, oito números, un `bool`, un tamaño e dez rectángulos; e ata entón, seis números, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
 
 ### Facer o panel: `Layout::new`, `with_filter` e `build`
 
@@ -26132,46 +26499,44 @@ Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do text
 /// The panel at `dpi`, whose text has cells of `cell` pixels, over
 /// `area`, the part of the window below the tab bar, with a strip
 /// `strip` pixels wide on the right of its rows for the scroll bar; and
-/// without the row of the filter, nor a note.
+/// without favourites, the row of the filter, nor a note.
 pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
-    Self::build(area, dpi, cell, strip, false, 0)
+    Self::build(area, dpi, cell, strip, Extras::default())
+}
+
+/// The same panel, with `count` favourites above its header, or without
+/// them if they are 0 (subphase 11.1).
+pub fn with_favorites(&self, count: usize) -> Self {
+    self.with(Extras {
+        favorites: count,
+        ..self.extras
+    })
 }
 
 /// The same panel, with the row of the filter if `filtering`, or
 /// without it.
 pub fn with_filter(&self, filtering: bool) -> Self {
-    Self::build(
-        self.area,
-        self.dpi,
-        self.cell,
-        self.strip_width,
+    self.with(Extras {
         filtering,
-        self.note_lines,
-    )
+        ..self.extras
+    })
 }
 
 /// The same panel, with a note of `lines` lines at its bottom, below the
 /// rows, or without one if they are 0: why it cannot do what the user
 /// asked (subphase 5.5).
 pub fn with_note(&self, lines: usize) -> Self {
-    Self::build(
-        self.area,
-        self.dpi,
-        self.cell,
-        self.strip_width,
-        self.filtering,
-        lines,
-    )
+    self.with(Extras {
+        note_lines: lines,
+        ..self.extras
+    })
 }
 
-fn build(
-    area: Rect,
-    dpi: u32,
-    cell: Size,
-    strip: u32,
-    filtering: bool,
-    note_lines: usize,
-) -> Self {
+fn with(&self, extras: Extras) -> Self {
+    Self::build(self.area, self.dpi, self.cell, self.strip_width, extras)
+}
+
+fn build(area: Rect, dpi: u32, cell: Size, strip: u32, extras: Extras) -> Self {
     let size = |pixels| scale(pixels, dpi);
     let width = (area.width() / PART)
         .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -26191,9 +26556,20 @@ fn build(
             .min(panel.bottom)
             .max(top)
     };
-    let header_bottom = below(panel.top, size(HEADER));
+    // The favourites, in whole rows.
+    let row = size(ROW);
+    let fit = panel.height().saturating_sub(size(HEADER) + size(LINE)) / FAVORITES_PART / row;
+    // At most as many as rows fit in the window.
+    let shown = extras.favorites.min(fit as usize) as u32;
+    let favorites_bottom = below(panel.top, shown * row);
+    let header_top = if shown == 0 {
+        favorites_bottom
+    } else {
+        below(favorites_bottom, size(LINE))
+    };
+    let header_bottom = below(header_top, size(HEADER));
     let line_bottom = below(header_bottom, size(LINE));
-    let (filter_bottom, filter_line_bottom) = if filtering {
+    let (filter_bottom, filter_line_bottom) = if extras.filtering {
         let filter_bottom = below(line_bottom, size(FILTER));
         (filter_bottom, below(filter_bottom, size(LINE)))
     } else {
@@ -26202,10 +26578,10 @@ fn build(
     let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
     // The note takes its lines and its gaps from the bottom, and the line
     // above it, but never the room of the filter.
-    let (note_top, note_line_top) = if note_lines == 0 {
+    let (note_top, note_line_top) = if extras.note_lines == 0 {
         (panel.bottom, panel.bottom)
     } else {
-        let lines = u32::try_from(note_lines).unwrap_or(u32::MAX);
+        let lines = u32::try_from(extras.note_lines).unwrap_or(u32::MAX);
         let height = cell
             .height
             .saturating_mul(lines)
@@ -26219,7 +26595,7 @@ fn build(
             .max(filter_line_bottom);
         (note_top, line_top)
     };
-    let header = Rect::new(panel.left, panel.top, inside, header_bottom);
+    let header = Rect::new(panel.left, header_top, inside, header_bottom);
     let icon = size(ICON);
     let this_pc = Rect::at(
         Point::new(
@@ -26234,18 +26610,22 @@ fn build(
         area,
         dpi,
         strip_width: strip,
-        filtering,
-        note_lines,
-        row: size(ROW),
+        extras,
+        row,
         padding: size(PADDING),
         icon,
         icon_gap: size(ICON_GAP),
+        tool: size(TOOL),
+        tool_gap: size(TOOL_GAP),
+        tool_side: size(TOOL_SIDE),
         crumb_side: size(CRUMB_SIDE),
         crumb_gap: size(CRUMB_GAP),
         note_gap: size(NOTE_GAP),
         cell,
         panel,
         border: Rect::new(inside, panel.top, panel.right, panel.bottom),
+        favorites: Rect::new(panel.left, panel.top, strip_left, favorites_bottom),
+        favorites_line: Rect::new(panel.left, favorites_bottom, inside, header_top),
         header,
         line: Rect::new(panel.left, header_bottom, inside, line_bottom),
         this_pc,
@@ -26259,23 +26639,29 @@ fn build(
 }
 ```
 
-**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario; desde a 5.3, sen a fila do filtro, e desde a 5.5, sen nota. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). **`with_filter`**, desde a 5.3, fai o mesmo panel, coa fila do filtro se `filtering`, ou sen ela, co que gardou o panel ao facelo, coma di o comentario, e desde a 5.5, coa mesma nota: o programa chámao cando o filtro ten a primeira letra e cando perde a última ([Código › meiga › `relayout`](meiga.md#cratesmeigasrcexplorerrs)). **`with_note`**, desde a 5.5, fai o mesmo panel, coa mesma fila do filtro ou sen ela, cunha nota de `lines` liñas ao seu pé, debaixo das filas, ou sen ela con 0, coma di o comentario: por que o panel non pode facer o que se lle pediu. O programa chámao cando a nota chega, cambia ou se vai, coas liñas nas que [`wrap`](#as-mensaxes-en-liñas-wrap) parte o seu texto, polo menos unha ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). Os tres chaman a **`build`**, privado, que o fai. Paso a paso:
+**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario; desde a 5.3, sen a fila do filtro, e desde a 5.5, sen nota. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). **`with_filter`**, desde a 5.3, fai o mesmo panel, coa fila do filtro se `filtering`, ou sen ela, co que gardou o panel ao facelo, coma di o comentario, e desde a 5.5, coa mesma nota: o programa chámao cando o filtro ten a primeira letra e cando perde a última ([Código › meiga › `relayout`](meiga.md#cratesmeigasrcexplorerrs)). **`with_note`**, desde a 5.5, fai o mesmo panel, coa mesma fila do filtro ou sen ela, cunha nota de `lines` liñas ao seu pé, debaixo das filas, ou sen ela con 0, coma di o comentario: por que o panel non pode facer o que se lle pediu. O programa chámao cando a nota chega, cambia ou se vai, coas liñas nas que [`wrap`](#as-mensaxes-en-liñas-wrap) parte o seu texto, polo menos unha ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). **`with_favorites`**, desde a 11.1, fai o mesmo panel, con `count` favoritas enriba da cabeceira, ou sen elas con 0. Cada un conserva o que puxeron os outros. Chaman a **`build`**, privado, que o fai; desde a 11.1, os tres últimos, a través de **`with`**, que lle dá os mesmos datos con outros `Extras`. Paso a paso:
 
 1. **O ancho.** Un terzo da área, entre o mínimo e o máximo escalados (`clamp`), e como moito a área enteira (`min`): nunha área máis estreita ca o mínimo, o panel cóllea toda. `clamp` vai antes ca `min`, e por iso o panel non pasa nunca da xanela.
 2. **O panel**, desde a esquina de arriba á esquerda da área, co seu ancho e todo o seu alto.
 3. **O bordo**, á dereita: `inside` é onde empeza, o lado dereito do resto do panel. `max(panel.left)` non o deixa antes do panel nun panel máis estreito ca o bordo.
-4. **A cabeceira e a liña**, unha debaixo da outra, desde arriba. A *closure* `below` dá o bordo de abaixo dunha parte que empeza en `top` e mide `height`, sen pasar do de abaixo do panel nin quedar por riba de `top`: nunha xanela máis baixa ca a cabeceira, a liña e as filas quedan baleiras.
-5. **A fila do filtro e a súa liña**, desde a 5.3, debaixo da liña da cabeceira, tamén con `below`, se `filtering`; sen ela, as dúas rematan onde remata a liña da cabeceira, e quedan baleiras. Nunha xanela que só ten sitio para a cabeceira e parte da fila do filtro, a súa liña e as filas quedan baleiras, coma na proba.
-6. **A nota e a súa liña**, desde a 5.5, coma di o comentario, desde abaixo: as súas liñas, do alto dunha cela cada unha, e `NOTE_GAP` enriba e debaixo delas, e, enriba, a súa liña, de `LINE`. Nunca suben da liña de debaixo da fila do filtro, ou da da cabeceira, sen ela (`max(filter_line_bottom)`): nun panel baixo, a nota queda máis curta, e a súa liña e as filas, baleiras, coma na proba. Sen nota, as dúas rematan abaixo do panel, e quedan baleiras. `try_from` deixa un número de liñas que non cabe nun `u32` no máximo, e as multiplicacións e as sumas saturan.
-7. **As filas e a franxa**, debaixo da última liña ata abaixo ou, desde a 5.5, ata a liña da nota: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
-8. **This PC**, desde a 5.3: un cadrado de `icon`, a `padding` do lado esquerdo da cabeceira, no medio do seu alto, coma a icona dunha fila ([`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns)). A cabeceira e o lado da icona calcúlanse antes, porque This PC sae deles.
+4. **As favoritas**, desde a 11.1, desde arriba, en filas enteiras, coma di o comentario. `fit` son as que caben nun terzo do panel, sen a cabeceira nin a súa liña; `shown`, as que se ven, todas ou esas. Debaixo delas vai unha liña; sen ningunha, tampouco hai liña, e a cabeceira empeza arriba, coma ata o M11. Nun panel tan baixo que nin unha cabe no seu terzo, non se ve ningunha.
+5. **A cabeceira e a liña**, unha debaixo da outra, desde arriba ou, desde a 11.1, desde debaixo das favoritas. A *closure* `below` dá o bordo de abaixo dunha parte que empeza en `top` e mide `height`, sen pasar do de abaixo do panel nin quedar por riba de `top`: nunha xanela máis baixa ca a cabeceira, a liña e as filas quedan baleiras.
+6. **A fila do filtro e a súa liña**, desde a 5.3, debaixo da liña da cabeceira, tamén con `below`, se `filtering`; sen ela, as dúas rematan onde remata a liña da cabeceira, e quedan baleiras. Nunha xanela que só ten sitio para a cabeceira e parte da fila do filtro, a súa liña e as filas quedan baleiras, coma na proba.
+7. **A nota e a súa liña**, desde a 5.5, coma di o comentario, desde abaixo: as súas liñas, do alto dunha cela cada unha, e `NOTE_GAP` enriba e debaixo delas, e, enriba, a súa liña, de `LINE`. Nunca suben da liña de debaixo da fila do filtro, ou da da cabeceira, sen ela (`max(filter_line_bottom)`): nun panel baixo, a nota queda máis curta, e a súa liña e as filas, baleiras, coma na proba. Sen nota, as dúas rematan abaixo do panel, e quedan baleiras. `try_from` deixa un número de liñas que non cabe nun `u32` no máximo, e as multiplicacións e as sumas saturan.
+8. **As filas e a franxa**, debaixo da última liña ata abaixo ou, desde a 5.5, ata a liña da nota: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
+9. **This PC**, desde a 5.3: un cadrado de `icon`, a `padding` do lado esquerdo da cabeceira, no medio do seu alto, coma a icona dunha fila ([`icon`](#as-filas-rows-drawn_rows-row-icon-e-name)). A cabeceira e o lado da icona calcúlanse antes, porque This PC sae deles.
 
 - **Sen desbordar**, coma a barra: as sumas e as restas saturan, e [`coord`](#os-axudantes-base_dpi-scale-e-coord) converte as medidas en coordenadas.
 - **A franxa non se escala eiquí**: chega xa á escala da xanela, porque é a da barra de desprazamento, que a escala ela ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs)). Coma a banda da barra de tabs.
 
-### As partes: `panel`, `dpi`, `border`, `header`, `line`, `list`, `strip` e `cell`
+### As partes: `area`, `panel`, `dpi`, `border`, `header`, `line`, `list`, `strip` e `cell`
 
 ```rust
+/// The part of the window where it goes, on its left: below the tab bar.
+pub const fn area(&self) -> Rect {
+    self.area
+}
+
 /// The whole panel.
 pub const fn panel(&self) -> Rect {
     self.panel
@@ -26318,6 +26704,7 @@ pub const fn cell(&self) -> Size {
 
 | Método | Que dá | No exemplo |
 |---|---|---|
+| `area()` | Desde a 11.1, a parte da xanela onde vai, á súa esquerda: debaixo da barra de tabs. O programa non deixa saír dela as descricións emerxentes dos botóns. | (0, 32, 1200, 800) |
 | `panel()` | O panel enteiro. O programa debúxao enteiro ao abrilo e cando mostra outras entradas, e debuxa outra vez todo o que tapaba ao pechalo. | (0, 32, 400, 800) |
 | `dpi()` | Desde a 5.3, a escala que ten: o programa calcula con ela o grosor do cursor do filtro, coma o do cursor de Windows a esa escala. | 96 |
 | `border()` | O bordo, á dereita. | (399, 32, 400, 800) |
@@ -26329,12 +26716,106 @@ pub const fn cell(&self) -> Size {
 
 Son `const fn`: só len un campo.
 
+### As favoritas: `favorites`, `favorites_line`, `favorites_strip`, `favorite_rows` e `favorite_row`
+
+```rust
+/// The rows of the favourites that show, without the strip: empty without
+/// favourites.
+pub const fn favorites(&self) -> Rect {
+    self.favorites
+}
+
+/// The line below the favourites: empty without them.
+pub const fn favorites_line(&self) -> Rect {
+    self.favorites_line
+}
+
+/// The strip on the right of the favourites, where the thumb that says
+/// which ones show goes, if they do not all fit.
+pub const fn favorites_strip(&self) -> Rect {
+    Rect {
+        left: self.strip.left,
+        right: self.strip.right,
+        ..self.favorites
+    }
+}
+
+/// How many rows the favourites have: as many as them, or the ones that
+/// fit.
+pub const fn favorite_rows(&self) -> usize {
+    (self.favorites.height() / self.row) as usize
+}
+
+/// The row of the favourite `place` rows below the first one that shows.
+pub fn favorite_row(&self, place: usize) -> Rect {
+    self.row_below(self.favorites.top, place)
+}
+```
+
+Desde a subfase 11.1: as filas dos cartafoles favoritos, arriba de todo ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisións 2 e 7).
+
+| Método | Que dá | No exemplo, con dúas |
+|---|---|---|
+| `favorites()` | As filas que se ven, sen a franxa; sen favoritas, baleira. | (0, 32, 387, 80) |
+| `favorites_line()` | A liña debaixo delas. | (0, 80, 399, 81) |
+| `favorites_strip()` | A franxa á súa dereita, onde vai o polgar que di cales se ven, se non caben todas. | (387, 32, 399, 80) |
+| `favorite_rows()` | Cantas filas hai: unha por favorita, ou as que caben. | 2 |
+| `favorite_row(place)` | A fila `place` filas debaixo da primeira que se ve. | `favorite_row(1)`: (0, 56, 387, 80) |
+
+- **Coma as das entradas**: o mesmo alto, e a icona e o nome no mesmo sitio, así que as dúas listas quedan aliñadas.
+- **A franxa non se preme**: a súa barra só di que parte se ve. Un clic nela é `Panel` ([`part_at`](#o-que-hai-nun-punto-part_at)).
+
+### Os botóns: `tool`, `before_tools` e `tool_at`
+
+```rust
+/// The square of `tool`, a button of `row`, the one of an entry or of a
+/// favourite, or the header, in the middle of its height: in the rows and
+/// in the header, one below another.
+pub fn tool(&self, row: Rect, tool: Tool) -> Rect {
+    let after = self.tool_side + tool.place() * (self.tool + self.tool_gap);
+    let right = self.list.right.saturating_sub(coord(after.into()));
+    let top = row
+        .top
+        .saturating_add(coord((row.height().saturating_sub(self.tool) / 2).into()));
+    let side = coord(self.tool.into());
+    Rect::new(
+        right.saturating_sub(side),
+        top,
+        right,
+        top.saturating_add(side),
+    )
+}
+
+/// Where the text of `row`, or of the header, ends, before its buttons.
+fn before_tools(&self, row: Rect) -> i32 {
+    let first = self.tool(row, Tool::Star);
+    first.left.saturating_sub(coord(self.tool_side.into()))
+}
+
+/// The button of a row, or of the header, at `x`, if there is one: `last`
+/// is the one on its right side. Each one starts in the middle of the gap
+/// before it, and the last one goes to the strip.
+fn tool_at(&self, x: i32, last: Tool) -> Option<Tool> {
+    let from_right = u32::try_from(self.list.right.checked_sub(x)?.checked_sub(1)?).ok()?;
+    let side = self.tool_side.saturating_sub(self.tool_gap / 2);
+    [last, Tool::Star]
+        .into_iter()
+        .find(|tool| from_right < side + (tool.place() + 1) * (self.tool + self.tool_gap))
+}
+```
+
+Desde a subfase 11.1: os botóns á dereita da cabeceira, das filas das entradas e das das favoritas ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 1).
+
+- **`tool`**: o cadrado dun botón de `row`, no medio do seu alto. Cóntase desde o lado dereito da lista, e non desde o da fila: a cabeceira é máis ancha, porque non ten franxa, e así os seus botóns quedan enriba dos das filas.
+- **`before_tools`**: onde remata o texto dunha fila, ou o da cabeceira, antes da estrela, que é o primeiro botón.
+- **`tool_at`**: o botón que hai en `x`. `last` é o da dereita, `Open` ou `Enter`. Cada un colle ata a metade do oco que o separa do outro, e o último, ata a franxa; así, entre eles non queda ningún sitio onde un clic caia na fila. `from_right` son os píxeles que hai á dereita de `x` dentro da lista; na franxa sería negativo, e `try_from` dá `None`.
+
 ### A nota: `note_lines`, `note_line`, `note`, `note_columns` e `note_text`
 
 ```rust
 /// How many lines the note has: 0 without one.
 pub const fn note_lines(&self) -> usize {
-    self.note_lines
+    self.extras.note_lines
 }
 
 /// The line above the note: empty without it.
@@ -26393,7 +26874,7 @@ Desde a subfase 5.5: a nota ao pé do panel, que o programa mostra mentres di po
 ```rust
 /// Whether it has the row of the filter.
 pub const fn is_filtering(&self) -> bool {
-    self.filtering
+    self.extras.filtering
 }
 
 /// The row of the filter, below the line of the header: empty without
@@ -26450,7 +26931,7 @@ Desde a subfase 5.3: a fila do filtro, que o programa mostra mentres o filtro te
 | `filter_columns()` | Cantas celas ten ese sitio: o programa dálle ao campo do filtro as que lle quedan despois do número. | 361 / 7 = 51 |
 
 - **A fila vai enteira, e as filas debaixo**: coma a cabeceira, a fila do filtro vai de lado a lado do panel, sen o bordo, e non ten a franxa da barra de desprazamento; as filas e a franxa empezan despois da súa liña, e caben menos: 29 enteiras no exemplo, e non 30.
-- **`filter_icon`** e **`filter_text`** fan coa fila do filtro o mesmo ca [`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns) e [`name`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns) cunha fila: a lupa vai baixo as iconas, e o texto, baixo os nomes. Sen a fila, os dous saen dun rectángulo baleiro.
+- **`filter_icon`** e **`filter_text`** fan coa fila do filtro o mesmo ca [`icon`](#as-filas-rows-drawn_rows-row-icon-e-name) e [`name`](#as-filas-rows-drawn_rows-row-icon-e-name) cunha fila: a lupa vai baixo as iconas, e o texto, baixo os nomes. Sen a fila, os dous saen dun rectángulo baleiro.
 - **Nada leva a ningures na fila do filtro**: un clic nela non fai nada ([`part_at`](#o-que-hai-nun-punto-part_at)).
 - `is_filtering`, `filter` e `filter_line` son `const fn`: só len un campo.
 
@@ -26486,7 +26967,7 @@ Desde a subfase 5.3: a icona de This PC, á esquerda da ruta, que leva a This PC
 - **A ruta vai despois**: o texto da cabeceira empeza `icon_gap` despois da icona ([`header_text`](#a-cabeceira-header_text-header_columns-crumb-e-columns)).
 - `this_pc` é `const fn`, e `this_pc_highlight`, coma `crumb`, fai contas que saturan.
 
-### As filas: `rows`, `drawn_rows`, `row`, `icon`, `name` e `name_columns`
+### As filas: `rows`, `drawn_rows`, `row`, `icon` e `name`
 
 ```rust
 /// How many whole rows fit: the ones that a page has.
@@ -26503,7 +26984,12 @@ pub const fn drawn_rows(&self) -> usize {
 /// The row `place` rows below the top of the list, which may go beyond
 /// its bottom.
 pub fn row(&self, place: usize) -> Rect {
-    let top = i64::from(self.list.top) + place as i64 * i64::from(self.row);
+    self.row_below(self.list.top, place)
+}
+
+/// The row `place` rows below `top`.
+fn row_below(&self, top: i32, place: usize) -> Rect {
+    let top = i64::from(top) + place as i64 * i64::from(self.row);
     let top = i32::try_from(top).unwrap_or(i32::MAX);
     Rect::new(
         self.list.left,
@@ -26513,9 +26999,9 @@ pub fn row(&self, place: usize) -> Rect {
     )
 }
 
-/// The icon of the row `place`: a square, in the middle of its height.
-pub fn icon(&self, place: usize) -> Rect {
-    let row = self.row(place);
+/// The icon of `row`, of an entry or of a favourite: a square, in the
+/// middle of its height.
+pub fn icon(&self, row: Rect) -> Rect {
     let left = row.left.saturating_add(coord(self.padding.into()));
     let top = row
         .top
@@ -26523,23 +27009,19 @@ pub fn icon(&self, place: usize) -> Rect {
     Rect::at(Point::new(left, top), Size::new(self.icon, self.icon))
 }
 
-/// The room of the name of the row `place`, as high as the row.
-pub fn name(&self, place: usize) -> Rect {
-    let row = self.row(place);
+/// The room of the name of `row`, as high as the row: to its right side
+/// or, with `tools`, to its buttons.
+pub fn name(&self, row: Rect, tools: bool) -> Rect {
     let left = self
-        .icon(place)
+        .icon(row)
         .right
         .saturating_add(coord(self.icon_gap.into()));
-    let right = row
-        .right
-        .saturating_sub(coord(self.padding.into()))
-        .max(left);
-    Rect::new(left, row.top, right, row.bottom)
-}
-
-/// How many cells the room of a name has.
-pub fn name_columns(&self) -> usize {
-    self.columns(self.name(0).width())
+    let right = if tools {
+        self.before_tools(row)
+    } else {
+        row.right.saturating_sub(coord(self.padding.into()))
+    };
+    Rect::new(left, row.top, right.max(left), row.bottom)
 }
 ```
 
@@ -26548,30 +27030,25 @@ pub fn name_columns(&self) -> usize {
 | `rows()` | Cantas filas enteiras caben, coma di o comentario: as dunha páxina, e as que conta o desprazamento ([`Scroll`](#que-entradas-mostran-as-filas-scroll)). | 30 |
 | `drawn_rows()` | Cantas filas debuxa a lista: as enteiras e, se queda sitio, parte da seguinte. | 31 |
 | `row(place)` | A fila `place` filas por debaixo do bordo de arriba da lista, que pode pasar do de abaixo, coma di o comentario. | `row(2)`: (0, 109, 387, 133); `row(30)`: (0, 781, 387, 805) |
-| `icon(place)` | A icona da fila `place`: un cadrado de `icon`, a `padding` do lado esquerdo da fila, no medio do seu alto. | `icon(2)`: (8, 113, 24, 129) |
-| `name(place)` | O sitio do nome da fila `place`, tan alto coma a fila: desde `icon_gap` despois da icona ata `padding` antes do lado dereito da fila. | `name(2)`: (30, 109, 379, 133) |
-| `name_columns()` | Cantas celas ten o sitio dun nome: o programa corta os nomes a elas, con «…» ([`text::fit`](#cratesmeiga-coresrctextrs)). | 349 / 7 = 49 |
+| `icon(row)` | A icona da fila `row`, dunha entrada ou dunha favorita: un cadrado de `icon`, a `padding` do lado esquerdo da fila, no medio do seu alto. | `icon(row(2))`: (8, 113, 24, 129) |
+| `name(row, tools)` | O sitio do nome da fila `row`, tan alto coma ela: desde `icon_gap` despois da icona ata `padding` antes do lado dereito da fila ou, con `tools`, ata os seus botóns. | `name(row(2), false)`: (30, 109, 379, 133); `name(row(2), true)`: (30, 109, 337, 133) |
 
 - **`rows` e `drawn_rows`** dividen o alto da lista entre o dunha fila: cara abaixo, as enteiras, e cara arriba (`div_ceil`), tamén a cortada. Dividir entre `row` non pode fallar: [`scale`](#os-axudantes-base_dpi-scale-e-coord) nunca dá 0. A fila cortada debúxase, e un clic nela selecciona a súa entrada, pero conta coma non mostrada: o desprazamento lévaa a unha fila enteira cando se selecciona ([`reveal`](#que-entradas-mostran-as-filas-scroll)), coma no Explorador de Windows.
-- **`row`** calcula en `i64`, para que ningunha `place` desborde, e queda en `i32::MAX` se non cabe nunha coordenada. Non recorta a fila á lista: o programa fai a intersección cando a debuxa (`intersection`). A fila 30 do exemplo remata no 805, despois do 800 da xanela.
-- **`icon`** e **`name`** saen de `row`: a icona, centrada no alto da fila, e o nome, ata `padding` antes do seu lado dereito, sen ir ao revés (`max(left)`) nun panel moi estreito. O programa debuxa a icona coma formas, e o nome centrado no alto da fila ([Código › meiga › Debuxar](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)).
-- **`name_columns`** mira o sitio do nome da primeira fila: todas miden o mesmo.
+- **`row`** calcula en `i64`, para que ningunha `place` desborde, e queda en `i32::MAX` se non cabe nunha coordenada. Non recorta a fila á lista: o programa fai a intersección cando a debuxa (`intersection`). A fila 30 do exemplo remata no 805, despois do 800 da xanela. Desde a 11.1, a conta está en `row_below`, privado, que lle vale tamén ás favoritas.
+- **`icon`** e **`name`** saen dunha fila: a icona, centrada no seu alto, e o nome, ata `padding` antes do seu lado dereito, sen ir ao revés (`max(left)`) nun panel moi estreito. Desde a 11.1, reciben a fila, e non a súa posición, para valer tamén para as favoritas. O programa debuxa a icona coma formas, e o nome centrado no alto da fila ([Código › meiga › Debuxar](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)).
+- Ata o M11 había tamén `name_columns`, as celas dun nome, as mesmas en todas as filas. Desde entón dependen de se a fila mostra os botóns, e o programa cóntaas con [`columns`](#a-cabeceira-header_text-header_columns-crumb-e-columns) ao debuxar cada unha.
 
 ### A cabeceira: `header_text`, `header_columns`, `crumb` e `columns`
 
 ```rust
-/// The room of the text of the header: after This PC, and inside its
-/// right side.
+/// The room of the text of the header: after This PC, and before its
+/// buttons.
 pub fn header_text(&self) -> Rect {
     let left = self
         .this_pc
         .right
         .saturating_add(coord(self.icon_gap.into()));
-    let right = self
-        .header
-        .right
-        .saturating_sub(coord(self.padding.into()))
-        .max(left);
+    let right = self.before_tools(self.header).max(left);
     Rect::new(left, self.header.top, right, self.header.bottom)
 }
 
@@ -26597,17 +27074,18 @@ pub fn crumb(&self, crumb: &Crumb) -> Rect {
     )
 }
 
-fn columns(&self, pixels: u32) -> usize {
+/// How many cells fit in `pixels`.
+pub fn columns(&self, pixels: u32) -> usize {
     pixels.checked_div(self.cell.width).unwrap_or(0) as usize
 }
 ```
 
 | Método | Que dá | No exemplo |
 |---|---|---|
-| `header_text()` | O sitio do texto da cabeceira, a ruta: desde a 5.3, despois de This PC, a `icon_gap` da súa icona, coma o nome dunha fila despois da súa, e ata `padding` antes do lado dereito, de todo o seu alto, coma di o comentario. Ata a 5.2, dentro dos dous lados, a `padding` deles, desde o 8. | (30, 32, 391, 60) |
-| `header_columns()` | Cantas celas ten: [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header) fai a ruta para elas. | 361 / 7 = 51 |
+| `header_text()` | O sitio do texto da cabeceira, a ruta: desde a 5.3, despois de This PC, a `icon_gap` da súa icona, coma o nome dunha fila despois da súa, de todo o seu alto. Desde a 11.1, ata antes dos seus botóns, coma di o comentario, tamén en This PC, que non os ten; ata o M11, ata `padding` antes do lado dereito. Ata a 5.2, dentro dos dous lados, a `padding` deles, desde o 8. | (30, 32, 337, 60) |
+| `header_columns()` | Cantas celas ten: [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header) fai a ruta para elas. | 307 / 7 = 43 |
 | `crumb(crumb)` | O resalte dunha parte da ruta, coma di o comentario: o seu texto, `crumb_side` máis ancho a cada lado, e `crumb_gap` por debaixo do bordo de arriba da cabeceira e por riba do de abaixo. | `Users`, nas celas de 3 a 8: (49, 35, 88, 57) |
-| `columns(pixels)` | Privado: cantas celas enteiras caben en `pixels`; 0 con celas de ancho 0, sen dividir entre 0 (`checked_div`). | |
+| `columns(pixels)` | Cantas celas enteiras caben en `pixels`; 0 con celas de ancho 0, sen dividir entre 0 (`checked_div`). Privado ata o M11; desde a 11.1, úsao tamén o programa, para os nomes. | `columns(349)`: 49 |
 
 - **O resalte dunha parte** é coma o dos botóns da barra: un pouco máis ancho ca o texto, e máis baixo ca a cabeceira. O programa debúxao co punteiro enriba da parte, e máis escuro mentres o botón esquerdo segue abaixo nela ([Código › meiga › `draw_header`](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)); e é o que debuxa outra vez cando cambia o resalte.
 - **`x`**, a *closure* de `crumb`, dá onde empeza unha columna do texto, en `i64`, coma `row`.
@@ -26615,23 +27093,46 @@ fn columns(&self, pixels: u32) -> usize {
 ### O que hai nun punto: `part_at`
 
 ```rust
-/// What is at `at`, with `header` in the header and the rows showing
-/// `len` entries from the one at `top`.
-pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Part {
+/// What is at `at`, with `header` in the header, the favourites showing
+/// from the one at `favorite`, and the rows showing `len` entries from the
+/// one at `top`. This PC, which is not a folder, has no buttons.
+pub fn part_at(
+    &self,
+    at: Point,
+    header: &Header,
+    favorite: usize,
+    top: usize,
+    len: usize,
+) -> Part {
     if !self.panel.contains_point(at) {
         return Part::Outside;
     }
     if self.strip.contains_point(at) {
         return Part::Strip;
     }
-    if self.list.contains_point(at) {
-        let place = (at.y - self.list.top) as u32 / self.row;
-        let index = top.saturating_add(place as usize);
-        return if index < len {
-            Part::Entry(index)
-        } else {
-            Part::Panel
+    let index_in = |area: Rect, first: usize| {
+        first.saturating_add(((at.y - area.top) as u32 / self.row) as usize)
+    };
+    if self.favorites.contains_point(at) {
+        let index = index_in(self.favorites, favorite);
+        return match self.tool_at(at.x, Tool::Enter) {
+            Some(tool) => Part::FavoriteTool(index, tool),
+            None => Part::Favorite(index),
         };
+    }
+    if self.list.contains_point(at) {
+        let index = index_in(self.list, top);
+        return match self.tool_at(at.x, Tool::Open) {
+            _ if index >= len => Part::Panel,
+            Some(tool) => Part::EntryTool(index, tool),
+            None => Part::Entry(index),
+        };
+    }
+    if header.this_pc
+        && self.header.contains_point(at)
+        && let Some(tool) = self.tool_at(at.x, Tool::Open)
+    {
+        return Part::HeaderTool(tool);
     }
     let text = self.header_text();
     if header.this_pc && self.this_pc_highlight().contains_point(at) {
@@ -26651,14 +27152,16 @@ pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Par
 }
 ```
 
-**`part_at`** dá o que hai no píxel `at` da xanela, coa ruta `header` na cabeceira e as filas mostrando `len` entradas desde a de `top`, coma di o seu comentario. Paso a paso:
+**`part_at`** dá o que hai no píxel `at` da xanela, coa ruta `header` na cabeceira, desde a 11.1 as favoritas desde a de `favorite`, e as filas mostrando `len` entradas desde a de `top`, coma di o seu comentario. Paso a paso:
 
 1. **Fóra do panel**, `Outside`.
 2. **Na franxa**, `Strip`.
-3. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry`, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta. Desde a 5.3, a lista empeza debaixo da fila do filtro, se a ten, e desde a 5.5 remata enriba da liña da nota, se a ten.
-4. **This PC**, desde a 5.3: no seu resalte, `ThisPc`, se a cabeceira di que leva a algures (`header.this_pc`); en This PC mesmo, non, e ese punto é `Panel`.
-5. **No texto da cabeceira**, a columna sae doutra división, desde o lado esquerdo do texto, entre o ancho dunha cela; se está nas celas dunha parte da ruta (`contains`), `Crumb`. O `\` entre dúas partes non é de ningunha: non leva a ningún sitio.
-6. **O resto**, `Panel`: o bordo, as liñas, os lados da cabeceira e a cabeceira fóra de This PC e das partes da ruta; e, desde a 5.3, a fila do filtro, que non está nin na lista nin no texto da cabeceira; e, desde a 5.5, a nota e a súa liña, que tampouco, coma comproba a súa proba. O comentario de `Part::Panel` nomea a nota desde `a05b058`: atopouse ao documentalo.
+3. **Nas favoritas**, desde a 11.1: a fila, coma a das entradas, máis a primeira que se ve, e nela, o botón que haxa en `x` ([`tool_at`](#os-botóns-tool-before_tools-e-tool_at)), ou `Favorite` fóra deles. Todas as filas teñen unha favorita.
+4. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry` ou, desde a 11.1, o seu botón, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta. Desde a 5.3, a lista empeza debaixo da fila do filtro, se a ten, e desde a 5.5 remata enriba da liña da nota, se a ten.
+5. **Os botóns da cabeceira**, desde a 11.1, en todo o seu alto, salvo en This PC, que non é un cartafol.
+6. **This PC**, desde a 5.3: no seu resalte, `ThisPc`, se a cabeceira di que leva a algures (`header.this_pc`); en This PC mesmo, non, e ese punto é `Panel`.
+7. **No texto da cabeceira**, a columna sae doutra división, desde o lado esquerdo do texto, entre o ancho dunha cela; se está nas celas dunha parte da ruta (`contains`), `Crumb`. O `\` entre dúas partes non é de ningunha: non leva a ningún sitio.
+8. **O resto**, `Panel`: o bordo, as liñas, os lados da cabeceira e a cabeceira fóra de This PC e das partes da ruta; e, desde a 5.3, a fila do filtro, que non está nin na lista nin no texto da cabeceira; e, desde a 5.5, a nota e a súa liña, que tampouco, coma comproba a súa proba. O comentario de `Part::Panel` nomea a nota desde `a05b058`: atopouse ao documentalo.
 
 - **As partes da ruta, en todo o alto da cabeceira**, e non só no seu resalte, coma as tabs da barra en todo o alto da súa fila.
 - As divisións non poden fallar: o punto está na lista ou no texto, así que as restas non son negativas, e `self.row` nunca é 0. O ancho da cela si pode ser 0, nunha fonte que non existe: entón a cabeceira non ten partes (`self.cell.width > 0`), coma comproba a proba desde `65703bb`; ata entón, ningunha probaba ese caso, e atopárono os mutantes.
@@ -26668,7 +27171,7 @@ No exemplo, coa ruta `C:\Users\ana` na cabeceira, `what_is_under_a_point` compro
 
 | Punto | Con | Parte | Por que |
 |---|---|---|---|
-| (0, 61) e (386, 84) | 3 entradas, desde a primeira | `Entry(0)` | O primeiro e o último píxel da primeira fila. |
+| (0, 61) e (339, 84) | 3 entradas, desde a primeira | `Entry(0)` | O primeiro píxel da primeira fila, e o último antes dos seus botóns; ata o M11, o último da fila, o (386, 84). |
 | (10, 85) e (10, 132) | | `Entry(1)` e `Entry(2)` | A segunda e a terceira fila. |
 | (10, 133) | | `Panel` | A cuarta fila, sen entrada. |
 | (10, 61) | 40 entradas, desde a sexta | `Entry(5)` | A fila de arriba é a entrada de arriba. |
@@ -26686,7 +27189,9 @@ No exemplo, coa ruta `C:\Users\ana` na cabeceira, `what_is_under_a_point` compro
 
 E, desde `65703bb`, nun panel con celas de ancho 0, coma o daría unha fonte sen ancho, un punto no texto da cabeceira, desde a 5.3 o (40, 40), e ata entón o (20, 40), é `Panel`: a ruta non ten partes debaixo do punteiro, coma di o comentario, e `part_at` non divide entre 0. E, desde a 5.3, en This PC, o punto (10, 40), na súa icona, é `Panel`: alí This PC non leva a ningures.
 
-Co filtro, desde a 5.3, `the_row_of_the_filter_goes_between_the_header_and_the_rows` comproba tamén que a fila do filtro e a súa liña son `Panel`: (40, 70) e (40, 89); e que a primeira fila empeza debaixo, en (40, 90), `Entry(0)`.
+Co filtro, desde a 5.3, `the_row_of_the_filter_goes_between_the_header_and_the_rows` comproba tamén que a fila do filtro e a súa liña son `Panel`: (40, 70) e (40, 89), e, desde a 11.1, (370, 70), porque non ten botóns; e que a primeira fila empeza debaixo, en (40, 90), `Entry(0)`.
+
+Os botóns, desde a 11.1, próbaos `the_buttons_are_as_high_as_their_rows_and_go_to_the_strip`, no exemplo con dúas favoritas. En cada fila das favoritas, na cabeceira e nas filas das entradas, no seu primeiro e no seu último píxel de alto, o 339 é aínda da fila, do 340 ao 361 está a estrela, e do 362 ao 386, o outro botón.
 
 ### A ruta na cabeceira: `Crumb` e `Header`
 
@@ -26717,7 +27222,7 @@ pub struct Header {
 }
 ```
 
-- **`Crumb`**: unha parte da ruta que mostra a cabeceira, que leva ao seu cartafol, coma din os comentarios: as súas celas, desde o lado esquerdo do texto da cabeceira (`columns`), e onde remata a ruta do seu cartafol, en bytes (`folder`): ata o final da súa raíz, co seu `\`, ou do seu nome. O programa corta a ruta aí para ir ao cartafol da parte, e selecciona nel o seguinte do camiño ([Código › meiga › `go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
+- **`Crumb`**: unha parte da ruta que mostra a cabeceira, que leva ao seu cartafol, coma din os comentarios: as súas celas, desde o lado esquerdo do texto da cabeceira (`columns`), e onde remata a ruta do seu cartafol, en bytes (`folder`): ata o final da súa raíz, co seu `\`, ou do seu nome. O programa corta a ruta aí para ir ao cartafol da parte, e selecciona nel o seguinte do camiño ([Código › meiga › `go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
 - **`Header`**: o que mostra a cabeceira da ruta dun cartafol, coma di o seu comentario: as celas do seu texto, e as súas partes, de esquerda a dereita; e, desde a 5.3, se This PC, á súa esquerda, leva a algures, `this_pc`: sempre, agás cando a ruta é This PC mesmo, coma di o comentario do campo. Os campos son públicos: o programa debuxa as celas e mira as partes. `Default` é unha cabeceira baleira, sen This PC.
 - **`generation`**, desde a subfase 8.1: a xeración da táboa dos grafemas das súas celas, coma di o seu comentario ([`clusters_generation`](#baleirar-a-táboa-clusters_generation-clusters_full-e-renew_clusters)): cando a táboa se baleira, a cabeceira ten que facerse outra vez, porque as súas celas nomean grafemas que xa non ten ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8). É a única parte da interface que garda celas entre fotogramas: o programa compara antes de cada fotograma a súa xeración coa da táboa, e faina outra vez se é outra ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)); e, como a comparación das cabeceiras mira tamén a xeración, a nova é outra, e debúxase. `Default` dálle a 0.
 - Derivan `PartialEq` e `Eq`: o programa compara a cabeceira nova coa que mostra, e non debuxa nada se é a mesma.
@@ -26814,7 +27319,7 @@ Coma nas probas:
 
 - **As últimas partes, e non as primeiras**, coma no Explorador de Windows e en Total Commander: o cartafol que se mostra e os de enriba del son os que se usan; a raíz, a máis lonxe, é a primeira que se perde (ADR 0038, decisión 2). `…\` di que hai máis ruta antes.
 - **O `\` entre dúas partes non é de ningunha**, e un clic nel non vai a ningún sitio, coma di o comentario do módulo; o da raíz si é da raíz, porque `C:` sen el non sería o seu cartafol.
-- **A última parte é o cartafol que se mostra**: tamén ten as súas celas, e o punteiro resáltaa, pero o programa non vai a ningún sitio con ela ([`go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
+- **A última parte é o cartafol que se mostra**: tamén ten as súas celas, e o punteiro resáltaa, pero o programa non vai a ningún sitio con ela ([`go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
 - **Os anchos**, en celas, coma os conta o terminal ([`text::width`](#cratesmeiga-coresrctextrs)): desde a 8.1, por grafemas, e un acento que se combina vai na cela da súa letra, cando ata a 7.3 non ocupaba ningunha nin se mostraba; e as partes contan igual ca as celas que se debuxan.
 - **`path[root..]`** e os outros anacos non poden fallar: a raíz e os `\` son de ASCII, e as partes empezan e rematan nos bordos dos caracteres.
 
@@ -26948,7 +27453,7 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
 
 ## `crates/meiga-core/src/ui/explorer/tests.rs`
 
-Desde a subfase 5.2: as probas da disposición do panel, once na 5.2, doce desde a 5.3 e trece desde a 5.5, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
+Desde a subfase 5.2: as probas da disposición do panel, once na 5.2, doce desde a 5.3, trece desde a 5.5 e quince desde a 11.1, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
 
 ```rust
 use super::*;
@@ -26987,11 +27492,13 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 | Proba | Que comproba |
 |---|---|
 | `the_panel_takes_a_third_of_the_window_between_its_limits` | O panel, desde a barra ata abaixo, cun terzo do ancho, entre os límites: 400 en 1200, 300 en 900, 240 en 600, o mínimo, e 480 en 2400, o máximo; en 200, máis estreita ca o mínimo, a xanela enteira, coma di o comentario, e en 0, nada. A 150 %, entre 360 e 720: 600 en 1800, 360 en 900 e 720 en 3000. |
-| `the_header_the_rows_the_strip_and_the_border_have_their_places` | As partes da táboa do [exemplo](#cratesmeiga-coresrcuiexplorerrs): o bordo, a cabeceira, a liña, as filas, a franxa e as celas; 30 filas enteiras nos 739 píxeles e 31 que se debuxan, coma di o comentario; a primeira fila, a terceira e a 31, cortada; a icona e o nome da terceira; 49 celas para un nome; e o resalte de `Users`. Desde a 5.3, This PC e o seu resalte, coma as iconas das filas, e a ruta despois, coma os seus nomes, coma di o comentario: 51 celas para a ruta, que ata a 5.2 eran 54, e o resalte de `Users` 22 píxeles máis á dereita; e, sen a fila do filtro, `is_filtering` é `false`, e a fila e a súa liña están baleiras, no 61. |
+| `the_header_the_rows_the_strip_and_the_border_have_their_places` | As partes da táboa do [exemplo](#cratesmeiga-coresrcuiexplorerrs): o bordo, a cabeceira, a liña, as filas, a franxa e as celas; 30 filas enteiras nos 739 píxeles e 31 que se debuxan, coma di o comentario; a primeira fila, a terceira e a 31, cortada; a icona e o nome da terceira; 49 celas para un nome; e o resalte de `Users`. Desde a 5.3, This PC e o seu resalte, coma as iconas das filas, e a ruta despois, coma os seus nomes, coma di o comentario: 51 celas para a ruta, que ata a 5.2 eran 54, e o resalte de `Users` 22 píxeles máis á dereita; desde a 11.1, coma din os comentarios, os botóns da terceira fila e os da cabeceira, a 4 da franxa e a 2 un do outro, e o nome e a ruta, que rematan antes deles: 43 celas para a ruta, porque os seus botóns van enriba dos das filas; e, sen a fila do filtro, `is_filtering` é `false`, e a fila e a súa liña están baleiras, no 61. Nin hai favoritas, desde a 11.1: ningunha fila, nin liña. |
+| `the_favourites_go_above_the_header_up_to_a_third_of_the_panel` | Desde a 11.1. A táboa do exemplo coas favoritas: dúas filas de 24 e unha liña, coa icona e a estrela no sitio das das entradas; e, coma di o comentario, o resto igual, 49 píxeles máis abaixo. O filtro e a nota conservan as favoritas, e elas, o filtro e a nota; e con 0, o panel é o de sempre. Con cincuenta, dez filas, un terzo dos 739 píxeles, coma di o outro, as mesmas ca con dez. E nun panel con 71 píxeles despois da cabeceira non cabe ningunha no seu terzo, e non hai liña; con 72, unha. |
 | `the_row_of_the_filter_goes_between_the_header_and_the_rows` | Desde a 5.3, a táboa do exemplo co filtro: `with_filter(true)` deixa a cabeceira e a súa liña coma estaban, e pon a fila do filtro e a súa liña debaixo, e as filas e a franxa desde o 90; 29 filas enteiras nos 710 píxeles e 30 que se debuxan, coma di o comentario; a lupa e o texto do filtro onde as filas teñen os seus, con 51 celas; a fila e a súa liña son `Panel`, e a primeira fila, `Entry(0)`; `with_filter(false)` volta ao panel do exemplo, e `with_filter(true)` dúas veces dá o mesmo. E, nunha xanela de 80 de alto, que só ten sitio para a cabeceira e parte da fila, coma di o comentario, a fila remata no 80, e a súa liña e as filas quedan baleiras. |
-| `the_sizes_grow_with_the_scale` | A 150 %, con celas de 11 × 24 e unha franxa de 18, coma di o comentario: o bordo de 2, en (598, 32, 600, 1200); a cabeceira de 42; a liña de 2; a franxa, en (580, 76, 598, 1200); a segunda fila, de 36, en (0, 112, 580, 148); a súa icona, de 24, a 12 do lado; e o seu nome, a 9 dela, en (45, 112, 568, 148). Desde a 5.3, This PC, de 24, en (12, 41, 36, 65), e a ruta desde o 45; e, co filtro, a súa fila de 42, en (0, 76, 598, 118), coa súa liña de 2, a lupa en (12, 85, 36, 109), o texto desde o 45, e a primeira fila desde o 120. |
+| `the_sizes_grow_with_the_scale` | A 150 %, con celas de 11 × 24 e unha franxa de 18, coma di o comentario: o bordo de 2, en (598, 32, 600, 1200); a cabeceira de 42; a liña de 2; a franxa, en (580, 76, 598, 1200); a segunda fila, de 36, en (0, 112, 580, 148); a súa icona, de 24, a 12 do lado; e o seu nome, a 9 dela, en (45, 112, 568, 148). Desde a 5.3, This PC, de 24, en (12, 41, 36, 65), e a ruta desde o 45; e, co filtro, a súa fila de 42, en (0, 76, 598, 118), coa súa liña de 2, a lupa en (12, 85, 36, 109), o texto desde o 45, e a primeira fila desde o 120. Desde a 11.1, os botóns, de 30, a 6 da franxa e a 3 un do outro, coma di o comentario. |
 | `a_window_lower_than_the_header_has_no_rows` | Nunha xanela de 50 de alto, a cabeceira remata no 50, e a liña e as filas quedan baleiras, sen ningunha fila. E nunha de 10 de ancho, máis estreita ca a franxa, coma di o comentario, as filas non teñen ancho, e nin o nome nin a ruta teñen celas. |
 | `what_is_under_a_point` | Os puntos da táboa de [`part_at`](#o-que-hai-nun-punto-part_at), coa ruta `C:\Users\ana`: as filas, tamén desde a de arriba do desprazamento e na cortada, a franxa, o bordo, a liña, as partes da ruta e o que hai entre elas, e fóra do panel; e, desde `65703bb`, un panel sen ancho das celas, sen partes da ruta. Desde a 5.3, This PC, co seu resalte, e o que hai ao seu redor; as partes da ruta, desde o 30, coma di o comentario; e en This PC, a súa icona, que non leva a ningures. |
+| `the_buttons_are_as_high_as_their_rows_and_go_to_the_strip` | Desde a 11.1. Os botóns das favoritas, desde a cuarta, que é a primeira que se ve, os da cabeceira e os das entradas, desde a sexta: coma di o comentario, en todo o alto de cada fila, desde a metade do oco que hai entre eles. Coma di o outro, non os hai nas liñas, nas filas sen entrada, nin á dereita das favoritas e da cabeceira, onde as entradas teñen a súa franxa. E, coma di o último, This PC non é un cartafol, e a súa cabeceira non ten ningún; pero as súas unidades, si. |
 | `the_header_shows_the_whole_path_if_it_fits` | As catro primeiras rutas da táboa de [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header): unha unidade, unha carpeta compartida, unha raíz soa e os caracteres anchos. |
 | `a_long_path_shows_the_last_parts_that_fit` | A ruta de 31 celas en 20, en 19 e en 30, co cartafol da primeira parte que mostra, `C:\Users\ana\source`; e, coma din os comentarios, unha cuxa última parte nin cabe despois de `…\`, cortada; a raíz soa, cortada; e sen sitio, nada. |
 | `this_pc_is_its_name_without_parts` | This PC, en 20 celas, `This PC`, sen partes; e en 4, `Thi…`. Desde a 5.3, alí This PC non leva a ningures, e en todas as outras, coma di o comentario, si: en `C:\`, e en `\\server\share\` en 0 celas. |
@@ -28091,7 +28598,7 @@ impl Turn {
 
 ## `crates/meiga-core/src/explorer/mod.rs`
 
-Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`. Desde a 5.3, filtra as entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8): mostra só as que teñen as letras do filtro en orde, da mellor puntuación para abaixo, coa mellor seleccionada, coa busca de [`search`](#cratesmeiga-coresrcsearchmodrs); e, sen filtro, todas outra vez, coa mesma seleccionada. O filtro é o do cartafol ao que vai: ir a outro empeza sen el, e ler outra vez o mesmo consérvao ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). E chegou `this_pc`, que vai a This PC desde calquera cartafol, para a icona á esquerda da ruta (decisión 9). Desde a 5.4, cun filtro, busca tamén por debaixo do seu cartafol, fóra de This PC ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 16): pídelle á plataforma unha busca ([`Search`](#a-busca-search-found-progress-batch-e-change)), que percorre unha vez os cartafoles de debaixo nun fío propio e filtra o que gardou con cada filtro ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), e toma as partes da súa resposta, das que garda as mellores entradas, mesturadas coas do cartafol pola puntuación ([A busca por debaixo do cartafol](#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)). Con ela chegaron `IGNORED`, os cartafoles que salta a busca, e `KEPT`, cantas das súas entradas garda o explorador; o cartafol de cada entrada atopada por debaixo, `Entry::folder`; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel (decisión 10). Desde a 5.6, vai tamén polos cartafoles de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 9 e 10): coa distribución do bash da tab ([`set_distribution`](#o-explorador-pending-e-explorer)), o cartafol onde esta monta unha unidade, coma `\\wsl.localhost\Ubuntu\mnt\c`, que o seu recurso denega, é a unidade mesma, `C:\` ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e This PC lista tamén as distribucións, coma `\\wsl.localhost\Ubuntu\`, e subir desde a raíz dunha selecciónaa nel ([`this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name)). Desde a 5.7, unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel ([`refresh`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request) e [`listed`](#a-resposta-da-plataforma-listed)): ata entón, voltaba á que estaba seleccionada cando se premeu F5, un fallo da 5.1 que arranxou a porta do explorador ([Subfases › 5.7](../subfases/5.7-porta.md)).
+Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`. Desde a 5.3, filtra as entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8): mostra só as que teñen as letras do filtro en orde, da mellor puntuación para abaixo, coa mellor seleccionada, coa busca de [`search`](#cratesmeiga-coresrcsearchmodrs); e, sen filtro, todas outra vez, coa mesma seleccionada. O filtro é o do cartafol ao que vai: ir a outro empeza sen el, e ler outra vez o mesmo consérvao ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). E chegou `this_pc`, que vai a This PC desde calquera cartafol, para a icona á esquerda da ruta (decisión 9). Desde a 5.4, cun filtro, busca tamén por debaixo do seu cartafol, fóra de This PC ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 16): pídelle á plataforma unha busca ([`Search`](#a-busca-search-found-progress-batch-e-change)), que percorre unha vez os cartafoles de debaixo nun fío propio e filtra o que gardou con cada filtro ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), e toma as partes da súa resposta, das que garda as mellores entradas, mesturadas coas do cartafol pola puntuación ([A busca por debaixo do cartafol](#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)). Con ela chegaron `IGNORED`, os cartafoles que salta a busca, e `KEPT`, cantas das súas entradas garda o explorador; o cartafol de cada entrada atopada por debaixo, `Entry::folder`; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel (decisión 10). Desde a 5.6, vai tamén polos cartafoles de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 9 e 10): coa distribución do bash da tab ([`set_distribution`](#o-explorador-pending-e-explorer)), o cartafol onde esta monta unha unidade, coma `\\wsl.localhost\Ubuntu\mnt\c`, que o seu recurso denega, é a unidade mesma, `C:\` ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e This PC lista tamén as distribucións, coma `\\wsl.localhost\Ubuntu\`, e subir desde a raíz dunha selecciónaa nel ([`this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name)). Desde a 5.7, unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel ([`refresh`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request) e [`listed`](#a-resposta-da-plataforma-listed)): ata entón, voltaba á que estaba seleccionada cando se premeu F5, un fallo da 5.1 que arranxou a porta do explorador ([Subfases › 5.7](../subfases/5.7-porta.md)). Desde a 11.1, dá a ruta de calquera das entradas que mostra, e non só a da seleccionada ([`path_of`](#o-que-mostra-para-quen-o-debuxa)): premer un botón dunha fila non a selecciona. Os cartafoles favoritos van nun submódulo, [`favorite`](#cratesmeiga-coresrcexplorerfavoriters).
 
 ```rust
 //! The explorer of folders (ADR 0037), without Windows: the entries of a
@@ -28134,8 +28641,10 @@ Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/
 //! Subphase 5.2 draws it, with the keys and the mouse; 5.5 takes the shell
 //! of the tab to one of its folders; and 5.6 goes through the folders of
 //! WSL (ADR 0042): to the drive itself from where the distribution of the
-//! tab mounts it, and This PC lists the distributions, with the drives.
+//! tab mounts it, and This PC lists the distributions, with the drives. The
+//! favourite folders of the user (subphase 11.1) are in [`favorite`].
 
+pub mod favorite;
 pub mod path;
 #[cfg(test)]
 mod tests;
@@ -28147,7 +28656,8 @@ use crate::sort::merge_sort_by;
 use crate::wsl::Distribution;
 ```
 
-- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades. Desde a 5.3, di tamén que, cun filtro, só mostra as entradas que teñen as súas letras en orde, da mellor puntuación para abaixo, e selecciona a mellor; que sen el mostra todas outra vez, coa mesma seleccionada; e que o filtro é o do cartafol ao que vai: ir a outro empeza sen filtro, e ler outra vez o mesmo consérvao. Ata a 5.2, a lista das subfases dicía tamén que a 5.3 filtraría as súas entradas. Desde a 5.4, di tamén que, cun filtro, busca por debaixo do seu cartafol, agás en This PC: pídelle á plataforma unha [`Search`](#a-busca-search-found-progress-batch-e-change), que percorre unha vez os cartafoles de debaixo, nun fío propio, e devolve por partes, os [`Batch`](#a-busca-search-found-progress-batch-e-change), as entradas cuxos nomes casan co filtro, co *ticket* da busca; que cada letra pide outra busca, e a plataforma filtra outra vez o que percorreu; e que o explorador garda as mellores [`KEPT`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept) entradas de abaixo, e móstraas entre as do seu cartafol, pola súa puntuación: coa mesma, primeiro as do cartafol, despois as menos fondas, e despois na orde na que chegaron; e que, mentres o usuario non move a selección, segue seleccionada a mellor. Ata a 5.3, a lista das subfases dicía tamén que a 5.4 buscaría por debaixo do seu cartafol. Desde a 5.6, a lista das subfases di o que fai a 5.6: vai á unidade mesma desde o cartafol onde a monta a distribución da tab, e This PC lista as distribucións, coas unidades; ata entón, dicía só que a 5.6 percorrería os cartafoles de WSL. Desde `518e2a7`, o parágrafo da selección di tamén que, subindo desde unha raíz, selecciona a súa unidade ou a súa distribución de WSL en This PC, que as lista; ata entón, dicía só a súa unidade, e que This PC lista as unidades.
+- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades. Desde a 5.3, di tamén que, cun filtro, só mostra as entradas que teñen as súas letras en orde, da mellor puntuación para abaixo, e selecciona a mellor; que sen el mostra todas outra vez, coa mesma seleccionada; e que o filtro é o do cartafol ao que vai: ir a outro empeza sen filtro, e ler outra vez o mesmo consérvao. Ata a 5.2, a lista das subfases dicía tamén que a 5.3 filtraría as súas entradas. Desde a 5.4, di tamén que, cun filtro, busca por debaixo do seu cartafol, agás en This PC: pídelle á plataforma unha [`Search`](#a-busca-search-found-progress-batch-e-change), que percorre unha vez os cartafoles de debaixo, nun fío propio, e devolve por partes, os [`Batch`](#a-busca-search-found-progress-batch-e-change), as entradas cuxos nomes casan co filtro, co *ticket* da busca; que cada letra pide outra busca, e a plataforma filtra outra vez o que percorreu; e que o explorador garda as mellores [`KEPT`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept) entradas de abaixo, e móstraas entre as do seu cartafol, pola súa puntuación: coa mesma, primeiro as do cartafol, despois as menos fondas, e despois na orde na que chegaron; e que, mentres o usuario non move a selección, segue seleccionada a mellor. Ata a 5.3, a lista das subfases dicía tamén que a 5.4 buscaría por debaixo do seu cartafol. Desde a 5.6, a lista das subfases di o que fai a 5.6: vai á unidade mesma desde o cartafol onde a monta a distribución da tab, e This PC lista as distribucións, coas unidades; ata entón, dicía só que a 5.6 percorrería os cartafoles de WSL. Desde `518e2a7`, o parágrafo da selección di tamén que, subindo desde unha raíz, selecciona a súa unidade ou a súa distribución de WSL en This PC, que as lista; ata entón, dicía só a súa unidade, e que This PC lista as unidades. Desde a 11.1, di onde están os favoritos do usuario.
+- **`pub mod favorite;`**, desde a 11.1: os cartafoles favoritos ([`favorite.rs`](#cratesmeiga-coresrcexplorerfavoriters)).
 - **`pub mod path;`**: as rutas de Windows, públicas, porque tamén as usa a plataforma: `meiga_core::explorer::path::normalize` ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)). **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`tests.rs`](#cratesmeiga-coresrcexplorertestsrs)). Coma `model`, `term` e `ui`, o módulo ten submódulos, así que vai nun cartafol, `src/explorer/`, e este arquivo é o seu `mod.rs`.
 - **`Matcher`** e **`Query`**, desde a 5.3, da busca ([`search`](#cratesmeiga-coresrcsearchmodrs)): as letras do filtro, e quen puntúa os nomes con elas e di onde van nelas.
 - **`merge_sort_by`**, de [`sort.rs`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), ordena as entradas ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)) e, desde a 5.3, as que pasan o filtro, pola súa puntuación ([`show`](#o-que-mostra-shown)).
@@ -28189,7 +28699,7 @@ pub const KEPT: usize = 1000;
 Desde a subfase 5.4: dúas constantes da busca por debaixo do cartafol ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisións 4 e 5).
 
 - **`IGNORED`**: os cartafoles que salta a busca, salvo que a configuración diga outros, coma di o seu comentario: os dos sistemas de control de versións, Git, Mercurial, Jujutsu e Subversion (`.git`, `.hg`, `.jj` e `.svn`); o de Visual Studio, `.vs`; e os dos paquetes e as compilacións, `bin`, `node_modules`, `obj` e `target`, que teñen moitas entradas e nada que buscar. Polo nome exacto, sen distinguir maiúsculas, coma Windows compara os nomes, e só cartafoles: nin se mostran nin se percorren. fzf salta `.git` e `node_modules`, e VS Code `.git`, `.svn`, `.hg`, `.jj` e `node_modules` ([Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas)).
-- **O modelo non os usa**: a lista vai á plataforma, que é quen percorre os cartafoles e compara os nomes ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)). O programa dálle á busca estes, ou os de `ignore`, na táboa `[explorer]` do `config.toml`, que os substitúen ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names); [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). `[&str; 9]` é unha táboa fixa, sen reservar memoria.
+- **O modelo non os usa**: a lista vai á plataforma, que é quen percorre os cartafoles e compara os nomes ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)). O programa dálle á busca estes, ou os de `ignore`, na táboa `[explorer]` do `config.toml`, que os substitúen ([`explorer`](#os-cartafoles-do-explorador-explorer-e-folders); [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). `[&str; 9]` é unha táboa fixa, sen reservar memoria.
 - **`KEPT`**: cantas das entradas atopadas por debaixo do cartafol garda o explorador, 1 000, as mellores; cantas casan cóntanse todas, coma di o seu comentario (decisión 4). Máis non se chegan a ver: o panel mostra unhas poucas filas, e quen non atopa o que busca escribe outra letra. VS Code mostra as 512 mellores, Zed as 100 e Telescope as 250 (ADR 0040, contexto). O explorador garda como moito tantas ([`Below::keep`](#as-filas-a-seleccionada-e-o-atopado-item-mark-e-below)), e a plataforma só lle dá as que están entre as mellores ([Código › meiga-win › Cada filtro](meiga-win.md#cada-filtro-filter-caught_up-e-filter)).
 
 ### O que é cada entrada: `Kind` e `Entry`
@@ -29650,11 +30160,16 @@ pub fn selected_entry(&self) -> Option<Entry<'_>> {
     self.shown.as_ref()?.selected_entry()
 }
 
-/// The path of the entry that is selected, also one found below, unless
-/// its name is not valid UTF-16 ([`Kind::lossy`]).
+/// The path of the entry that is selected, as [`Explorer::path_of`].
 pub fn selected_path(&self) -> Option<String> {
+    self.path_of(self.selected()?)
+}
+
+/// The path of the entry at `index` of the ones that it shows, also one
+/// found below, unless its name is not valid UTF-16 ([`Kind::lossy`]).
+pub fn path_of(&self, index: usize) -> Option<String> {
     let shown = self.shown.as_ref()?;
-    let entry = shown.selected_entry()?;
+    let entry = shown.get(index)?;
     if entry.kind.lossy {
         return None;
     }
@@ -29680,11 +30195,272 @@ pub fn selected_path(&self) -> Option<String> {
 | `entries()` | As que mostra, en orde; desde a 5.4, tamén as de abaixo. |
 | `selected()` | A posición da seleccionada, entre as que mostra. |
 | `selected_entry()` | A seleccionada. |
-| `selected_path()` | A ruta da seleccionada, a do cartafol co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), salvo se o seu nome non é UTF-16 válido, coma di o comentario: a ruta non sería a súa. Desde a 5.4, tamén dunha atopada por debaixo, coma di agora o comentario: a do cartafol que mostra, co seu cartafol e o seu nome. |
+| `selected_path()` | A ruta da seleccionada. |
+| `path_of(index)` | Desde a 11.1, a ruta da entrada en `index` das que mostra, a do cartafol co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), salvo se o seu nome non é UTF-16 válido, coma di o comentario: a ruta non sería a súa. Ata o M11, só o facía `selected_path`, coa seleccionada. Desde a 5.4, tamén dunha atopada por debaixo: a do cartafol que mostra, co seu cartafol e o seu nome. |
 
 - `self.shown.as_ref()?` volta con `None` se aínda non mostra nada: as consultas responden coma nun explorador baleiro.
 - `entries` usa `shown.iter()`, o iterador dun `Option`, que ten un elemento ou ningún, e `flat_map`: sen nada que mostrar, ningunha entrada, sen un `if`. Desde a 5.4, percorre as posicións de `visible`, de 0 á última, e dá a entrada de cada unha con [`get`](#a-seleccionada-e-as-filas-index_of-visible_place-selected_place-selected_way-mark-find-get-selected_entry-first-e-left), tamén as de abaixo; ata entón, buscaba na listaxe as posicións que gardaba `visible`. `filter_map` saltaría unha posición sen entrada, pero `visible` sae da listaxe e das atopadas.
-- **`selected_path`** dunha atopada por debaixo, desde a 5.4, xunta o cartafol que mostra co seu cartafol, e despois co seu nome, con dous `join`, coma [`enter`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request). Ata a 5.4, `then` facía nunha liña a única ruta posíbel.
+- **`path_of`** dunha atopada por debaixo, desde a 5.4, xunta o cartafol que mostra co seu cartafol, e despois co seu nome, con dous `join`, coma [`enter`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request). Ata a 5.4, `then` facía nunha liña a única ruta posíbel.
+
+## `crates/meiga-core/src/explorer/favorite.rs`
+
+Desde a subfase 11.1: os **cartafoles favoritos**, sen Windows ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisións 5 e 6; [Arquitectura › As favoritas do explorador](../arquitectura.md#as-favoritas-do-explorador); [Tecnoloxías › Os cartafoles favoritos noutros programas](../tecnoloxias.md#104-os-cartafoles-favoritos-noutros-programas)). Fai tres cousas:
+
+- le os textos de `favorites`, da táboa `[explorer]` do `config.toml`, e dá as rutas deses cartafoles ([`Favorites::new`](#as-favoritas-do-arquivo-favorites));
+- di se un cartafol é un deles, para debuxar a súa estrela ([`has`](#a-estrela-has-toggle-same-e-same_name));
+- e di que hai que cambiar no arquivo cando se preme esa estrela ([`toggle`](#a-estrela-has-toggle-same-e-same_name)).
+
+Todo son textos: non mira se os cartafoles existen, porque un da rede que non responde faría agardar. O programa fai a lista ao arrancar e cada vez que cambia o arquivo ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e dálla ao panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)) e ao menú dos perfís ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+
+```rust
+//! The favourite folders (subphase 11.1, ADR 0070): the ones that the user
+//! wants at hand, above the entries of the explorer and in the menu of the
+//! profiles, where a click opens a tab in each one.
+//!
+//! `config.toml` has them, in `favorites` in `[explorer]`, as the user writes
+//! them, or as the star of the explorer does: whole paths of Windows, which can
+//! start with a `%NAME%` variable, or with `~`, the home folder. The ones
+//! whose variables this computer does not have are left out, without a
+//! problem, as the profiles without their shell: the same file can go to
+//! several computers.
+
+use crate::config::edit::{Edit, Effect, Place};
+use crate::environment::Environment;
+use crate::explorer::path;
+use crate::prompt;
+use crate::term::Folder;
+use crate::wsl;
+
+/// Where `config.toml` has the favourites.
+const PLACE: Place = Place::In("explorer", "favorites");
+```
+
+- **O comentario do módulo** (`//!`) di onde se ven os favoritos, onde están gardados e como se escriben. Di tamén que os que neste ordenador non quedan enteiros non se listan, e que non son un problema: o mesmo arquivo pode ir a varios ordenadores.
+- **`Edit`**, **`Effect`** e **`Place`**: os cambios do arquivo ([`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs)). **`PLACE`** é o sitio da lista: a clave `favorites` da táboa `[explorer]`.
+- **`Environment`**, para as variábeis; **`path`**, as rutas do explorador; **`prompt`**, para os caracteres que non pode ter unha ruta; **`Folder`**, para a ruta co `~`; e **`wsl`**, para saber se un cartafol é de Linux.
+
+### As favoritas do arquivo: `Favorites`
+
+```rust
+/// A favourite folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Favorite {
+    /// Its path, as the explorer keeps it ([`path::normalize`]).
+    path: String,
+    /// The path of the folder that has it, from `~` if it is in the home one.
+    parent: String,
+    /// As `config.toml` writes it, each time that it has it.
+    texts: Vec<String>,
+}
+
+pub fn path(&self) -> &str {
+    &self.path
+}
+
+/// The last part of its path, or all of it if it is a root.
+pub fn name(&self) -> &str {
+    path::parent(&self.path).map_or(&self.path, |(_, name)| name)
+}
+
+/// The path of the folder that has it, from `~` for the home folder, as the
+/// tabs show theirs: what tells it from another one of the same name.
+/// Empty for a root.
+pub fn parent(&self) -> &str {
+    &self.parent
+}
+
+/// The favourites, in the order of `config.toml`, each folder once.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Favorites {
+    list: Vec<Favorite>,
+}
+
+/// The ones that `config.toml` writes as `texts`, with `home` as the home
+/// folder, and the variables of `environment`.
+pub fn new(texts: &[String], home: Option<&str>, environment: &Environment) -> Self {
+    let mut favorites = Self::default();
+    for text in texts {
+        let Some(path) = whole(text, home, environment) else {
+            continue;
+        };
+        if let Some(index) = favorites.index_of(&path) {
+            favorites.list[index].texts.push(text.clone());
+            continue;
+        }
+        let parent = path::parent(&path).map_or_else(String::new, |(parent, _)| {
+            Folder::Windows(parent.to_owned()).path(home)
+        });
+        favorites.list.push(Favorite {
+            path,
+            parent,
+            texts: vec![text.clone()],
+        });
+    }
+    favorites
+}
+
+pub fn list(&self) -> &[Favorite] {
+    &self.list
+}
+```
+
+- **`Favorite`**: un cartafol favorito, con tres cousas:
+
+  | Campo | Que é |
+  |---|---|
+  | `path` | A súa ruta, enteira e coma as garda o explorador ([`normalize`](#como-garda-as-rutas-normalize)). É a que se lle dá á tab nova. |
+  | `parent` | O cartafol onde está, con `~` no canto do do usuario. Distíngueo doutro que se chame igual. |
+  | `texts` | Os textos do arquivo que o escriben. Case sempre é un; con dous, a estrela quita os dous. |
+
+- **`name`** é o último da ruta, ou a ruta enteira se é unha raíz. Unha raíz non ten `parent`: queda baleiro.
+- **`Favorites::new`** le os textos do arquivo, na súa orde. `texts` son os de `config.toml`; `home`, o cartafol do usuario, se Windows o di; e `environment`, o contorno de meiga. Para cada texto:
+  1. **Faino enteiro** ([`whole`](#que-rutas-valen-is_path-whole-after_home-is_folder-e-is_possible)). Se neste ordenador non o queda, sáltao.
+  2. **Se ese cartafol xa está**, só garda o texto novo canda os outros. Así cada cartafol sae unha vez, no seu primeiro sitio.
+  3. **Se non**, vai ao final. O cartafol onde está escríbeo [`Folder::path`](#a-ruta-dun-cartafol-path-trimmed-e-after), a mesma función que escribe os das tabs.
+- **`list`** dá os favoritos en orde. A posición de cada un nela é o que levan as filas do panel e as entradas do menú.
+
+### A estrela: `has`, `toggle`, `same` e `same_name`
+
+```rust
+/// Whether `folder`, a path of the explorer, is one of them.
+pub fn has(&self, folder: &str) -> bool {
+    self.index_of(folder).is_some()
+}
+
+/// What the star of `folder`, a path of the explorer, writes in
+/// `config.toml`: it is the last of the favourites from then on, or none
+/// of them if it is one already.
+pub fn toggle(&self, folder: &str) -> Vec<Edit> {
+    let edit = |effect| Edit {
+        place: PLACE,
+        effect,
+    };
+    match self.index_of(folder) {
+        Some(index) => {
+            let texts = self.list[index].texts.iter();
+            texts.map(|text| edit(Effect::Take(text.clone()))).collect()
+        }
+        None => vec![edit(Effect::Add(folder.to_owned()))],
+    }
+}
+
+fn index_of(&self, folder: &str) -> Option<usize> {
+    self.list
+        .iter()
+        .position(|favorite| same(&favorite.path, folder))
+}
+
+/// Whether `a` and `b`, paths of the explorer, are the same folder: Windows
+/// does not tell capital letters from small ones, but Linux does, in the
+/// folders of WSL.
+fn same(a: &str, b: &str) -> bool {
+    let (root, rest) = a.split_at(path::root_len(a));
+    let (other_root, other_rest) = b.split_at(path::root_len(b));
+    let root_of = path::this_pc_name;
+    let is_rest_same = if wsl::is_wsl(root) {
+        rest == other_rest
+    } else {
+        same_name(rest, other_rest)
+    };
+    is_rest_same && same_name(&root_of(root), &root_of(other_root))
+}
+
+/// Whether `a` and `b` are the same for Windows, which compares one character
+/// with another, in capital letters: `ß` stays as it is, and is not `SS`.
+fn same_name(a: &str, b: &str) -> bool {
+    let upper = |c: char| {
+        let mut upper = c.to_uppercase();
+        match (upper.next(), upper.next()) {
+            (Some(one), None) => one,
+            _ => c,
+        }
+    };
+    a.chars().map(upper).eq(b.chars().map(upper))
+}
+```
+
+- **`has`** di se un cartafol é favorito. O panel pregúntao por cada fila que debuxa, e a estrela sae chea se o é.
+- **`toggle`** di o que escribe a estrela dun cartafol, en cambios do arquivo ([`Edit`](#cratesmeiga-coresrcconfigeditrs)):
+  - se non é favorito, un só, que engade a súa ruta ao final (`Effect::Add`);
+  - se o é, un por cada texto que o escribe (`Effect::Take`). Por iso `Favorite` garda os textos: no arquivo hai `'~\docs'`, e non `C:\Users\ana\docs`.
+- **`same`** di se dúas rutas son o mesmo cartafol. Compara as raíces e, despois, o resto:
+  1. **As raíces**, coma compara Windows os nomes, polo nome que lles dá This PC ([`this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name)). Así `\\wsl$\Ubuntu` e `\\wsl.localhost\ubuntu`, que son a mesma distribución, son iguais.
+  2. **O resto, en WSL**, letra por letra: Linux distingue as maiúsculas.
+  3. **O resto, en Windows**, tamén coma compara Windows os nomes.
+- **`same_name`** compara coma Windows: cada carácter, na súa maiúscula, con un só do outro lado. `to_uppercase` pode dar varios por un, coma `SS` por `ß`; entón ese queda coma está. Se non, `straße` e `strasse` serían o mesmo cartafol, e para Windows son dous.
+
+### Que rutas valen: `is_path`, `whole`, `after_home`, `is_folder` e `is_possible`
+
+```rust
+/// Whether `text`, of `config.toml`, can be the path of a favourite: a whole
+/// one, or one that starts with a variable or with the home folder, which are
+/// known later; without the characters that no path of Windows has.
+pub fn is_path(text: &str) -> bool {
+    let starts_later = text.starts_with('%') || after_home(text).is_some();
+    is_folder(&path::normalize(text)) || starts_later && is_possible(text)
+}
+
+/// The path of the folder that `text`, of `config.toml`, writes, if it is
+/// whole once its variables and the home folder are in their places.
+fn whole(text: &str, home: Option<&str>, environment: &Environment) -> Option<String> {
+    let text = environment.expand(text);
+    let text = match after_home(&text) {
+        Some(rest) => format!("{}{rest}", home?),
+        None => text,
+    };
+    let path = path::normalize(&text);
+    is_folder(&path).then_some(path)
+}
+
+/// What `text` has after `~`, if it is the home folder, or a folder in it.
+fn after_home(text: &str) -> Option<&str> {
+    text.strip_prefix('~')
+        .filter(|rest| rest.is_empty() || rest.starts_with(['\\', '/']))
+}
+
+/// Whether `path`, normalized, can be the one of a folder: on a drive, or on
+/// the network, and not on the drive where meiga happens to be.
+fn is_folder(path: &str) -> bool {
+    path::root_len(path) > 1 && is_possible(path)
+}
+
+fn is_possible(path: &str) -> bool {
+    prompt::possible(path) && !path.contains(char::is_control)
+}
+```
+
+Un favorito é unha ruta enteira de Windows. No arquivo pode empezar por `~`, o cartafol do usuario, ou por unha variábel, `%NOME%`: esas só se saben enteiras despois, no ordenador onde se len. Por iso hai dúas preguntas, en dous momentos:
+
+- **`is_path`**, ao ler o arquivo ([`explorer`](#os-cartafoles-do-explorador-explorer-e-folders)): se o texto pode ser a dun favorito. Vale se xa é enteira, ou se empeza por `%` ou por `~` e non ten ningún carácter imposíbel. Se non, é un erro do arquivo, coa súa liña e a súa columna.
+- **`whole`**, ao facer a lista: a ruta enteira. Pon as variábeis ([`expand`](#expandir-as-variábeis-expand)) e o cartafol do usuario no seu sitio, normalízaa, e mira se é a dun cartafol. Con `home?`, se Windows non di o cartafol do usuario, as de `~` quedan fóra.
+- **`after_home`**: o que hai despois do `~`, se é o cartafol do usuario ou un que está nel. `~ana` non o é: en Linux sería o doutro usuario, e meiga non o sabe ler.
+- **`is_folder`**: se unha ruta, xa normalizada, pode ser a dun cartafol. A súa raíz ten que ter máis dun carácter: coma `C:\` ou `\\server\share\`. A de `\src` é só `\`, que depende da unidade na que estea meiga.
+- **`is_possible`**: se non ten ningún carácter que Windows non deixa nunha ruta ([`possible`](#o-que-se-pode-escribir-writable-e-possible)), nin ningún de control, coma unha tabulación.
+
+Coma na proba:
+
+| Texto | Vale no arquivo | A ruta, con `C:\Users\ana` e `SRC=D:\src\` |
+|---|---|---|
+| `C:\src\meiga` | Si | A mesma |
+| `C:` | Si | `C:\` |
+| `d:/music/` | Si | `d:\music` |
+| `~` e `~/Música` | Si | `C:\Users\ana` e `C:\Users\ana\Música` |
+| `%SRC%x` | Si | `D:\src\x` |
+| `%NONE%\x` | Si | Ningunha, sen erro: aquí non hai esa variábel. |
+| `src`, `\src`, `/home/ana`, `~ana` | Non | |
+| `C:\a\|b`, `~\a?` | Non | |
+
+**Probas.** Cinco, cun `environment` que ten `USERPROFILE` e `SRC`. `favorites` fai a lista destes textos, e `paths`, as súas rutas:
+
+| Proba | Que comproba |
+|---|---|
+| `they_are_whole_paths_with_their_variables_and_the_home_folder` | Dez textos, coas súas rutas: enteiras, con `/` ou cunha barra ao final, unha unidade soa, `~` e o que vai nel, as variábeis, unha carpeta compartida e un cartafol de WSL. Coma di o comentario, as que aquí non quedan enteiras non saen, nin `~` se Windows non di o cartafol do usuario. |
+| `the_file_can_have_the_paths_that_are_whole_once_they_expand` | Once textos que valen no arquivo, tamén cunha variábel que aquí non hai e con `\\?\`, e doce que non: o baleiro, as rutas relativas, as de Linux, as que teñen un carácter imposíbel e as que teñen un de control. |
+| `each_one_has_its_name_and_the_folder_that_has_it` | O nome e o cartafol de sete favoritos: `meiga`, en `~\src`; o do usuario mesmo, `ana`, en `C:\Users`; e as raíces, que son o seu nome, sen cartafol. |
+| `a_folder_is_one_of_them_as_windows_or_linux_compare_it` | `has`, con maiúsculas e minúsculas: en Windows e nunha carpeta compartida dá igual, tamén en `MÚSICA`; e, coma din os comentarios, a mesma distribución polos seus dous servidores é a mesma, pero Linux distingue as maiúsculas. Un acento non dá igual, nin `ß` e `ss`, e This PC nunca é favorito. Cun cartafol escrito de tres maneiras, a lista teno unha vez, no seu primeiro sitio. |
+| `the_star_puts_a_folder_at_the_end_and_takes_it_away_however_it_is_written` | `toggle`, aplicado a un arquivo ([`apply`](#cambiar-o-arquivo-apply)): sen `[explorer]`, fai a táboa coa lista; cunha lista, o novo vai ao final, tamén se leva unha comiña; `c:\USERS\ana\Docs` quita `~\docs`; e, coma di o comentario, cun cartafol que está dúas veces, `~` e `%USERPROFILE%`, quita as dúas e deixa o comentario. |
+
+**Como se comproba.** As probas do programa premen as estrelas do panel cunha lista de verdade ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)). Na xanela, o paso 15 de [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) fai favorito un cartafol, mira o que queda no `config.toml`, abre tabs nel desde o panel e desde o menú, e quítao.
 
 ## `crates/meiga-core/src/explorer/path.rs`
 
@@ -29963,7 +30739,7 @@ pub fn join(folder: &str, name: &str) -> String {
 - Os dous son anacos da ruta (`&str`), sen copiala. O explorador sobe ao cartafol, e selecciona alí o nome ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). Desde unha raíz, `parent` non dá nada, e desde a 5.2 o explorador sobe entón a This PC ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)).
 - **`join`** dá a ruta da entrada `name` dun cartafol, coma di o seu comentario: o cartafol, un `\` se non remata nel, coma as raíces, e o nome. `C:\` e `a` dan `C:\a`, e `C:\a` e `b c`, `C:\a\b c`. Os nomes de Windows non levan `\`, así que a ruta xa vai coma as garda o explorador.
 - **En This PC**, desde a 5.2, a ruta é o nome mesmo, coma di o comentario: as entradas de This PC son as raíces das unidades, coma `D:\`, e entrar nunha vai á súa raíz. Sen este caso, `join` daría `\D:\`, cun `\` diante, que xa non é unha unidade.
-- **Desde a 5.4**, `join` xunta tamén un cartafol cunha ruta relativa de varias partes, coma o cartafol dunha entrada atopada por debaixo, `src\explorer` ([`enter`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request) e [`selected_path`](#o-que-mostra-para-quen-o-debuxa)); e a busca de `meiga-win` fai así a ruta de cada cartafol que le ([Código › meiga-win › `read`](meiga-win.md#os-cartafoles-de-debaixo-read-e-keep)). As partes son nomes de Windows, sen `.` nin `..`, así que a ruta tamén vai coma as garda o explorador.
+- **Desde a 5.4**, `join` xunta tamén un cartafol cunha ruta relativa de varias partes, coma o cartafol dunha entrada atopada por debaixo, `src\explorer` ([`enter`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request) e [`path_of`](#o-que-mostra-para-quen-o-debuxa)); e a busca de `meiga-win` fai así a ruta de cada cartafol que le ([Código › meiga-win › `read`](meiga-win.md#os-cartafoles-de-debaixo-read-e-keep)). As partes son nomes de Windows, sen `.` nin `..`, así que a ruta tamén vai coma as garda o explorador.
 
 ## `crates/meiga-core/src/explorer/tests.rs`
 

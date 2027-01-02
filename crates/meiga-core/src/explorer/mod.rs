@@ -38,8 +38,10 @@
 //! Subphase 5.2 draws it, with the keys and the mouse; 5.5 takes the shell
 //! of the tab to one of its folders; and 5.6 goes through the folders of
 //! WSL (ADR 0042): to the drive itself from where the distribution of the
-//! tab mounts it, and This PC lists the distributions, with the drives.
+//! tab mounts it, and This PC lists the distributions, with the drives. The
+//! favourite folders of the user (subphase 11.1) are in [`favorite`].
 
+pub mod favorite;
 pub mod path;
 #[cfg(test)]
 mod tests;
@@ -1151,11 +1153,16 @@ impl Explorer {
         self.shown.as_ref()?.selected_entry()
     }
 
-    /// The path of the entry that is selected, also one found below, unless
-    /// its name is not valid UTF-16 ([`Kind::lossy`]).
+    /// The path of the entry that is selected, as [`Explorer::path_of`].
     pub fn selected_path(&self) -> Option<String> {
+        self.path_of(self.selected()?)
+    }
+
+    /// The path of the entry at `index` of the ones that it shows, also one
+    /// found below, unless its name is not valid UTF-16 ([`Kind::lossy`]).
+    pub fn path_of(&self, index: usize) -> Option<String> {
         let shown = self.shown.as_ref()?;
-        let entry = shown.selected_entry()?;
+        let entry = shown.get(index)?;
         if entry.kind.lossy {
             return None;
         }

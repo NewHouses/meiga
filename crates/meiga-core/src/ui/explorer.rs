@@ -19,6 +19,15 @@
 //! many lines of text as it needs, with 4 above and below them: the rows and
 //! the strip end above it, but the note never takes the room of the filter.
 //!
+//! The favourite folders (subphase 11.1, ADR 0070), if there are any, go
+//! above the header, in rows as the ones of the entries, with a line of 1
+//! below them: all of them or, if they would take more than a third of the
+//! panel without its header, as many as fit in it, and the others scroll. The
+//! header and the rows have buttons on their right ([`Tool`]), one below
+//! another: squares of 20, 2 apart and 4 from the strip, where the text of a
+//! row that shows them ends before them. The pointer is on a button anywhere
+//! in the height of its row.
+//!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
 //!
@@ -53,6 +62,9 @@ const HEADER: u32 = 28;
 const LINE: u32 = 1;
 /// The row of the filter, with another line below it.
 const FILTER: u32 = 28;
+/// The part of the panel, without its header, that the rows of the
+/// favourites take at most.
+const FAVORITES_PART: u32 = 3;
 /// The space above and below the lines of the note, at the bottom of the
 /// panel, with a line above it.
 const NOTE_GAP: u32 = 4;
@@ -64,6 +76,12 @@ const ROW: u32 = 24;
 const PADDING: u32 = 8;
 const ICON: u32 = 16;
 const ICON_GAP: u32 = 6;
+/// The square of a button of the header or of a row; the space between two of
+/// them; and the one on the right of the last one, and on the left of the
+/// first one, before the text.
+const TOOL: u32 = 20;
+const TOOL_GAP: u32 = 2;
+const TOOL_SIDE: u32 = 4;
 /// How far the highlight of a part of the path, or of This PC, goes beyond
 /// its text or its icon on its sides, and how far it stays from the top and
 /// the bottom of the header.
@@ -73,42 +91,88 @@ const CRUMB_GAP: u32 = 3;
 /// How the header calls This PC ([`THIS_PC`]), as Windows does.
 pub const THIS_PC_NAME: &str = "This PC";
 
+/// A button on the right of the header or of a row, for its folder (subphase
+/// 11.1, ADR 0070).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    /// The star, which makes the folder a favourite, or takes it out of them.
+    Star,
+    /// It opens a tab in the folder: in the header and in the entries, where a
+    /// click on the row selects it.
+    Open,
+    /// It shows the folder in the panel: in the favourites, where a click on
+    /// the row opens a tab.
+    Enter,
+}
+
+impl Tool {
+    /// Its place, from the right.
+    const fn place(self) -> u32 {
+        match self {
+            Self::Open | Self::Enter => 0,
+            Self::Star => 1,
+        }
+    }
+}
+
 /// What is under a point of the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
+    /// The row of the favourite at this index, outside its buttons.
+    Favorite(usize),
+    /// A button of the row of the favourite at this index.
+    FavoriteTool(usize, Tool),
     /// The icon of This PC, on the left of the header, which goes there.
     ThisPc,
     /// The part of the path at this index of the crumbs of the header.
     Crumb(usize),
+    /// A button of the header, for the folder of its path.
+    HeaderTool(Tool),
     /// The row of the entry at this index, among the ones that the explorer
-    /// shows.
+    /// shows, outside its buttons.
     Entry(usize),
+    /// A button of the row of the entry at this index. Only the folders have
+    /// buttons, but the layout does not know which entries are: it says it of
+    /// the files too.
+    EntryTool(usize, Tool),
     /// The strip of the scroll bar.
     Strip,
     /// The rest of the panel: its border, the lines, the header outside This
-    /// PC and the parts of the path, the row of the filter, the rows without
-    /// entries, and the note at its bottom.
+    /// PC, the parts of the path and the buttons, the row of the filter, the
+    /// rows without entries, and the note at its bottom.
     Panel,
     /// The window outside the panel.
     Outside,
+}
+
+/// What the panel has besides its header and its rows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Extras {
+    /// How many favourites there are.
+    favorites: usize,
+    /// Whether it has the row of the filter.
+    filtering: bool,
+    /// How many lines the note has.
+    note_lines: usize,
 }
 
 /// Where each part of the panel goes, in the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// What it was made from: the part of the window below the tab bar, the
-    /// scale, the width of the strip, whether it has the row of the filter,
-    /// and how many lines the note has.
+    /// scale, the width of the strip, and what else it has.
     area: Rect,
     dpi: u32,
     strip_width: u32,
-    filtering: bool,
-    note_lines: usize,
+    extras: Extras,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
     icon: u32,
     icon_gap: u32,
+    tool: u32,
+    tool_gap: u32,
+    tool_side: u32,
     crumb_side: u32,
     crumb_gap: u32,
     note_gap: u32,
@@ -116,6 +180,10 @@ pub struct Layout {
     cell: Size,
     panel: Rect,
     border: Rect,
+    /// The rows of the favourites that show, without the strip, and the line
+    /// below them: empty without favourites.
+    favorites: Rect,
+    favorites_line: Rect,
     header: Rect,
     line: Rect,
     this_pc: Rect,
@@ -135,46 +203,44 @@ impl Layout {
     /// The panel at `dpi`, whose text has cells of `cell` pixels, over
     /// `area`, the part of the window below the tab bar, with a strip
     /// `strip` pixels wide on the right of its rows for the scroll bar; and
-    /// without the row of the filter, nor a note.
+    /// without favourites, the row of the filter, nor a note.
     pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
-        Self::build(area, dpi, cell, strip, false, 0)
+        Self::build(area, dpi, cell, strip, Extras::default())
+    }
+
+    /// The same panel, with `count` favourites above its header, or without
+    /// them if they are 0 (subphase 11.1).
+    pub fn with_favorites(&self, count: usize) -> Self {
+        self.with(Extras {
+            favorites: count,
+            ..self.extras
+        })
     }
 
     /// The same panel, with the row of the filter if `filtering`, or
     /// without it.
     pub fn with_filter(&self, filtering: bool) -> Self {
-        Self::build(
-            self.area,
-            self.dpi,
-            self.cell,
-            self.strip_width,
+        self.with(Extras {
             filtering,
-            self.note_lines,
-        )
+            ..self.extras
+        })
     }
 
     /// The same panel, with a note of `lines` lines at its bottom, below the
     /// rows, or without one if they are 0: why it cannot do what the user
     /// asked (subphase 5.5).
     pub fn with_note(&self, lines: usize) -> Self {
-        Self::build(
-            self.area,
-            self.dpi,
-            self.cell,
-            self.strip_width,
-            self.filtering,
-            lines,
-        )
+        self.with(Extras {
+            note_lines: lines,
+            ..self.extras
+        })
     }
 
-    fn build(
-        area: Rect,
-        dpi: u32,
-        cell: Size,
-        strip: u32,
-        filtering: bool,
-        note_lines: usize,
-    ) -> Self {
+    fn with(&self, extras: Extras) -> Self {
+        Self::build(self.area, self.dpi, self.cell, self.strip_width, extras)
+    }
+
+    fn build(area: Rect, dpi: u32, cell: Size, strip: u32, extras: Extras) -> Self {
         let size = |pixels| scale(pixels, dpi);
         let width = (area.width() / PART)
             .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -194,9 +260,20 @@ impl Layout {
                 .min(panel.bottom)
                 .max(top)
         };
-        let header_bottom = below(panel.top, size(HEADER));
+        // The favourites, in whole rows.
+        let row = size(ROW);
+        let fit = panel.height().saturating_sub(size(HEADER) + size(LINE)) / FAVORITES_PART / row;
+        // At most as many as rows fit in the window.
+        let shown = extras.favorites.min(fit as usize) as u32;
+        let favorites_bottom = below(panel.top, shown * row);
+        let header_top = if shown == 0 {
+            favorites_bottom
+        } else {
+            below(favorites_bottom, size(LINE))
+        };
+        let header_bottom = below(header_top, size(HEADER));
         let line_bottom = below(header_bottom, size(LINE));
-        let (filter_bottom, filter_line_bottom) = if filtering {
+        let (filter_bottom, filter_line_bottom) = if extras.filtering {
             let filter_bottom = below(line_bottom, size(FILTER));
             (filter_bottom, below(filter_bottom, size(LINE)))
         } else {
@@ -205,10 +282,10 @@ impl Layout {
         let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
         // The note takes its lines and its gaps from the bottom, and the line
         // above it, but never the room of the filter.
-        let (note_top, note_line_top) = if note_lines == 0 {
+        let (note_top, note_line_top) = if extras.note_lines == 0 {
             (panel.bottom, panel.bottom)
         } else {
-            let lines = u32::try_from(note_lines).unwrap_or(u32::MAX);
+            let lines = u32::try_from(extras.note_lines).unwrap_or(u32::MAX);
             let height = cell
                 .height
                 .saturating_mul(lines)
@@ -222,7 +299,7 @@ impl Layout {
                 .max(filter_line_bottom);
             (note_top, line_top)
         };
-        let header = Rect::new(panel.left, panel.top, inside, header_bottom);
+        let header = Rect::new(panel.left, header_top, inside, header_bottom);
         let icon = size(ICON);
         let this_pc = Rect::at(
             Point::new(
@@ -237,18 +314,22 @@ impl Layout {
             area,
             dpi,
             strip_width: strip,
-            filtering,
-            note_lines,
-            row: size(ROW),
+            extras,
+            row,
             padding: size(PADDING),
             icon,
             icon_gap: size(ICON_GAP),
+            tool: size(TOOL),
+            tool_gap: size(TOOL_GAP),
+            tool_side: size(TOOL_SIDE),
             crumb_side: size(CRUMB_SIDE),
             crumb_gap: size(CRUMB_GAP),
             note_gap: size(NOTE_GAP),
             cell,
             panel,
             border: Rect::new(inside, panel.top, panel.right, panel.bottom),
+            favorites: Rect::new(panel.left, panel.top, strip_left, favorites_bottom),
+            favorites_line: Rect::new(panel.left, favorites_bottom, inside, header_top),
             header,
             line: Rect::new(panel.left, header_bottom, inside, line_bottom),
             this_pc,
@@ -259,6 +340,11 @@ impl Layout {
             note_line: Rect::new(panel.left, note_line_top, inside, note_top),
             note: Rect::new(panel.left, note_top, inside, panel.bottom),
         }
+    }
+
+    /// The part of the window where it goes, on its left: below the tab bar.
+    pub const fn area(&self) -> Rect {
+        self.area
     }
 
     /// The whole panel.
@@ -276,6 +362,38 @@ impl Layout {
         self.border
     }
 
+    /// The rows of the favourites that show, without the strip: empty without
+    /// favourites.
+    pub const fn favorites(&self) -> Rect {
+        self.favorites
+    }
+
+    /// The line below the favourites: empty without them.
+    pub const fn favorites_line(&self) -> Rect {
+        self.favorites_line
+    }
+
+    /// The strip on the right of the favourites, where the thumb that says
+    /// which ones show goes, if they do not all fit.
+    pub const fn favorites_strip(&self) -> Rect {
+        Rect {
+            left: self.strip.left,
+            right: self.strip.right,
+            ..self.favorites
+        }
+    }
+
+    /// How many rows the favourites have: as many as them, or the ones that
+    /// fit.
+    pub const fn favorite_rows(&self) -> usize {
+        (self.favorites.height() / self.row) as usize
+    }
+
+    /// The row of the favourite `place` rows below the first one that shows.
+    pub fn favorite_row(&self, place: usize) -> Rect {
+        self.row_below(self.favorites.top, place)
+    }
+
     /// The header, with the path.
     pub const fn header(&self) -> Rect {
         self.header
@@ -288,7 +406,7 @@ impl Layout {
 
     /// Whether it has the row of the filter.
     pub const fn is_filtering(&self) -> bool {
-        self.filtering
+        self.extras.filtering
     }
 
     /// The row of the filter, below the line of the header: empty without
@@ -361,7 +479,7 @@ impl Layout {
 
     /// How many lines the note has: 0 without one.
     pub const fn note_lines(&self) -> usize {
-        self.note_lines
+        self.extras.note_lines
     }
 
     /// The line above the note: empty without it.
@@ -417,7 +535,12 @@ impl Layout {
     /// The row `place` rows below the top of the list, which may go beyond
     /// its bottom.
     pub fn row(&self, place: usize) -> Rect {
-        let top = i64::from(self.list.top) + place as i64 * i64::from(self.row);
+        self.row_below(self.list.top, place)
+    }
+
+    /// The row `place` rows below `top`.
+    fn row_below(&self, top: i32, place: usize) -> Rect {
+        let top = i64::from(top) + place as i64 * i64::from(self.row);
         let top = i32::try_from(top).unwrap_or(i32::MAX);
         Rect::new(
             self.list.left,
@@ -427,9 +550,9 @@ impl Layout {
         )
     }
 
-    /// The icon of the row `place`: a square, in the middle of its height.
-    pub fn icon(&self, place: usize) -> Rect {
-        let row = self.row(place);
+    /// The icon of `row`, of an entry or of a favourite: a square, in the
+    /// middle of its height.
+    pub fn icon(&self, row: Rect) -> Rect {
         let left = row.left.saturating_add(coord(self.padding.into()));
         let top = row
             .top
@@ -437,37 +560,64 @@ impl Layout {
         Rect::at(Point::new(left, top), Size::new(self.icon, self.icon))
     }
 
-    /// The room of the name of the row `place`, as high as the row.
-    pub fn name(&self, place: usize) -> Rect {
-        let row = self.row(place);
+    /// The room of the name of `row`, as high as the row: to its right side
+    /// or, with `tools`, to its buttons.
+    pub fn name(&self, row: Rect, tools: bool) -> Rect {
         let left = self
-            .icon(place)
+            .icon(row)
             .right
             .saturating_add(coord(self.icon_gap.into()));
-        let right = row
-            .right
-            .saturating_sub(coord(self.padding.into()))
-            .max(left);
-        Rect::new(left, row.top, right, row.bottom)
+        let right = if tools {
+            self.before_tools(row)
+        } else {
+            row.right.saturating_sub(coord(self.padding.into()))
+        };
+        Rect::new(left, row.top, right.max(left), row.bottom)
     }
 
-    /// How many cells the room of a name has.
-    pub fn name_columns(&self) -> usize {
-        self.columns(self.name(0).width())
+    /// The square of `tool`, a button of `row`, the one of an entry or of a
+    /// favourite, or the header, in the middle of its height: in the rows and
+    /// in the header, one below another.
+    pub fn tool(&self, row: Rect, tool: Tool) -> Rect {
+        let after = self.tool_side + tool.place() * (self.tool + self.tool_gap);
+        let right = self.list.right.saturating_sub(coord(after.into()));
+        let top = row
+            .top
+            .saturating_add(coord((row.height().saturating_sub(self.tool) / 2).into()));
+        let side = coord(self.tool.into());
+        Rect::new(
+            right.saturating_sub(side),
+            top,
+            right,
+            top.saturating_add(side),
+        )
     }
 
-    /// The room of the text of the header: after This PC, and inside its
-    /// right side.
+    /// Where the text of `row`, or of the header, ends, before its buttons.
+    fn before_tools(&self, row: Rect) -> i32 {
+        let first = self.tool(row, Tool::Star);
+        first.left.saturating_sub(coord(self.tool_side.into()))
+    }
+
+    /// The button of a row, or of the header, at `x`, if there is one: `last`
+    /// is the one on its right side. Each one starts in the middle of the gap
+    /// before it, and the last one goes to the strip.
+    fn tool_at(&self, x: i32, last: Tool) -> Option<Tool> {
+        let from_right = u32::try_from(self.list.right.checked_sub(x)?.checked_sub(1)?).ok()?;
+        let side = self.tool_side.saturating_sub(self.tool_gap / 2);
+        [last, Tool::Star]
+            .into_iter()
+            .find(|tool| from_right < side + (tool.place() + 1) * (self.tool + self.tool_gap))
+    }
+
+    /// The room of the text of the header: after This PC, and before its
+    /// buttons.
     pub fn header_text(&self) -> Rect {
         let left = self
             .this_pc
             .right
             .saturating_add(coord(self.icon_gap.into()));
-        let right = self
-            .header
-            .right
-            .saturating_sub(coord(self.padding.into()))
-            .max(left);
+        let right = self.before_tools(self.header).max(left);
         Rect::new(left, self.header.top, right, self.header.bottom)
     }
 
@@ -493,23 +643,46 @@ impl Layout {
         )
     }
 
-    /// What is at `at`, with `header` in the header and the rows showing
-    /// `len` entries from the one at `top`.
-    pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Part {
+    /// What is at `at`, with `header` in the header, the favourites showing
+    /// from the one at `favorite`, and the rows showing `len` entries from the
+    /// one at `top`. This PC, which is not a folder, has no buttons.
+    pub fn part_at(
+        &self,
+        at: Point,
+        header: &Header,
+        favorite: usize,
+        top: usize,
+        len: usize,
+    ) -> Part {
         if !self.panel.contains_point(at) {
             return Part::Outside;
         }
         if self.strip.contains_point(at) {
             return Part::Strip;
         }
-        if self.list.contains_point(at) {
-            let place = (at.y - self.list.top) as u32 / self.row;
-            let index = top.saturating_add(place as usize);
-            return if index < len {
-                Part::Entry(index)
-            } else {
-                Part::Panel
+        let index_in = |area: Rect, first: usize| {
+            first.saturating_add(((at.y - area.top) as u32 / self.row) as usize)
+        };
+        if self.favorites.contains_point(at) {
+            let index = index_in(self.favorites, favorite);
+            return match self.tool_at(at.x, Tool::Enter) {
+                Some(tool) => Part::FavoriteTool(index, tool),
+                None => Part::Favorite(index),
             };
+        }
+        if self.list.contains_point(at) {
+            let index = index_in(self.list, top);
+            return match self.tool_at(at.x, Tool::Open) {
+                _ if index >= len => Part::Panel,
+                Some(tool) => Part::EntryTool(index, tool),
+                None => Part::Entry(index),
+            };
+        }
+        if header.this_pc
+            && self.header.contains_point(at)
+            && let Some(tool) = self.tool_at(at.x, Tool::Open)
+        {
+            return Part::HeaderTool(tool);
         }
         let text = self.header_text();
         if header.this_pc && self.this_pc_highlight().contains_point(at) {
@@ -528,7 +701,8 @@ impl Layout {
         Part::Panel
     }
 
-    fn columns(&self, pixels: u32) -> usize {
+    /// How many cells fit in `pixels`.
+    pub fn columns(&self, pixels: u32) -> usize {
         pixels.checked_div(self.cell.width).unwrap_or(0) as usize
     }
 }
