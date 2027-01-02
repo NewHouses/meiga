@@ -162,6 +162,12 @@ impl<K: Copy + Eq> Tooltip<K> {
         None
     }
 
+    /// The part whose tip shows, or waits for the pause of the pointer, if
+    /// there is one.
+    pub fn part(&self) -> Option<K> {
+        self.on.filter(|_| !matches!(self.state, State::Idle))
+    }
+
     /// Whether a frame has to come: the tip showed or hid, or the pointer
     /// came onto a part, or moved on it, and no frame counts its pause yet.
     pub fn wants_frame(&self) -> bool {

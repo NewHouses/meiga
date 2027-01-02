@@ -18,7 +18,7 @@ mod tests;
 
 use std::ops::RangeInclusive;
 
-use crate::config::edit::{Edit, Place, Quoted};
+use crate::config::edit::{Edit, Effect, Place, Quoted};
 use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps, Mode, TabLayout, Tabs};
 use crate::profile::Profiles;
 use crate::shortcut::{self, Action, Chord, Entry, Shortcuts};
@@ -498,7 +498,7 @@ impl Settings<'_> {
                 let chosen = is(name, self.font);
                 if is(name, default) {
                     let label = format!("{name} (default)");
-                    let change = Edit { place, value: None };
+                    let change = without(place);
                     return Choice {
                         label,
                         chosen,
@@ -571,10 +571,7 @@ pub fn reset(entries: &[Entry], action: Action) -> Change {
         if !is_own && entry.action != Some(action) {
             continue;
         }
-        change.edits.push(Edit {
-            place: Place::Shortcut(entry.chord),
-            value: None,
-        });
+        change.edits.push(without(Place::Shortcut(entry.chord)));
         if let Some(other) = entry.action.filter(|other| *other != action) {
             change.taken.push((entry.chord, other));
         }
@@ -590,7 +587,7 @@ fn give(entries: &[Entry], chord: Chord, action: Option<Action>) -> Option<Edit>
     }
     let place = Place::Shortcut(chord);
     if Shortcuts::default().action(chord) == action {
-        return Some(Edit { place, value: None });
+        return Some(without(place));
     }
     let name = action.map_or_else(|| shortcut::NONE.to_owned(), Action::name);
     Some(set(place, Quoted(&name).to_string()))
@@ -619,7 +616,15 @@ fn row(label: &str, note: &'static str, control: Control) -> Row {
 fn set(place: Place, value: impl Into<String>) -> Edit {
     Edit {
         place,
-        value: Some(value.into()),
+        effect: Effect::Set(value.into()),
+    }
+}
+
+/// The change that takes the key of `place` out of the file.
+const fn without(place: Place) -> Edit {
+    Edit {
+        place,
+        effect: Effect::Remove,
     }
 }
 

@@ -104,6 +104,16 @@ none at the first or the last entry. It checks that:
   to the drive, and Shift+Enter in its Windows takes the bash there, as
   /mnt/c/Windows (subphase 5.6); without WSL, as in CI, or without bash 5.1
   in the distribution, the check says so;
+- the button >_ of a folder opens a tab in it, and the one of the path, in the
+  folder that the panel shows, with the profile of the tab; the star of a
+  folder writes it in config.toml, at the end of the favourites, as Ctrl+D
+  does on the one that is selected, and the rest of the file stays as it was;
+  the favourites go above the path: Up from the first entry goes to them, and
+  Ctrl+Enter, or a click, opens a tab in one; the menu of the profiles has
+  them after the profiles, and opens the tab at the end, with the default
+  one; while another program keeps config.toml open, a star changes nothing,
+  and the note says why; and the star of a favourite takes it away (subphase
+  11.1);
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -638,6 +648,7 @@ $VK_SHIFT = 0x10
 $VK_CONTROL = 0x11
 $VK_MENU = 0x12
 $VK_ESCAPE = 0x1B
+$VK_SPACE = 0x20
 $VK_PRIOR = 0x21
 $VK_NEXT = 0x22
 $VK_END = 0x23
@@ -821,14 +832,16 @@ $temp = [IO.Path]::GetTempPath()
 $log = Join-Path $temp "$name.csv"
 $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
-# A short name: the header of the panel shows the path of its folders.
-$folder = Join-Path $temp "meiga-explorer-$PID"
+# A very short name: the header of the panel shows the path of its folders, in
+# as few as 22 cells in the window of CI, since it has its buttons.
+$folder = Join-Path $temp "mei-$PID"
 if ($folder -notmatch '^[A-Za-z]:\\') {
     throw "The temporary folder, $temp, is not on a drive with a letter: the check goes up from it to This PC."
 }
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
-# folder instead gives it its default values, whatever the user has there.
+# folder instead gives it its default values, whatever the user has there,
+# until step 15 writes one.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
 # 0049), and restores it (ADR 0050): a folder of its own keeps the one of
 # the user as it is, and does not restore it.
@@ -1335,21 +1348,26 @@ function Get-Bar([int]$Count) {
 # with This PC and the path, 28 high, a line of 1, and then the rows of the
 # entries, 24 high, with the strip of the scroll bar, 12 wide, on their
 # right. While the filter has letters, a row of 28 and another line go
-# between the header and the rows.
-function Get-Panel {
+# between the header and the rows. And $Favorites favourite folders go above
+# the header, in rows as the ones of the entries, with a line of 1 below them:
+# the check has so few that they fit in the third of the panel that they have
+# at most.
+function Get-Panel([int]$Favorites = 0) {
     $client = Get-Client
     $top = (Get-Band) + (Get-Scaled 32)
     $width = [int][Math]::Min([Math]::Min([Math]::Max([Math]::Floor($client.Right / 3), (Get-Scaled 240)), (Get-Scaled 480)), $client.Right)
     $inside = [Math]::Max(0, $width - (Get-Scaled 1))
-    $headerBottom = $top + (Get-Scaled 28)
+    $row = Get-Scaled 24
+    $headerTop = $top
+    if ($Favorites -gt 0) { $headerTop += $Favorites * $row + (Get-Scaled 1) }
+    $headerBottom = $headerTop + (Get-Scaled 28)
     $listTop = $headerBottom + (Get-Scaled 1)
     $filterBottom = $listTop + (Get-Scaled 28)
     $filteredTop = $filterBottom + (Get-Scaled 1)
     $stripLeft = [Math]::Max(0, $inside - (Get-Scaled 12))
-    $row = Get-Scaled 24
     [pscustomobject]@{
         Rect = New-Rect 0 $top $width $client.Bottom
-        Header = New-Rect 0 $top $inside $headerBottom
+        Header = New-Rect 0 $headerTop $inside $headerBottom
         List = New-Rect 0 $listTop $stripLeft $client.Bottom
         Strip = New-Rect $stripLeft $listTop $inside $client.Bottom
         # The list, with its strip.
@@ -1358,11 +1376,11 @@ function Get-Panel {
         Rows = [int][Math]::Floor(($client.Bottom - $listTop) / $row)
         # This PC, an icon of 16, 8 from the left of the header, in the
         # middle of its height.
-        ThisPc = [pscustomobject]@{ X = (Get-Scaled 8) + [Math]::Floor((Get-Scaled 16) / 2); Y = [Math]::Floor(($top + $headerBottom) / 2) }
+        ThisPc = [pscustomobject]@{ X = (Get-Scaled 8) + [Math]::Floor((Get-Scaled 16) / 2); Y = [Math]::Floor(($headerTop + $headerBottom) / 2) }
         # Where the text of the header goes: after This PC and a gap of 6,
-        # and 8 from its right side.
+        # and 4 before its two buttons (see Get-Tool).
         TextLeft = (Get-Scaled 8) + (Get-Scaled 16) + (Get-Scaled 6)
-        TextRight = $inside - (Get-Scaled 8)
+        TextRight = $stripLeft - 2 * (Get-Scaled 4) - 2 * (Get-Scaled 20) - (Get-Scaled 2)
         # With the filter: its row, and the list and its strip below it.
         Filter = New-Rect 0 $listTop $inside $filterBottom
         FilteredList = New-Rect 0 $filteredTop $stripLeft $client.Bottom
@@ -1374,6 +1392,23 @@ function Get-Panel {
 function Get-Row([int]$Place) {
     $top = $panel.List.Top + $Place * $panel.Row
     New-Rect $panel.List.Left $top $panel.List.Right ([Math]::Min($top + $panel.Row, $panel.List.Bottom))
+}
+
+# The row of the favourite $Place, from the top of the panel.
+function Get-Favorite([int]$Place) {
+    $top = $panel.Rect.Top + $Place * $panel.Row
+    New-Rect $panel.List.Left $top $panel.List.Right ($top + $panel.Row)
+}
+
+# A button of $Row, the one of an entry or of a favourite, or the header: a
+# square of 20 in the middle of its height, 4 from the strip, or 2 from the
+# next one. $Place is the one of the button from the right: 0 for >_, or for
+# the › of a favourite, and 1 for the star.
+function Get-Tool($Row, [int]$Place) {
+    $side = Get-Scaled 20
+    $right = $panel.List.Right - (Get-Scaled 4) - $Place * ($side + (Get-Scaled 2))
+    $top = $Row.Top + [Math]::Floor(($Row.Bottom - $Row.Top - $side) / 2)
+    New-Rect ($right - $side) $top $right ($top + $side)
 }
 
 # The row $Place below the top of the list, while the filter has letters.
@@ -2666,7 +2701,177 @@ function global:w {
         Write-Host 'OK: WSL has no distribution here: the panel in a bash of WSL is left out.'
     }
 
-    # 15. With the panel open, closing the window ends meiga.
+    # 15. The buttons of the folders, and the favourites (subphase 11.1). The
+    # check writes a config.toml, which meiga takes with the focus back: its
+    # default profile tells where it starts, and its [explorer] has a comment.
+    # >_ of many opens a tab in it, a copy of the first one, and >_ of the path,
+    # one in the folder of the check. The star of many writes it in config.toml,
+    # and many goes above the path once the pointer leaves the star, as Windows
+    # says at once, since the real one is out of the window: Down draws the
+    # rows where they are then. Ctrl+D on empty, which Down selected, adds it
+    # after many. Up twice goes to empty, the last favourite, and Ctrl+Enter
+    # opens a tab there; and a click on many, one there, which stays. Its item
+    # of the menu of the profiles opens another one, with the default profile:
+    # Ctrl+Shift+Space highlights the first item, and Up goes round to Open
+    # config.toml, and then to empty and many; at the end, since Ctrl+Page Up
+    # shows the other tab of many. While the check keeps config.toml open, the
+    # star of many changes nothing, and the next key takes the note away; then
+    # it takes many away, and the one of empty, empty.
+    $config = Join-Path $appdata 'meiga\config.toml'
+    # $Text as meiga writes it in config.toml.
+    $tomlText = {
+        param([string]$Text)
+        if ($Text.Contains("'")) { '"' + $Text.Replace('\', '\\').Replace('"', '\"') + '"' } else { "'$Text'" }
+    }
+    Set-Content -LiteralPath "$reports.default.ps1" -Encoding utf8NoBOM -Value @"
+[IO.File]::WriteAllText($(& $quoted "$reports.") + `$PID, "default `$((Get-Location).ProviderPath)")
+Start-Sleep -Seconds 600
+"@
+    $command = "pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$reports.default.ps1`""
+    $mine = @(
+        '# The config.toml of the check.'
+        'default_profile = "Tell"'
+        ''
+        '[[profiles]]'
+        'name = "Tell"'
+        "command = $(& $tomlText $command)"
+        ''
+        '[explorer]'
+        'ignore = [] # none'
+        ''
+    ) -join "`n"
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
+    [IO.File]::WriteAllText($config, $mine, [Text.UTF8Encoding]::new($false))
+    # Checks that config.toml has the favourites $Names, folders of the one of
+    # the check, in a line of its own, and that the rest is as it was.
+    $assertFavorites = {
+        param([string[]]$Names, [string]$What)
+        $expected = "${mine}favorites = [$(($Names | ForEach-Object { & $tomlText "$folder\$_" }) -join ', ')]`n"
+        $found = [IO.File]::ReadAllText($config)
+        if ($found -cne $expected) { throw "$What left this config.toml:`n$found`ninstead of this one:`n$expected" }
+    }
+    # Waits for the tab that $What opened, the only one that is not $Known,
+    # shown, whose program tells that it is of $Kind, and that it starts in
+    # $In, and returns its process.
+    $waitNewTab = {
+        param([int[]]$Known, [string]$Kind, [string]$In, [string]$What)
+        Wait-For { @(Get-Shells).Count -eq $Known.Count + 1 } { "$What opened no tab with a program." }
+        $tab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $Known })[0].ProcessId)
+        Wait-Shown $tab $Known "After $What"
+        Wait-For { (Test-Path -LiteralPath "$reports.$tab") -and (Get-Content -LiteralPath "$reports.$tab" -Raw) -eq "$Kind $In" } {
+            "The tab of $What did not start in $In, as $Kind`: $(Get-Content -LiteralPath "$reports.$tab" -Raw -ErrorAction Ignore)."
+        }
+        Wait-Quiet 400
+        $tab
+    }
+    # Closes $Tab, the one that is shown, with Ctrl+Shift+W: $Next is shown.
+    $closeTab = {
+        param([int]$Tab, [int]$Next, [int[]]$Hidden, [string]$What)
+        $open = @(Get-Consoles).Count
+        Send-CtrlShift $VK_W
+        Wait-Ended $Tab "The program of the tab of $What, which Ctrl+Shift+W closed"
+        Wait-For { @(Get-Consoles).Count -eq $open - 1 } { "The console of the tab of $What, which Ctrl+Shift+W closed, did not end." }
+        Wait-Shown $Next $Hidden "After Ctrl+Shift+W closed the tab of $What"
+        Wait-Quiet 400
+    }
+    $api::PostAll($window, $thread, @($WM_KILLFOCUS, 0, 0), $null)
+    $api::PostAll($window, $thread, @($WM_SETFOCUS, 0, 0), $null)
+    Wait-Quiet 400
+    $bar = Get-Bar 1
+    $panel = Get-Panel
+    Open-Panel 'The button of the explorer, for the buttons of the folders'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-Middle (Get-Tool (Get-Row 3) 0)))
+    $null = Assert-Inside $start (Get-Row 3) 'The pointer on the button >_ of many'
+    Send-Click (Get-Middle (Get-Tool (Get-Row 3) 0))
+    $tab = & $waitNewTab @($first) 'shell' "$folder\many" 'the button >_ of many'
+    & $closeTab $tab $first @() 'the button >_ of many'
+    Open-Panel 'The button of the explorer, for the button >_ of the path'
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-Middle (Get-Tool $panel.Header 0)))
+    $null = Assert-Inside $start (Get-Tool $panel.Header 0) 'The pointer on the button >_ of the path'
+    Send-Click (Get-Middle (Get-Tool $panel.Header 0))
+    $tab = & $waitNewTab @($first) 'shell' $folder 'the button >_ of the path'
+    & $closeTab $tab $first @() 'the button >_ of the path'
+    Open-Panel 'The button of the explorer, for the stars'
+    $start = @(Get-Log).Count
+    Send-Click (Get-Middle (Get-Tool (Get-Row 3) 1))
+    Wait-Panel $start 'The star of many'
+    & $assertFavorites @('many') 'The star of many'
+    $panel = Get-Panel 1
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1 'Down, with many above the path'
+    $start = @(Get-Log).Count
+    Send-Press $VK_D $ctrlKeys
+    Wait-Panel $start 'Ctrl+D on empty'
+    & $assertFavorites @('many', 'empty') 'Ctrl+D on empty'
+    $panel = Get-Panel 2
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 1, 0 'Up, with many and empty above the path'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Drawn $start @((Get-Favorite 1), (Get-Row 0)) 'Up from the first entry, to the last favourite'
+    Send-Ctrl $VK_RETURN
+    $tab = & $waitNewTab @($first) 'shell' "$folder\empty" 'Ctrl+Enter on the favourite empty'
+    & $closeTab $tab $first @() 'Ctrl+Enter on the favourite empty'
+    Open-Panel 'The button of the explorer, for the favourites'
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-Middle (Get-Favorite 0)))
+    $null = Assert-Inside $start (Get-Favorite 0) 'The pointer on the favourite many'
+    Send-Click (Get-Middle (Get-Favorite 0))
+    $manyTab = & $waitNewTab @($first) 'shell' "$folder\many" 'a click on the favourite many'
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $first @($manyTab) 'Ctrl+Page Up from the tab of the favourite many'
+    Wait-Quiet 400
+    Send-CtrlShift $VK_SPACE
+    Wait-Quiet 400
+    foreach ($up in 1..3) { Send-Press $VK_UP }
+    Send-Press $VK_RETURN
+    $tab = & $waitNewTab @($first, $manyTab) 'default' "$folder\many" 'many, in the menu of the profiles'
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $manyTab @($first, $tab) 'Ctrl+Page Up from the tab of the menu of the profiles, which is the last one'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $tab @($first, $manyTab) 'Ctrl+Page Down, back to the tab of the menu of the profiles'
+    Wait-Quiet 400
+    & $closeTab $tab $manyTab @($first) 'many, in the menu of the profiles'
+    & $closeTab $manyTab $first @() 'a click on the favourite many'
+    Open-Panel 'The button of the explorer, for the star of a favourite'
+    $held = [IO.File]::Open($config, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        $start = @(Get-Log).Count
+        Send-Click (Get-Middle (Get-Tool (Get-Favorite 0) 1))
+        Wait-Panel $start 'The star of the favourite many, with config.toml open in another program'
+        & $assertFavorites @('many', 'empty') 'The star of the favourite many, with config.toml open in another program,'
+    }
+    finally {
+        $held.Dispose()
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    Wait-Panel $start 'Home, which takes the note away'
+    $start = @(Get-Log).Count
+    Send-Click (Get-Middle (Get-Tool (Get-Favorite 0) 1))
+    Wait-Panel $start 'The star of the favourite many'
+    & $assertFavorites @('empty') 'The star of the favourite many'
+    $panel = Get-Panel 1
+    $start = @(Get-Log).Count
+    Send-Click (Get-Middle (Get-Tool (Get-Favorite 0) 1))
+    Wait-Panel $start 'The star of the favourite empty'
+    & $assertFavorites @() 'The star of the favourite empty'
+    $panel = Get-Panel
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1 'Down, without favourites'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc, after the favourites'
+    Write-Host 'OK: the button >_ of many opens a tab in it, and the one of the path, in the folder of the check, with the profile of the tab; the star of many, and Ctrl+D on empty, write them in the favorites of config.toml, whose other lines stay as they were, and they go above the path; Up from the first entry goes to the last one, where Ctrl+Enter opens a tab, as a click on many does, and as its item of the menu of the profiles, at the end, with the default profile; while another program keeps config.toml open, the star of many changes nothing, and the note says why; and then the stars take both away.'
+
+    # 16. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)

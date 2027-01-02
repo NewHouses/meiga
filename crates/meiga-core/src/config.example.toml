@@ -90,6 +90,10 @@
 [explorer]
 # The folders that the search of the explorer skips.
 #ignore = [".git", ".hg", ".jj", ".svn", ".vs", "bin", "node_modules", "obj", "target"]
+# Your favourite folders, above the entries of the explorer and in the menu of
+# the profiles: a click opens a tab in them. The star of the explorer writes
+# them here too. ~ is your home folder. As
+#   favorites = ['C:\src', '~\Documents', '%PUBLIC%']
 
 # A theme of your own, with the names of the colours of the schemes of
 # Windows Terminal; only name, background and foreground are needed. It is a

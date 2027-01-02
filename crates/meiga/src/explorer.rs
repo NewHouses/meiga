@@ -24,6 +24,22 @@
 //! it once it did it, or tells it why it cannot ([`ExplorerView::cannot`]):
 //! a note at its bottom says it, until the next key or click.
 //!
+//! The favourite folders of the user (subphase 11.1, ADR 0070) go above the
+//! path, each one with the folder that has it after its name, dimmer: a
+//! click on one opens a tab there. The folders have buttons on the right of
+//! their rows ([`tools`]), and so has the path for the one that the panel
+//! shows: one opens a tab there, as Ctrl+Enter, and the star, as Ctrl+D, or
+//! Ctrl+Shift+D for the one that the panel shows, makes the folder a
+//! favourite, or takes it out of them, which the window writes in
+//! `config.toml`. The star of a favourite always shows, full; the other
+//! buttons, only in the row under the pointer and in the one that the keys
+//! are on; and the one of a favourite that is not the star goes to its folder
+//! in the panel, as →. After a pause, a tooltip says what each one does. ↑
+//! from the first entry goes to the favourites, where Enter, Ctrl+Enter and →
+//! do what they do in the folders, and ↓ comes back. A favourite that a click
+//! on a star adds, or takes away, goes to its place, or away, once the
+//! pointer leaves the star: until then, the star stays under it.
+//!
 //! The letters, the digits, the signs and the space write the filter, in a
 //! text field (ADR 0030) whose caret is always at its end, in a row below
 //! the path, while it has letters: the entries that match it, from the best
@@ -84,11 +100,15 @@
 //! filter when it or its caret change; and the entries when they scroll, or
 //! the search finds more.
 
+mod tools;
+
+use std::borrow::Cow;
 use std::mem;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Rgb;
+use meiga_core::explorer::favorite::{self, Favorite, Favorites};
 use meiga_core::explorer::path::{self, THIS_PC};
 use meiga_core::explorer::{
     Batch, Change, Explorer, Kind, Listing, Progress, Request, Search, Ticket,
@@ -100,8 +120,9 @@ use meiga_core::profile::Refused;
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Ui};
-use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
+use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, Tool, wrap};
 use meiga_core::ui::field::Field;
+use meiga_core::ui::tooltip;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontStyle, Ground};
 use meiga_win::folders::{self, Readings};
@@ -110,6 +131,8 @@ use meiga_win::window::{CaretSettings, MouseSettings, Waker};
 
 use crate::blink;
 use crate::scrollbar::{ScrollBar, Scrolled};
+use crate::tooltip::Tooltip;
+use tools::Look;
 
 /// The number with which a reading or the search wakes the window up: no
 /// tab has it, as theirs start at 1.
@@ -132,8 +155,8 @@ const EMPTY_TEXT: &str = "This folder is empty.";
 const NO_MATCHES_TEXT: &str = "No matching entries.";
 const SEARCHING_TEXT: &str = "Searching…";
 
-/// How many cells go between the name of an entry found below the folder
-/// and its own folder.
+/// How many cells go between the name of an entry found below the folder, or
+/// of a favourite, and its own folder.
 const FOLDER_GAP: usize = 2;
 
 /// The virtual-key codes of the keys of the panel.
@@ -150,6 +173,7 @@ const VK_UP: u16 = 0x26;
 const VK_RIGHT: u16 = 0x27;
 const VK_DOWN: u16 = 0x28;
 const VK_INSERT: u16 = 0x2d;
+const VK_D: u16 = 0x44;
 const VK_H: u16 = 0x48;
 const VK_V: u16 = 0x56;
 const VK_F5: u16 = 0x74;
@@ -318,6 +342,9 @@ enum Pressed {
     ThisPc,
     /// On a part of the path, which goes to its folder if it goes up on it.
     Crumb(usize),
+    /// On a favourite, or on a button, which does what it does, with the
+    /// folder that it had then ([`Open::aim`]), if it goes up on it.
+    Part(Part),
     /// On the scroll bar.
     Strip,
     /// Elsewhere in the panel, where it does nothing.
@@ -331,8 +358,23 @@ struct Open {
     path: String,
     header: Header,
     bar: ScrollBar,
-    /// The entry, This PC or the part of the path that the pointer
-    /// highlights.
+    /// The favourites that the panel shows, and which ones, if they do not all
+    /// fit, which the thumb on their right says.
+    listed: Vec<Favorite>,
+    favorites_scroll: Scroll,
+    favorites_bar: ScrollBar,
+    /// The favourite that the keys are on, if they are not on the entry that
+    /// is selected.
+    chosen: Option<usize>,
+    /// The star that the mouse pressed, or what the pointer was on when the
+    /// window got the focus, until the pointer leaves it: meanwhile, the panel
+    /// shows the favourites of before.
+    held: Option<Part>,
+    /// The folder of the favourite, or of the button, that is pressed: the
+    /// entries under the pointer may change meanwhile.
+    aim: Option<String>,
+    /// The favourite, the entry, the button, This PC or the part of the path
+    /// that the pointer highlights.
     hovered: Option<Part>,
     pressed: Option<Pressed>,
     clicks: Clicks,
@@ -360,15 +402,17 @@ struct Open {
     caret_shown: bool,
     /// Why the panel cannot do what the user asked last, which its note
     /// says, until the next key or click.
-    note: Option<Cannot>,
+    note: Option<Cow<'static, str>>,
 }
 
-/// What the panel takes of Windows: the settings of the mouse, and those of
-/// the caret of the filter.
+/// What the panel takes of Windows: the settings of the mouse, those of the
+/// caret of the filter, and how long the pointer stays on a button before its
+/// tooltip shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub mouse: MouseSettings,
     pub caret: CaretSettings,
+    pub hover: Duration,
 }
 
 /// What a key that the panel took asks of its window.
@@ -393,8 +437,12 @@ pub enum Action {
     Insert(String),
     /// Open a tab with the profile of the tab in this folder, right after
     /// it: Ctrl+Enter on a folder, or in the folder of a file, and
-    /// Ctrl+Shift+Enter in the one that the panel shows.
+    /// Ctrl+Shift+Enter in the one that the panel shows; their buttons; and a
+    /// click on a favourite (subphase 11.1).
     NewTab(String),
+    /// Make this folder a favourite, or take it out of them: its star, and
+    /// Ctrl+D or Ctrl+Shift+D (subphase 11.1). The panel stays open.
+    Star(String),
 }
 
 /// Why the panel cannot do what the user asked, which its note says until
@@ -512,6 +560,8 @@ impl Scrolled for Rows<'_> {
 pub struct ExplorerView {
     explorer: Explorer,
     reader: Box<dyn Reader>,
+    /// The favourite folders, as `config.toml` has them.
+    favorites: Favorites,
     open: Option<Open>,
     /// Which entries the rows show: it stays while the panel is closed.
     scroll: Scroll,
@@ -530,6 +580,9 @@ pub struct ExplorerView {
     /// Whether Backspace emptied the filter and did not go up since: until
     /// it does, it does not go up to the folder above while it repeats.
     spent_back: bool,
+    /// Whether Ctrl+D pressed a star and did not go up since: until it does,
+    /// it does not press it again while it repeats.
+    spent_star: bool,
     /// The ticket of the search below the folder that the reader filters
     /// for the explorer, if any.
     searching: Option<Ticket>,
@@ -539,6 +592,8 @@ pub struct ExplorerView {
     /// What the panel asks of the tab of its folder, until the window takes
     /// it.
     action: Option<Action>,
+    /// The tooltip of the button, or of the favourite, that the pointer is on.
+    tip: Tooltip<Part>,
     /// The areas that changed since the last frame.
     damage: Vec<Rect>,
     /// The cells of a text, where the letters of the filter go in a name,
@@ -558,6 +613,7 @@ impl ExplorerView {
         Self {
             explorer: Explorer::new(false),
             reader,
+            favorites: Favorites::default(),
             open: None,
             scroll: Scroll::default(),
             waiting_since: None,
@@ -565,9 +621,11 @@ impl ExplorerView {
             fresh: false,
             focused: true,
             spent_back: false,
+            spent_star: false,
             searching: None,
             walking: false,
             action: None,
+            tip: Tooltip::new(),
             damage: Vec::new(),
             cells: Vec::new(),
             positions: Vec::new(),
@@ -579,6 +637,7 @@ impl ExplorerView {
     /// The colours of the window are `ui` from now on: the panel, if it is
     /// open, is drawn again.
     pub fn set_ui(&mut self, ui: Ui) {
+        self.tip.set_ui(ui);
         if mem::replace(&mut self.ui, ui) != ui
             && let Some(panel) = self.open.as_ref().map(|open| open.layout.panel())
         {
@@ -590,6 +649,25 @@ impl ExplorerView {
     /// next one on (subphase 8.4).
     pub fn set_ignored(&mut self, ignore: Vec<String>) {
         self.reader.set_ignored(ignore);
+    }
+
+    /// The favourite folders are `favorites` from now on, as `config.toml`
+    /// says. The open panel shows them at once, or, if the mouse pressed a
+    /// star or the window just got the focus, once the pointer leaves what it
+    /// is on; but the stars tell it now.
+    pub fn set_favorites(&mut self, favorites: Favorites) {
+        if self.favorites == favorites {
+            return;
+        }
+        self.favorites = favorites;
+        let Some(open) = &self.open else {
+            return;
+        };
+        let (panel, held) = (open.layout.panel(), open.held.is_some());
+        self.damage(panel);
+        if !held {
+            self.list_favorites();
+        }
     }
 
     pub const fn is_open(&self) -> bool {
@@ -669,12 +747,22 @@ impl ExplorerView {
         self.waiting = false;
         self.waiting_since = self.explorer.reading().map(|_| now);
         self.spent_back = false;
-        let layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
+        self.spent_star = false;
+        let listed = self.favorites.list().to_vec();
+        let layout =
+            Layout::new(area, dpi, cell, ScrollBar::width_at(dpi)).with_favorites(listed.len());
+        self.tip.set_delay(settings.hover);
         self.open = Some(Open {
             layout,
             path: String::new(),
             header: Header::default(),
             bar: ScrollBar::new(dpi, layout.strip()),
+            listed,
+            favorites_scroll: Scroll::default(),
+            favorites_bar: ScrollBar::new(dpi, layout.favorites_strip()),
+            chosen: None,
+            held: None,
+            aim: None,
             hovered: None,
             pressed: None,
             clicks: Clicks::new(),
@@ -706,6 +794,7 @@ impl ExplorerView {
                 self.explorer.set_filter("");
                 self.update_search(false);
                 self.spent_back = false;
+                self.tip.hover(None);
                 self.damage(open.layout.panel());
                 true
             }
@@ -723,6 +812,7 @@ impl ExplorerView {
         };
         let old = open.layout;
         let new = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi))
+            .with_favorites(open.listed.len())
             .with_filter(old.is_filtering())
             .with_note(old.note_lines());
         if new == old {
@@ -731,18 +821,22 @@ impl ExplorerView {
         open.layout = new;
         open.bar.set_dpi(dpi);
         open.bar.set_area(new.strip());
+        open.favorites_bar.set_dpi(dpi);
+        open.favorites_bar.set_area(new.favorites_strip());
         open.thickness = blink::thickness(open.caret, dpi);
         self.damage(old.panel());
         self.damage(new.panel());
         self.update_header();
         self.relayout();
         self.reveal();
+        self.fit_favorites();
         self.update_thumb();
         self.rehover();
     }
 
     /// The settings of Windows are `settings` now.
     pub fn set_settings(&mut self, settings: Settings) {
+        self.tip.set_delay(settings.hover);
         if let Some(open) = &mut self.open {
             open.settings = settings.mouse;
             open.caret = settings.caret;
@@ -757,6 +851,7 @@ impl ExplorerView {
     /// The keys that were down go up in another window.
     pub fn focus(&mut self, focused: bool, now: Instant) {
         self.spent_back = false;
+        self.spent_star = false;
         if focused == self.focused {
             return;
         }
@@ -768,19 +863,20 @@ impl ExplorerView {
         }
     }
 
-    /// A key went down or up, at `now`. The ones that go up only matter for
-    /// the filter: Backspace, which may go up to the folder above again, and
-    /// Alt, which writes the character of the code typed with it on the
-    /// numeric keypad.
+    /// A key went down or up, at `now`. Few of the ones that go up matter:
+    /// Backspace, which may go up to the folder above again; D, which may
+    /// press a star again; and Alt, which writes in the filter the character of
+    /// the code typed with it on the numeric keypad.
     pub fn key(&mut self, event: &KeyEvent, now: Instant) -> Keyed {
         if self.open.is_none() {
             return Keyed::Nothing;
         }
         if !event.down {
-            if event.key == VK_BACK {
-                self.spent_back = false;
-            } else if event.key == VK_MENU && event.character != 0 {
-                self.edit(event, now);
+            match event.key {
+                VK_BACK => self.spent_back = false,
+                VK_D => self.spent_star = false,
+                VK_MENU if event.character != 0 => self.edit(event, now),
+                _ => {}
             }
             return Keyed::Nothing;
         }
@@ -790,6 +886,8 @@ impl ExplorerView {
             event.controls.shift(),
         );
         self.clear_note();
+        self.release_star();
+        self.tip.dismiss();
         // A character that is not of its key goes to the filter: the one of
         // a dead key that does not join with Backspace, Enter, Tab or Esc,
         // which Windows writes with them. The key comes next, with its own
@@ -814,8 +912,8 @@ impl ExplorerView {
                 self.close();
             }
             VK_UP if alt => self.go_up(now),
-            VK_UP => self.select_by(-1),
-            VK_DOWN => self.select_by(1),
+            VK_UP => self.step_up(),
+            VK_DOWN => self.step_down(),
             VK_PRIOR => self.select_by(-page),
             VK_NEXT => self.select_by(page),
             VK_HOME => self.select_with(Explorer::select_first),
@@ -839,6 +937,11 @@ impl ExplorerView {
             VK_BACK if !self.spent_back => self.go_up(now),
             // The one that emptied the filter, while it repeats.
             VK_BACK => {}
+            VK_D if ctrl && !alt => {
+                if !mem::replace(&mut self.spent_star, true) {
+                    self.star_selected(shift);
+                }
+            }
             VK_H if ctrl && !alt => self.toggle_hidden(),
             VK_F5 => self.refresh(now),
             VK_V if ctrl && !alt => return Keyed::Paste,
@@ -873,11 +976,29 @@ impl ExplorerView {
     /// Says in the note, at the bottom of the panel, why it cannot do what
     /// the user asked, until the next key or click.
     pub fn cannot(&mut self, why: Cannot) {
+        self.say(why.text());
+    }
+
+    /// Says `text` in the note, at the bottom of the panel, until the next
+    /// key or click: why it cannot do what the user asked.
+    pub fn say(&mut self, text: impl Into<Cow<'static, str>>) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        open.note = Some(text.into());
+        self.relayout();
+        // Also in the place of another one with as many lines.
+        if let Some(note) = self.open.as_ref().map(|open| open.layout.note()) {
+            self.damage(note);
+        }
+    }
+
+    /// The window got the focus, perhaps with a click, which comes next: the
+    /// favourites that changed meanwhile wait, as after a star, until the
+    /// pointer leaves what it is on.
+    pub fn hold(&mut self) {
         if let Some(open) = &mut self.open {
-            open.note = Some(why);
-            self.relayout();
-            self.reveal();
-            self.update_thumb();
+            open.held = open.held.or(open.hovered);
         }
     }
 
@@ -887,7 +1008,12 @@ impl ExplorerView {
     /// opened, or since it left the window, whose leave the window has to
     /// follow then.
     pub fn moved(&mut self, at: Point, now: Instant) -> bool {
-        let part = self.part_at(at);
+        let mut part = self.part_at(at);
+        let held = self.open.as_ref().and_then(|open| open.held);
+        if held.is_some_and(|held| held != part) {
+            self.release_star();
+            part = self.part_at(at);
+        }
         let len = self.shown_len();
         let Self {
             open: Some(open),
@@ -910,6 +1036,7 @@ impl ExplorerView {
             open.bar.hover(part == Part::Strip);
             let hovered = highlighted(part, open.pressed);
             self.hover(hovered);
+            self.tip.moved();
         }
         self.update_thumb();
         entered
@@ -921,6 +1048,7 @@ impl ExplorerView {
             open.pointer = None;
             open.bar.hover(false);
         }
+        self.release_star();
         self.hover(None);
         self.update_thumb();
     }
@@ -928,15 +1056,20 @@ impl ExplorerView {
     /// `button` went down at `at`, at `now`: outside the panel, it closes
     /// it; in it, it takes the note away, and the left button selects an
     /// entry, and with a double click goes into it if it is a folder, or
-    /// writes its path if it is a file, presses a part of the path, or the
-    /// scroll bar.
+    /// writes its path if it is a file, presses a favourite, a button, a part
+    /// of the path, or the scroll bar. Without the note, the rows may move: for
+    /// the button of one, it goes when the one of the mouse goes up.
     pub fn down(&mut self, button: Button, at: Point, now: Instant) {
         let part = self.part_at(at);
         if part == Part::Outside {
             self.close();
             return;
         }
-        self.clear_note();
+        if button != Button::Left || !matches!(part, Part::EntryTool(..)) {
+            self.clear_note();
+        }
+        self.tip.dismiss();
+        let aim = self.folder_of(part);
         let Some(open) = &mut self.open else {
             return;
         };
@@ -960,6 +1093,13 @@ impl ExplorerView {
                 self.select_with(|explorer| explorer.select(index));
                 Pressed::Entry
             }
+            Part::Favorite(_)
+            | Part::FavoriteTool(..)
+            | Part::HeaderTool(_)
+            | Part::EntryTool(..) => {
+                open.aim = aim;
+                Pressed::Part(part)
+            }
             Part::ThisPc => Pressed::ThisPc,
             Part::Crumb(index) => Pressed::Crumb(index),
             Part::Strip => {
@@ -972,20 +1112,16 @@ impl ExplorerView {
             open.pressed = Some(pressed);
         }
         self.hover(highlighted(part, Some(pressed)));
-        // This PC, or the part of the path, looks pressed now, also if it was
-        // highlighted.
-        match pressed {
-            Pressed::ThisPc => self.damage_part(Part::ThisPc),
-            Pressed::Crumb(index) => self.damage_part(Part::Crumb(index)),
-            _ => {}
-        }
+        // What is pressed looks so now, also if it was highlighted.
+        self.damage_pressed(pressed);
         // A double click may have gone into a folder, without the filter.
         self.relayout();
         self.update_thumb();
     }
 
     /// `button` went up at `at`, at `now`: after a press on This PC or on a
-    /// part of the path, it goes to its folder if it goes up on it.
+    /// part of the path, it goes to its folder if it goes up on it; and after
+    /// one on a favourite, or on a button, it does what it does.
     pub fn up(&mut self, button: Button, at: Point, now: Instant) {
         let part = self.part_at(at);
         let Some(open) = &mut self.open else {
@@ -997,21 +1133,21 @@ impl ExplorerView {
         let Some(pressed) = open.pressed.take() else {
             return;
         };
+        let aim = open.aim.take();
         if pressed == Pressed::Strip {
             open.bar.release();
             open.bar.hover(part == Part::Strip);
         }
+        self.damage_pressed(pressed);
+        if matches!(pressed, Pressed::Part(_)) {
+            self.clear_note();
+        }
         match pressed {
-            Pressed::ThisPc => {
-                self.damage_part(Part::ThisPc);
-                if part == Part::ThisPc {
-                    self.go_to_this_pc(now);
-                }
-            }
-            Pressed::Crumb(index) => {
-                self.damage_part(Part::Crumb(index));
-                if part == Part::Crumb(index) {
-                    self.go_to_crumb(index, now);
+            Pressed::ThisPc if part == Part::ThisPc => self.go_to_this_pc(now),
+            Pressed::Crumb(index) if part == Part::Crumb(index) => self.go_to_crumb(index, now),
+            Pressed::Part(pressed) if part == pressed => {
+                if let Some(folder) = aim {
+                    self.click(part, folder, now);
                 }
             }
             _ => {}
@@ -1026,8 +1162,8 @@ impl ExplorerView {
     }
 
     /// The wheel turned `delta` 120ths of a notch, forward when positive,
-    /// with the pointer at `at`: on the panel, it scrolls its entries, the
-    /// lines that Windows says, or by pages.
+    /// with the pointer at `at`: on the panel, it scrolls its entries, or on
+    /// the favourites, them, the lines that Windows says, or by pages.
     pub fn wheel(&mut self, at: Point, delta: i16, horizontal: bool) {
         let Some(open) = &mut self.open else {
             return;
@@ -1035,7 +1171,14 @@ impl ExplorerView {
         if horizontal || !open.layout.panel().contains_point(at) {
             return;
         }
-        let rows = open.layout.rows();
+        let layout = &open.layout;
+        let favorites = layout.favorites().union(layout.favorites_strip());
+        let on_favorites = favorites.contains_point(at);
+        let rows = if on_favorites {
+            layout.favorite_rows()
+        } else {
+            layout.rows()
+        };
         let lines = match open.settings.wheel_lines {
             Some(lines) => open.wheel_rows.add(delta, lines),
             None => open
@@ -1044,7 +1187,12 @@ impl ExplorerView {
                 .saturating_mul(i32::try_from(rows.max(1)).unwrap_or(i32::MAX)),
         };
         // Forward goes up.
-        self.scroll_by(-isize::try_from(lines).unwrap_or(0));
+        let delta = -isize::try_from(lines).unwrap_or(0);
+        if on_favorites {
+            self.scroll_favorites(|scroll, rows, len| scroll.by(delta, rows, len));
+        } else {
+            self.scroll_by(delta);
+        }
         self.update_thumb();
     }
 
@@ -1055,10 +1203,9 @@ impl ExplorerView {
             return;
         };
         open.bar.release();
-        match open.pressed.take() {
-            Some(Pressed::ThisPc) => self.damage_part(Part::ThisPc),
-            Some(Pressed::Crumb(index)) => self.damage_part(Part::Crumb(index)),
-            _ => {}
+        open.aim = None;
+        if let Some(pressed) = open.pressed.take() {
+            self.damage_pressed(pressed);
         }
         self.rehover();
         self.update_thumb();
@@ -1129,8 +1276,9 @@ impl ExplorerView {
     /// Brings the panel up to date at `now`: its header is made again if the
     /// table of clusters was emptied, it says that it reads a folder once it
     /// waited long enough, the scroll bar goes on by pages while its button
-    /// stays down outside its thumb, the thumb follows the entries, and the
-    /// caret of the filter blinks. Returns when to come back.
+    /// stays down outside its thumb, the thumb follows the entries, the caret
+    /// of the filter blinks, and the tooltip of what the pointer is on shows
+    /// after its pause. Returns when to come back.
     pub fn update(&mut self, now: Instant) -> Option<Instant> {
         let mut next = None;
         // The table of clusters was emptied before this frame: the cells of
@@ -1174,32 +1322,45 @@ impl ExplorerView {
         }
         self.update_thumb();
         let caret = self.update_caret(now);
-        next.into_iter().chain(repeat).chain(caret).min()
+        let tip = self.update_tip(now);
+        next.into_iter().chain(repeat).chain(caret).chain(tip).min()
     }
 
     /// Whether some area changed since the last frame.
     pub fn has_damage(&self) -> bool {
-        !self.damage.is_empty()
+        !self.damage.is_empty() || self.tip.has_damage()
     }
 
     /// Whether a frame has to come: an area changed, or the open panel
-    /// waits for a folder, and the frame says when to tell that it reads it.
+    /// waits for a folder, and the frame says when to tell that it reads it;
+    /// or the pointer came onto what has a tooltip, whose pause the frame
+    /// starts.
     pub fn wants_frame(&self) -> bool {
-        self.has_damage() || (self.is_open() && self.waiting_since.is_some() && !self.waiting)
+        self.has_damage()
+            || (self.is_open() && self.waiting_since.is_some() && !self.waiting)
+            || self.tip.wants_frame()
     }
 
-    /// Gives `damage` the areas that changed since the last frame.
+    /// Gives `damage` the areas that changed since the last frame, also the
+    /// ones of its tooltip, which may go out of the panel.
     pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
         for area in self.damage.drain(..) {
             damage(area);
         }
+        self.tip.take_damage(damage);
     }
 
-    /// Draws the part of the panel that is inside the clip of `canvas`,
-    /// with `font`, if it is open.
+    /// Draws the part of the panel, and of its tooltip, that is inside the
+    /// clip of `canvas`, with `font`, if it is open.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
+        self.draw_panel(canvas, font);
+        self.tip.draw(canvas, font);
+    }
+
+    fn draw_panel(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
         let Self {
             explorer,
+            favorites,
             open,
             scroll,
             waiting,
@@ -1228,14 +1389,16 @@ impl ExplorerView {
             ui.surface,
         );
         canvas.fill(border, ui.border);
-        draw_header(canvas, font, open, cells, ui);
+        draw_favorites(canvas, font, open, favorites, cells, ui);
+        canvas.fill(layout.favorites_line(), ui.line);
+        draw_header(canvas, font, open, favorites, cells, ui);
         canvas.fill(layout.line(), ui.line);
         if layout.is_filtering() {
             draw_filter(canvas, font, open, cells, ui);
             canvas.fill(layout.filter_line(), ui.line);
         }
-        if let Some(why) = open.note {
-            draw_note(canvas, font, layout, why, cells, ui);
+        if let Some(note) = &open.note {
+            draw_note(canvas, font, layout, note, cells, ui);
         }
         let message = if *waiting {
             Some(READING_TEXT)
@@ -1260,7 +1423,6 @@ impl ExplorerView {
             draw_message(canvas, font, layout, message, cells, ui);
         } else {
             let this_pc = explorer.folder() == Some(THIS_PC);
-            let columns = layout.name_columns();
             for place in 0..layout.drawn_rows() {
                 let index = scroll.top() + place;
                 let row = layout.row(place).intersection(layout.list());
@@ -1274,24 +1436,42 @@ impl ExplorerView {
                 let Some(entry) = explorer.get(index) else {
                     break;
                 };
-                let background = if explorer.selected() == Some(index) {
+                let selected = explorer.selected() == Some(index) && open.chosen.is_none();
+                let hovered = matches!(
+                    open.hovered,
+                    Some(Part::Entry(at) | Part::EntryTool(at, _)) if at == index
+                );
+                let background = if selected {
                     ui.selected
-                } else if open.hovered == Some(Part::Entry(index)) {
+                } else if hovered {
                     ui.highlight
                 } else {
                     ui.surface
                 };
+                let has_tools = has_tools(entry.kind);
+                let path = has_tools.then(|| explorer.path_of(index)).flatten();
+                let starred = path.is_some_and(|path| favorites.has(&path));
+                let tools = has_tools && (selected || hovered);
                 let mut canvas = canvas.clipped(row);
                 canvas.fill(row, background);
+                let row = layout.row(place);
                 draw_icon(
                     &mut canvas,
-                    layout.icon(place),
+                    layout.icon(row),
                     entry.kind,
                     this_pc,
                     background,
                     ui,
                 );
-                let room = layout.name(place);
+                for tool in [Tool::Star, Tool::Open] {
+                    if tools || starred && tool == Tool::Star {
+                        let look = open.look(Part::EntryTool(index, tool), starred);
+                        let square = layout.tool(row, tool);
+                        tools::draw(&mut canvas, square, tool, look, background, ui);
+                    }
+                }
+                let room = layout.name(row, tools || starred);
+                let columns = layout.columns(room.width());
                 text::fit(entry.name, columns, cells);
                 // The cells of the letters that match the filter: all but
                 // the ellipsis of a name that does not fit.
@@ -1318,19 +1498,8 @@ impl ExplorerView {
                     [color, highlight],
                     background,
                 );
-                // The folder of an entry found below, dimmer, after its name:
-                // as much of its end as fits, the part nearest to it.
-                let used = cells.len() + FOLDER_GAP;
-                if !entry.folder.is_empty() && used < columns {
-                    text::fit_end(entry.folder, columns - used, cells);
-                    let left = i64::from(room.left) + used as i64 * i64::from(layout.cell().width);
-                    let folder = Rect {
-                        left: i32::try_from(left).unwrap_or(room.right),
-                        ..room
-                    };
-                    let color = ui.dim(ui.text);
-                    draw_text(&mut canvas, font, folder, cells, color, background);
-                }
+                let folder = entry.folder;
+                draw_folder(&mut canvas, font, room, folder, cells, background, ui);
             }
         }
         open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
@@ -1364,13 +1533,63 @@ impl ExplorerView {
         isize::try_from(rows.saturating_sub(1).max(1)).unwrap_or(1)
     }
 
-    /// What is at `at`, in the window.
+    /// What is at `at`, in the window: only the folders have buttons.
     fn part_at(&self, at: Point) -> Part {
         let Some(open) = &self.open else {
             return Part::Outside;
         };
-        open.layout
-            .part_at(at, &open.header, self.scroll.top(), self.shown_len())
+        let favorite = open.favorites_scroll.top();
+        let (top, len) = (self.scroll.top(), self.shown_len());
+        let part = open.layout.part_at(at, &open.header, favorite, top, len);
+        let has_tools = |index| {
+            let entry = self.explorer.get(index);
+            entry.is_some_and(|entry| has_tools(entry.kind))
+        };
+        match part {
+            Part::EntryTool(index, _) if !has_tools(index) => Part::Entry(index),
+            _ => part,
+        }
+    }
+
+    /// The folder of `part`, a favourite or a button: for the ones of the
+    /// header, the one of the path that it shows.
+    fn folder_of(&self, part: Part) -> Option<String> {
+        let open = self.open.as_ref()?;
+        match part {
+            Part::Favorite(index) | Part::FavoriteTool(index, _) => {
+                let favorite = open.listed.get(index)?;
+                Some(favorite.path().to_owned())
+            }
+            Part::HeaderTool(_) => Some(open.path.clone()),
+            Part::EntryTool(index, _) => self.explorer.path_of(index),
+            _ => None,
+        }
+    }
+
+    /// Where `part` goes in the window, if it is one that the pointer
+    /// highlights: a favourite, an entry, or one of their buttons, what shows
+    /// of its row; and a button of the header, This PC or a part of the path,
+    /// its highlight.
+    fn area_of(&self, part: Part) -> Option<Rect> {
+        let open = self.open.as_ref()?;
+        let layout = &open.layout;
+        match part {
+            Part::Favorite(index) | Part::FavoriteTool(index, _) => {
+                let place = index.checked_sub(open.favorites_scroll.top())?;
+                Some(layout.favorite_row(place).intersection(layout.favorites()))
+            }
+            Part::Entry(index) | Part::EntryTool(index, _) => {
+                let place = index.checked_sub(self.scroll.top())?;
+                Some(layout.row(place).intersection(layout.list()))
+            }
+            Part::HeaderTool(tool) => Some(layout.tool(layout.header(), tool)),
+            Part::ThisPc => Some(layout.this_pc_highlight()),
+            Part::Crumb(index) => {
+                let crumb = open.header.crumbs.get(index)?;
+                Some(layout.crumb(crumb))
+            }
+            Part::Strip | Part::Panel | Part::Outside => None,
+        }
     }
 
     /// Asks `reader` for the folder of `request`, at `now`: the panel says
@@ -1382,6 +1601,8 @@ impl ExplorerView {
     fn read(&mut self, request: Request, now: Instant) {
         self.waiting_since.get_or_insert(now);
         self.reader.read(request);
+        // The keys go to the entries of the folder.
+        self.choose(None);
         self.update_search(false);
         self.update_header();
     }
@@ -1435,7 +1656,8 @@ impl ExplorerView {
     }
 
     /// The thumb of the scroll bar follows the entries, and how it looks
-    /// the pointer: it is drawn again if it changed.
+    /// the pointer: it is drawn again if it changed; and so is the one of the
+    /// favourites, which only says which ones show.
     fn update_thumb(&mut self) {
         let len = self.shown_len();
         let Self {
@@ -1455,11 +1677,262 @@ impl ExplorerView {
         {
             push_damage(damage, area);
         }
+        let favorites = Rows {
+            scroll: &mut open.favorites_scroll,
+            rows: open.layout.favorite_rows(),
+            len: open.listed.len(),
+        };
+        let (history, rows) = (favorites.history(), favorites.rows());
+        if let Some(area) = open.favorites_bar.update(history, rows) {
+            push_damage(damage, area);
+        }
     }
 
     /// Moves the selection `delta` entries down, or up.
     fn select_by(&mut self, delta: isize) {
         self.select_with(|explorer| explorer.select_by(delta));
+    }
+
+    /// ↑: the entry above the one that is selected or, from the first one, or
+    /// without entries, the last favourite; and from a favourite, the one
+    /// above it, if there is one.
+    fn step_up(&mut self) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let last = match open.layout.favorite_rows() {
+            0 => None,
+            _ => open.listed.len().checked_sub(1),
+        };
+        let first = self.hides_entries() || self.explorer.selected().is_none_or(|at| at == 0);
+        match open.chosen {
+            Some(index) => self.choose(Some(index.saturating_sub(1))),
+            None if first && last.is_some() => self.choose(last),
+            None => self.select_by(-1),
+        }
+    }
+
+    /// ↓: the entry below the one that is selected; and from a favourite, the
+    /// one below it or, from the last one, the entry that is selected.
+    fn step_down(&mut self) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let Some(index) = open.chosen else {
+            return self.select_by(1);
+        };
+        let next = Some(index + 1).filter(|&next| next < open.listed.len());
+        self.choose(next);
+        if next.is_none() {
+            // The wheel may have taken it out of view.
+            self.reveal();
+        }
+    }
+
+    /// The keys are on `favorite` from now on, which comes into view, or with
+    /// none, on the entry that is selected: the rows that change are drawn
+    /// again.
+    fn choose(&mut self, favorite: Option<usize>) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let old = mem::replace(&mut open.chosen, favorite);
+        if old == favorite {
+            return;
+        }
+        for index in [old, favorite].into_iter().flatten() {
+            self.damage_part(Part::Favorite(index));
+        }
+        if let (None, Some(_)) | (Some(_), None) = (old, favorite)
+            && let Some(selected) = self.explorer.selected()
+        {
+            self.damage_part(Part::Entry(selected));
+        }
+        if let Some(index) = favorite {
+            self.scroll_favorites(|scroll, rows, len| scroll.reveal(index, rows, len));
+        }
+    }
+
+    /// The path of the favourite that the keys are on, if they are on one.
+    fn chosen_path(&self) -> Option<String> {
+        let open = self.open.as_ref()?;
+        let favorite = open.listed.get(open.chosen?)?;
+        Some(favorite.path().to_owned())
+    }
+
+    /// Scrolls the favourites with `scroll`, which gets how many rows they
+    /// have and how many of them there are: the pointer highlights the one that
+    /// comes under it.
+    fn scroll_favorites(&mut self, scroll: impl FnOnce(&mut Scroll, usize, usize) -> bool) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let (rows, len) = (open.layout.favorite_rows(), open.listed.len());
+        if scroll(&mut open.favorites_scroll, rows, len) {
+            let favorites = open.layout.favorites();
+            self.damage(favorites);
+            self.rehover();
+        }
+    }
+
+    /// The pointer left the star that the mouse pressed, or what it was on
+    /// when the window got the focus, or a key went down: the panel shows the
+    /// favourites that there are now.
+    fn release_star(&mut self) {
+        if self.open.as_ref().is_some_and(|open| open.held.is_some()) {
+            self.list_favorites();
+        }
+    }
+
+    /// The panel shows the favourites that there are now. If the keys were on
+    /// one, they stay on it or, if it is not there any more, in its place.
+    fn list_favorites(&mut self) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        open.held = None;
+        let new = self.favorites.list();
+        if open.listed == new {
+            return;
+        }
+        let old = mem::replace(&mut open.listed, new.to_vec());
+        open.chosen = open.chosen.and_then(|index| {
+            let path = old.get(index)?.path();
+            let place = new.iter().position(|favorite| favorite.path() == path);
+            place.or(Some(index.min(new.len().checked_sub(1)?)))
+        });
+        let panel = open.layout.panel();
+        self.damage(panel);
+        self.relayout();
+        self.fit_favorites();
+        self.update_thumb();
+        self.rehover();
+    }
+
+    /// The favourites fill their rows, after they or the panel changed, with
+    /// the one that the keys are on in view; in a panel without room for any,
+    /// the keys go back to the entries.
+    fn fit_favorites(&mut self) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let chosen = open.chosen;
+        if open.layout.favorite_rows() == 0 {
+            self.choose(None);
+        }
+        self.scroll_favorites(|scroll, rows, len| match chosen {
+            Some(index) => scroll.reveal(index, rows, len),
+            None => scroll.set(scroll.top(), rows, len),
+        });
+    }
+
+    /// The tooltip of what the pointer is on shows at `now`, if its pause
+    /// ended; or if it shows, it says what there is under the pointer now.
+    /// Returns when to come back, if it waits.
+    fn update_tip(&mut self, now: Instant) -> Option<Instant> {
+        let content = self.tip_of(self.tip.part()?);
+        if self.tip.is_shown() {
+            self.tip.refresh(|_| content);
+            return None;
+        }
+        self.tip.tick(now, |_| content)
+    }
+
+    /// What the tooltip of `part` says, and where it goes: next to the button,
+    /// or to the row of a favourite, which opens a tab in its folder.
+    fn tip_of(&self, part: Part) -> Option<(String, tooltip::Layout)> {
+        let layout = &self.open.as_ref()?.layout;
+        let (area, folder) = (self.area_of(part)?, self.folder_of(part)?);
+        let (at, text) = match part {
+            Part::Favorite(_) => (layout.name(area, true), format!("New tab in {folder}")),
+            _ => {
+                let text = tools::tip(part, self.favorites.has(&folder))?;
+                let at = match part {
+                    Part::FavoriteTool(_, tool) | Part::EntryTool(_, tool) => {
+                        layout.tool(area, tool)
+                    }
+                    _ => area,
+                };
+                (at, text.to_owned())
+            }
+        };
+        let (columns, dpi, cell) = (text::width(&text), layout.dpi(), layout.cell());
+        let tip = tooltip::Layout::near(columns, 1, dpi, cell, at, layout.area());
+        Some((text, tip))
+    }
+
+    /// Does what a click on `part`, a favourite or a button, does with its
+    /// folder, `folder`, at `now`: a favourite, and the button with a prompt,
+    /// open a tab there; a star makes it a favourite, or takes it out of them;
+    /// and the other button goes there.
+    fn click(&mut self, part: Part, folder: String, now: Instant) {
+        match part {
+            Part::Favorite(_) | Part::HeaderTool(Tool::Open) | Part::EntryTool(_, Tool::Open) => {
+                self.action = Some(Action::NewTab(folder))
+            }
+            Part::HeaderTool(Tool::Star)
+            | Part::EntryTool(_, Tool::Star)
+            | Part::FavoriteTool(_, Tool::Star) => {
+                self.star(folder);
+                if let Some(open) = &mut self.open {
+                    open.held = Some(part);
+                }
+            }
+            Part::FavoriteTool(_, Tool::Enter) => self.go_to(&folder, now),
+            _ => {}
+        }
+    }
+
+    /// Asks the window to make `folder` a favourite, or to take it out of
+    /// them. The note says it if it cannot be one: a folder that a shell gave
+    /// may have a character that no path has.
+    fn star(&mut self, folder: String) {
+        if favorite::is_path(&folder) {
+            self.action = Some(Action::Star(folder));
+        } else {
+            self.cannot(Cannot::Name);
+        }
+    }
+
+    /// Ctrl+D: the star of the folder where Ctrl+Enter opens a tab; or with
+    /// `shown`, Ctrl+Shift+D, the one of the folder that the panel shows.
+    fn star_selected(&mut self, shown: bool) {
+        match self.folder_for_keys(shown) {
+            Some(Ok(folder)) => self.star(folder),
+            Some(Err(why)) => self.cannot(why),
+            None => {}
+        }
+    }
+
+    /// The folder where Ctrl+Enter opens a tab, and whose star Ctrl+D presses:
+    /// the favourite that the keys are on, or the entry that is selected, or
+    /// for a file, its folder; or with `shown`, as with Shift, the one that
+    /// the panel shows, also one that it could not read. This PC is not a
+    /// folder, and the path of a name that is not valid UTF-16 cannot be
+    /// written. None while the panel shows no entries, as while it reads a
+    /// folder, which is not sure yet, but for a favourite.
+    fn folder_for_keys(&self, shown: bool) -> Option<Result<String, Cannot>> {
+        if !shown && let Some(folder) = self.chosen_path() {
+            return Some(Ok(folder));
+        }
+        if self.hides_entries() {
+            return None;
+        }
+        if shown {
+            return Some(match self.explorer.folder()? {
+                THIS_PC => Err(Cannot::ThisPc),
+                folder => Ok(folder.to_owned()),
+            });
+        }
+        let entry = self.explorer.selected_entry()?;
+        let Some(path) = self.explorer.selected_path() else {
+            return Some(Err(Cannot::Name));
+        };
+        if entry.kind.folder {
+            return Some(Ok(path));
+        }
+        let (parent, _) = path::parent(&path)?;
+        Some(Ok(parent.to_owned()))
     }
 
     /// Gives `event` to the field of the filter, at `now`.
@@ -1488,6 +1961,11 @@ impl ExplorerView {
         open.since = now;
         push_damage(&mut self.damage, open.layout.filter());
         if changes.text {
+            // The keys go to the best entry.
+            self.choose(None);
+            let Some(open) = &self.open else {
+                return;
+            };
             if self.explorer.set_filter(open.field.text()) {
                 push_damage(&mut self.damage, open.layout.list());
                 self.reveal();
@@ -1496,6 +1974,7 @@ impl ExplorerView {
         }
         self.relayout();
         self.update_thumb();
+        self.rehover();
     }
 
     /// Brings the row of the filter, and the note, up to date: the field
@@ -1504,8 +1983,11 @@ impl ExplorerView {
     /// rows of the entries below it; and it says how many entries match the
     /// filter, if the ones that it shows passed it, with `…` while the
     /// search below the folder goes on, and `+` if a limit stopped it. The
-    /// note, at the bottom, has the lines of its text.
+    /// note, at the bottom, has the lines of its text, and the favourites, at
+    /// the top, a row each. If the rows of the entries change, the selected one
+    /// stays in view, unless the wheel or the scroll bar took it out of it.
     fn relayout(&mut self) {
+        let in_view = self.is_selected_in_view();
         let Some(open) = &mut self.open else {
             return;
         };
@@ -1513,15 +1995,20 @@ impl ExplorerView {
             open.field.set_text(self.explorer.filter());
         }
         let filtering = !open.field.text().is_empty();
-        let note_lines = open.note.map_or(0, |why| {
-            wrap(why.text(), open.layout.note_columns()).len().max(1)
+        let note_lines = open.note.as_deref().map_or(0, |note| {
+            wrap(note, open.layout.note_columns()).len().max(1)
         });
-        let moved =
-            open.layout.is_filtering() != filtering || open.layout.note_lines() != note_lines;
+        let layout = open
+            .layout
+            .with_favorites(open.listed.len())
+            .with_filter(filtering)
+            .with_note(note_lines);
+        let moved = layout != open.layout;
         if moved {
-            open.layout = open.layout.with_filter(filtering).with_note(note_lines);
-            open.bar.set_area(open.layout.strip());
-            push_damage(&mut self.damage, open.layout.panel());
+            open.layout = layout;
+            open.bar.set_area(layout.strip());
+            open.favorites_bar.set_area(layout.favorites_strip());
+            push_damage(&mut self.damage, layout.panel());
         }
         // While it searches below the folder, the count goes on; and a limit
         // may have left out more.
@@ -1551,10 +2038,22 @@ impl ExplorerView {
             push_damage(&mut self.damage, open.layout.filter());
         }
         if moved {
-            self.reveal();
+            if in_view {
+                self.reveal();
+            } else {
+                self.scroll_by(0);
+            }
             self.update_thumb();
             self.rehover();
         }
+    }
+
+    /// Whether the selected entry is in a whole row.
+    fn is_selected_in_view(&self) -> bool {
+        let rows = self.open.as_ref().map_or(0, |open| open.layout.rows());
+        let shown = self.scroll.top()..self.scroll.top() + rows;
+        let selected = self.explorer.selected();
+        selected.is_some_and(|selected| shown.contains(&selected))
     }
 
     /// The caret of the filter blinks at `now`, while the filter has
@@ -1583,6 +2082,8 @@ impl ExplorerView {
         if self.hides_entries() {
             return;
         }
+        // From a favourite, the keys come back to the entries.
+        self.choose(None);
         let old = self.explorer.selected();
         if select(&mut self.explorer) {
             let new = self.explorer.selected();
@@ -1593,9 +2094,14 @@ impl ExplorerView {
         }
     }
 
-    /// Goes into the folder that is selected, unless the panel shows no
-    /// entries: it would be one that it does not show.
+    /// Goes to the favourite that the keys are on, or into the folder that is
+    /// selected, unless the panel shows no entries: it would be one that it
+    /// does not show.
     fn enter(&mut self, now: Instant) {
+        if let Some(folder) = self.chosen_path() {
+            self.go_to(&folder, now);
+            return;
+        }
         if self.hides_entries() {
             return;
         }
@@ -1604,59 +2110,37 @@ impl ExplorerView {
         }
     }
 
-    /// Asks the tab of the folder for what Enter does (subphase 5.5), unless
-    /// the panel shows no entries, while it reads a folder, which is not
-    /// sure yet: with Shift, on the folder that the panel shows, also one
-    /// that it could not read, and otherwise on the entry that is selected.
-    /// On a folder, it takes the shell of the tab there, and on a file it
-    /// writes its path at its prompt; with Ctrl, it opens a tab in the
-    /// folder, or in the one of the file. This PC is not a folder, and the
-    /// path of a name that is not valid UTF-16 cannot be written: the note
-    /// says it.
+    /// Asks the tab of the folder for what Enter does (subphase 5.5), on the
+    /// folder that the keys are on or, with Shift, on the one that the panel
+    /// shows ([`Self::folder_for_keys`]): it takes the shell of the tab there
+    /// or, with Ctrl, opens a tab there; and on a file, it writes its path at
+    /// the prompt or, with Ctrl, opens a tab in its folder. If it cannot, the
+    /// note says why.
     fn accept(&mut self, new_tab: bool, shown: bool) {
-        if self.hides_entries() {
-            return;
-        }
-        let action = if shown {
-            match self.explorer.folder() {
+        let action = match self.folder_for_keys(shown) {
+            None => return,
+            Some(Err(why)) => return self.cannot(why),
+            Some(Ok(folder)) if new_tab => Action::NewTab(folder),
+            Some(Ok(folder)) if shown || !self.is_on_file() => Action::GoTo(folder),
+            Some(Ok(_)) => match self.explorer.selected_path() {
+                Some(path) => Action::Insert(path),
                 None => return,
-                Some(THIS_PC) => return self.cannot(Cannot::ThisPc),
-                Some(folder) if new_tab => Action::NewTab(folder.to_owned()),
-                Some(folder) => Action::GoTo(folder.to_owned()),
-            }
-        } else {
-            let Some(folder) = self
-                .explorer
-                .selected_entry()
-                .map(|entry| entry.kind.folder)
-            else {
-                return;
-            };
-            let Some(path) = self.explorer.selected_path() else {
-                return self.cannot(Cannot::Name);
-            };
-            match (folder, new_tab) {
-                (true, false) => Action::GoTo(path),
-                (true, true) => Action::NewTab(path),
-                (false, false) => Action::Insert(path),
-                (false, true) => match path::parent(&path) {
-                    Some((parent, _)) => Action::NewTab(parent.to_owned()),
-                    None => return,
-                },
-            }
+            },
         };
         self.action = Some(action);
+    }
+
+    /// Whether the keys are on a file, and not on a favourite nor a folder.
+    fn is_on_file(&self) -> bool {
+        let entry = self.explorer.selected_entry();
+        self.chosen_path().is_none() && entry.is_some_and(|entry| !entry.kind.folder)
     }
 
     /// What a double click does on the entry that is selected, as in the
     /// Explorer: it goes into a folder, as →, and writes the path of a file
     /// at the prompt, as Enter.
     fn open_entry(&mut self, now: Instant) {
-        let file = self
-            .explorer
-            .selected_entry()
-            .is_some_and(|entry| !entry.kind.folder);
-        if file {
+        if self.is_on_file() {
             self.accept(false, false);
         } else {
             self.enter(now);
@@ -1685,6 +2169,12 @@ impl ExplorerView {
         if let Some(request) = self.explorer.refresh() {
             self.read(request, now);
         }
+    }
+
+    /// Goes to `folder`, the one of a favourite.
+    fn go_to(&mut self, folder: &str, now: Instant) {
+        let request = self.explorer.open(folder);
+        self.read(request, now);
     }
 
     /// Goes to This PC, selecting there the drive where it was.
@@ -1732,6 +2222,7 @@ impl ExplorerView {
             let list = open.layout.list();
             self.damage(list);
             self.reveal();
+            self.rehover();
         }
     }
 
@@ -1834,9 +2325,13 @@ impl ExplorerView {
         self.hover(hovered);
     }
 
-    /// The pointer highlights `hovered` now, an entry or a part of the
-    /// path, or nothing: both are drawn again.
+    /// The pointer highlights `hovered` now, as an entry or a part of the
+    /// path, or nothing: both are drawn again. Its tooltip, if it has one,
+    /// waits for the pause of the pointer.
     fn hover(&mut self, hovered: Option<Part>) {
+        let has_tip =
+            |part: &Part| matches!(part, Part::Favorite(_)) || tools::tip(*part, false).is_some();
+        self.tip.hover(hovered.filter(has_tip));
         let Some(open) = &mut self.open else {
             return;
         };
@@ -1848,30 +2343,23 @@ impl ExplorerView {
         }
     }
 
-    /// The row of an entry, or the highlight of a part of the path, changed:
-    /// the next frame draws it, if it is in view.
+    /// The row of a favourite or of an entry, a button of the header, or the
+    /// highlight of a part of the path, changed: the next frame draws it, if
+    /// it is in view.
     fn damage_part(&mut self, part: Part) {
-        let Some(open) = &self.open else {
-            return;
-        };
-        let area = match part {
-            Part::Entry(index) => {
-                let Some(place) = index.checked_sub(self.scroll.top()) else {
-                    return;
-                };
-                if place >= open.layout.drawn_rows() {
-                    return;
-                }
-                open.layout.row(place).intersection(open.layout.list())
-            }
-            Part::ThisPc => open.layout.this_pc_highlight(),
-            Part::Crumb(index) => match open.header.crumbs.get(index) {
-                Some(crumb) => open.layout.crumb(crumb),
-                None => return,
-            },
-            _ => return,
-        };
-        self.damage(area);
+        if let Some(area) = self.area_of(part) {
+            self.damage(area);
+        }
+    }
+
+    /// What `pressed` says looks pressed from now on, or no longer.
+    fn damage_pressed(&mut self, pressed: Pressed) {
+        match pressed {
+            Pressed::ThisPc => self.damage_part(Part::ThisPc),
+            Pressed::Crumb(index) => self.damage_part(Part::Crumb(index)),
+            Pressed::Part(part) => self.damage_part(part),
+            Pressed::Entry | Pressed::Strip | Pressed::Panel => {}
+        }
     }
 
     /// `area` changed: the next frame draws it, unless it draws an area
@@ -1887,17 +2375,38 @@ impl Drop for ExplorerView {
     }
 }
 
-/// What the pointer on `part` highlights while `pressed` is down: an entry,
-/// This PC or a part of the path while no button is down; and while one is,
-/// only This PC or the part of the path that it pressed, which looks so only
-/// while the pointer is on it, as the buttons of the bar.
-fn highlighted(part: Part, pressed: Option<Pressed>) -> Option<Part> {
-    match (part, pressed) {
-        (Part::Entry(_) | Part::ThisPc | Part::Crumb(_), None)
-        | (Part::ThisPc, Some(Pressed::ThisPc)) => Some(part),
-        (Part::Crumb(index), Some(Pressed::Crumb(pressed))) if index == pressed => Some(part),
-        _ => None,
+impl Open {
+    /// How the button of `part` looks, whose folder is a favourite if
+    /// `starred`.
+    fn look(&self, part: Part, starred: bool) -> Look {
+        let hovered = self.hovered == Some(part);
+        Look {
+            hovered,
+            pressed: hovered && self.pressed == Some(Pressed::Part(part)),
+            starred,
+        }
     }
+}
+
+/// Whether an entry of `kind` has buttons: if it is a folder whose path can be
+/// written.
+const fn has_tools(kind: Kind) -> bool {
+    kind.folder && !kind.lossy
+}
+
+/// What the pointer on `part` highlights while `pressed` is down: a favourite,
+/// an entry, a button, This PC or a part of the path while no button of the
+/// mouse is down; and while one is, only what it pressed, unless it is an
+/// entry, and only while the pointer is on it, as the buttons of the bar.
+fn highlighted(part: Part, pressed: Option<Pressed>) -> Option<Part> {
+    let highlights = match pressed {
+        None => !matches!(part, Part::Strip | Part::Panel | Part::Outside),
+        Some(Pressed::ThisPc) => part == Part::ThisPc,
+        Some(Pressed::Crumb(index)) => part == Part::Crumb(index),
+        Some(Pressed::Part(pressed)) => part == pressed,
+        Some(Pressed::Entry | Pressed::Strip | Pressed::Panel) => false,
+    };
+    highlights.then_some(part)
 }
 
 /// Adds `area` to `damage`, unless an area there has it already, without
@@ -1910,16 +2419,114 @@ pub(crate) fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
     damage.push(area);
 }
 
-/// Draws the header of `open`: This PC, and the path, with This PC or the
-/// part of the path that the pointer highlights or presses.
-fn draw_header(
+/// Draws the favourites that `open` shows: each one as an entry, with the
+/// folder that has it after its name, dimmer, and its star, which is full
+/// while it is one of `favorites`; and in the row under the pointer, or that
+/// the keys are on, the button that goes to it.
+fn draw_favorites(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
     open: &Open,
+    favorites: &Favorites,
     cells: &mut Vec<CellChar>,
     ui: &Ui,
 ) {
     let layout = &open.layout;
+    let first = open.favorites_scroll.top();
+    let shown = open.listed.iter().enumerate().skip(first);
+    for (place, (index, favorite)) in shown.take(layout.favorite_rows()).enumerate() {
+        let row = layout.favorite_row(place);
+        if !canvas.clip().intersects(row) {
+            continue;
+        }
+        let hovered = matches!(
+            open.hovered,
+            Some(Part::Favorite(at) | Part::FavoriteTool(at, _)) if at == index
+        );
+        let chosen = open.chosen == Some(index);
+        let background = if open.look(Part::Favorite(index), false).pressed {
+            ui.pressed
+        } else if chosen {
+            ui.selected
+        } else if hovered {
+            ui.highlight
+        } else {
+            ui.surface
+        };
+        let mut canvas = canvas.clipped(row);
+        canvas.fill(row, background);
+        let kind = Kind {
+            folder: true,
+            ..Kind::default()
+        };
+        let drive = path::is_root(favorite.path());
+        draw_icon(&mut canvas, layout.icon(row), kind, drive, background, ui);
+        for tool in [Tool::Star, Tool::Enter] {
+            if tool == Tool::Star || chosen || hovered {
+                let starred = favorites.has(favorite.path());
+                let look = open.look(Part::FavoriteTool(index, tool), starred);
+                let square = layout.tool(row, tool);
+                tools::draw(&mut canvas, square, tool, look, background, ui);
+            }
+        }
+        let room = layout.name(row, true);
+        text::fit(favorite.name(), layout.columns(room.width()), cells);
+        draw_text(&mut canvas, font, room, cells, ui.text, background);
+        let folder = favorite.parent();
+        draw_folder(&mut canvas, font, room, folder, cells, background, ui);
+    }
+    open.favorites_bar
+        .draw(canvas, Ground::Flat(ui.surface), ui);
+}
+
+/// Draws `folder`, the one of an entry found below or of a favourite, dimmer,
+/// after its name, whose cells `cells` has, in `room`: as much of its end as
+/// fits, the part nearest to it.
+fn draw_folder(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    room: Rect,
+    folder: &str,
+    cells: &mut Vec<CellChar>,
+    background: Rgb,
+    ui: &Ui,
+) {
+    let width = font.cell().width;
+    let columns = room.width().checked_div(width).unwrap_or(0) as usize;
+    let used = cells.len() + FOLDER_GAP;
+    if folder.is_empty() || used >= columns {
+        return;
+    }
+    text::fit_end(folder, columns - used, cells);
+    let left = i64::from(room.left) + used as i64 * i64::from(width);
+    let room = Rect {
+        left: i32::try_from(left).unwrap_or(room.right),
+        ..room
+    };
+    draw_text(canvas, font, room, cells, ui.dim(ui.text), background);
+}
+
+/// Draws the header of `open`: This PC, the path, with This PC or the part of
+/// the path that the pointer highlights or presses, and its buttons, with the
+/// star full if the folder is one of `favorites`; but This PC, which is not a
+/// folder, has none.
+fn draw_header(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    open: &Open,
+    favorites: &Favorites,
+    cells: &mut Vec<CellChar>,
+    ui: &Ui,
+) {
+    let layout = &open.layout;
+    if open.header.this_pc {
+        let starred = favorites.has(&open.path);
+        for tool in [Tool::Star, Tool::Open] {
+            let look = open.look(Part::HeaderTool(tool), starred);
+            let square = layout.tool(layout.header(), tool);
+            tools::draw(canvas, square, tool, look, ui.surface, ui);
+        }
+    }
     let this_pc = match (open.hovered, open.pressed) {
         (Some(Part::ThisPc), Some(Pressed::ThisPc)) => ui.pressed,
         (Some(Part::ThisPc), None) => ui.highlight,
@@ -1968,8 +2575,9 @@ fn draw_message(
     cells: &mut Vec<CellChar>,
     ui: &Ui,
 ) {
-    let left = layout.icon(0).left;
-    let right = layout.name(0).right;
+    let first = layout.row(0);
+    let left = layout.icon(first).left;
+    let right = layout.name(first, false).right;
     let columns = ((right - left).max(0) as u32 / layout.cell().width.max(1)) as usize;
     for (place, line) in wrap(message, columns).into_iter().enumerate() {
         let row = layout.row(place);
@@ -1983,21 +2591,18 @@ fn draw_message(
     }
 }
 
-/// Draws the note of the panel, `why`, at its bottom, below its line, in
-/// as many lines as it needs.
+/// Draws the note of the panel, which says `note`, at its bottom, below its
+/// line, in as many lines as it needs.
 fn draw_note(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
     layout: &Layout,
-    why: Cannot,
+    note: &str,
     cells: &mut Vec<CellChar>,
     ui: &Ui,
 ) {
     canvas.fill(layout.note_line(), ui.line);
-    for (place, line) in wrap(why.text(), layout.note_columns())
-        .into_iter()
-        .enumerate()
-    {
+    for (place, line) in wrap(note, layout.note_columns()).into_iter().enumerate() {
         let room = layout.note_text(place).intersection(layout.note());
         cells.clear();
         cells.extend(text::cells(line));

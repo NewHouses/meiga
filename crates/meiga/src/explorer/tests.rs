@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
+use meiga_core::environment::Environment;
 use meiga_core::explorer::Found;
 use meiga_core::input::ControlKeys;
 use meiga_core::mouse::ClickSettings;
@@ -202,8 +203,12 @@ fn settings() -> Settings {
             timeout: Duration::from_secs(5),
             width: 1,
         },
+        hover: HOVER,
     }
 }
+
+/// How long the pointer stays on a button before its tooltip shows.
+const HOVER: Duration = Duration::from_millis(400);
 
 /// How long the caret of the filter stays shown, and then hidden.
 const BLINK: Duration = Duration::from_millis(500);
@@ -249,6 +254,12 @@ fn selected_name(view: &ExplorerView) -> Option<&str> {
 /// The path that the header shows.
 fn header(view: &ExplorerView) -> Option<&str> {
     view.open.as_ref().map(|open| open.path.as_str())
+}
+
+/// How many cells the name of an entry without buttons has.
+fn name_columns(view: &ExplorerView) -> usize {
+    let layout = view.open.as_ref().unwrap().layout;
+    layout.columns(layout.name(layout.row(0), false).width())
 }
 
 /// `count` files, from `f0`.
@@ -909,7 +920,7 @@ fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
 fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     let start = Instant::now();
     let at = |ms| start + Duration::from_millis(ms);
-    let long = "a-very-long-folder-name-x";
+    let long = "a-very-long-folder";
     let (mut view, fake) = open_in(r"C:\Users\ana\source\repos\work", &[(long, FOLDER)], start);
     // `repos`, in the cells 20 to 25.
     let repos = Point::new(TEXT_LEFT + 24 * 7, 45);
@@ -964,7 +975,7 @@ fn after_a_click_on_the_path_the_pointer_highlights_the_part_under_it() {
     let start = Instant::now();
     let at = |ms| start + Duration::from_millis(ms);
     let (mut view, fake) = open_in(
-        r"C:\Users\ana\source\repos\work\project\src\components\x",
+        r"C:\Users\ana\source\repos\work\project\source\x",
         &[],
         start,
     );
@@ -1373,7 +1384,7 @@ fn a_narrower_panel_shows_less_of_the_path() {
     let (mut view, _) = open_in(r"C:\Users\ana\source\repos\work\project", &[], now);
     let crumbs = |view: &ExplorerView| view.open.as_ref().map(|open| open.header.crumbs.len());
     assert_eq!(crumbs(&view), Some(7));
-    // 240 wide: 201 pixels for the path, 28 cells, and `…\` and the last
+    // 240 wide: 147 pixels for the path, 21 cells, and `…\` and the last
     // parts that fit.
     view.place(Rect::new(0, 32, 600, 800), 96, CELL);
     assert!(crumbs(&view).is_some_and(|crumbs| crumbs < 7));
@@ -1663,11 +1674,7 @@ fn the_letters_that_match_are_blue_and_bold() {
 #[test]
 fn the_ellipsis_of_a_name_that_does_not_fit_is_not_highlighted() {
     let now = Instant::now();
-    let columns = open_in(r"C:\x", &[], now)
-        .0
-        .open
-        .as_ref()
-        .map_or(0, |open| open.layout.name_columns());
+    let columns = name_columns(&open_in(r"C:\x", &[], now).0);
     // A name as wide as the row, whose last letter matches, and one a
     // letter wider, whose ellipsis goes where the letter that matches is.
     let fits = format!("{}z", "a".repeat(columns - 1));
@@ -2308,10 +2315,7 @@ fn an_entry_found_below_shows_its_folder_after_its_name_dimmer() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\x", &[("src", FOLDER)], now);
     type_in(&mut view, "src", now);
-    let columns = view
-        .open
-        .as_ref()
-        .map_or(0, |open| open.layout.name_columns());
+    let columns = name_columns(&view);
     // A folder that does not fit.
     let long = format!(r"{}\deep\src", "d".repeat(columns));
     // A name that fills the row, which leaves no room for its folder.
@@ -2479,8 +2483,8 @@ fn enter_asks_the_tab_for_the_folder_the_path_or_a_new_tab() {
 }
 
 /// The note of the panel, if it has one.
-fn note(view: &ExplorerView) -> Option<Cannot> {
-    view.open.as_ref().and_then(|open| open.note)
+fn note(view: &ExplorerView) -> Option<&str> {
+    view.open.as_ref().and_then(|open| open.note.as_deref())
 }
 
 #[test]
@@ -2490,7 +2494,7 @@ fn this_pc_and_a_name_that_is_not_valid_utf_16_have_no_path() {
     // Shift+Enter: This PC is not a folder.
     view.key(&key_with(VK_RETURN, ControlKeys::SHIFT), now);
     assert_eq!(view.take_action(), None);
-    assert_eq!(note(&view), Some(Cannot::ThisPc));
+    assert_eq!(note(&view), Some(Cannot::ThisPc.text()));
     // Enter on a drive: its root. The key takes the note away.
     view.key(&key(VK_RETURN), now);
     assert_eq!(note(&view), None);
@@ -2504,13 +2508,13 @@ fn this_pc_and_a_name_that_is_not_valid_utf_16_have_no_path() {
     let (mut view, _) = open_in(r"C:\a", &[("x\u{fffd}", lossy)], start);
     view.key(&key(VK_RETURN), start);
     assert_eq!(view.take_action(), None);
-    assert_eq!(note(&view), Some(Cannot::Name));
+    assert_eq!(note(&view), Some(Cannot::Name.text()));
     view.down(Button::Left, on_row(0), start);
     view.up(Button::Left, on_row(0), start);
     assert_eq!(note(&view), None);
     view.down(Button::Left, on_row(0), start + Duration::from_millis(100));
     assert_eq!(view.take_action(), None);
-    assert_eq!(note(&view), Some(Cannot::Name));
+    assert_eq!(note(&view), Some(Cannot::Name.text()));
 }
 
 #[test]
@@ -2520,8 +2524,15 @@ fn the_note_says_why_at_the_bottom_until_the_next_key_or_click() {
     let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
     view.key(&key(VK_END), now);
     damage(&mut view);
+    view.cannot(Cannot::Ended);
+    view.update(now);
+    damage(&mut view);
     view.cannot(Cannot::Running);
-    assert_eq!(note(&view), Some(Cannot::Running));
+    assert_eq!(damage(&mut view), [layout(&view).note()]);
+    view.key(&key(VK_END), now);
+    damage(&mut view);
+    view.cannot(Cannot::Running);
+    assert_eq!(note(&view), Some(Cannot::Running.text()));
     // A line of text, with 4 above and below it, and the line above: the
     // rows end higher, and the selection stays in view.
     assert_eq!(damage(&mut view), [PANEL]);
@@ -2690,4 +2701,755 @@ fn the_header_is_made_again_once_the_table_of_clusters_is_emptied() {
     })
     .join()
     .unwrap();
+}
+
+/// The favourites of a `config.toml` with these paths, with `C:\\h` as the
+/// home folder.
+fn favorites(paths: &[&str]) -> Favorites {
+    let paths: Vec<String> = paths.iter().map(|&path| path.to_owned()).collect();
+    Favorites::new(&paths, Some(r"C:\h"), &Environment::default())
+}
+
+/// An explorer as the one of [`open_in`], with these favourites.
+fn open_with(
+    paths: &[&str],
+    folder: &str,
+    entries: &[(&str, Kind)],
+    now: Instant,
+) -> (ExplorerView, Fake) {
+    let (mut view, fake) = open_in(folder, entries, now);
+    view.set_favorites(favorites(paths));
+    damage(&mut view);
+    (view, fake)
+}
+
+fn layout(view: &ExplorerView) -> Layout {
+    view.open.as_ref().unwrap().layout
+}
+
+/// The names of the favourites that the panel shows, from the first one that
+/// is in view.
+fn listed(view: &ExplorerView) -> Vec<&str> {
+    let open = view.open.as_ref().unwrap();
+    let shown = open.listed.iter().skip(open.favorites_scroll.top());
+    shown
+        .take(open.layout.favorite_rows())
+        .map(Favorite::name)
+        .collect()
+}
+
+/// The name of the favourite that the keys are on, if they are on one.
+fn chosen(view: &ExplorerView) -> Option<&str> {
+    let open = view.open.as_ref().unwrap();
+    open.chosen.map(|index| open.listed[index].name())
+}
+
+/// A point of the button `tool` of the row, or of the header, `row`.
+fn on_tool(view: &ExplorerView, row: Rect, tool: Tool) -> Point {
+    let square = layout(view).tool(row, tool);
+    Point::new(square.left + 2, square.top + 2)
+}
+
+/// The pointer comes to `at`, and the left button goes down and up there.
+fn click(view: &mut ExplorerView, at: Point, now: Instant) -> Option<Action> {
+    view.moved(at, now);
+    view.down(Button::Left, at, now);
+    assert_eq!(view.take_action(), None, "only when it goes up");
+    view.up(Button::Left, at, now);
+    view.take_action()
+}
+
+fn new_tab(folder: &str) -> Option<Action> {
+    Some(Action::NewTab(folder.to_owned()))
+}
+
+fn star(folder: &str) -> Option<Action> {
+    Some(Action::Star(folder.to_owned()))
+}
+
+#[test]
+fn the_favourites_go_above_the_path_and_a_click_on_one_opens_a_tab_there() {
+    let now = Instant::now();
+    let paths = [r"C:\h\src\meiga", "~", r"D:\"];
+    let (mut view, fake) = open_with(&paths, r"C:\a", &[("b", FOLDER)], now);
+    assert_eq!(listed(&view), ["meiga", "h", r"D:\"]);
+    let open = layout(&view);
+    assert_eq!(open.header().top, open.favorites_line().bottom);
+    // Each one with the folder that has it, dimmer, and its star, full, which
+    // always shows; and no other button.
+    let pixels = draw(&mut view);
+    for (place, has_parent) in [(0, true), (1, true), (2, false)] {
+        let row = open.favorite_row(place);
+        assert!(has(&pixels, open.name(row, true), TEXT), "{place}");
+        assert_eq!(has(&pixels, open.name(row, true), DIM), has_parent);
+        assert!(has(&pixels, open.tool(row, Tool::Star), FOLDER_ICON));
+        assert!(!has(&pixels, open.tool(row, Tool::Enter), FILE_ICON));
+    }
+    assert!(has(&pixels, open.icon(open.favorite_row(0)), FOLDER_ICON));
+    // A drive has its icon.
+    assert!(has(&pixels, open.icon(open.favorite_row(2)), FILE_ICON));
+    assert!(has(&pixels, open.favorites_line(), LINE));
+    // The pointer highlights its row, and the button that goes there shows.
+    let row = open.favorite_row(1);
+    let at = Point::new(100, row.top + 5);
+    view.moved(at, now);
+    assert_eq!(damage(&mut view), [row]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, row, HOVERED));
+    assert!(has(&pixels, open.tool(row, Tool::Enter), FILE_ICON));
+    // A press looks so, and opens a tab when the button goes up there, but
+    // not out of it; the explorer stays where it was.
+    view.down(Button::Left, at, now);
+    assert_eq!(damage(&mut view), [row]);
+    assert!(has(&draw(&mut view), row, PRESSED));
+    assert!(view.is_pressed());
+    view.moved(on_row(5), now);
+    assert!(!has(&draw(&mut view), row, PRESSED));
+    view.up(Button::Left, on_row(5), now);
+    assert_eq!(view.take_action(), None);
+    let count = fake.count();
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\h"));
+    assert_eq!(fake.count(), count);
+    assert_eq!(header(&view), Some(r"C:\a"));
+    assert!(view.is_open());
+    // Its other button goes there.
+    let enter = on_tool(&view, row, Tool::Enter);
+    assert_eq!(click(&mut view, enter, now), None);
+    assert_eq!(fake.last(), r"C:\h");
+    // And without favourites, there is nothing above the path.
+    view.set_favorites(Favorites::default());
+    assert_eq!(layout(&view).header().top, AREA.top);
+}
+
+#[test]
+fn the_buttons_of_the_folders_open_a_tab_there_or_press_their_star() {
+    let now = Instant::now();
+    let lossy = Kind {
+        lossy: true,
+        ..FOLDER
+    };
+    let entries = [
+        ("b", FOLDER),
+        ("c", FOLDER),
+        ("x\u{fffd}", lossy),
+        ("f", FILE),
+    ];
+    let (mut view, _) = open_with(&[r"C:\a\c"], r"C:\a", &entries, now);
+    let open = layout(&view);
+    let row = |place| open.row(place);
+    // They show in the row that the keys are on and in the one under the
+    // pointer; and the star of a favourite, always, full.
+    let shows = |view: &mut ExplorerView, place: usize| {
+        let pixels = draw(view);
+        let shows = |tool, color| has(&pixels, open.tool(row(place), tool), color);
+        (
+            shows(Tool::Star, FILE_ICON),
+            shows(Tool::Star, FOLDER_ICON),
+            shows(Tool::Open, FILE_ICON),
+        )
+    };
+    assert_eq!(shows(&mut view, 0), (true, false, true));
+    assert_eq!(shows(&mut view, 1), (false, true, false));
+    view.moved(Point::new(100, row(1).top + 5), now);
+    assert_eq!(damage(&mut view), [row(1)]);
+    assert_eq!(shows(&mut view, 1), (false, true, true));
+    // A name that is not valid UTF-16 and a file have none: there, a click
+    // selects them.
+    for place in [2, 3] {
+        for tool in [Tool::Star, Tool::Open] {
+            view.key(&key(VK_HOME), now);
+            let at = on_tool(&view, row(place), tool);
+            view.moved(at, now);
+            assert_eq!(shows(&mut view, place), (false, false, false));
+            assert_eq!(click(&mut view, at, now), None);
+            assert_eq!(view.explorer.selected(), Some(place));
+        }
+    }
+    // The ones of a folder do what they say, without selecting it, if the
+    // button goes up on the same one.
+    view.key(&key(VK_HOME), now);
+    let (prompt, stars) = (Tool::Open, Tool::Star);
+    let at = on_tool(&view, row(1), prompt);
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\a\c"));
+    let beside = on_tool(&view, row(1), stars);
+    view.down(Button::Left, at, now);
+    view.up(Button::Left, beside, now);
+    assert_eq!(view.take_action(), None);
+    assert_eq!(click(&mut view, beside, now), star(r"C:\a\c"));
+    let at = on_tool(&view, row(0), stars);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\b"));
+    assert_eq!(selected_name(&view), Some("b"));
+    // Two clicks on one are not a double click, and the ones of the header
+    // are for the folder of the path.
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\b"));
+    let at = on_tool(&view, open.header(), prompt);
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\a"));
+    let at = on_tool(&view, open.header(), stars);
+    view.moved(at, now);
+    damage(&mut view);
+    view.down(Button::Left, at, now);
+    assert_eq!(damage(&mut view), [open.tool(open.header(), stars)]);
+    view.up(Button::Left, at, now);
+    assert_eq!(view.take_action(), star(r"C:\a"));
+}
+
+#[test]
+fn this_pc_has_no_buttons_but_its_drives_do() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(THIS_PC, &[(r"C:\", FOLDER)], now);
+    let open = layout(&view);
+    for tool in [Tool::Star, Tool::Open] {
+        let square = open.tool(open.header(), tool);
+        assert!(!has(&draw(&mut view), square, FILE_ICON));
+        let at = on_tool(&view, open.header(), tool);
+        assert_eq!(click(&mut view, at, now), None);
+    }
+    let at = on_tool(&view, open.row(0), Tool::Open);
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\"));
+    let at = on_tool(&view, open.row(0), Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\"));
+}
+
+#[test]
+fn a_button_is_for_the_folder_that_it_had_when_it_went_down() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[("b", FOLDER), ("c", FOLDER)], now);
+    let at = on_tool(&view, layout(&view).row(1), Tool::Open);
+    view.moved(at, now);
+    view.down(Button::Left, at, now);
+    // The entries come again, with another one before it.
+    view.key(&key(VK_F5), now);
+    fake.answer(&[("aa", FOLDER), ("b", FOLDER), ("c", FOLDER)]);
+    assert!(view.woke());
+    view.up(Button::Left, at, now);
+    assert_eq!(view.take_action(), new_tab(r"C:\a\c"));
+    // If the window loses the mouse, it does nothing.
+    view.down(Button::Left, at, now);
+    view.capture_lost();
+    view.up(Button::Left, at, now);
+    assert_eq!(view.take_action(), None);
+}
+
+#[test]
+fn the_favourites_wait_for_the_pointer_to_leave_the_star_that_changed_them() {
+    let now = Instant::now();
+    let entries = [("b", FOLDER), ("c", FOLDER)];
+    let (mut view, _) = open_with(&[r"C:\x"], r"C:\a", &entries, now);
+    let before = layout(&view);
+    let (row, rows) = (before.row(1), before.favorites());
+    let at = on_tool(&view, row, Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\c"));
+    // What the window does then. The star is full now, where it was, and
+    // pressing it again would take the folder away again.
+    view.set_favorites(favorites(&[r"C:\x", r"C:\a\c"]));
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(listed(&view), ["x"]);
+    assert_eq!(layout(&view), before);
+    let full = before.tool(row, Tool::Star);
+    assert!(has(&draw(&mut view), full, FOLDER_ICON));
+    view.moved(Point::new(at.x + 3, at.y + 3), now);
+    assert_eq!(layout(&view), before);
+    // Out of the star, the new one goes to its place, and the rest below it.
+    view.moved(Point::new(100, at.y), now);
+    assert_eq!(listed(&view), ["x", "c"]);
+    assert_eq!(layout(&view).favorites().bottom, rows.bottom + 24);
+    assert_eq!(layout(&view).row(1).top, row.top + 24);
+    // The star of a favourite keeps its row too, without it: empty.
+    let row = layout(&view).favorite_row(0);
+    let at = on_tool(&view, row, Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\x"));
+    view.set_favorites(favorites(&[r"C:\a\c"]));
+    assert_eq!(listed(&view), ["x", "c"]);
+    let square = layout(&view).tool(row, Tool::Star);
+    assert!(!has(&draw(&mut view), square, FOLDER_ICON));
+    // The pointer that leaves the window leaves it too; and so does a key.
+    view.left();
+    assert_eq!(listed(&view), ["c"]);
+    let at = on_tool(&view, layout(&view).favorite_row(0), Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\c"));
+    view.set_favorites(Favorites::default());
+    assert_eq!(listed(&view), ["c"]);
+    view.key(&key(VK_DOWN), now);
+    assert_eq!(listed(&view), [""; 0]);
+    assert_eq!(layout(&view).favorite_rows(), 0);
+    // If the window could not write it, they stay.
+    let at = on_tool(&view, layout(&view).row(0), Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\b"));
+    view.say("config.toml did not change: because.");
+    assert_eq!(note(&view), Some("config.toml did not change: because."));
+    view.moved(on_row(9), now);
+    assert_eq!(listed(&view), [""; 0]);
+}
+
+#[test]
+fn the_favourites_of_the_file_show_at_once_also_in_an_open_panel() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER)], now);
+    view.set_favorites(favorites(&[r"C:\x", r"C:\y"]));
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(listed(&view), ["x", "y"]);
+    // The same ones draw nothing.
+    view.set_favorites(favorites(&[r"C:\x", r"C:\y"]));
+    assert!(!view.has_damage());
+    // Another one in the place of one.
+    view.set_favorites(favorites(&[r"C:\x", r"C:\z"]));
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(listed(&view), ["x", "z"]);
+    // And the ones that change while it is closed, when it opens.
+    view.close();
+    damage(&mut view);
+    view.set_favorites(favorites(&[r"C:\w"]));
+    assert!(!view.has_damage());
+    view.open(r"C:\a", AREA, 96, CELL, settings(), now);
+    assert_eq!(listed(&view), ["w"]);
+    // A new size, and another scale, keep them.
+    view.place(Rect::new(0, 40, 1200, 900), 96, CELL);
+    assert_eq!(layout(&view).favorites(), Rect::new(0, 40, 387, 64));
+    view.place(AREA, 144, CELL);
+    assert_eq!(layout(&view).favorite_row(0).height(), 36);
+}
+
+#[test]
+fn up_from_the_first_entry_goes_to_the_favourites_and_down_comes_back() {
+    let now = Instant::now();
+    let entries = [("b", FOLDER), ("f", FILE)];
+    let (mut view, fake) = open_with(&[r"C:\x", r"C:\y"], r"C:\a", &entries, now);
+    let open = layout(&view);
+    let ctrl = ControlKeys::LEFT_CTRL;
+    view.key(&key(VK_DOWN), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), None);
+    damage(&mut view);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("y"));
+    // The rows of both are drawn again: only the one of the favourite is
+    // selected now, with its two buttons.
+    assert_eq!(damage(&mut view), [open.favorite_row(1), open.row(0)]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, open.favorite_row(1), SELECTED));
+    let enter = open.tool(open.favorite_row(1), Tool::Enter);
+    assert!(has(&pixels, enter, FILE_ICON));
+    assert!(!has(&pixels, open.list(), SELECTED));
+    // Enter takes the shell there, and Ctrl+Enter opens a tab; Shift+Enter is
+    // for the folder of the panel, as always.
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\y".to_owned())));
+    view.key(&key_with(VK_RETURN, ctrl), now);
+    assert_eq!(view.take_action(), new_tab(r"C:\y"));
+    view.key(&key_with(VK_RETURN, ctrl | ControlKeys::SHIFT), now);
+    assert_eq!(view.take_action(), new_tab(r"C:\a"));
+    // ↑ stops at the first one, and ↓ goes back to the entry that was
+    // selected.
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("x"));
+    view.key(&key(VK_DOWN), now);
+    assert_eq!(chosen(&view), Some("y"));
+    view.key(&key(VK_DOWN), now);
+    assert_eq!((chosen(&view), selected_name(&view)), (None, Some("b")));
+    assert!(has(&draw(&mut view), open.row(0), SELECTED));
+    // The other keys that move the selection, a letter and a click leave them
+    // too.
+    for leave in [VK_NEXT, VK_PRIOR, VK_HOME, VK_END] {
+        view.key(&key(VK_HOME), now);
+        view.key(&key(VK_UP), now);
+        assert_eq!(chosen(&view), Some("y"));
+        view.key(&key(leave), now);
+        assert_eq!(chosen(&view), None, "{leave:#x}");
+    }
+    view.key(&key(VK_HOME), now);
+    view.key(&key(VK_UP), now);
+    view.key(&typing('b'), now);
+    assert_eq!((chosen(&view), filter(&view)), (None, Some("b")));
+    view.key(&key(VK_ESCAPE), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("y"));
+    view.down(Button::Left, Point::new(100, open.row(0).top + 5), now);
+    view.up(Button::Left, Point::new(100, open.row(0).top + 5), now);
+    assert_eq!(chosen(&view), None);
+    // → goes to the favourite, whose entries get the keys.
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_RIGHT), now);
+    assert_eq!(fake.last(), r"C:\y");
+    assert_eq!(chosen(&view), None);
+    // In an empty folder, ↑ goes to them too; and while it reads one.
+    fake.answer(&[]);
+    assert!(view.woke());
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("y"));
+    view.key(&key(VK_F5), now);
+    view.update(now + READING);
+    view.key(&key(VK_UP), now);
+    view.key(&key_with(VK_RETURN, ctrl), now);
+    assert_eq!(view.take_action(), new_tab(r"C:\y"));
+    // Without favourites, ↑ stays in the first entry.
+    let (mut view, _) = open_in(r"C:\a", &entries, now);
+    view.key(&key(VK_UP), now);
+    assert_eq!((chosen(&view), selected_name(&view)), (None, Some("b")));
+    assert!(!view.has_damage());
+}
+
+#[test]
+fn ctrl_d_presses_the_star_of_what_ctrl_enter_opens() {
+    let now = Instant::now();
+    let (ctrl, shift) = (ControlKeys::LEFT_CTRL, ControlKeys::SHIFT);
+    let ctrl_d = key_with(VK_D, ctrl);
+    let press = |view: &mut ExplorerView, controls: ControlKeys| {
+        view.key(&key_with(VK_D, controls), now);
+        view.key(&released(VK_D), now);
+    };
+    let entries = [("b", FOLDER), ("f", FILE)];
+    let (mut view, _) = open_with(&[r"C:\x", r"C:\y"], r"C:\a", &entries, now);
+    view.key(&ctrl_d, now);
+    assert_eq!(view.take_action(), star(r"C:\a\b"));
+    // It does not write in the filter; nor press the star again while it
+    // repeats, unless the window loses the focus, where it goes up.
+    view.key(&ctrl_d, now);
+    assert_eq!((view.take_action(), filter(&view)), (None, Some("")));
+    view.focus(false, now);
+    view.focus(true, now);
+    press(&mut view, ctrl);
+    assert_eq!(view.take_action(), star(r"C:\a\b"));
+    // For a file, its folder; and with Shift, the one of the panel.
+    view.key(&key(VK_DOWN), now);
+    press(&mut view, ctrl);
+    assert_eq!(view.take_action(), star(r"C:\a"));
+    view.key(&key(VK_UP), now);
+    press(&mut view, ctrl | shift);
+    assert_eq!(view.take_action(), star(r"C:\a"));
+    // On a favourite, it goes away at once, and the keys stay in its place:
+    // on the next one, or on the last one.
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_UP), now);
+    press(&mut view, ctrl);
+    assert_eq!(view.take_action(), star(r"C:\x"));
+    view.set_favorites(favorites(&[r"C:\y", r"C:\z"]));
+    assert_eq!(chosen(&view), Some("y"));
+    view.key(&key(VK_DOWN), now);
+    view.set_favorites(favorites(&[r"C:\y"]));
+    assert_eq!(chosen(&view), Some("y"));
+    view.set_favorites(Favorites::default());
+    assert_eq!(chosen(&view), None);
+    // AltGr+D is a character, and D alone, a letter.
+    press(&mut view, ctrl | ControlKeys::RIGHT_ALT);
+    assert_eq!(view.take_action(), None);
+    // This PC is not a folder; nor can one that a shell gave with a character
+    // that no path has be a favourite.
+    let (mut view, _) = open_in(THIS_PC, &[(r"C:\", FOLDER)], now);
+    press(&mut view, ctrl | shift);
+    assert_eq!(view.take_action(), None);
+    assert_eq!(note(&view), Some(Cannot::ThisPc.text()));
+    press(&mut view, ctrl);
+    assert_eq!(view.take_action(), star(r"C:\"));
+    let (mut view, _) = open_in("C:\\a\"b", &[], now);
+    press(&mut view, ctrl | shift);
+    assert_eq!(view.take_action(), None);
+    assert_eq!(note(&view), Some(Cannot::Name.text()));
+}
+
+#[test]
+fn the_favourites_that_do_not_fit_scroll_with_the_wheel_and_the_keys() {
+    let now = Instant::now();
+    let paths: Vec<String> = (0..14).map(|index| format!(r"C:\v{index}")).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let entries = files(100);
+    let (mut view, _) = open_with(&paths, r"C:\a", &borrowed(&entries), now);
+    let open = layout(&view);
+    // 10 rows, a third of the panel, and the thumb that says which ones show.
+    assert_eq!(open.favorite_rows(), 10);
+    assert_eq!(listed(&view).first(), Some(&"v0"));
+    let thumb = |view: &mut ExplorerView| {
+        let pixels = draw(view);
+        let strip = open.favorites_strip();
+        (strip.top..strip.bottom)
+            .filter(|&y| {
+                has(
+                    &pixels,
+                    Rect {
+                        top: y,
+                        bottom: y + 1,
+                        ..strip
+                    },
+                    UI.thumb,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let top = thumb(&mut view);
+    assert!(!top.is_empty());
+    // The wheel on them does not scroll the entries, nor the other way round.
+    let on_them = Point::new(100, open.favorite_row(0).top + 5);
+    view.moved(on_them, now);
+    damage(&mut view);
+    view.wheel(on_them, -120, false);
+    assert_eq!(listed(&view).first(), Some(&"v3"));
+    assert_eq!(view.scroll.top(), 0);
+    let strip = open.favorites_strip();
+    let changed = damage(&mut view);
+    assert!(changed.contains(&open.favorites()));
+    assert!(
+        changed
+            .iter()
+            .all(|&area| open.favorites().contains(area) || strip.contains(area))
+    );
+    assert!(thumb(&mut view)[0] > top[0]);
+    // The pointer highlights the one that came under it, which a click opens.
+    let hovered = view.open.as_ref().and_then(|open| open.hovered);
+    assert_eq!(hovered, Some(Part::Favorite(3)));
+    assert_eq!(click(&mut view, on_them, now), new_tab(r"C:\v3"));
+    view.wheel(on_them, -1200, false);
+    assert_eq!(listed(&view).first(), Some(&"v4"));
+    view.wheel(Point::new(100, open.row(3).top), -120, false);
+    assert_eq!((listed(&view)[0], view.scroll.top()), ("v4", 3));
+    // The keys bring the one that they are on into view.
+    view.wheel(on_them, 1200, false);
+    view.key(&key(VK_HOME), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("v13"));
+    assert_eq!(listed(&view).last(), Some(&"v13"));
+    // ↓ brings back the selected entry too, if the wheel took it out of view.
+    view.wheel(Point::new(100, open.row(3).top), -120, false);
+    view.key(&key(VK_DOWN), now);
+    assert_eq!((chosen(&view), view.scroll.top()), (None, 0));
+    view.key(&key(VK_UP), now);
+    for _ in 0..10 {
+        view.key(&key(VK_UP), now);
+    }
+    assert_eq!(listed(&view).first(), Some(&"v3"));
+    // With fewer, they all show from the first one.
+    view.set_favorites(favorites(&paths[..10]));
+    assert_eq!(listed(&view).first(), Some(&"v0"));
+    assert!(thumb(&mut view).is_empty());
+    // In a panel without room for any, the keys do not go to them.
+    view.place(Rect::new(0, 32, 1200, 130), 96, CELL);
+    assert_eq!(layout(&view).favorite_rows(), 0);
+    view.key(&key(VK_HOME), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), None);
+}
+
+#[test]
+fn a_tooltip_says_what_each_button_does_and_its_keys() {
+    let now = Instant::now();
+    let (mut view, _) = open_with(&[r"C:\a\c"], r"C:\a", &[("b", FOLDER), ("c", FOLDER)], now);
+    let open = layout(&view);
+    let mut tip_at = |at: Point| {
+        view.moved(at, now);
+        assert!(view.wants_frame());
+        // It waits for the pause of the pointer.
+        assert_eq!(view.update(now), Some(now + HOVER));
+        assert_eq!(view.tip.shown(), None);
+        damage(&mut view);
+        view.update(now + HOVER);
+        let shown = view
+            .tip
+            .shown()
+            .map(|(text, layout)| (text.to_owned(), layout.tip()));
+        let (text, tip) = shown.expect("a tooltip");
+        // Inside the window, below its button or its favourite, and drawn.
+        assert!(AREA.contains(tip) && tip.top > at.y);
+        assert_eq!(tip.left, at.x - 2);
+        assert_eq!(damage(&mut view), [tip]);
+        view.left();
+        assert_eq!(view.tip.shown(), None);
+        text
+    };
+    let (header, favorite) = (open.header(), open.favorite_row(0));
+    let on = |row: Rect, tool: Tool| {
+        let square = open.tool(row, tool);
+        Point::new(square.left + 2, square.top + 2)
+    };
+    for (at, text) in [
+        (on(header, Tool::Open), "New tab here (Ctrl+Shift+Enter)"),
+        (on(header, Tool::Star), "Add to favourites (Ctrl+Shift+D)"),
+        (on(open.row(0), Tool::Open), "New tab here (Ctrl+Enter)"),
+        (on(open.row(0), Tool::Star), "Add to favourites (Ctrl+D)"),
+        (
+            on(open.row(1), Tool::Star),
+            "Remove from favourites (Ctrl+D)",
+        ),
+        (on(favorite, Tool::Star), "Remove from favourites (Ctrl+D)"),
+        (on(favorite, Tool::Enter), "Show it here (Right)"),
+        (Point::new(32, favorite.top + 3), r"New tab in C:\a\c"),
+    ] {
+        assert_eq!(tip_at(at), text);
+    }
+    assert_eq!(
+        tools::tip(Part::HeaderTool(Tool::Star), true),
+        Some("Remove from favourites (Ctrl+Shift+D)")
+    );
+    // The one that shows says what there is under the pointer now.
+    view.moved(Point::new(32, favorite.top + 3), now);
+    view.update(now);
+    view.update(now + HOVER);
+    view.set_favorites(favorites(&[r"C:\z"]));
+    view.update(now + HOVER);
+    let shown = view.tip.shown().map(|(text, _)| text);
+    assert_eq!(shown, Some(r"New tab in C:\z"));
+    // Nothing else has one, as an entry; and it goes with a click, a key and
+    // the panel.
+    view.moved(Point::new(50, open.row(0).top + 3), now);
+    assert_eq!(view.update(now), None);
+    for leave in 0..3 {
+        view.moved(on(header, Tool::Star), now);
+        view.update(now);
+        view.update(now + HOVER);
+        assert!(view.tip.shown().is_some());
+        match leave {
+            0 => view.down(Button::Left, on(header, Tool::Star), now),
+            1 => {
+                view.key(&key(VK_DOWN), now);
+            }
+            _ => {
+                view.close();
+            }
+        }
+        assert_eq!(view.tip.shown(), None, "{leave}");
+        view.capture_lost();
+        view.left();
+    }
+}
+
+#[test]
+fn the_name_of_a_folder_ends_before_its_buttons() {
+    let now = Instant::now();
+    let long = "x".repeat(80);
+    let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER), (&long, FOLDER)], now);
+    let open = layout(&view);
+    let row = open.row(1);
+    // The first column of pixels without text on its right.
+    let end = |view: &mut ExplorerView| {
+        let pixels = draw(view);
+        (row.left..row.right).rev().find(|&x| {
+            has(
+                &pixels,
+                Rect {
+                    left: x,
+                    right: x + 1,
+                    ..row
+                },
+                TEXT,
+            )
+        })
+    };
+    assert!(end(&mut view) > Some(open.name(row, true).right));
+    view.moved(Point::new(100, row.top + 5), now);
+    let end = end(&mut view);
+    assert!(end < Some(open.name(row, true).right), "{end:?}");
+    assert!(end > Some(open.name(row, true).right - 20), "{end:?}");
+}
+
+/// `count` folders, from `d0`.
+fn folders(count: usize) -> Vec<(String, Kind)> {
+    (0..count)
+        .map(|index| (format!("d{index}"), FOLDER))
+        .collect()
+}
+
+#[test]
+fn a_star_and_a_note_leave_the_entries_where_the_wheel_left_them() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&folders(100)), now);
+    // The selected one, the first, out of view.
+    view.wheel(on_row(3), -1200, false);
+    assert_eq!(view.scroll.top(), 30);
+    let at = on_tool(&view, layout(&view).row(5), Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\d35"));
+    view.say("config.toml did not change: because.");
+    assert_eq!(view.scroll.top(), 30);
+    assert_eq!(click(&mut view, at, now), star(r"C:\a\d35"));
+    view.set_favorites(favorites(&[r"C:\a\d35"]));
+    view.moved(on_row(9), now);
+    assert_eq!(listed(&view), ["d35"]);
+    assert_eq!(view.scroll.top(), 30);
+    // One in the last row stays in view.
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&folders(100)), now);
+    for _ in 1..layout(&view).rows() {
+        view.key(&key(VK_DOWN), now);
+    }
+    assert_eq!(view.scroll.top(), 0);
+    view.set_favorites(favorites(&[r"C:\x"]));
+    assert_eq!(view.scroll.top(), 1);
+}
+
+#[test]
+fn a_click_on_the_button_of_a_row_counts_also_if_it_takes_a_note_away() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&folders(100)), now);
+    view.key(&key(VK_END), now);
+    view.cannot(Cannot::Running);
+    // Without the note, the last row goes lower.
+    let open = layout(&view);
+    let last = open.row(open.rows() - 1);
+    let at = on_tool(&view, last, Tool::Open);
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\a\d99"));
+    assert_eq!(note(&view), None);
+    assert!(layout(&view).row(99 - view.scroll.top()).top > last.top);
+}
+
+#[test]
+fn the_keys_stay_on_their_favourite_when_the_others_or_the_panel_change() {
+    let now = Instant::now();
+    let paths: Vec<String> = (0..10).map(|index| format!(r"C:\v{index}")).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let (mut view, _) = open_with(&paths, r"C:\a", &[("b", FOLDER)], now);
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_UP), now);
+    assert_eq!(chosen(&view), Some("v8"));
+    // The star of another one takes it away: the next key is for the same.
+    let at = on_tool(&view, layout(&view).favorite_row(0), Tool::Star);
+    assert_eq!(click(&mut view, at, now), star(r"C:\v0"));
+    view.set_favorites(favorites(&paths[1..]));
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\v8".to_owned())));
+    // In a lower panel, it is in view; and in a higher one, all of them.
+    view.place(Rect::new(0, 32, 1200, 400), 96, CELL);
+    assert_eq!(listed(&view), ["v5", "v6", "v7", "v8"]);
+    view.place(AREA, 96, CELL);
+    assert_eq!(listed(&view).first(), Some(&"v1"));
+    assert_eq!(chosen(&view), Some("v8"));
+    // Without room for any, the keys go to the entries.
+    view.place(Rect::new(0, 32, 1200, 130), 96, CELL);
+    view.key(&key_with(VK_RETURN, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(view.take_action(), new_tab(r"C:\a\b"));
+}
+
+#[test]
+fn the_click_that_gives_the_focus_finds_the_favourites_where_they_were() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER), ("c", FOLDER)], now);
+    let at = on_tool(&view, layout(&view).row(1), Tool::Open);
+    view.moved(at, now);
+    // What the window does then, if the file changed while it was in another
+    // one: the click comes next.
+    view.hold();
+    view.set_favorites(favorites(&[r"C:\x"]));
+    assert_eq!(click(&mut view, at, now), new_tab(r"C:\a\c"));
+    view.moved(on_row(9), now);
+    assert_eq!(listed(&view), ["x"]);
+}
+
+#[test]
+fn the_pointer_is_on_a_button_once_a_folder_comes_under_it() {
+    let now = Instant::now();
+    let hovered = |view: &ExplorerView| view.open.as_ref().and_then(|open| open.hovered);
+    let hidden = Kind {
+        hidden: true,
+        ..FOLDER
+    };
+    let button = Some(Part::EntryTool(0, Tool::Open));
+    let (mut view, _) = open_in(r"C:\a", &[("b", hidden), ("f", FILE)], now);
+    let at = on_tool(&view, layout(&view).row(0), Tool::Open);
+    view.moved(at, now);
+    assert_eq!(hovered(&view), Some(Part::Entry(0)));
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(hovered(&view), button);
+    // And with the next letter of the filter.
+    let (mut view, _) = open_in(r"C:\a", &[("b1", FILE), ("b2", FOLDER)], now);
+    type_in(&mut view, "b", now);
+    let at = on_tool(&view, layout(&view).row(0), Tool::Open);
+    view.moved(at, now);
+    assert_eq!(hovered(&view), Some(Part::Entry(0)));
+    type_in(&mut view, "2", now);
+    assert_eq!(hovered(&view), button);
 }

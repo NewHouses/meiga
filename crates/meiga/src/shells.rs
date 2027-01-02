@@ -3,9 +3,10 @@
 //! button + opens; the environment of their programs; and the shell
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
 //! (ADR 0035). And the rest of the configuration: the shortcuts (ADR 0023),
-//! the folders that the search of the explorer skips (ADR 0040), the look
-//! (ADR 0054 and ADR 0055), with the dark theme or the light one (ADR 0067),
-//! the frames, the end of the programs and the bell.
+//! the folders that the search of the explorer skips (ADR 0040) and the
+//! favourite ones (ADR 0070), the look (ADR 0054 and ADR 0055), with the dark
+//! theme or the light one (ADR 0067), the frames, the end of the programs and
+//! the bell.
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` when it starts, and again when
 //! its window gets the focus back, if the file changed (ADR 0055). It finds
@@ -17,10 +18,11 @@
 //! default values when it starts, and with the configuration that it had
 //! when it reads the file again.
 //!
-//! The settings page changes that file too (subphase 10.1, ADR 0066): only
-//! the values that the user changes in it, and the rest stays as it is, with
-//! its comments. The new file takes the place of the old one at once, and
-//! meiga takes what it says, as when it changes in an editor.
+//! The settings page changes that file too (subphase 10.1, ADR 0066), and so
+//! do the stars of the explorer (subphase 11.1): only the values that the user
+//! changes in them, and the rest stays as it is, with its comments. The new
+//! file takes the place of the old one at once, and meiga takes what it says,
+//! as when it changes in an editor.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -32,6 +34,7 @@ use meiga_core::config::edit::{self, Edit};
 use meiga_core::config::{self, Appearance, Bell, CloseOnExit, Config, MAX_SIZE, MaxFps, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
+use meiga_core::explorer::favorite::Favorites;
 use meiga_core::profile::{Launch, Profiles};
 use meiga_core::saved::Program;
 use meiga_core::shell::{self, Integration};
@@ -368,6 +371,13 @@ impl Shells {
         })
     }
 
+    /// The favourite folders of the configuration, with its variables and the
+    /// home folder in their places (ADR 0070).
+    pub fn favorites(&self) -> Favorites {
+        let texts = &self.config.explorer_favorites;
+        Favorites::new(texts, self.home.as_deref(), &self.environment)
+    }
+
     /// How many frames per second meiga draws at most (ADR 0017).
     pub const fn max_fps(&self) -> MaxFps {
         self.config.max_fps
@@ -701,8 +711,9 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 mod tests {
     use std::os::windows::fs::OpenOptionsExt;
 
-    use meiga_core::config::edit::Place;
+    use meiga_core::config::edit::{Effect, Place};
     use meiga_core::config::{Mode, Position};
+    use meiga_core::explorer::favorite::Favorite;
     use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
     use meiga_core::theme;
 
@@ -850,6 +861,24 @@ mod tests {
             ..Config::default()
         };
         assert_eq!(shells(config).ignored(), ["dist"]);
+    }
+
+    #[test]
+    fn the_favourites_have_the_variables_and_the_home_folder_of_meiga() {
+        let mut environment = Environment::default();
+        environment.set("SRC", r"D:\src");
+        let shells = Shells {
+            config: Config {
+                explorer_favorites: vec![r"~\docs".to_owned(), r"%SRC%\x".to_owned()],
+                ..Config::default()
+            },
+            environment,
+            home: Some(r"C:\h".to_owned()),
+            ..reading(Path::new("config.toml"))
+        };
+        let favorites = shells.favorites();
+        let paths: Vec<&str> = favorites.list().iter().map(Favorite::path).collect();
+        assert_eq!(paths, [r"C:\h\docs", r"D:\src\x"]);
     }
 
     #[test]
@@ -1218,7 +1247,7 @@ mod tests {
     fn edit(key: &'static str, value: &str) -> Edit {
         Edit {
             place: Place::Root(key),
-            value: Some(value.to_owned()),
+            effect: Effect::Set(value.to_owned()),
         }
     }
 

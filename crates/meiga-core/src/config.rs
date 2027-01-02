@@ -7,12 +7,13 @@
 //! works in it (ADR 0068), how many lines of history each tab keeps, the
 //! entries that change, hide or add to the profiles that meiga finds, the
 //! shortcuts that change the ones of meiga (ADR 0023), the folders that the
-//! search of the explorer skips (ADR 0040), the look of meiga: its dark
-//! theme and its light one, and which of them it has (ADR 0067), whether the
-//! background of the terminal is a gradient, the gamma and the contrast of
-//! its text (ADR 0054), and its font; whether the tabs go in the bar or in a
-//! column, and how they are in it (ADR 0069); and the own themes, with the
-//! names of the colours of the schemes of Windows Terminal.
+//! search of the explorer skips (ADR 0040), the favourite folders (ADR 0070),
+//! the look of meiga: its dark theme and its light one, and which of them it
+//! has (ADR 0067), whether the background of the terminal is a gradient, the
+//! gamma and the contrast of its text (ADR 0054), and its font; whether the
+//! tabs go in the bar or in a column, and how they are in it (ADR 0069); and
+//! the own themes, with the names of the colours of the schemes of Windows
+//! Terminal.
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -39,6 +40,7 @@
 //!
 //! [explorer]
 //! ignore = [".git", "node_modules", "target", "dist"]
+//! favorites = ['C:\src\meiga', '~\Documents']
 //!
 //! [appearance]
 //! mode = "system"
@@ -70,9 +72,9 @@
 //! without a name, or with the name of another one, all of it; an own theme
 //! without a name, without its background or its text, or with the name of
 //! another one, all of it; a shortcut that is wrong, or whose chord an
-//! earlier one has, only itself; and a name of a folder to skip that is
-//! wrong, only itself. Each of them is a [`Problem`], with its line and its
-//! column, which the window shows.
+//! earlier one has, only itself; and a name of a folder to skip, or the path
+//! of a favourite, that is wrong, only itself. Each of them is a [`Problem`],
+//! with its line and its column, which the window shows.
 //!
 //! The file is read without serde: the parser of the `toml` crate gives each
 //! key and each value with its place in the file, and this module takes the
@@ -89,6 +91,7 @@ use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
 use crate::color::Rgb;
+use crate::explorer::favorite;
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
 use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};
@@ -188,6 +191,10 @@ pub struct Config {
     /// file: in place of the ones of meiga (`explorer::IGNORED`), if the
     /// file has it.
     pub explorer_ignore: Option<Vec<String>>,
+    /// The paths of the favourite folders, from `favorites` in `[explorer]`,
+    /// in the order of the file, and as it writes them
+    /// (`explorer::favorite::Favorites`).
+    pub explorer_favorites: Vec<String>,
     /// The look of meiga, from `[appearance]` (ADR 0054), with the own
     /// themes of `[[themes]]` (ADR 0055).
     pub appearance: Appearance,
@@ -247,6 +254,7 @@ impl Default for Config {
             profiles: Vec::new(),
             shortcuts: Vec::new(),
             explorer_ignore: None,
+            explorer_favorites: Vec::new(),
             appearance: Appearance::default(),
             tabs: Tabs::default(),
             own_themes: Vec::new(),
@@ -599,11 +607,7 @@ impl Reader<'_> {
                 }
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
-                "explorer" => {
-                    if let Some(ignore) = self.explorer(key, value) {
-                        config.explorer_ignore = Some(ignore);
-                    }
-                }
+                "explorer" => self.explorer(key, value, &mut config),
                 "appearance" => named = self.appearance(key, value, &mut config.appearance),
                 "tabs" => self.tabs(key, value, &mut config.tabs),
                 "themes" => config.own_themes = self.themes(key, value),
@@ -1106,49 +1110,69 @@ impl Reader<'_> {
         None
     }
 
-    /// The table `[explorer]`: the folders that the search below a folder
-    /// skips, if it says them.
-    fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
-        let table = self.table(key, value)?;
-        let mut ignore = None;
+    /// The table `[explorer]`: what it says of the explorer goes over
+    /// `config`.
+    fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>, config: &mut Config) {
+        let Some(table) = self.table(key, value) else {
+            return;
+        };
         for (key, value) in table {
             match key.get_ref().as_ref() {
-                "ignore" => ignore = self.folder_names(key, value),
+                "ignore" => {
+                    config.explorer_ignore = self.folders(key, value, "names", |name| {
+                        if name.is_empty() {
+                            Some("the name of a folder cannot be empty".to_owned())
+                        } else if name.contains(['\\', '/']) {
+                            Some(format!(
+                                "`{name}` is not the name of a folder: it has a \\ or a /"
+                            ))
+                        } else {
+                            None
+                        }
+                    });
+                }
+                "favorites" => {
+                    let favorites = self.folders(key, value, "paths", |path| {
+                        (!favorite::is_path(path)).then(|| {
+                            format!("`{path}` is not the whole path of a folder, such as C:\\src")
+                        })
+                    });
+                    config.explorer_favorites = favorites.unwrap_or_default();
+                }
                 _ => self.unknown(key),
             }
         }
-        ignore
     }
 
-    /// The names of folders of `value`, an array of strings, in its order:
-    /// one that is not a string, that is empty, or that is a path, with a
-    /// `\` or a `/`, is left out, with its problem. An empty array is no
-    /// folder.
-    fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
+    /// The folders of `value`, an array of strings, in its order, by their
+    /// `what`, their names or their paths: one that is not a string, or that
+    /// `wrong` says why it is not one, is left out, with its problem. An empty
+    /// array is no folder.
+    fn folders(
+        &mut self,
+        key: &Key<'_>,
+        value: &Value<'_>,
+        what: &str,
+        wrong: impl Fn(&str) -> Option<String>,
+    ) -> Option<Vec<String>> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
                 value.span(),
                 format!(
-                    "`{}` has to be an array of names of folders, not {}",
+                    "`{}` has to be an array of {what} of folders, not {}",
                     key.get_ref(),
                     kind(value.get_ref())
                 ),
             );
             return None;
         };
-        let mut names = Vec::with_capacity(array.len());
+        let mut folders = Vec::with_capacity(array.len());
         for item in array {
             match item.get_ref() {
-                DeValue::String(name) if name.is_empty() => {
-                    self.problem(item.span(), "the name of a folder cannot be empty");
-                }
-                DeValue::String(name) if name.contains(['\\', '/']) => {
-                    self.problem(
-                        item.span(),
-                        format!("`{name}` is not the name of a folder: it has a \\ or a /"),
-                    );
-                }
-                DeValue::String(name) => names.push(name.to_string()),
+                DeValue::String(folder) => match wrong(folder) {
+                    Some(why) => self.problem(item.span(), why),
+                    None => folders.push(folder.to_string()),
+                },
                 other => self.problem(
                     item.span(),
                     format!(
@@ -1159,7 +1183,7 @@ impl Reader<'_> {
                 ),
             }
         }
-        Some(names)
+        Some(folders)
     }
 
     /// The entries of `[shortcuts]`: a chord, and the name of its action.
@@ -1502,6 +1526,7 @@ mod tests {
         );
         assert_eq!(config.profiles.len(), 1);
         assert_eq!(config.shortcuts.len(), 2);
+        assert_eq!(config.explorer_favorites.len(), 3);
         assert_eq!(
             config.appearance.font.map(|setting| setting.value),
             Some("Fira Code".to_owned())
@@ -2678,6 +2703,40 @@ mod tests {
         assert_eq!(
             problems,
             ["Line 1, column 12: `explorer` has to be a table ([explorer]), not an integer"]
+        );
+    }
+
+    #[test]
+    fn the_favourites_are_whole_paths_as_the_file_writes_them() {
+        let (config, problems) = read(
+            "[explorer]\nignore = []\nfavorites = ['C:\\src', \"~/Música\", '%SRC%\\x', 'C:\\src']\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+        // With its variables and the home folder, and as many times as it has
+        // each one: `Favorites` puts them in their places.
+        assert_eq!(
+            config.explorer_favorites,
+            [r"C:\src", "~/Música", r"%SRC%\x", r"C:\src"]
+        );
+        assert_eq!(config.explorer_ignore, Some(Vec::new()));
+        // Each wrong one is left out.
+        let (config, problems) =
+            read("[explorer]\nfavorites = ['src', \"\", 3, 'D:\\', '/home/ana']\n");
+        assert_eq!(config.explorer_favorites, [r"D:\"]);
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 14: `src` is not the whole path of a folder, such as C:\\src",
+                "Line 2, column 21: `` is not the whole path of a folder, such as C:\\src",
+                "Line 2, column 25: a folder of `favorites` has to be a string, not an integer",
+                "Line 2, column 35: `/home/ana` is not the whole path of a folder, such as C:\\src",
+            ]
+        );
+        let (config, problems) = read("[explorer]\nfavorites = 'C:\\src'\n");
+        assert_eq!(config.explorer_favorites, [""; 0]);
+        assert_eq!(
+            problems,
+            ["Line 2, column 13: `favorites` has to be an array of paths of folders, not a string"]
         );
     }
 }
