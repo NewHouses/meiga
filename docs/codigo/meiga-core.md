@@ -8,6 +8,7 @@
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner; e, desde a 5.3, o do filtro do explorador; e, desde a 7.1, o do gardado da sesión. Desde a 8.7, a *feature* `fuzzing`, coas referencias que usan os obxectivos de *fuzzing*. |
 | [`src/lib.rs`](#cratesmeiga-coresrclibrs) | A raíz do crate: os módulos. |
+| [`src/language.rs`](#cratesmeiga-coresrclanguagers) | O idioma dos textos de meiga, o inglés ou o galego, e como se escribe cada texto nos dous |
 | [`src/color.rs`](#cratesmeiga-coresrccolorrs) | `Rgb`, o tipo das cores, e `Palette`, as cores dun terminal: as 16 do esquema *Campbell*, as 256 do xterm e a da selección. Desde a 8.3, sen as cores de meiga, que son as de lousa, en `theme.rs`: a paleta por defecto é a do tema por defecto, fraga. Desde a 10.2, se unha cor se le ben sobre outra (`luminance` e `reads_on`), a máis próxima que si (`readable_on`) e a que mellor se le de dúas (`best_of`). |
 | [`src/theme.rs`](#cratesmeiga-coresrcthemers) | Desde a 8.3, os temas: `Theme`, a paleta do terminal, un acento, un degradado (`Gradient`) e as cores da xanela (`Ui`), que nos temas escuros saen das do terminal (`Ui::derive`); `PASTEL`, a paleta propia de fraga, noite e queimada; os catro temas, fraga, o por defecto, noite, queimada e lousa, as cores de meiga de antes; e `named`, o tema dun nome de `config.toml`. Desde a 8.4, os temas propios: `Colors`, o que di un de `[[themes]]`, cos nomes das cores do Windows Terminal (`COLOR_NAMES` e, desde `7418733`, `COLOR_ALIASES`, con `color_index`), e `Theme::own`, que fai o que non di coma nos temas de meiga; `gradient_of`, o degradado dun fondo, coma o de fraga desde o seu; `luminance` e `is_dark`, se un tema é escuro; e `THEMES`, cada tema co seu nome, que `Theme` xa non leva. Desde a 10.2, `CLAREIRA`, o tema claro, coa súa paleta, `INK`, e as cores da xanela dun tema claro (`Ui::derive_light`); `Scheme`, se un tema é escuro ou claro, no canto de `is_dark`; a luminancia vai en `color.rs`; e `Ui::dim` e `Ui::group`, o texto apagado e as cores dos grupos de cada tema. |
 | [`src/geometry.rs`](#cratesmeiga-coresrcgeometryrs) | `Point`, `Size` e `Rect`: posicións, tamaños e rectángulos en píxeles; `GridSize`, o tamaño da grella en celas; e `GridPoint`, unha cela da grella. |
@@ -184,6 +185,7 @@ pub mod explorer;
 pub mod geometry;
 pub mod grapheme;
 pub mod input;
+pub mod language;
 pub mod link;
 pub mod model;
 pub mod mouse;
@@ -209,6 +211,141 @@ pub mod wsl;
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
 - `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6, `saved`, a sesión gardada, na 7.1, `grapheme`, os grafemas e as súas celas coma os mide o ConPTY, na 8.1, `theme`, os temas, coas cores do terminal e as da xanela, na 8.3, `link`, o que abre unha ligazón da saída, na 8.5, e `settings`, o que ten a páxina de configuración, na 10.1. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`. `saved` só ten un, o das súas probas, só con `cargo test`: o módulo queda en `src/saved.rs`, e as probas van en `src/saved/tests.rs`. Igual `grapheme`, desde a 8.1, co das súas táboas: o módulo queda en `src/grapheme.rs`, e as táboas van en `src/grapheme/tables.rs`. E desde a 10.1, `config` ten un submódulo público, `edit`, o que cambia o arquivo, en `src/config/edit.rs`; e `settings`, coma `saved`, só o das súas probas, en `src/settings/tests.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
+
+## `crates/meiga-core/src/language.rs`
+
+**O idioma dos textos de meiga**, o inglés ou o galego ([ADR 0072](../adr/0072-o-idioma.md); [Arquitectura › O idioma](../arquitectura.md#o-idioma)).
+
+```rust
+//! The language of the texts that Meiga shows: English or Galician.
+//!
+//! Each text is written in both languages where it is used, with [`pick`] for
+//! a fixed one and [`phrase!`](crate::phrase) for one with values, so that a
+//! text cannot exist in one language only. The language is of the whole
+//! process, because the threads of the sessions write texts too.
+//!
+//! The Galician texts use the forms "pór", "voltar" and "eiquí", and the
+//! endings "-ábel" and "-ábeis".
+
+use std::cell::Cell;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// A language that Meiga has its texts in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Language {
+    #[default]
+    English,
+    Galician,
+}
+
+impl Language {
+    /// The name of the language in the configuration file.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::English => "english",
+            Self::Galician => "galician",
+        }
+    }
+}
+
+static CURRENT: AtomicU8 = AtomicU8::new(0);
+
+thread_local! {
+    /// The language of this thread inside [`with`], instead of the one of
+    /// the process.
+    static OWN: Cell<Option<Language>> = const { Cell::new(None) };
+}
+
+/// The language that the texts are in now.
+#[must_use]
+pub fn current() -> Language {
+    OWN.get()
+        .unwrap_or_else(|| match CURRENT.load(Ordering::Relaxed) {
+            0 => Language::English,
+            _ => Language::Galician,
+        })
+}
+
+/// Changes the language of the process or, inside [`with`], the one of the
+/// thread until [`with`] ends.
+pub fn set(language: Language) {
+    if OWN.get().is_some() {
+        OWN.set(Some(language));
+    } else {
+        CURRENT.store(language as u8, Ordering::Relaxed);
+    }
+}
+
+/// Runs `work` with the texts of this thread in `language`.
+pub fn with<T>(language: Language, work: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Language>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            OWN.set(self.0);
+        }
+    }
+    let _restore = Restore(OWN.replace(Some(language)));
+    work()
+}
+
+/// The text of the current language.
+#[must_use]
+pub fn pick(english: &'static str, galician: &'static str) -> &'static str {
+    match current() {
+        Language::English => english,
+        Language::Galician => galician,
+    }
+}
+
+/// Formats the text of the current language: the English format string, the
+/// Galician one and the values of both, as in [`format!`].
+#[macro_export]
+macro_rules! phrase {
+    ($english:literal, $galician:literal $(, $value:expr)* $(,)?) => {
+        match $crate::language::current() {
+            $crate::language::Language::English => ::std::format!($english $(, $value)*),
+            $crate::language::Language::Galician => ::std::format!($galician $(, $value)*),
+        }
+    };
+}
+```
+
+- **`Language`**: os dous idiomas. O inglés é o de por defecto. `name` é o nome que leva en `config.toml`.
+- **`CURRENT`** é o idioma do proceso. É un `AtomicU8` porque tamén escriben textos os fíos das sesións, os da lectura dos cartafoles e o que abre ligazóns. Abonda con `Relaxed`: ningún outro dato depende del.
+- **`OWN`** é o idioma propio dun fío, só mentres dura `with`. Úsano a lectura de `config.toml`, que escribe os seus problemas no idioma que pide o propio arquivo antes de que valga para o resto, e as probas, que corren á vez no mesmo proceso.
+- **`set`** cambia o idioma do proceso; dentro de `with`, só o do fío. Así, unha proba que le unha configuración en galego non lles cambia os textos ás outras.
+- **`with`** restaura o idioma anterior desde un `Drop`, tamén se `work` entra en pánico.
+- **`pick`** e **`phrase!`** reciben sempre os dous textos, un ao lado do outro: un texto novo non se pode escribir nun só idioma. `phrase!` é unha macro porque `format!` precisa o texto do formato ao compilar; así, o compilador comproba os valores nos dous.
+
+A proba comproba o cambio, que outro fío non o ve, que `with` se pode aniñar e que restaura o idioma despois dun pánico:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn with_changes_the_texts_of_its_thread_and_restores_them() {
+        let count = 2;
+        let text = || phrase!("{count} tabs in {}", "{count} tabs en {}", "a");
+        assert_eq!(text(), "2 tabs in a");
+        with(Language::Galician, || {
+            assert_eq!(text(), "2 tabs en a");
+            assert_eq!(pick("Close", "Pechar"), "Pechar");
+            let other = std::thread::spawn(current).join().unwrap();
+            assert_eq!(other, Language::English);
+            set(Language::English);
+            assert_eq!(text(), "2 tabs in a");
+            with(Language::Galician, || assert_eq!(text(), "2 tabs en a"));
+            assert_eq!(text(), "2 tabs in a");
+        });
+        let panicked = std::panic::catch_unwind(|| with(Language::Galician, || panic!("x")));
+        assert!(panicked.is_err());
+        assert_eq!(current(), Language::English);
+    }
+}
+```
 
 ## `crates/meiga-core/src/color.rs`
 
@@ -5091,6 +5228,8 @@ pub fn web_host(uri: &str) -> Option<Range<usize>> {
 
 ## `crates/meiga-core/src/config.rs`
 
+A clave `language`, `"english"` ou `"galician"`, di o idioma dos textos ([ADR 0072](../adr/0072-o-idioma.md)). `language_of` búscaa antes de ler o resto do arquivo, para que os problemas saian nese idioma, estea na liña que estea. Os erros de sintaxe de TOML escríbeos o *crate* `toml`, sempre en inglés.
+
 Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6). Desde a 8.6, tamén cantas liñas de historial garda cada tab (`history_size`), coma o `historySize` do Windows Terminal ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3, decidido contigo; [Tecnoloxías › A robustez do contorno](../tecnoloxias.md#93-a-robustez-do-contorno)), coma di agora o comentario do módulo. Desde a 10.1, a páxina de configuración cambia o arquivo ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5): cámbiao un submódulo, [`config/edit.rs`](#cratesmeiga-coresrcconfigeditrs), que este declara con `pub mod edit;` e que o le coas mesmas funcións ca [`parse`](#ler-o-arquivo-parse), `text_of` e `table_of`. E a configuración garda, para esa páxina, todos os temas propios e o nome do tema escollido ([`Config::themes`](#profileentry-e-config)). Desde a 10.2, `[appearance]` di dous temas, o escuro, con `theme`, coma ata entón, e o claro, con `light_theme`, e cal deles se ve, con `mode` ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 2), e un tema propio pode ser claro (decisión 6), coma di agora o comentario do módulo, que nomea tamén o ADR. Desde a 10.4, `[tabs]` di onde van as tabs, na barra ou nunha columna á esquerda, e como son nela ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisións 1, 4 e 5), coma di tamén o comentario do módulo. Desde a 11.1, `[explorer]` di tamén os cartafoles favoritos, con `favorites` ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 5), coma di o mesmo comentario.
 
 ```toml
@@ -5205,7 +5344,7 @@ pub struct Setting<T> {
 - **`EXAMPLE`**, desde a 8.4: o arquivo que crea «Open config.toml» cando non hai ningún, coma di o seu comentario, e, desde a 10.1, tamén a páxina de configuración, antes do seu primeiro cambio: cada opción co seu valor por defecto, comentada, e exemplos das outras, en inglés, coma os menús ([`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 6). `include_str!` le o arquivo ao compilar, cunha ruta relativa a este, `src/config.example.toml`, e mete o seu texto en `meiga.exe`, coma os scripts da integración ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)): Cargo compila outra vez o crate cando o exemplo cambia. É público: o programa escríbeo ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e as probas len o exemplo coma unha configuración.
 - **`BOM`**: a marca de orde dos bytes de UTF-8 (*byte order mark*), `EF BB BF`, que algúns editores escriben ao principio dun arquivo. Desde a 7.1, `pub(crate)`: quítaa tamén o lector da sesión gardada ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 - **`Position`**: un sitio do arquivo, a liña e a columna, as dúas desde 1, coma nos editores. A columna conta caracteres, e non bytes ([`position`](#a-liña-e-a-columna-position)). `PartialOrd` e `Ord`, derivados, comparan os campos na súa orde: primeiro a liña, e despois a columna. É `Copy`: dous `u32`.
-- **`Problem`**: algo mal na configuración, que meiga ignora: onde está (`at`), se está nun sitio do arquivo, e a mensaxe, en inglés coma o resto da interface. `Problem::new` acepta coma mensaxe calquera texto que se converta nun `String` (`impl Into<String>`): un texto fixo ou un `format!`.
+- **`Problem`**: algo mal na configuración, que meiga ignora: onde está (`at`), se está nun sitio do arquivo, e a mensaxe, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto da interface. `Problem::new` acepta coma mensaxe calquera texto que se converta nun `String` (`impl Into<String>`): un texto fixo ou un `format!`.
 - **`Setting<T>`**: un valor do arquivo e o seu sitio. Gárdano `default_profile` e, desde a 8.4, `font`, en `[appearance]`: os seus erros chegan despois, cando [`Profiles::merge`](#os-perfís-do-menú-profiles-e-merge) ve que o perfil non é visíbel, ou cando o programa ve que a familia non está instalada ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e necesitan o sitio do valor.
 
 ```rust
@@ -5214,8 +5353,12 @@ impl fmt::Display for Problem {
         match self.at {
             Some(at) => write!(
                 f,
-                "Line {}, column {}: {}",
-                at.line, at.column, self.message
+                "{} {}, {} {}: {}",
+                language::pick("Line", "Liña"),
+                at.line,
+                language::pick("column", "columna"),
+                at.column,
+                self.message
             ),
             None => f.write_str(&self.message),
         }
@@ -5275,6 +5418,7 @@ impl Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            language: Language::default(),
             default_profile: None,
             shell_integration: true,
             session: true,
@@ -5601,15 +5745,35 @@ pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
         text,
         problems: Vec::new(),
     };
-    let config = reader.config(table.get_ref());
+    let config = language::with(language_of(table.get_ref()), || {
+        reader.config(table.get_ref())
+    });
     let mut problems = reader.problems;
     sort(&mut problems);
     Ok((config, problems))
 }
 
+/// The language that `table`, the one of the file, says, or else the default
+/// one: before the other keys, whose problems it writes.
+fn language_of(table: &DeTable<'_>) -> Language {
+    let named = table.iter().find(|(key, _)| key.get_ref() == "language");
+    match named.map(|(_, value)| value.get_ref()) {
+        Some(DeValue::String(name)) if name.eq_ignore_ascii_case(Language::Galician.name()) => {
+            Language::Galician
+        }
+        _ => Language::default(),
+    }
+}
+
 fn text_of(bytes: &[u8]) -> Result<&str, Problem> {
     if bytes.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file has more than 1 MiB"));
+        return Err(Problem::new(
+            None,
+            language::pick(
+                "the file has more than 1 MiB",
+                "o ficheiro ten máis de 1 MiB",
+            ),
+        ));
     }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     str::from_utf8(bytes).map_err(|error| {
@@ -5617,7 +5781,7 @@ fn text_of(bytes: &[u8]) -> Result<&str, Problem> {
         let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
         Problem::new(
             Some(position(valid, valid.len())),
-            "the file is not UTF-8 text",
+            language::pick("the file is not UTF-8 text", "o ficheiro non é texto UTF-8"),
         )
     })
 }
@@ -5690,6 +5854,9 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
     let mut named = Named::default();
     for (key, value) in table {
         match key.get_ref().as_ref() {
+            "language" => {
+                config.language = self.language(key, value).unwrap_or(config.language);
+            }
             "default_profile" => {
                 config.default_profile = self.string(key, value).map(|name| Setting {
                     value: name,
@@ -5761,12 +5928,22 @@ fn theme(
             return Some((name.to_owned(), theme.clone()));
         }
         Some((name, _)) => match scheme {
-            Scheme::Dark => format!("`{name}` is a light theme, which goes in `light_theme`"),
-            Scheme::Light => format!("`{name}` is a dark theme, which goes in `theme`"),
+            Scheme::Dark => phrase!(
+                "`{name}` is a light theme, which goes in `light_theme`",
+                "`{name}` é un tema claro, que vai en `light_theme`"
+            ),
+            Scheme::Light => phrase!(
+                "`{name}` is a dark theme, which goes in `theme`",
+                "`{name}` é un tema escuro, que vai en `theme`"
+            ),
         },
         None => {
             let names: Vec<&str> = config.themes_of(scheme).map(|(name, _)| name).collect();
-            format!("`{name}` is not a theme: {}", either(&names))
+            phrase!(
+                "`{name}` is not a theme: {}",
+                "`{name}` non é un tema: {}",
+                either(&names)
+            )
         }
     };
     self.problem(span, message);
@@ -5789,7 +5966,7 @@ fn either<S: Borrow<str>>(names: &[S]) -> String {
     match names {
         [] => String::new(),
         [only] => only.borrow().to_owned(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last.borrow()),
+        [rest @ .., last] => phrase!("{} or {}", "{} ou {}", rest.join(", "), last.borrow()),
     }
 }
 ```
@@ -5801,8 +5978,9 @@ fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
     let DeValue::Array(array) = value.get_ref() else {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be an array of tables ([[profiles]]), not {}",
+                "`{}` ten que ser unha lista de táboas ([[profiles]]), e non {}",
                 key.get_ref(),
                 kind(value.get_ref())
             ),
@@ -5814,7 +5992,11 @@ fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
         let DeValue::Table(table) = item.get_ref() else {
             self.problem(
                 item.span(),
-                format!("a profile has to be a table, not {}", kind(item.get_ref())),
+                phrase!(
+                    "a profile has to be a table, not {}",
+                    "un perfil ten que ser unha táboa, e non {}",
+                    kind(item.get_ref())
+                ),
             );
             continue;
         };
@@ -5824,7 +6006,11 @@ fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
         if entries.iter().any(|other| other.name == entry.name) {
             self.problem(
                 name,
-                format!("another profile is already named `{}`", entry.name),
+                phrase!(
+                    "another profile is already named `{}`",
+                    "outro perfil xa se chama `{}`",
+                    entry.name
+                ),
             );
         } else {
             entries.push(entry);
@@ -5866,7 +6052,10 @@ fn profile(
     }
     // A name that is wrong already has its problem.
     if !named {
-        self.problem(span, "a profile needs a `name`");
+        self.problem(
+            span,
+            language::pick("a profile needs a `name`", "un perfil precisa un `name`"),
+        );
     }
     let (name, at) = name?;
     Some((
@@ -5894,7 +6083,11 @@ fn table<'v, 'i>(&mut self, key: &Key<'_>, value: &'v Value<'i>) -> Option<&'v D
             let name = key.get_ref();
             self.problem(
                 value.span(),
-                format!("`{name}` has to be a table ([{name}]), not {}", kind(other)),
+                phrase!(
+                    "`{name}` has to be a table ([{name}]), not {}",
+                    "`{name}` ten que ser unha táboa ([{name}]), e non {}",
+                    kind(other)
+                ),
             );
             None
         }
@@ -5904,15 +6097,23 @@ fn table<'v, 'i>(&mut self, key: &Key<'_>, value: &'v Value<'i>) -> Option<&'v D
 fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
     match value.get_ref() {
         DeValue::String(text) if text.is_empty() => {
-            self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+            self.problem(
+                value.span(),
+                phrase!(
+                    "`{}` cannot be empty",
+                    "`{}` non pode estar baleiro",
+                    key.get_ref()
+                ),
+            );
             None
         }
         DeValue::String(text) => Some(text.to_string()),
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be a string, not {}",
+                    "`{}` ten que ser un texto, e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -5923,7 +6124,14 @@ fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
 }
 
 fn unknown(&mut self, key: &Key<'_>) {
-    self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+    self.problem(
+        key.span(),
+        phrase!(
+            "unknown key `{}`",
+            "a clave `{}` non se coñece",
+            key.get_ref()
+        ),
+    );
 }
 
 fn problem(&mut self, span: Range<usize>, message: impl Into<String>) {
@@ -5943,15 +6151,15 @@ fn at(&self, span: Range<usize>) -> Position {
 - **`problem`** anota un erro no comezo de `span`, e **`at`** dá ese sitio.
 
 ```rust
-pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
+pub(crate) fn kind(value: &DeValue<'_>) -> &'static str {
     match value {
-        DeValue::String(_) => "a string",
-        DeValue::Integer(_) => "an integer",
-        DeValue::Float(_) => "a float",
-        DeValue::Boolean(_) => "a boolean",
-        DeValue::Datetime(_) => "a date",
-        DeValue::Array(_) => "an array",
-        DeValue::Table(_) => "a table",
+        DeValue::String(_) => language::pick("a string", "un texto"),
+        DeValue::Integer(_) => language::pick("an integer", "un número enteiro"),
+        DeValue::Float(_) => language::pick("a float", "un número con decimais"),
+        DeValue::Boolean(_) => language::pick("a boolean", "un booleano"),
+        DeValue::Datetime(_) => language::pick("a date", "unha data"),
+        DeValue::Array(_) => language::pick("an array", "unha lista"),
+        DeValue::Table(_) => language::pick("a table", "unha táboa"),
     }
 }
 ```
@@ -5985,11 +6193,23 @@ fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry
         let chord = match Chord::parse(text) {
             Ok(chord) => chord,
             Err(_) if text.trim().is_empty() => {
-                self.problem(key.span(), "a shortcut cannot be empty");
+                self.problem(
+                    key.span(),
+                    language::pick(
+                        "a shortcut cannot be empty",
+                        "un atallo non pode estar baleiro",
+                    ),
+                );
                 continue;
             }
             Err(error) => {
-                self.problem(key.span(), format!("`{text}` is not a shortcut: {error}"));
+                self.problem(
+                    key.span(),
+                    phrase!(
+                        "`{text}` is not a shortcut: {error}",
+                        "`{text}` non é un atallo: {error}"
+                    ),
+                );
                 continue;
             }
         };
@@ -6004,7 +6224,10 @@ fn shortcuts(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<shortcut::Entry
             }
         };
         if let Some((_, line)) = entries.iter().find(|(entry, _)| entry.chord == chord) {
-            let message = format!("`{text}` repeats the shortcut of line {line}");
+            let message = phrase!(
+                "`{text}` repeats the shortcut of line {line}",
+                "`{text}` repite o atallo da liña {line}"
+            );
             self.problem(key.span(), message);
             continue;
         }
@@ -6040,24 +6263,36 @@ fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>, config: &mut Config) {
     for (key, value) in table {
         match key.get_ref().as_ref() {
             "ignore" => {
-                config.explorer_ignore = self.folders(key, value, "names", |name| {
-                    if name.is_empty() {
-                        Some("the name of a folder cannot be empty".to_owned())
-                    } else if name.contains(['\\', '/']) {
-                        Some(format!(
-                            "`{name}` is not the name of a folder: it has a \\ or a /"
-                        ))
-                    } else {
-                        None
-                    }
-                });
+                config.explorer_ignore =
+                    self.folders(key, value, language::pick("names", "nomes"), |name| {
+                        if name.is_empty() {
+                            Some(
+                                language::pick(
+                                    "the name of a folder cannot be empty",
+                                    "o nome dun cartafol non pode estar baleiro",
+                                )
+                                .to_owned(),
+                            )
+                        } else if name.contains(['\\', '/']) {
+                            Some(phrase!(
+                                "`{name}` is not the name of a folder: it has a \\ or a /",
+                                "`{name}` non é o nome dun cartafol: ten un \\ ou un /"
+                            ))
+                        } else {
+                            None
+                        }
+                    });
             }
             "favorites" => {
-                let favorites = self.folders(key, value, "paths", |path| {
-                    (!favorite::is_path(path)).then(|| {
-                        format!("`{path}` is not the whole path of a folder, such as C:\\src")
-                    })
-                });
+                let favorites =
+                    self.folders(key, value, language::pick("paths", "rutas"), |path| {
+                        (!favorite::is_path(path)).then(|| {
+                            phrase!(
+                                "`{path}` is not the whole path of a folder, such as C:\\src",
+                                "`{path}` non é a ruta completa dun cartafol, como C:\\src"
+                            )
+                        })
+                    });
                 config.explorer_favorites = favorites.unwrap_or_default();
             }
             _ => self.unknown(key),
@@ -6086,8 +6321,9 @@ fn folders(
     let DeValue::Array(array) = value.get_ref() else {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be an array of {what} of folders, not {}",
+                "`{}` ten que ser unha lista de {what} de cartafoles, e non {}",
                 key.get_ref(),
                 kind(value.get_ref())
             ),
@@ -6103,8 +6339,9 @@ fn folders(
             },
             other => self.problem(
                 item.span(),
-                format!(
+                phrase!(
                     "a folder of `{}` has to be a string, not {}",
+                    "un cartafol de `{}` ten que ser un texto, e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -6238,8 +6475,9 @@ fn number(
     }
     self.problem(
         value.span(),
-        format!(
+        phrase!(
             "`{}` has to be a number from {:?} to {:?}, not {text}",
+            "`{}` ten que ser un número de {:?} a {:?}, e non {text}",
             key.get_ref(),
             range.start(),
             range.end()
@@ -6316,8 +6554,9 @@ where
     };
     self.problem(
         value.span(),
-        format!(
+        phrase!(
             "`{}` has to be a whole number from {} to {}, not {text}",
+            "`{}` ten que ser un número enteiro de {} a {}, e non {text}",
             key.get_ref(),
             range.start(),
             range.end()
@@ -6355,8 +6594,9 @@ fn max_fps(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<MaxFps> {
     if fps.is_none() {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be \"auto\", 30 or 60, not {}",
+                "`{}` ten que ser \"auto\", 30 ou 60, e non {}",
                 key.get_ref(),
                 shown(value.get_ref())
             ),
@@ -6393,8 +6633,9 @@ fn one_of<T: Copy>(
         .collect();
     self.problem(
         value.span(),
-        format!(
+        phrase!(
             "`{}` has to be {}, not {}",
+            "`{}` ten que ser {}, e non {}",
             key.get_ref(),
             either(&names),
             shown(value.get_ref())
@@ -6441,8 +6682,7 @@ fn bell(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Bell> {
                     }
                     other => self.problem(
                         item.span(),
-                        format!(
-                            "a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}",
+                        phrase!("a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}", "un estilo de `{}` ten que ser \"audible\", \"window\" ou \"taskbar\", e non {}",
                             key.get_ref(),
                             shown(other)
                         ),
@@ -6461,8 +6701,7 @@ fn bell(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Bell> {
 fn bell_problem(&mut self, key: &Key<'_>, value: &Value<'_>) {
     self.problem(
         value.span(),
-        format!(
-            "`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}",
+        phrase!("`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}", "`{}` ten que ser \"none\", \"audible\", \"window\", \"taskbar\" ou \"all\", ou unha lista dos tres estilos, e non {}",
             key.get_ref(),
             shown(value.get_ref())
         ),
@@ -6503,8 +6742,9 @@ fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
     let DeValue::Array(array) = value.get_ref() else {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be an array of tables ([[themes]]), not {}",
+                "`{}` ten que ser unha lista de táboas ([[themes]]), e non {}",
                 key.get_ref(),
                 kind(value.get_ref())
             ),
@@ -6516,7 +6756,11 @@ fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
         let DeValue::Table(table) = item.get_ref() else {
             self.problem(
                 item.span(),
-                format!("a theme has to be a table, not {}", kind(item.get_ref())),
+                phrase!(
+                    "a theme has to be a table, not {}",
+                    "un tema ten que ser unha táboa, e non {}",
+                    kind(item.get_ref())
+                ),
             );
             continue;
         };
@@ -6526,13 +6770,22 @@ fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
         if theme::named(&name).is_some() {
             self.problem(
                 at,
-                format!("`{name}` is a theme of meiga: an own theme needs another name"),
+                phrase!(
+                    "`{name}` is a theme of meiga: an own theme needs another name",
+                    "`{name}` é un tema de meiga: un tema propio precisa outro nome"
+                ),
             );
         } else if themes
             .iter()
             .any(|(other, _)| other.eq_ignore_ascii_case(&name))
         {
-            self.problem(at, format!("another theme is already named `{name}`"));
+            self.problem(
+                at,
+                phrase!(
+                    "another theme is already named `{name}`",
+                    "outro tema xa se chama `{name}`"
+                ),
+            );
         } else {
             themes.push((name, Theme::own(&colors)));
         }
@@ -6594,8 +6847,7 @@ fn own_theme(
                 Some(index) => match said[index] {
                     Some(first) => self.problem(
                         key.span(),
-                        format!(
-                            "`{text}` is the same colour as `{first}`, which the theme says already"
+                        phrase!("`{text}` is the same colour as `{first}`, which the theme says already", "`{text}` é a mesma cor que `{first}`, que o tema xa di"
                         ),
                     ),
                     None => {
@@ -6608,7 +6860,10 @@ fn own_theme(
         }
     }
     if !named {
-        self.problem(span.clone(), "a theme needs a `name`");
+        self.problem(
+            span.clone(),
+            language::pick("a theme needs a `name`", "un tema precisa un `name`"),
+        );
     }
     let (name, at) = name?;
     let missing: Vec<&str> = [
@@ -6621,7 +6876,11 @@ fn own_theme(
     if !missing.is_empty() {
         self.problem(
             span,
-            format!("the theme `{name}` needs {}", missing.join(" and ")),
+            phrase!(
+                "the theme `{name}` needs {}",
+                "o tema `{name}` precisa {}",
+                missing.join(language::pick(" and ", " e "))
+            ),
         );
     }
     colors.background = background?;
@@ -6650,8 +6909,9 @@ fn color(&mut self, what: &str, value: &Value<'_>) -> Option<Rgb> {
     }
     self.problem(
         value.span(),
-        format!(
+        phrase!(
             "{what} has to be a colour, as \"#rrggbb\", not {}",
+            "{what} ten que ser unha cor, como \"#rrggbb\", e non {}",
             shown(value.get_ref())
         ),
     );
@@ -6662,8 +6922,7 @@ fn gradient(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Gradient> {
     let DeValue::Array(array) = value.get_ref() else {
         self.problem(
             value.span(),
-            format!(
-                "`{}` has to be an array of two colours, the top and the bottom, not {}",
+            phrase!("`{}` has to be an array of two colours, the top and the bottom, not {}", "`{}` ten que ser unha lista de dúas cores, a de arriba e a de abaixo, e non {}",
                 key.get_ref(),
                 kind(value.get_ref())
             ),
@@ -6673,16 +6932,25 @@ fn gradient(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Gradient> {
     let [top, bottom] = &array[..] else {
         self.problem(
             value.span(),
-            format!(
-                "`{}` has to be an array of two colours, the top and the bottom, not an array of {}",
+            phrase!("`{}` has to be an array of two colours, the top and the bottom, not an array of {}", "`{}` ten que ser unha lista de dúas cores, a de arriba e a de abaixo, e non unha lista de {}",
                 key.get_ref(),
                 array.len()
             ),
         );
         return None;
     };
-    let top = self.color(&format!("the top of `{}`", key.get_ref()), top);
-    let bottom = self.color(&format!("the bottom of `{}`", key.get_ref()), bottom);
+    let top = self.color(
+        &phrase!("the top of `{}`", "a cor de arriba de `{}`", key.get_ref()),
+        top,
+    );
+    let bottom = self.color(
+        &phrase!(
+            "the bottom of `{}`",
+            "a cor de abaixo de `{}`",
+            key.get_ref()
+        ),
+        bottom,
+    );
     Some(Gradient {
         top: top?,
         bottom: bottom?,
@@ -6895,7 +7163,13 @@ pub fn apply(bytes: &[u8], edits: &[Edit]) -> Result<Vec<u8>, Problem> {
     let mark: &[u8] = if bytes.starts_with(BOM) { BOM } else { b"" };
     let edited = [mark, text.as_bytes()].concat();
     if edited.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file would have more than 1 MiB"));
+        return Err(Problem::new(
+            None,
+            language::pick(
+                "the file would have more than 1 MiB",
+                "o ficheiro tería máis de 1 MiB",
+            ),
+        ));
     }
     Ok(edited)
 }
@@ -6915,11 +7189,14 @@ fn apply(&self, text: &str) -> Result<String, Problem> {
         let span = self.place.find(root).map(|(key, _)| key.span());
         let what = match self.place {
             Place::Root(name) | Place::In(_, name) => format!("`{name}`"),
-            Place::Shortcut(chord) => format!("the shortcut {chord}"),
+            Place::Shortcut(chord) => phrase!("the shortcut {chord}", "o atallo {chord}"),
         };
         Problem::new(
             span.or_else(table).map(|span| position(text, span.start)),
-            format!("meiga cannot change {what} here: change it in the file"),
+            phrase!(
+                "meiga cannot change {what} here: change it in the file",
+                "meiga non pode cambiar {what} eiquí: cámbiao no ficheiro"
+            ),
         )
     })
 }
@@ -7671,6 +7948,9 @@ Desde a subfase 8.4: **o exemplo** de `config.toml`, o arquivo que crea meiga ca
 # the focus back, and tells what is wrong in it. Its settings page, Ctrl+Comma,
 # writes here too: below the line of each setting, and nothing else changes.
 
+# The language of the texts of meiga: "english" or "galician".
+#language = "english"
+
 # Whether PowerShell, cmd and bash in WSL get the shell integration of meiga:
 # the folders of the tabs, and the prompts and the commands that meiga knows.
 #shell_integration = true
@@ -8192,7 +8472,10 @@ pub fn merge(
     if list.is_empty() && !profiles.is_empty() {
         problems.push(Problem::new(
             None,
-            "all the profiles are hidden, so meiga shows them all",
+            language::pick(
+                "all the profiles are hidden, so meiga shows them all",
+                "todos os perfís están agochados, así que meiga móstraos todos",
+            ),
         ));
         list = profiles
             .iter()
@@ -8220,12 +8503,16 @@ pub fn merge(
         if index.is_none() {
             let name = &setting.value;
             let message = if profiles.iter().any(|(profile, _)| profile.name == *name) {
-                format!("the profile `{name}` is hidden, so it cannot be the default one")
+                phrase!(
+                    "the profile `{name}` is hidden, so it cannot be the default one",
+                    "o perfil `{name}` está agochado, así que non pode ser o perfil por defecto"
+                )
             } else {
                 let names: Vec<&str> =
                     list.iter().map(|profile| profile.name.as_str()).collect();
-                format!(
+                phrase!(
                     "there is no profile named `{name}`; the profiles are: {}",
+                    "non hai ningún perfil que se chame `{name}`; os perfís son: {}",
                     names.join(", ")
                 )
             };
@@ -8857,6 +9144,8 @@ fn merge_sort<T: Copy>(
 
 ## `crates/meiga-core/src/shortcut.rs`
 
+Os nomes das teclas e das accións **que se mostran** van no idioma de meiga, coma «Ctrl+Maiús+Espazo» ([ADR 0072](../adr/0072-o-idioma.md)); os que se escriben en `config.toml` son os mesmos nos dous idiomas.
+
 Desde a subfase 2.6: os atallos de teclado, as teclas que meiga colle para si e o que fai cada unha ([ADR 0023](../adr/0023-os-atallos-de-teclado.md); [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado); [Tecnoloxías › Os atallos de teclado](../tecnoloxias.md#58-os-atallos-de-teclado-as-teclas-virtuais-altgr-e-os-doutros-programas)). Un atallo é unha combinación, unhas teclas modificadoras e unha tecla, e unha acción. meiga ten os seus, coma o Windows Terminal e Chrome, e a táboa `[shortcuts]` do `config.toml` engade outros, cámbialles a acción ou libéraos ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1):
 
 ```toml
@@ -9098,15 +9387,24 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::AltGr => "AltGr writes characters, so no shortcut has it.",
-            Self::NoName => "config.toml has no name for that key.",
-            Self::Plain => "The programs need that key: press it with Ctrl or Alt.",
+            Self::AltGr => language::pick(
+                "AltGr writes characters, so no shortcut has it.",
+                "AltGr escribe caracteres, así que ningún atallo a leva.",
+            ),
+            Self::NoName => language::pick(
+                "config.toml has no name for that key.",
+                "config.toml non ten nome para esa tecla.",
+            ),
+            Self::Plain => language::pick(
+                "The programs need that key: press it with Ctrl or Alt.",
+                "Os programas precisan esa tecla: prémea con Ctrl ou Alt.",
+            ),
         })
     }
 }
 ```
 
-**`Refusal`**: por que unha combinación que se preme non é un atallo. `Display` escribe a frase que mostra a páxina, enteira e con punto, en inglés coma o resto da interface. É `Copy`: non leva datos. Non é a de `link.rs`, que ten o mesmo nome e di por que non se abre unha ligazón.
+**`Refusal`**: por que unha combinación que se preme non é un atallo. `Display` escribe a frase que mostra a páxina, enteira e con punto, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto da interface. É `Copy`: non leva datos. Non é a de `link.rs`, que ten o mesmo nome e di por que non se abre unha ligazón.
 
 ### Ler unha combinación: `Chord::parse`
 
@@ -9198,24 +9496,128 @@ Desde a subfase 10.1: **`written`** é o contrario de [`parse`](#ler-unha-combin
 Desde a subfase 8.3: o acorde dun atallo coma o escriben os menús e as descricións emerxentes, coma nos menús do Windows Terminal, «Ctrl+Shift+W» ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 8 e 12).
 
 ```rust
-const SHOWN: [(u16, &str); 25] = [
-    (0x0d, "Enter"),
-    (VK_TAB, "Tab"),
-    (VK_SPACE, "Space"),
+/// digit, a function key nor a digit of the numeric keypad, in English and in
+/// Galician.
+const SHOWN: [(u16, &str, &str); 25] = [
+    (0x0d, "Enter", "Intro"),
+    (VK_TAB, "Tab", "Tab"),
+    (VK_SPACE, "Space", "Espazo"),
+    (0x08, "Backspace", "Retroceso"),
+    (VK_APPS, "Menu", "Menú"),
+    (VK_INSERT, "Insert", "Inserir"),
+    (VK_DELETE, "Delete", "Supr"),
+    (VK_HOME, "Home", "Inicio"),
+    (VK_END, "End", "Fin"),
+    (VK_NEXT, "PgDn", "AvPáx"),
+    (VK_PRIOR, "PgUp", "RePáx"),
+    (0x1b, "Esc", "Esc"),
+    (0x25, "Left", "Esquerda"),
+    (0x27, "Right", "Dereita"),
+    (VK_UP, "Up", "Arriba"),
+    (VK_DOWN, "Down", "Abaixo"),
+    (VK_ADD, "Num +", "Num +"),
+    (VK_SUBTRACT, "Num -", "Num -"),
+    (0x6a, "Num *", "Num *"),
+    (0x6f, "Num /", "Num /"),
+    (0x6e, "Num .", "Num ."),
+    (VK_OEM_PLUS, "Plus", "Máis"),
+    (VK_OEM_COMMA, "Comma", "Coma"),
+    (VK_OEM_MINUS, "Minus", "Menos"),
+    (0xbe, "Period", "Punto"),
     …
-    (VK_NEXT, "PgDn"),
-    (VK_PRIOR, "PgUp"),
+/// digit, a function key nor a digit of the numeric keypad, in English and in
+/// Galician.
+const SHOWN: [(u16, &str, &str); 25] = [
+    (0x0d, "Enter", "Intro"),
+    (VK_TAB, "Tab", "Tab"),
+    (VK_SPACE, "Space", "Espazo"),
+    (0x08, "Backspace", "Retroceso"),
+    (VK_APPS, "Menu", "Menú"),
+    (VK_INSERT, "Insert", "Inserir"),
+    (VK_DELETE, "Delete", "Supr"),
+    (VK_HOME, "Home", "Inicio"),
+    (VK_END, "End", "Fin"),
+    (VK_NEXT, "PgDn", "AvPáx"),
+    (VK_PRIOR, "PgUp", "RePáx"),
+    (0x1b, "Esc", "Esc"),
+    (0x25, "Left", "Esquerda"),
+    (0x27, "Right", "Dereita"),
+    (VK_UP, "Up", "Arriba"),
+    (VK_DOWN, "Down", "Abaixo"),
+    (VK_ADD, "Num +", "Num +"),
+    (VK_SUBTRACT, "Num -", "Num -"),
+    (0x6a, "Num *", "Num *"),
+    (0x6f, "Num /", "Num /"),
+    (0x6e, "Num .", "Num ."),
+    (VK_OEM_PLUS, "Plus", "Máis"),
+    (VK_OEM_COMMA, "Comma", "Coma"),
+    (VK_OEM_MINUS, "Minus", "Menos"),
+    (0xbe, "Period", "Punto"),
     …
-    (VK_ADD, "Num +"),
+/// digit, a function key nor a digit of the numeric keypad, in English and in
+/// Galician.
+const SHOWN: [(u16, &str, &str); 25] = [
+    (0x0d, "Enter", "Intro"),
+    (VK_TAB, "Tab", "Tab"),
+    (VK_SPACE, "Space", "Espazo"),
+    (0x08, "Backspace", "Retroceso"),
+    (VK_APPS, "Menu", "Menú"),
+    (VK_INSERT, "Insert", "Inserir"),
+    (VK_DELETE, "Delete", "Supr"),
+    (VK_HOME, "Home", "Inicio"),
+    (VK_END, "End", "Fin"),
+    (VK_NEXT, "PgDn", "AvPáx"),
+    (VK_PRIOR, "PgUp", "RePáx"),
+    (0x1b, "Esc", "Esc"),
+    (0x25, "Left", "Esquerda"),
+    (0x27, "Right", "Dereita"),
+    (VK_UP, "Up", "Arriba"),
+    (VK_DOWN, "Down", "Abaixo"),
+    (VK_ADD, "Num +", "Num +"),
+    (VK_SUBTRACT, "Num -", "Num -"),
+    (0x6a, "Num *", "Num *"),
+    (0x6f, "Num /", "Num /"),
+    (0x6e, "Num .", "Num ."),
+    (VK_OEM_PLUS, "Plus", "Máis"),
+    (VK_OEM_COMMA, "Comma", "Coma"),
+    (VK_OEM_MINUS, "Minus", "Menos"),
+    (0xbe, "Period", "Punto"),
     …
-    (0xbe, "Period"),
+/// digit, a function key nor a digit of the numeric keypad, in English and in
+/// Galician.
+const SHOWN: [(u16, &str, &str); 25] = [
+    (0x0d, "Enter", "Intro"),
+    (VK_TAB, "Tab", "Tab"),
+    (VK_SPACE, "Space", "Espazo"),
+    (0x08, "Backspace", "Retroceso"),
+    (VK_APPS, "Menu", "Menú"),
+    (VK_INSERT, "Insert", "Inserir"),
+    (VK_DELETE, "Delete", "Supr"),
+    (VK_HOME, "Home", "Inicio"),
+    (VK_END, "End", "Fin"),
+    (VK_NEXT, "PgDn", "AvPáx"),
+    (VK_PRIOR, "PgUp", "RePáx"),
+    (0x1b, "Esc", "Esc"),
+    (0x25, "Left", "Esquerda"),
+    (0x27, "Right", "Dereita"),
+    (VK_UP, "Up", "Arriba"),
+    (VK_DOWN, "Down", "Abaixo"),
+    (VK_ADD, "Num +", "Num +"),
+    (VK_SUBTRACT, "Num -", "Num -"),
+    (0x6a, "Num *", "Num *"),
+    (0x6f, "Num /", "Num /"),
+    (0x6e, "Num .", "Num ."),
+    (VK_OEM_PLUS, "Plus", "Máis"),
+    (VK_OEM_COMMA, "Comma", "Coma"),
+    (VK_OEM_MINUS, "Minus", "Menos"),
+    (0xbe, "Period", "Punto"),
 ];
 
 impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (modifier, name) in [
             (Self::CTRL, "Ctrl"),
-            (Self::SHIFT, "Shift"),
+            (Self::SHIFT, language::pick("Shift", "Maiús")),
             (Self::ALT, "Alt"),
         ] {
             if self.modifiers & modifier != 0 {
@@ -9227,8 +9629,8 @@ impl fmt::Display for Chord {
             key @ (0x30..=0x39 | 0x41..=0x5a) => write!(f, "{}", char::from(key as u8)),
             key @ VK_F1..=VK_F24 => write!(f, "F{}", key - VK_F1 + 1),
             key @ VK_NUMPAD0..=VK_NUMPAD9 => write!(f, "Num {}", key - VK_NUMPAD0),
-            key => match SHOWN.iter().find(|&&(code, _)| code == key) {
-                Some((_, name)) => f.write_str(name),
+            key => match SHOWN.iter().find(|&&(code, ..)| code == key) {
+                Some((_, english, galician)) => f.write_str(language::pick(english, galician)),
                 None => write!(f, "{key:#04x}"),
             },
         }
@@ -9237,7 +9639,7 @@ impl fmt::Display for Chord {
 ```
 
 - **`SHOWN`**, privada: os nomes cos que unha combinación mostra as teclas que non son unha letra, un díxito, unha tecla de función nin un díxito do teclado numérico, coma di o seu comentario. Son as 25 teclas de [`NAMES`](#as-teclas-virtuais-e-os-seus-nomes-names), cun nome cada unha, coma se len nun menú: `Enter`, `Tab`, `Space`, `Backspace`, `Menu`, `Insert`, `Delete`, `Home`, `End`, `PgDn`, `PgUp`, `Esc`, `Left`, `Right`, `Up`, `Down`, `Num +`, `Num -`, `Num *`, `Num /`, `Num .`, `Plus`, `Comma`, `Minus` e `Period`. As que teñen dous nomes en `NAMES`, coma `pgup` e `pageup`, móstranse cun.
-- **`Display`** escribe a combinación coma o Windows Terminal nos seus menús, coma di o seu comentario: as súas teclas modificadoras, Ctrl, Shift e Alt, nesa orde, coma `_FormatOverrideShortcutText`, en [`TerminalPage.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/cascadia/TerminalApp/TerminalPage.cpp), na versión 1.25.3131.0, e a súa tecla, unidas con `+`: `Ctrl+Shift+T`. A orde é sempre esa, escriba como escriba o arquivo: `shift+ctrl+t` móstrase `Ctrl+Shift+T`, e `shift+alt+ctrl+w`, `Ctrl+Shift+Alt+W`. Maiús vai coma «Shift», en inglés coma o resto da interface.
+- **`Display`** escribe a combinación coma o Windows Terminal nos seus menús, coma di o seu comentario: as súas teclas modificadoras, Ctrl, Shift e Alt, nesa orde, coma `_FormatOverrideShortcutText`, en [`TerminalPage.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/cascadia/TerminalApp/TerminalPage.cpp), na versión 1.25.3131.0, e a súa tecla, unidas con `+`: `Ctrl+Shift+T`. A orde é sempre esa, escriba como escriba o arquivo: `shift+ctrl+t` móstrase `Ctrl+Shift+T`, e `shift+alt+ctrl+w`, `Ctrl+Shift+Alt+W`. Maiús vai coma «Shift», no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto da interface.
 - **A tecla**: unha letra ou un díxito, cuxo código é a súa maiúscula en ASCII, coma di o comentario, co seu carácter (`char::from`); F1–F24, `F` e o seu número; os díxitos do teclado numérico, `Num` e o díxito, coma `Num 0`; e as outras, o seu nome de `SHOWN`. `key - VK_F1 + 1` e `key - VK_NUMPAD0` non desbordan: a tecla está no rango do seu brazo.
 - **Unha tecla que ningunha combinación de `config.toml` pode ter**, coma di o comentario, móstrase co seu código de tecla virtual en hexadecimal: `Ctrl+0xe2`. As combinacións de meiga e as do arquivo sempre teñen un nome, pero `Chord::new` e `Chord::of` fan a de calquera tecla, e así `Display` sempre escribe algo. `{key:#04x}` escribe `0x` e polo menos dous díxitos.
 - Úsano a disposición dos menús, que mide con el a columna dos atallos ([`Layout::new`](#facer-o-menú-layoutnew)), e o programa, que o escribe nos menús e nas descricións emerxentes, coma «New tab (Ctrl+Shift+T)» ([Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs) e [› `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
@@ -9258,12 +9660,27 @@ pub enum ChordError {
 impl fmt::Display for ChordError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Empty => f.write_str("a part is empty (the key + is `plus`)"),
-            Self::NoKey => f.write_str("it has no key, only modifier keys"),
-            Self::TwoKeys => f.write_str("it has more than one key"),
+            Self::Empty => f.write_str(language::pick(
+                "a part is empty (the key + is `plus`)",
+                "unha parte está baleira (a tecla + é `plus`)",
+            )),
+            Self::NoKey => f.write_str(language::pick(
+                "it has no key, only modifier keys",
+                "non ten ningunha tecla, só teclas modificadoras",
+            )),
+            Self::TwoKeys => f.write_str(language::pick(
+                "it has more than one key",
+                "ten máis dunha tecla",
+            )),
             Self::Unknown(part) => write!(f, "`{part}` is not a key"),
-            Self::Windows => f.write_str("the Windows keys are for Windows"),
-            Self::ForWindows => f.write_str("Alt+F4 and Alt+Space are for Windows"),
+            Self::Windows => f.write_str(language::pick(
+                "the Windows keys are for Windows",
+                "as teclas de Windows son para Windows",
+            )),
+            Self::ForWindows => f.write_str(language::pick(
+                "Alt+F4 and Alt+Space are for Windows",
+                "Alt+F4 e Alt+Espazo son para Windows",
+            )),
         }
     }
 }
@@ -9278,7 +9695,7 @@ impl fmt::Display for ChordError {
 | `Windows` | Ten unha tecla Windows, `win`. | `the Windows keys are for Windows` |
 | `ForWindows` | É Alt+F4 ou Alt+Espazo, con Maiús ou sen el. | `Alt+F4 and Alt+Space are for Windows` |
 
-- `Display` escribe o motivo, en inglés coma o resto da interface. O erro da caixa de mensaxe leva diante a combinación: `` `ctrl+a+b` is not a shortcut: it has more than one key `` ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)).
+- `Display` escribe o motivo, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto da interface. O erro da caixa de mensaxe leva diante a combinación: `` `ctrl+a+b` is not a shortcut: it has more than one key `` ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)).
 - Non é `Copy`: `Unknown` leva un `String`.
 
 ### O código dunha tecla: `key_code`, `strip_prefix_ignore_case` e `number`
@@ -9417,54 +9834,131 @@ O que fai un atallo, co seu nome no `config.toml` ([ADR 0023](../adr/0023-os-ata
 ### Os nomes das accións: `ACTIONS`, `NONE` e `Action::parse`
 
 ```rust
-const ACTIONS: [(&str, Action, &str); 27] = [
-    ("new_tab", Action::NewTab, "New tab"),
-    ("close_tab", Action::CloseTab, "Close tab"),
-    ("next_tab", Action::NextTab, "Next tab"),
-    ("previous_tab", Action::PreviousTab, "Previous tab"),
-    ("last_tab", Action::LastTab, "Last tab"),
-    ("profile_menu", Action::ProfileMenu, "Menu of the profiles"),
-    ("tab_menu", Action::TabMenu, "Menu of the tab"),
-    ("rename_tab", Action::RenameTab, "Rename tab"),
-    ("duplicate_tab", Action::DuplicateTab, "Duplicate tab"),
+/// writes it, and with its title in English and in Galician, as the settings
+/// page shows it (subphase 10.1).
+const ACTIONS: [(&str, Action, &str, &str); 27] = [
+    ("new_tab", Action::NewTab, "New tab", "Nova tab"),
+    ("close_tab", Action::CloseTab, "Close tab", "Pechar a tab"),
+    ("next_tab", Action::NextTab, "Next tab", "Tab seguinte"),
+    (
+        "previous_tab",
+        Action::PreviousTab,
+        "Previous tab",
+        "Tab anterior",
+    ),
+    ("last_tab", Action::LastTab, "Last tab", "Última tab"),
+    (
+        "profile_menu",
+        Action::ProfileMenu,
+        "Menu of the profiles",
+        "Menú dos perfís",
+    ),
+    (
+        "tab_menu",
+        Action::TabMenu,
+        "Menu of the tab",
+        "Menú da tab",
+    ),
+    (
+        "rename_tab",
+        Action::RenameTab,
+        "Rename tab",
+        "Renomear a tab",
+    ),
+    (
+        "duplicate_tab",
+        Action::DuplicateTab,
+        "Duplicate tab",
+        "Duplicar a tab",
+    ),
     (
         "close_other_tabs",
         Action::CloseOtherTabs,
         "Close other tabs",
+        "Pechar as outras tabs",
     ),
     (
         "close_tabs_to_the_right",
         Action::CloseTabsToTheRight,
         "Close tabs to the right",
+        "Pechar as tabs da dereita",
     ),
-    ("explorer", Action::Explorer, "Explorer"),
-    ("group_menu", Action::GroupMenu, "Menu of the group"),
-    ("copy", Action::Copy, "Copy"),
-    ("paste", Action::Paste, "Paste"),
-    ("scroll_up", Action::ScrollUp, "Scroll up"),
-    ("scroll_down", Action::ScrollDown, "Scroll down"),
-    ("scroll_page_up", Action::ScrollPageUp, "Scroll up a page"),
+    ("explorer", Action::Explorer, "Explorer", "Explorador"),
+    (
+        "group_menu",
+        Action::GroupMenu,
+        "Menu of the group",
+        "Menú do grupo",
+    ),
+    ("copy", Action::Copy, "Copy", "Copiar"),
+    ("paste", Action::Paste, "Paste", "Pegar"),
+    (
+        "scroll_up",
+        Action::ScrollUp,
+        "Scroll up",
+        "Subir unha liña",
+    ),
+    (
+        "scroll_down",
+        Action::ScrollDown,
+        "Scroll down",
+        "Baixar unha liña",
+    ),
+    (
+        "scroll_page_up",
+        Action::ScrollPageUp,
+        "Scroll up a page",
+        "Subir unha páxina",
+    ),
     (
         "scroll_page_down",
         Action::ScrollPageDown,
         "Scroll down a page",
+        "Baixar unha páxina",
     ),
-    ("scroll_to_top", Action::ScrollToTop, "Scroll to the top"),
+    (
+        "scroll_to_top",
+        Action::ScrollToTop,
+        "Scroll to the top",
+        "Ir ao principio",
+    ),
     (
         "scroll_to_bottom",
         Action::ScrollToBottom,
         "Scroll to the bottom",
+        "Ir ao final",
     ),
-    ("zoom_in", Action::ZoomIn, "Bigger text"),
-    ("zoom_out", Action::ZoomOut, "Smaller text"),
-    ("zoom_reset", Action::ZoomReset, "Text at its size"),
+    (
+        "zoom_in",
+        Action::ZoomIn,
+        "Bigger text",
+        "Texto máis grande",
+    ),
+    (
+        "zoom_out",
+        Action::ZoomOut,
+        "Smaller text",
+        "Texto máis pequeno",
+    ),
+    (
+        "zoom_reset",
+        Action::ZoomReset,
+        "Text at its size",
+        "Voltar ao tamaño do texto",
+    ),
     (
         "switch_mode",
         Action::SwitchMode,
         "Switch between dark and light",
+        "Cambiar entre escuro e claro",
     ),
-    ("settings", Action::Settings, "Settings"),
-    ("open_config", Action::OpenConfig, "Open config.toml"),
+    ("settings", Action::Settings, "Settings", "Configuración"),
+    (
+        "open_config",
+        Action::OpenConfig,
+        "Open config.toml",
+        "Abrir config.toml",
+    ),
 ];
 
 const TABS: u16 = 8;
@@ -9473,7 +9967,7 @@ const PROFILES: u16 = 9;
 pub const NONE: &str = "none";
 ```
 
-- **`ACTIONS`**: os nomes das 27 accións sen número (26 ata a 10.1, sen `switch_mode`; 25 ata o M10, sen `settings`; 24 ata a 8.3, sen `open_config`; 23 ata a 6.2, sen `group_menu`; 22 ata a 5.1, sen `explorer`; e 21 ata a 3.2, sen `rename_tab`), coma os escribe o `config.toml`: en minúsculas, cun `_` entre as palabras (decisión 2); e, desde a 10.1, o texto de cada unha, en inglés, coma o mostra a páxina de configuración. A orde é a que ten a páxina: por iso `settings` vai antes ca `open_config`, e non ao final, e `switch_mode`, antes ca elas, despois do zoom. É privada.
+- **`ACTIONS`**: os nomes das 27 accións sen número (26 ata a 10.1, sen `switch_mode`; 25 ata o M10, sen `settings`; 24 ata a 8.3, sen `open_config`; 23 ata a 6.2, sen `group_menu`; 22 ata a 5.1, sen `explorer`; e 21 ata a 3.2, sen `rename_tab`), coma os escribe o `config.toml`: en minúsculas, cun `_` entre as palabras (decisión 2); e, desde a 10.1, o texto de cada unha, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o mostra a páxina de configuración. A orde é a que ten a páxina: por iso `settings` vai antes ca `open_config`, e non ao final, e `switch_mode`, antes ca elas, despois do zoom. É privada.
 - **`TABS`** e **`PROFILES`**, desde a 10.1: cantas tabs e cantos perfís teñen un atallo de meiga polo seu sitio, 8 e 9, porque Ctrl+9 é a última tab. Ata o M10, eran os números dos dous `for` de [`defaults`](#os-atallos-de-meiga-defaults); agora úsaos tamén [`all`](#o-nome-e-o-texto-dunha-acción-name-title-known-e-all).
 - **`NONE`**: `none`, o nome que libera unha combinación: a súa tecla vai entón ao programa. É pública: ata o M10 só a usaba `parse`; desde a 10.1, tamén a páxina de configuración, para escribir que unha combinación queda libre ([`settings.rs`](#cratesmeiga-coresrcsettingsrs)).
 
@@ -9482,7 +9976,7 @@ pub fn parse(name: &str) -> Result<Option<Self>, ActionError> {
     if name == NONE {
         return Ok(None);
     }
-    if let Some((_, action, _)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
+    if let Some((_, action, ..)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
         return Ok(Some(*action));
     }
     let numbered = |prefix: &str, action: fn(u16) -> Self| {
@@ -9527,7 +10021,11 @@ pub fn title(self) -> String {
     match self {
         Self::Tab(place) => format!("Tab {}", u32::from(place) + 1),
         Self::Profile(place) => {
-            format!("New tab with profile {}", u32::from(place) + 1)
+            phrase!(
+                "New tab with profile {}",
+                "Nova tab co perfil {}",
+                u32::from(place) + 1
+            )
         }
         _ => self.known().1.to_owned(),
     }
@@ -9536,14 +10034,16 @@ pub fn title(self) -> String {
 fn known(self) -> (&'static str, &'static str) {
     ACTIONS
         .iter()
-        .find(|(_, action, _)| *action == self)
-        .map_or(("", ""), |&(name, _, title)| (name, title))
+        .find(|(_, action, ..)| *action == self)
+        .map_or(("", ""), |&(name, _, english, galician)| {
+            (name, language::pick(english, galician))
+        })
 }
 
 pub fn all() -> impl Iterator<Item = Self> {
     ACTIONS
         .iter()
-        .map(|&(_, action, _)| action)
+        .map(|&(_, action, ..)| action)
         .chain((0..TABS).map(Self::Tab))
         .chain((0..PROFILES).map(Self::Profile))
 }
@@ -9592,8 +10092,11 @@ pub enum ActionError {
 impl fmt::Display for ActionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Unknown => "is not an action",
-            Self::FromOne => "is not an action: the tabs and the profiles count from 1",
+            Self::Unknown => language::pick("is not an action", "non é unha acción"),
+            Self::FromOne => language::pick(
+                "is not an action: the tabs and the profiles count from 1",
+                "non é unha acción: as tabs e os perfís cóntanse desde 1",
+            ),
         })
     }
 }
@@ -9785,6 +10288,8 @@ fn defaults() -> Vec<(Chord, Action)> {
 
 ## `crates/meiga-core/src/settings.rs`
 
+A primeira fila de *Appearance* é a do idioma, *Language* ou *Idioma* ([ADR 0072](../adr/0072-o-idioma.md)). É unha lista con «English» e «Galego», cada un no seu propio idioma, para que quen non entenda o da páxina atope o seu.
+
 Desde a subfase 10.1. **O que ten a páxina de configuración** ([ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 3, 5, 7 e 10): as súas seccións, as filas de cada unha, e o que escribe cada fila en `config.toml` cando cambia. Onde vai cada cousa na xanela dío [`ui/settings.rs`](#cratesmeiga-coresrcuisettingsrs); quen a mostra e fai os cambios é a vista do programa, [`settings.rs`](meiga.md#cratesmeigasrcsettingsrs).
 
 A páxina mostra **o que fai meiga, decidíseo quen o decidise**, coma di o comentario do módulo: o perfil que abre o botón **+** e a fonte da terminal son os que están en uso, aínda que o arquivo non diga ningún, ou diga un que non hai. Por iso `Settings` leva, ademais da configuración, o que atopou meiga.
@@ -9810,22 +10315,23 @@ impl Section {
         Self::Shortcuts,
     ];
 
-    pub const fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
-            Self::Appearance => "Appearance",
+            Self::Appearance => language::pick("Appearance", "Aparencia"),
             Self::Tabs => "Tabs",
             Self::Terminal => "Terminal",
-            Self::Shortcuts => "Shortcuts",
+            Self::Shortcuts => language::pick("Shortcuts", "Atallos"),
         }
     }
 
-    pub const fn note(self) -> &'static str {
+    pub fn note(self) -> &'static str {
         match self {
             Self::Appearance | Self::Tabs | Self::Terminal => "",
-            Self::Shortcuts => {
+            Self::Shortcuts => language::pick(
                 "Click a shortcut to press another one in its place, its \u{d7} to take it \
-                 away, or + to add one. A key without a shortcut goes to the program."
-            }
+                 away, or + to add one. A key without a shortcut goes to the program.",
+                "Fai clic nun atallo para premer outro no seu lugar, no seu \u{d7} para quitalo, ou en + para engadir un. Unha tecla sen atallo vai ao programa.",
+            ),
         }
     }
 }
@@ -9878,6 +10384,7 @@ pub struct Card {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
+    Language,
     Mode,
     Font,
     TabLayout,
@@ -9968,33 +10475,53 @@ fn appearance(&self) -> Vec<Row> {
     };
     vec![
         row(
-            "Mode",
-            "The button next to the gear changes it too.",
+            language::pick("Language", "Idioma"),
+            "",
+            self.list(List::Language),
+        ),
+        row(
+            language::pick("Mode", "Modo"),
+            language::pick(
+                "The button next to the gear changes it too.",
+                "O botón do lado da engrenaxe tamén o cambia.",
+            ),
             self.list(List::Mode),
         ),
         row(
-            "Dark theme",
-            "The ones of your own go in config.toml, as [[themes]].",
+            language::pick("Dark theme", "Tema escuro"),
+            language::pick(
+                "The ones of your own go in config.toml, as [[themes]].",
+                "Os teus propios van en config.toml, como [[themes]].",
+            ),
             Control::Themes(self.themes(Scheme::Dark)),
         ),
         row(
-            "Light theme",
-            "One of your own is light if its background is lighter than its text.",
+            language::pick("Light theme", "Tema claro"),
+            language::pick(
+                "One of your own is light if its background is lighter than its text.",
+                "Un dos teus é claro se o seu fondo é máis claro ca o seu texto.",
+            ),
             Control::Themes(self.themes(Scheme::Light)),
         ),
         row(
-            "Background gradient",
-            "The background of the terminal goes from one colour of the theme to another.",
+            language::pick("Background gradient", "Degradado do fondo"),
+            language::pick(
+                "The background of the terminal goes from one colour of the theme to another.",
+                "O fondo do terminal vai dunha cor do tema a outra.",
+            ),
             switch(place("gradient"), look.gradient),
         ),
         row(
-            "Font",
-            "The one of the terminal. The bar and the menus keep theirs.",
+            language::pick("Font", "Fonte"),
+            language::pick(
+                "The one of the terminal. The bar and the menus keep theirs.",
+                "A do terminal. A barra e os menús conservan a súa.",
+            ),
             self.list(List::Font),
         ),
         row(
-            "Font size",
-            "In points, before the zoom.",
+            language::pick("Font size", "Tamaño da fonte"),
+            language::pick("In points, before the zoom.", "En puntos, antes do zoom."),
             Control::Number {
                 text: format!("{} pt", look.size),
                 less: points(look.size - 1),
@@ -10002,18 +10529,30 @@ fn appearance(&self) -> Vec<Row> {
             },
         ),
         row(
-            "Text gamma",
-            "The higher, the bolder light text looks on a dark background.",
+            language::pick("Text gamma", "Gamma do texto"),
+            language::pick(
+                "The higher, the bolder light text looks on a dark background.",
+                "Canto máis alto, máis groso se ve o texto claro sobre un fondo escuro.",
+            ),
             tenths(place("gamma"), look.gamma, &Appearance::GAMMA),
         ),
         row(
-            "Text contrast",
-            "The higher, the bolder dark text looks. Light text hardly changes.",
+            language::pick("Text contrast", "Contraste do texto"),
+            language::pick(
+                "The higher, the bolder dark text looks. Light text hardly changes.",
+                "Canto máis alto, máis groso se ve o texto escuro. O claro case non cambia.",
+            ),
             tenths(place("contrast"), look.contrast, &Appearance::CONTRAST),
         ),
         row(
-            "Draw boxes and Powerline symbols",
-            "meiga draws them, so they join with no gaps. Off, they come from the font.",
+            language::pick(
+                "Draw boxes and Powerline symbols",
+                "Debuxar as caixas e os símbolos de Powerline",
+            ),
+            language::pick(
+                "meiga draws them, so they join with no gaps. Off, they come from the font.",
+                "Debúxaos meiga, e únense sen ocos. Sen isto, veñen da fonte.",
+            ),
             switch(place("builtin_glyphs"), look.builtin_glyphs),
         ),
     ]
@@ -10029,18 +10568,30 @@ fn tabs(&self) -> Vec<Row> {
     };
     vec![
         row(
-            "Layout",
-            "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+            language::pick("Layout", "Disposición"),
+            language::pick(
+                "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+                "As tabs horizontais van na barra, e as verticais, nunha columna á esquerda.",
+            ),
             self.list(List::TabLayout),
         ),
         row(
-            "Show the folder of each tab",
-            "In a second line, below its title. For vertical tabs.",
+            language::pick(
+                "Show the folder of each tab",
+                "Mostrar o cartafol de cada tab",
+            ),
+            language::pick(
+                "In a second line, below its title. For vertical tabs.",
+                "Nunha segunda liña, debaixo do título. Para as tabs verticais.",
+            ),
             switch(place("folders"), tabs.folders),
         ),
         row(
-            "Width of the column",
-            "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+            language::pick("Width of the column", "Largura da columna"),
+            language::pick(
+                "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+                "A das tabs verticais, a unha escala do 100 %. Arrastrar o seu bordo dereito tamén a cambia.",
+            ),
             Control::Number {
                 text: format!("{} px", tabs.width),
                 less: width((tabs.width - 1) / WIDTH_STEP * WIDTH_STEP),
@@ -10048,8 +10599,14 @@ fn tabs(&self) -> Vec<Row> {
             },
         ),
         row(
-            "Show the tabs that are working",
-            "A ring turns in them while a command runs, or their program says that it works.",
+            language::pick(
+                "Show the tabs that are working",
+                "Mostrar as tabs que están a traballar",
+            ),
+            language::pick(
+                "A ring turns in them while a command runs, or their program says that it works.",
+                "Xira nelas un anel mentres se executa un comando, ou o seu programa di que traballa.",
+            ),
             switch(Place::Root("spinner"), self.config.spinner),
         ),
     ]
@@ -10064,28 +10621,46 @@ fn terminal(&self) -> Vec<Row> {
     };
     vec![
         row(
-            "Default profile",
-            "The one that the button + opens.",
+            language::pick("Default profile", "Perfil por defecto"),
+            language::pick("The one that the button + opens.", "O que abre o botón +."),
             self.list(List::DefaultProfile),
         ),
         row(
-            "Restore the tabs when meiga starts",
-            "With their folders, their names and their groups.",
+            language::pick(
+                "Restore the tabs when meiga starts",
+                "Restaurar as tabs cando meiga arranca",
+            ),
+            language::pick(
+                "With their folders, their names and their groups.",
+                "Cos seus cartafoles, os seus nomes e os seus grupos.",
+            ),
             switch(Place::Root("session"), config.session),
         ),
         row(
-            "Shell integration",
-            "Tabs know their folder, their prompts and their commands. For new tabs.",
+            language::pick("Shell integration", "Integración co shell"),
+            language::pick(
+                "Tabs know their folder, their prompts and their commands. For new tabs.",
+                "As tabs saben o seu cartafol, os seus prompts e os seus comandos. Para as tabs novas.",
+            ),
             switch(Place::Root("shell_integration"), config.shell_integration),
         ),
         row(
-            "Close a tab when its program ends",
-            "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
+            language::pick(
+                "Close a tab when its program ends",
+                "Pechar unha tab cando acaba o seu programa",
+            ),
+            language::pick(
+                "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
+                "Unha tab que queda di como acabou. Intro arráncao de novo, e Ctrl+D pecha a tab.",
+            ),
             self.list(List::CloseOnExit),
         ),
         row(
-            "Bell: sound",
-            "The sound of the errors of Windows.",
+            language::pick("Bell: sound", "Campá: son"),
+            language::pick(
+                "The sound of the errors of Windows.",
+                "O son dos erros de Windows.",
+            ),
             rings(
                 bell.audible,
                 Bell {
@@ -10095,8 +10670,11 @@ fn terminal(&self) -> Vec<Row> {
             ),
         ),
         row(
-            "Bell: flash",
-            "The terminal flashes, if its tab is the one that is shown.",
+            language::pick("Bell: flash", "Campá: escintileo"),
+            language::pick(
+                "The terminal flashes, if its tab is the one that is shown.",
+                "O terminal escintila, se a súa tab é a que se ve.",
+            ),
             rings(
                 bell.window,
                 Bell {
@@ -10106,8 +10684,11 @@ fn terminal(&self) -> Vec<Row> {
             ),
         ),
         row(
-            "Bell: taskbar",
-            "The button of meiga flashes while you are in another window.",
+            language::pick("Bell: taskbar", "Campá: barra de tarefas"),
+            language::pick(
+                "The button of meiga flashes while you are in another window.",
+                "O botón de meiga escintila mentres estás noutra xanela.",
+            ),
             rings(
                 bell.taskbar,
                 Bell {
@@ -10117,13 +10698,19 @@ fn terminal(&self) -> Vec<Row> {
             ),
         ),
         row(
-            "History",
-            "What each tab keeps to scroll back. The more lines, the more memory.",
+            language::pick("History", "Historial"),
+            language::pick(
+                "What each tab keeps to scroll back. The more lines, the more memory.",
+                "O que garda cada tab para voltar atrás. Cantas máis liñas, máis memoria.",
+            ),
             self.list(List::HistorySize),
         ),
         row(
-            "Frames per second",
-            "At most. Automatic is 60, or 30 over Remote Desktop.",
+            language::pick("Frames per second", "Fotogramas por segundo"),
+            language::pick(
+                "At most. Automatic is 60, or 30 over Remote Desktop.",
+                "Como máximo. Automático son 60, ou 30 por Escritorio remoto.",
+            ),
             self.list(List::MaxFps),
         ),
     ]
@@ -10178,10 +10765,11 @@ fn bell_value(bell: Bell) -> String {
 
 fn grouped(number: usize) -> String {
     let digits = number.to_string();
+    let separator = language::pick(",", ".");
     let mut text = String::with_capacity(digits.len() + digits.len() / 3);
     for (index, digit) in digits.char_indices() {
         if index > 0 && (digits.len() - index) % 3 == 0 {
-            text.push(',');
+            text.push_str(separator);
         }
         text.push(digit);
     }
@@ -10191,7 +10779,7 @@ fn grouped(number: usize) -> String {
 
 - **`tenths`**: un número que vai de décima en décima. O arquivo pode dicir outros entre elas, coma 1.45: desde el, os seguintes son 1.4 e 1.5. Fai as contas en centésimas, con enteiros, porque unha décima non ten valor exacto en binario. `div_euclid` é a división que redondea sempre cara a abaixo.
 - **`bell_value`**: a campá coma a escribe o arquivo: `"none"`, `"all"`, un nome só, ou unha lista de dous.
-- **`grouped`**: un número cos miles separados, `10,000`, coma en inglés, que é a lingua da páxina.
+- **`grouped`**: un número cos miles separados como os separa o idioma de meiga: `10,000` en inglés e `10.000` en galego ([ADR 0072](../adr/0072-o-idioma.md)).
 
 ### As listas: `HISTORY_SIZES`, `themes`, `list`, `choices` e `fonts`
 
@@ -10233,10 +10821,21 @@ fn list(&self, list: List) -> Control {
 pub fn choices(&self, list: List) -> Vec<Choice> {
     let config = self.config;
     match list {
+        // Each one in itself, so that whoever reads only one finds it.
+        List::Language => [
+            ("English", Language::English),
+            ("Galego", Language::Galician),
+        ]
+        .map(|(label, language)| Choice {
+            label: label.to_owned(),
+            chosen: config.language == language,
+            change: set(Place::Root("language"), Quoted(language.name()).to_string()),
+        })
+        .to_vec(),
         List::Mode => [
-            ("Dark", Mode::Dark),
-            ("Light", Mode::Light),
-            ("As Windows", Mode::System),
+            (language::pick("Dark", "Escuro"), Mode::Dark),
+            (language::pick("Light", "Claro"), Mode::Light),
+            (language::pick("As Windows", "Como Windows"), Mode::System),
         ]
         .map(|(label, mode)| Choice {
             label: label.to_owned(),
@@ -10270,9 +10869,21 @@ pub fn choices(&self, list: List) -> Vec<Choice> {
                 .collect()
         }
         List::CloseOnExit => [
-            ("If it ended well", CloseOnExit::Graceful, "\"graceful\""),
-            ("Always", CloseOnExit::Always, "\"always\""),
-            ("Never", CloseOnExit::Never, "\"never\""),
+            (
+                language::pick("If it ended well", "Se acabou ben"),
+                CloseOnExit::Graceful,
+                "\"graceful\"",
+            ),
+            (
+                language::pick("Always", "Sempre"),
+                CloseOnExit::Always,
+                "\"always\"",
+            ),
+            (
+                language::pick("Never", "Nunca"),
+                CloseOnExit::Never,
+                "\"never\"",
+            ),
         ]
         .map(|(label, value, written)| Choice {
             label: label.to_owned(),
@@ -10289,14 +10900,18 @@ pub fn choices(&self, list: List) -> Vec<Choice> {
             sizes
                 .into_iter()
                 .map(|size| Choice {
-                    label: format!("{} lines", grouped(size)),
+                    label: phrase!("{} lines", "{} liñas", grouped(size)),
                     chosen: size == now,
                     change: set(Place::Root("history_size"), size.to_string()),
                 })
                 .collect()
         }
         List::MaxFps => [
-            ("Automatic", MaxFps::Auto, "\"auto\""),
+            (
+                language::pick("Automatic", "Automático"),
+                MaxFps::Auto,
+                "\"auto\"",
+            ),
             ("30", MaxFps::Thirty, "30"),
             ("60", MaxFps::Sixty, "60"),
         ]
@@ -10327,7 +10942,7 @@ pub fn fonts(&self, installed: &[String], default: &str) -> Vec<Choice> {
         .map(|name| {
             let chosen = is(name, self.font);
             if is(name, default) {
-                let label = format!("{name} (default)");
+                let label = phrase!("{name} (default)", "{name} (por defecto)");
                 let change = without(place);
                 return Choice {
                     label,
@@ -10673,6 +11288,7 @@ use toml::de::{DeTable, DeValue};
 
 use crate::config::edit::Quoted;
 use crate::config::{self, BOM, MAX_SIZE, Problem, kind, position};
+use crate::language;
 use crate::model::GroupColor;
 ```
 
@@ -10940,7 +11556,7 @@ Desde a subfase 7.3 ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decis
 
 - **`Broken`**: algo no arquivo está mal: o seu primeiro problema, coa súa liña e a súa columna, coma di o comentario, coma ata a 7.2. O programa garda unha copia do arquivo, e garda nel a sesión da súa xanela, coma di agora o comentario: unha nova, ao arrancar ([Código › meiga › A copia dun arquivo estragado](meiga.md#a-copia-dun-arquivo-estragado-read_file-keep-broken-e-last_number)), ou, desde a 8.4, se `session` se acende mentres corre, a que ten. Ata a 8.3, o comentario dicía só que abre unha sesión nova.
 - **`Newer`**: o arquivo é desta versión, despois de [`VERSION`](#o-arquivo-version-e-file): dun meiga máis novo, que este deixa coma está, coma di o comentario ([Código › meiga › Por que non se restaura](meiga.md#por-que-non-se-restaura-trouble-saves-e-text)). Ao voltar ao meiga novo, a súa sesión segue alí. Non leva sitio: o arquivo pode estar ben para ese meiga, que pode ter outras claves (decisión 3).
-- **`Display`**, en inglés coma as outras mensaxes de meiga: o dun `Broken`, o do seu problema, coma o escribe `Problem`, `Line 2, column 1: the file is not UTF-8 text`; e o dun `Newer`, `the file is of version 3, of a newer meiga: this one reads up to version 2`, coa constante. A caixa de mensaxe do programa escribe o problema dun `Broken` con este `Display`, e o seu propio texto para un `Newer`, coa ruta do arquivo no sitio de «the file».
+- **`Display`**, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma as outras mensaxes de meiga: o dun `Broken`, o do seu problema, coma o escribe `Problem`, `Line 2, column 1: the file is not UTF-8 text`; e o dun `Newer`, `the file is of version 3, of a newer meiga: this one reads up to version 2`, coa constante. A caixa de mensaxe do programa escribe o problema dun `Broken` con este `Display`, e o seu propio texto para un `Newer`, coa ruta do arquivo no sitio de «the file».
 - Os `derive`: `Clone`, `Debug`, `PartialEq` e `Eq`, para comparar a resposta de `parse` enteira, coma fan as probas, coma antes co `Problem`.
 
 ### Ler o arquivo da sesión: `parse`
@@ -10950,7 +11566,10 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
     if bytes.len() > MAX_SIZE {
         return Err(Unreadable::Broken(Problem::new(
             None,
-            "the file has more than 1 MiB",
+            language::pick(
+                "the file has more than 1 MiB",
+                "o ficheiro ten máis de 1 MiB",
+            ),
         )));
     }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
@@ -10959,7 +11578,7 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
         let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
         Unreadable::Broken(Problem::new(
             Some(position(valid, valid.len())),
-            "the file is not UTF-8 text",
+            language::pick("the file is not UTF-8 text", "o ficheiro non é texto UTF-8"),
         ))
     })?;
     let table = DeTable::parse(text).map_err(|error| {
@@ -10980,7 +11599,7 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
         // Each `None` notes its problem.
         (None, None) => Err(Unreadable::Broken(Problem::new(
             None,
-            "the file is not a session",
+            language::pick("the file is not a session", "o ficheiro non é unha sesión"),
         ))),
     }
 }
@@ -11062,12 +11681,16 @@ fn contents(&mut self, table: &DeTable<'_>) -> Option<Session> {
         }
     }
     if version.is_none() {
-        self.problems
-            .push(Problem::new(None, "`version` is missing"));
+        self.problems.push(Problem::new(
+            None,
+            language::pick("`version` is missing", "falta `version`"),
+        ));
     }
     if window.is_none() {
-        self.problems
-            .push(Problem::new(None, "`[window]` is missing"));
+        self.problems.push(Problem::new(
+            None,
+            language::pick("`[window]` is missing", "falta `[window]`"),
+        ));
     }
     // A version before the first one, which no meiga wrote: its other
     // problems, also the ones before it, would only tell what the last
@@ -11079,7 +11702,10 @@ fn contents(&mut self, table: &DeTable<'_>) -> Option<Session> {
         self.problems.clear();
         self.problem(
             span,
-            format!("`version` has to be from {OLDEST} to {VERSION}, not {found}"),
+            phrase!(
+                "`version` has to be from {OLDEST} to {VERSION}, not {found}",
+                "`version` ten que ser de {OLDEST} a {VERSION}, e non {found}"
+            ),
         );
         return None;
     }
@@ -11144,8 +11770,9 @@ fn since(&mut self, key: &Key<'_>, since: i64) -> bool {
     }
     self.problem(
         key.span(),
-        format!(
+        phrase!(
             "`{}` came in version {since} of the file, and this one is version {}",
+            "`{}` chegou na versión {since} do ficheiro, e este é da versión {}",
             key.get_ref(),
             self.version
         ),
@@ -11230,14 +11857,21 @@ fn active(&mut self, window: &ReadWindow, count: usize) -> Option<Option<usize>>
         (Some(Some((_, span))), 0) => {
             self.problem(
                 span.clone(),
-                "the window has no tabs: `active` cannot be there",
+                language::pick(
+                    "the window has no tabs: `active` cannot be there",
+                    "a xanela non ten tabs: `active` non pode estar",
+                ),
             );
             None
         }
         (None, count) => {
             self.problem(
                 window.span.clone(),
-                format!("`active` is missing: the window has {}", tabs(count)),
+                phrase!(
+                    "`active` is missing: the window has {}",
+                    "falta `active`: a xanela ten {}",
+                    tabs(count)
+                ),
             );
             None
         }
@@ -11295,7 +11929,11 @@ fn group(&mut self, item: &Value<'_>) -> Option<Group> {
     let DeValue::Table(table) = item.get_ref() else {
         self.problem(
             item.span(),
-            format!("a group has to be a table, not {}", kind(item.get_ref())),
+            phrase!(
+                "a group has to be a table, not {}",
+                "un grupo ten que ser unha táboa, e non {}",
+                kind(item.get_ref())
+            ),
         );
         return None;
     };
@@ -11309,8 +11947,13 @@ fn group(&mut self, item: &Value<'_>) -> Option<Group> {
         }
     }
     let span = item.span();
-    let color = self.required(color, "color", &span, "a group");
-    let collapsed = self.required(collapsed, "collapsed", &span, "a group");
+    let color = self.required(color, "color", &span, language::pick("a group", "un grupo"));
+    let collapsed = self.required(
+        collapsed,
+        "collapsed",
+        &span,
+        language::pick("a group", "un grupo"),
+    );
     // Without a name, the group has none.
     let name = name.unwrap_or_else(|| Some(String::new()));
     Some(Group {
@@ -11346,7 +11989,11 @@ fn tab(&mut self, item: &Value<'_>) -> ReadTab {
     let DeValue::Table(table) = item.get_ref() else {
         self.problem(
             span.clone(),
-            format!("a tab has to be a table, not {}", kind(item.get_ref())),
+            phrase!(
+                "a tab has to be a table, not {}",
+                "unha tab ten que ser unha táboa, e non {}",
+                kind(item.get_ref())
+            ),
         );
         return ReadTab {
             tab: None,
@@ -11385,12 +12032,21 @@ fn tab(&mut self, item: &Value<'_>) -> ReadTab {
         (Some(_), Some(_)) => {
             self.problem(
                 span.clone(),
-                "a tab cannot have both a `profile` and a `command`",
+                language::pick(
+                    "a tab cannot have both a `profile` and a `command`",
+                    "unha tab non pode ter un `profile` e un `command` á vez",
+                ),
             );
             None
         }
         (None, None) => {
-            self.problem(span.clone(), "a tab needs a `profile` or a `command`");
+            self.problem(
+                span.clone(),
+                language::pick(
+                    "a tab needs a `profile` or a `command`",
+                    "unha tab precisa un `profile` ou un `command`",
+                ),
+            );
             None
         }
         // A value that is wrong has its problem.
@@ -11409,7 +12065,10 @@ fn tab(&mut self, item: &Value<'_>) -> ReadTab {
         (folder, Some((_, at))) if known => {
             self.problem(
                 at,
-                "`distribution` needs a `folder` of Linux, which starts with /",
+                language::pick(
+                    "`distribution` needs a `folder` of Linux, which starts with /",
+                    "`distribution` precisa un `folder` de Linux, que comeza por /",
+                ),
             );
             folder.map(Folder::Windows)
         }
@@ -11420,13 +12079,22 @@ fn tab(&mut self, item: &Value<'_>) -> ReadTab {
         (Some((path, at)), _) if !path.starts_with('/') => {
             self.problem(
                 at,
-                "`home` has to be a folder of Linux, which starts with /",
+                language::pick(
+                    "`home` has to be a folder of Linux, which starts with /",
+                    "`home` ten que ser un cartafol de Linux, que comeza por /",
+                ),
             );
             None
         }
         (Some((path, _)), Some(Folder::Linux { .. })) => Some(path),
         (Some((_, at)), _) if known => {
-            self.problem(at, "`home` needs a `folder` of Linux, which starts with /");
+            self.problem(
+                at,
+                language::pick(
+                    "`home` needs a `folder` of Linux, which starts with /",
+                    "`home` precisa un `folder` de Linux, que comeza por /",
+                ),
+            );
             None
         }
         _ => None,
@@ -11492,7 +12160,13 @@ fn grouped(
             None => None,
             Some(group) => {
                 let index = group.and_then(|(number, at)| {
-                    self.number(number, &at, "group", groups.len(), "groups")
+                    self.number(
+                        number,
+                        &at,
+                        "group",
+                        groups.len(),
+                        language::pick("groups", "grupos"),
+                    )
                 });
                 if index.is_none() {
                     // The group of the tab is not known: it may be any of
@@ -11511,15 +12185,17 @@ fn grouped(
             if seen[index] {
                 self.problem(
                     span,
-                    format!("the tabs of the group {number} have to go together"),
+                    phrase!(
+                        "the tabs of the group {number} have to go together",
+                        "as tabs do grupo {number} teñen que ir xuntas"
+                    ),
                 );
                 right = false;
             } else if index != started {
                 self.problem(
                     span,
-                    format!(
-                        "the group {number} cannot start before the group {}: \
-                         the groups go in the order of their tabs",
+                    phrase!("the group {number} cannot start before the group {}: \
+                         the groups go in the order of their tabs", "o grupo {number} non pode comezar antes ca o grupo {}: os grupos van na orde das súas tabs",
                         started + 1
                     ),
                 );
@@ -11544,7 +12220,10 @@ fn grouped(
     if numbers {
         for ((_, span), seen) in groups.iter().zip(seen) {
             if !seen {
-                self.problem(span.clone(), "a group has to have tabs");
+                self.problem(
+                    span.clone(),
+                    language::pick("a group has to have tabs", "un grupo ten que ter tabs"),
+                );
                 right = false;
             }
         }
@@ -11596,15 +12275,19 @@ fn number(
         _ if count == 0 => {
             self.problem(
                 span.clone(),
-                format!("the file has no {what}: `{key}` cannot be there"),
+                phrase!(
+                    "the file has no {what}: `{key}` cannot be there",
+                    "o ficheiro non ten {what}: `{key}` non pode estar"
+                ),
             );
             None
         }
         _ => {
             self.problem(
                 span.clone(),
-                format!(
-                    "`{key}` has to be from 1 to {count}, the number of {what}, not {number}"
+                phrase!(
+                    "`{key}` has to be from 1 to {count}, the number of {what}, not {number}",
+                    "`{key}` ten que ser de 1 a {count}, o número de {what}, e non {number}"
                 ),
             );
             None
@@ -11622,7 +12305,10 @@ fn required<T>(
     match value {
         Some(value) => value,
         None => {
-            self.problem(span.clone(), format!("{of} needs `{name}`"));
+            self.problem(
+                span.clone(),
+                phrase!("{of} needs `{name}`", "{of} precisa `{name}`"),
+            );
             None
         }
     }
@@ -11647,8 +12333,9 @@ fn table<'v, 'i>(
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be a table ({what}), not {}",
+                    "`{}` ten que ser unha táboa ({what}), e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -11669,8 +12356,9 @@ fn array<'v, 'i>(
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be an array of tables ({what}), not {}",
+                    "`{}` ten que ser unha lista de táboas ({what}), e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -11686,8 +12374,9 @@ fn coordinate(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i32> {
     if coordinate.is_none() {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be from {} to {}, not {number}",
+                "`{}` ten que ser de {} a {}, e non {number}",
                 key.get_ref(),
                 i32::MIN,
                 i32::MAX
@@ -11703,8 +12392,9 @@ fn size(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<u32> {
     if size.is_none() {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be from 1 to {}, not {number}",
+                "`{}` ten que ser de 1 a {}, e non {number}",
                 key.get_ref(),
                 u32::MAX
             ),
@@ -11719,8 +12409,9 @@ fn dpi(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<u32> {
     if dpi.is_none() {
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be from {} to {}, not {number}",
+                "`{}` ten que ser de {} a {}, e non {number}",
                 key.get_ref(),
                 DPIS.start(),
                 DPIS.end()
@@ -11736,9 +12427,8 @@ fn color(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<GroupColor> {
     if color.is_none() {
         self.problem(
             value.span(),
-            format!(
-                "`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
-                 yellow, green or cyan"
+            phrase!("`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
+                 yellow, green or cyan", "`{name}` non é unha cor dun grupo: blue, purple, pink, red, orange, yellow, green ou cyan"
             ),
         );
     }
@@ -11750,15 +12440,19 @@ fn integer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i64> {
         DeValue::Integer(integer) => {
             let number = i64::from_str_radix(integer.as_str(), integer.radix()).ok();
             if number.is_none() {
-                self.problem(value.span(), format!("`{}` is too large", key.get_ref()));
+                self.problem(
+                    value.span(),
+                    phrase!("`{}` is too large", "`{}` é grande de máis", key.get_ref()),
+                );
             }
             number
         }
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be an integer, not {}",
+                    "`{}` ten que ser un número enteiro, e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -11771,7 +12465,14 @@ fn integer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i64> {
 fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
     let text = self.any_string(key, value)?;
     if text.is_empty() {
-        self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+        self.problem(
+            value.span(),
+            phrase!(
+                "`{}` cannot be empty",
+                "`{}` non pode estar baleiro",
+                key.get_ref()
+            ),
+        );
         return None;
     }
     Some(text)
@@ -11783,8 +12484,9 @@ fn any_string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be a string, not {}",
+                    "`{}` ten que ser un texto, e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -11800,8 +12502,9 @@ fn boolean(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<bool> {
         other => {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be true or false, not {}",
+                    "`{}` ten que ser true ou false, e non {}",
                     key.get_ref(),
                     kind(other)
                 ),
@@ -11812,7 +12515,14 @@ fn boolean(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<bool> {
 }
 
 fn unknown(&mut self, key: &Key<'_>) {
-    self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+    self.problem(
+        key.span(),
+        phrase!(
+            "unknown key `{}`",
+            "a clave `{}` non se coñece",
+            key.get_ref()
+        ),
+    );
 }
 
 fn problem(&mut self, span: Span, message: impl Into<String>) {
@@ -23124,7 +23834,7 @@ pub const fn is_enabled(&self) -> bool {
 - **`is_enabled`**: se é un elemento que se pode escoller ou, desde a 6.3, un submenú que se pode abrir; unha liña, nunca. `matches!` compara a entrada cos patróns, un `Item` ou un `Submenu` con `enabled` en `true`, sen movela. É unha `const fn`. A negra non ten un método coma este: o menú do programa le `bold` no patrón co que colle o texto e `enabled` de cada elemento.
 - **A negra non cambia a disposición.** O menú do programa debuxa cada carácter na súa cela, coa mesma fonte en negra, así que [`Layout::new`](#facer-o-menú-layoutnew) mide igual un texto en negra e un normal ([Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs)).
 
-**O menú dunha tab** ten once entradas, en inglés, coma o resto da interface: *Rename tab*, desde a 3.3; *Duplicate tab*; *Restart tab*, desde a 2.7; unha liña; *Add tab to new group*, *Add tab to group* e *Remove from group*, desde a 6.3; outra liña; *Close tab*; *Close other tabs*, que só se pode escoller con máis dunha tab; e *Close tabs to the right*, que non se pode escoller na última. Na 2.4 tiña cinco ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Cada elemento leva unha `TabAction` coa tab do menú, coma `TabAction::Duplicate(id)` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 8.3, *Rename tab*, *Duplicate tab* e *Close tab* levan á súa dereita os seus atallos, Ctrl+Shift+R, Ctrl+Shift+D e Ctrl+Shift+W, e *Close other tabs* e *Close tabs to the right*, o que lles dea `config.toml`, se lles dá algún ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
+**O menú dunha tab** ten once entradas, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface: *Rename tab*, desde a 3.3; *Duplicate tab*; *Restart tab*, desde a 2.7; unha liña; *Add tab to new group*, *Add tab to group* e *Remove from group*, desde a 6.3; outra liña; *Close tab*; *Close other tabs*, que só se pode escoller con máis dunha tab; e *Close tabs to the right*, que non se pode escoller na última. Na 2.4 tiña cinco ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Cada elemento leva unha `TabAction` coa tab do menú, coma `TabAction::Duplicate(id)` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 8.3, *Rename tab*, *Duplicate tab* e *Close tab* levan á súa dereita os seus atallos, Ctrl+Shift+R, Ctrl+Shift+D e Ctrl+Shift+W, e *Close other tabs* e *Close tabs to the right*, o que lles dea `config.toml`, se lles dá algún ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
 
 **O menú dos perfís**, desde a 2.5, ten un elemento por perfil visíbel, co seu nome, na orde da lista, todos activados; o perfil por defecto vai en negra ([`Profiles`](#os-perfís-do-menú-profiles-e-merge); [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Cada elemento leva unha `TabAction::OpenProfile` coa posición do seu perfil, e ábrese debaixo dos dous botóns, o + e o ▾ ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 8.3, cada perfil leva á súa dereita o seu atallo: Ctrl+Shift+1…9 os nove primeiros, ou o que lle dea `config.toml`. Desde a 11.1, se hai cartafoles favoritos, van despois dos perfís, tras unha liña: un elemento por cada un, co seu nome e, á dereita, o cartafol no que está, e unha `TabAction::OpenFavorite` coa súa posición ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), decisión 2). Ata a 8.3, non tiña liñas; desde a 8.4, remata cunha liña e un elemento máis, «Open config.toml», cunha `TabAction::OpenConfig` e o seu atallo, Ctrl+Shift+Comma, que abre `config.toml` e o crea antes, co exemplo, se non está ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
@@ -26248,6 +26958,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use super::{coord, scale};
 use crate::explorer::path::{self, THIS_PC};
 use crate::geometry::{Point, Rect, Size};
+use crate::language;
 use crate::text::{self, CellChar};
 ```
 
@@ -26297,7 +27008,9 @@ const CRUMB_SIDE: u32 = 2;
 const CRUMB_GAP: u32 = 3;
 
 /// How the header calls This PC ([`THIS_PC`]), as Windows does.
-pub const THIS_PC_NAME: &str = "This PC";
+pub fn this_pc_name() -> &'static str {
+    language::pick("This PC", "Este PC")
+}
 ```
 
 As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layoutnew-with_filter-e-build) escala ao DPI da xanela con [`scale`](#os-axudantes-base_dpi-scale-e-coord), coma as da barra:
@@ -26325,7 +27038,7 @@ As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layou
 
 - **As filas de 24**, e non de 28 coma os elementos dos menús: caben máis entradas, e o nome vai coa fonte da barra, que cabe de sobra; as listas de Visual Studio Code miden 22 (ADR 0038, decisión 2). Coma di o comentario, o espazo dos lados da fila vale tamén para os da cabeceira, e desde a 5.3, para os da fila do filtro; e a icona, para This PC e para a lupa.
 - Son privadas, coma as dos menús: fóra do módulo só se ven escaladas, a través de `Layout`. `PART` non é unha medida, e non se escala: o ancho do panel sae del antes de limitalo. Nin, desde a 11.1, `FAVORITES_PART`.
-- **`THIS_PC_NAME`**: como chama a cabeceira a This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)), coma Windows, coma di o seu comentario. É pública, coma o resto dos textos que mostra o panel, en inglés coma toda a interface (ADR 0038, decisión 10).
+- **`THIS_PC_NAME`**: como chama a cabeceira a This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)), coma Windows, coma di o seu comentario. É pública, coma o resto dos textos que mostra o panel, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma toda a interface (ADR 0038, decisión 10).
 
 ### O que hai debaixo dun punto: `Part` e `Tool`
 
@@ -27237,7 +27950,7 @@ pub fn new(path: &str, columns: usize) -> Self {
         ..Self::default()
     };
     if path == THIS_PC {
-        text::fit(THIS_PC_NAME, columns, &mut header.cells);
+        text::fit(this_pc_name(), columns, &mut header.cells);
         return header;
     }
     // The text of each part, as bytes of the path; the root keeps its
@@ -27578,10 +28291,21 @@ const WHEEL_LINE: u32 = 32;
 ```
 
 ```rust
-pub const TITLE: &str = "Settings";
-pub const FILE: &str = "Open config.toml";
-pub const PRESS: &str = "Press the keys\u{2026}";
-pub const RESET: &str = "Reset";
+pub fn title() -> &'static str {
+    language::pick("Settings", "Configuración")
+}
+
+pub fn file() -> &'static str {
+    language::pick("Open config.toml", "Abrir config.toml")
+}
+
+pub fn press() -> &'static str {
+    language::pick("Press the keys\u{2026}", "Preme as teclas\u{2026}")
+}
+
+pub fn reset() -> &'static str {
+    language::pick("Reset", "Restablecer")
+}
 pub const SWATCHES: usize = 6;
 ```
 
@@ -27742,7 +28466,7 @@ pub fn new(page: Rect, dpi: u32, cell: Size, strip: u32, content: &Content<'_>) 
     let widest = Section::ALL
         .map(Section::title)
         .into_iter()
-        .chain([TITLE, FILE])
+        .chain([title(), file()])
         .map(|text| at.width(text))
         .max()
         .unwrap_or(0);
@@ -27986,7 +28710,7 @@ fn chips(
     let (left, right) = sides;
     let (height, padding) = (at.size(CHIP), at.size(CHIP_PADDING));
     let (cross, cross_gap) = (at.size(CROSS), at.size(CROSS_GAP));
-    let press = at.width(PRESS) + 2 * padding;
+    let press = at.width(press()) + 2 * padding;
     let (mut x, mut y) = (left, top);
     let mut chip = |width: i32| {
         if x > left && x + width > right {
@@ -28021,7 +28745,7 @@ fn chips(
     };
     items.push((Item::Add, chip(add)));
     if changed {
-        items.push((Item::Reset, chip(at.width(RESET) + 2 * padding)));
+        items.push((Item::Reset, chip(at.width(reset()) + 2 * padding)));
     }
     items
 }

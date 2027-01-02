@@ -162,10 +162,12 @@ use meiga_core::explorer::favorite::Favorites;
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
+use meiga_core::language;
 use meiga_core::model::{
     self, Close, Closed, Group, GroupClose, GroupColor, GroupId, RestoredGroup, Switch, TabId,
 };
 use meiga_core::paste::Paste;
+use meiga_core::phrase;
 use meiga_core::profile::Launch;
 use meiga_core::saved::{self, Session};
 use meiga_core::settings::{in_mode, with_width};
@@ -1201,10 +1203,23 @@ impl Several {
 fn close_question(running: usize, single: bool) -> Option<String> {
     match running {
         0 => None,
-        _ if single => Some("A command is running in this tab. Close it?".to_owned()),
-        1 => Some("A command is running in one of the tabs. Close them?".to_owned()),
-        _ => Some(format!(
-            "Commands are running in {running} tabs. Close them?"
+        _ if single => Some(
+            language::pick(
+                "A command is running in this tab. Close it?",
+                "Estase a executar un comando nesta tab. Queres pechala?",
+            )
+            .to_owned(),
+        ),
+        1 => Some(
+            language::pick(
+                "A command is running in one of the tabs. Close them?",
+                "Estase a executar un comando nunha das tabs. Queres pechalas?",
+            )
+            .to_owned(),
+        ),
+        _ => Some(phrase!(
+            "Commands are running in {running} tabs. Close them?",
+            "Estanse a executar comandos en {running} tabs. Queres pechalas?"
         )),
     }
 }
@@ -1743,6 +1758,7 @@ impl Tabs {
         frames::set_max_fps(self.shells.max_fps());
         self.explorer.set_ignored(self.shells.ignored());
         self.explorer.set_favorites(self.shells.favorites());
+        self.explorer.retranslate();
         self.place_tabs();
         // The bar, and the terminal, with the colours of the theme.
         self.view.redraw();
@@ -1771,7 +1787,10 @@ impl Tabs {
             // What else is wrong in the file was told when meiga read it.
             Ok(()) => self.take_config(&before, saved, None).1,
             Err(problem) => {
-                let text = format!("config.toml did not change: {problem}.");
+                let text = phrase!(
+                    "config.toml did not change: {problem}.",
+                    "config.toml non cambiou: {problem}."
+                );
                 if self.settings.is_open() {
                     self.settings.say(text);
                     None
@@ -1920,7 +1939,13 @@ impl Tabs {
             Ok(Some(path)) => {
                 let notepad = format!(r"{}\notepad.exe", self.shells.system());
                 if let Err(error) = meiga_win::open::open(path, &notepad, TITLE) {
-                    window.alert(TITLE, &format!("meiga could not open {path}:\n\n{error}"));
+                    window.alert(
+                        TITLE,
+                        &phrase!(
+                            "meiga could not open {path}:\n\n{error}",
+                            "meiga non puido abrir {path}:\n\n{error}"
+                        ),
+                    );
                     return true;
                 }
                 false
@@ -1928,7 +1953,13 @@ impl Tabs {
             // Without a folder of application data there is no file.
             Ok(None) => false,
             Err((path, error)) => {
-                window.alert(TITLE, &format!("meiga could not create {path}:\n\n{error}"));
+                window.alert(
+                    TITLE,
+                    &phrase!(
+                        "meiga could not create {path}:\n\n{error}",
+                        "meiga non puido crear {path}:\n\n{error}"
+                    ),
+                );
                 true
             }
         }
@@ -3394,33 +3425,61 @@ impl Tabs {
             .collect();
         let any = !others.is_empty();
         let after = if self.bar.column_width() > 0 {
-            "Close tabs below"
+            language::pick("Close tabs below", "Pechar as tabs de abaixo")
         } else {
-            "Close tabs to the right"
+            language::pick("Close tabs to the right", "Pechar as tabs da dereita")
         };
         // The chords of the shortcuts that do the same to the active tab,
         // as Chrome shows them in the menu of any tab.
         let shortcuts = self.view.shortcuts();
         let chord = |action| shortcuts.chord_of(action);
         let entries = vec![
-            Entry::item("Rename tab", TabAction::Rename(id), true)
-                .shortcut(chord(Action::RenameTab)),
-            Entry::item("Duplicate tab", TabAction::Duplicate(id), true)
-                .shortcut(chord(Action::DuplicateTab)),
-            Entry::item("Restart tab", TabAction::Restart(id), ended),
-            Entry::Separator,
-            Entry::item("Add tab to new group", TabAction::NewGroup(id), true),
-            Entry::submenu("Add tab to group", others, any),
             Entry::item(
-                "Remove from group",
+                language::pick("Rename tab", "Renomear a tab"),
+                TabAction::Rename(id),
+                true,
+            )
+            .shortcut(chord(Action::RenameTab)),
+            Entry::item(
+                language::pick("Duplicate tab", "Duplicar a tab"),
+                TabAction::Duplicate(id),
+                true,
+            )
+            .shortcut(chord(Action::DuplicateTab)),
+            Entry::item(
+                language::pick("Restart tab", "Reiniciar a tab"),
+                TabAction::Restart(id),
+                ended,
+            ),
+            Entry::Separator,
+            Entry::item(
+                language::pick("Add tab to new group", "Engadir a tab a un grupo novo"),
+                TabAction::NewGroup(id),
+                true,
+            ),
+            Entry::submenu(
+                language::pick("Add tab to group", "Engadir a tab a un grupo"),
+                others,
+                any,
+            ),
+            Entry::item(
+                language::pick("Remove from group", "Quitar do grupo"),
                 TabAction::RemoveFromGroup(id),
                 group.is_some(),
             ),
             Entry::Separator,
-            Entry::item("Close tab", TabAction::CloseTab(id), true)
-                .shortcut(chord(Action::CloseTab)),
-            Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1)
-                .shortcut(chord(Action::CloseOtherTabs)),
+            Entry::item(
+                language::pick("Close tab", "Pechar a tab"),
+                TabAction::CloseTab(id),
+                true,
+            )
+            .shortcut(chord(Action::CloseTab)),
+            Entry::item(
+                language::pick("Close other tabs", "Pechar as outras tabs"),
+                TabAction::CloseOthers(id),
+                count > 1,
+            )
+            .shortcut(chord(Action::CloseOtherTabs)),
             Entry::item(after, TabAction::CloseToTheRight(id), index + 1 < count)
                 .shortcut(chord(Action::CloseTabsToTheRight)),
         ];
@@ -3453,19 +3512,35 @@ impl Tabs {
         };
         let colours = colour_entries(group, model.color(), &self.shells.theme().ui);
         let toggle = if model.is_collapsed() {
-            "Expand group"
+            language::pick("Expand group", "Despregar o grupo")
         } else {
-            "Collapse group"
+            language::pick("Collapse group", "Pregar o grupo")
         };
         let entries = vec![
-            Entry::item("Rename group", TabAction::RenameGroup(group), true),
-            Entry::submenu("Colour", colours, true),
+            Entry::item(
+                language::pick("Rename group", "Renomear o grupo"),
+                TabAction::RenameGroup(group),
+                true,
+            ),
+            Entry::submenu(language::pick("Colour", "Cor"), colours, true),
             Entry::Separator,
-            Entry::item("New tab in group", TabAction::NewTabInGroup(group), true),
+            Entry::item(
+                language::pick("New tab in group", "Nova tab no grupo"),
+                TabAction::NewTabInGroup(group),
+                true,
+            ),
             Entry::item(toggle, TabAction::ToggleGroup(group), true),
             Entry::Separator,
-            Entry::item("Ungroup", TabAction::Ungroup(group), true),
-            Entry::item("Close group", TabAction::CloseGroup(group), true),
+            Entry::item(
+                language::pick("Ungroup", "Desagrupar"),
+                TabAction::Ungroup(group),
+                true,
+            ),
+            Entry::item(
+                language::pick("Close group", "Pechar o grupo"),
+                TabAction::CloseGroup(group),
+                true,
+            ),
         ];
         let mut menu = Menu::new(entries);
         if self.tabs.groups().len() > 1 {
@@ -3606,8 +3681,12 @@ impl Tabs {
         entries.extend(favorite_entries(&self.shells.favorites()));
         entries.push(Entry::Separator);
         entries.push(
-            Entry::item("Open config.toml", TabAction::OpenConfig, true)
-                .shortcut(shortcuts.chord_of(Action::OpenConfig)),
+            Entry::item(
+                language::pick("Open config.toml", "Abrir config.toml"),
+                TabAction::OpenConfig,
+                true,
+            )
+            .shortcut(shortcuts.chord_of(Action::OpenConfig)),
         );
         // Before the anchor: the buttons may move.
         self.leave_bar(window);
@@ -4435,8 +4514,11 @@ fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
     let title = text::elide(first, TITLE_CLUSTERS);
     match range.len() - 1 {
         0 => format!("\"{title}\""),
-        1 => format!("\"{title}\" and 1 other tab"),
-        others => format!("\"{title}\" and {others} other tabs"),
+        1 => phrase!("\"{title}\" and 1 other tab", "\"{title}\" e 1 tab máis"),
+        others => phrase!(
+            "\"{title}\" and {others} other tabs",
+            "\"{title}\" e {others} tabs máis"
+        ),
     }
 }
 
@@ -4444,31 +4526,50 @@ fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
 /// shells of `running` of which run a command (ADR 0046): it always asks.
 fn group_close_question(name: &str, tabs: usize, running: usize) -> String {
     let group = if text::width(name) > 0 {
-        format!("the group \"{name}\"")
+        phrase!("the group \"{name}\"", "o grupo \"{name}\"")
     } else {
-        "the group".to_owned()
+        language::pick("the group", "o grupo").to_owned()
     };
     let its = if tabs == 1 {
-        "its tab".to_owned()
+        language::pick("its tab", "a súa tab").to_owned()
     } else {
-        format!("its {tabs} tabs")
+        phrase!("its {tabs} tabs", "as súas {tabs} tabs")
     };
     let commands = match (running, tabs) {
         (0, _) => String::new(),
-        (_, 1) => " A command is running in it.".to_owned(),
-        (1, _) => " A command is running in one of them.".to_owned(),
-        (running, _) => format!(" Commands are running in {running} of them."),
+        (_, 1) => language::pick(
+            " A command is running in it.",
+            " Estase a executar un comando nela.",
+        )
+        .to_owned(),
+        (1, _) => language::pick(
+            " A command is running in one of them.",
+            " Estase a executar un comando nunha delas.",
+        )
+        .to_owned(),
+        (running, _) => phrase!(
+            " Commands are running in {running} of them.",
+            " Estanse a executar comandos en {running} delas."
+        ),
     };
-    format!("Close {group} and {its}?{commands}")
+    phrase!(
+        "Close {group} and {its}?{commands}",
+        "Queres pechar {group} e {its}?{commands}"
+    )
 }
 
 /// The name of a colour of a group in its menu, as in Chrome: `Blue`.
-fn color_name(color: GroupColor) -> String {
-    let name = color.name();
-    let mut chars = name.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_ascii_uppercase().to_string() + chars.as_str()
-    })
+fn color_name(color: GroupColor) -> &'static str {
+    match color {
+        GroupColor::Blue => language::pick("Blue", "Azul"),
+        GroupColor::Purple => language::pick("Purple", "Violeta"),
+        GroupColor::Pink => language::pick("Pink", "Rosa"),
+        GroupColor::Red => language::pick("Red", "Vermello"),
+        GroupColor::Orange => language::pick("Orange", "Laranxa"),
+        GroupColor::Yellow => language::pick("Yellow", "Amarelo"),
+        GroupColor::Green => language::pick("Green", "Verde"),
+        GroupColor::Cyan => language::pick("Cyan", "Cian"),
+    }
 }
 
 /// The colours of the submenu "Colour" of the group `group`, in the order
@@ -4542,7 +4643,11 @@ fn font_problem(appearance: &Appearance, found: &str) -> Option<Problem> {
     (font.value != found).then(|| {
         Problem::new(
             Some(font.at),
-            format!("`{}` is not installed: meiga uses {found}", font.value),
+            phrase!(
+                "`{}` is not installed: meiga uses {found}",
+                "`{}` non está instalada: meiga usa {found}",
+                font.value
+            ),
         )
     })
 }
@@ -5502,6 +5607,20 @@ mod tests {
             close_question(3, false).as_deref(),
             Some("Commands are running in 3 tabs. Close them?")
         );
+    }
+
+    #[test]
+    fn the_questions_are_in_the_language_of_meiga() {
+        language::with(language::Language::Galician, || {
+            assert_eq!(
+                close_question(2, false).unwrap(),
+                "Estanse a executar comandos en 2 tabs. Queres pechalas?"
+            );
+            assert_eq!(
+                group_close_question("web", 1, 1),
+                "Queres pechar o grupo \"web\" e a súa tab? Estase a executar un comando nela."
+            );
+        });
     }
 
     #[test]

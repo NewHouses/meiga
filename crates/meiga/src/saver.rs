@@ -51,6 +51,8 @@ use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use meiga_core::config::{MAX_SIZE, Problem};
+use meiga_core::language;
+use meiga_core::phrase;
 use meiga_core::saved::{self, Clock, Session, Unreadable};
 use meiga_win::lock::Lock;
 use meiga_win::time::LocalTime;
@@ -165,8 +167,11 @@ impl Trouble {
     /// one that it has in the file (subphase 8.4).
     pub fn text(&self, path: &Path, starting: bool) -> String {
         let path = path.display();
-        let left = "left it as it is: it did not restore the session, and saves nothing of this \
-                    window in it.";
+        let left = language::pick(
+            "left it as it is: it did not restore the session, and saves nothing of this \
+                    window in it.",
+            "deixouno como está: non restaurou a sesión, e non garda nel nada desta xanela.",
+        );
         match self {
             Self::Broken { problem, copy } => {
                 let copy = copy
@@ -174,26 +179,35 @@ impl Trouble {
                     .unwrap_or(copy.as_os_str())
                     .to_string_lossy();
                 let then = if starting {
-                    "opened a new session"
+                    language::pick("opened a new session", "abriu unha sesión nova")
                 } else {
-                    "saves the session of this window in it"
+                    language::pick(
+                        "saves the session of this window in it",
+                        "garda nel a sesión desta xanela",
+                    )
                 };
-                format!(
+                phrase!(
                     "There is an error in {path}:\n\n{problem}\n\nmeiga kept the file as {copy}, \
-                     next to it, and {then}."
+                     next to it, and {then}.",
+                    "Hai un erro en {path}:\n\n{problem}\n\nmeiga gardou o ficheiro como {copy}, ao seu lado, e {then}."
                 )
             }
-            Self::Kept { problem, error } => format!(
+            Self::Kept { problem, error } => phrase!(
                 "There is an error in {path}:\n\n{problem}\n\nmeiga could not keep a copy of \
-                 the file ({error}), so it {left}"
+                 the file ({error}), so it {left}",
+                "Hai un erro en {path}:\n\n{problem}\n\nmeiga non puido gardar unha copia do ficheiro ({error}), así que {left}"
             ),
-            Self::Newer(version) => format!(
+            Self::Newer(version) => phrase!(
                 "{path} is of version {version}, of a newer meiga: this one reads up to version \
                  {}.\n\nmeiga {left}",
+                "{path} é da versión {version}, dun meiga máis novo: este le ata a versión {}.\n\nmeiga {left}",
                 saved::VERSION
             ),
             Self::Unreadable(error) => {
-                format!("meiga could not read {path}: {error}\n\nIt {left}")
+                phrase!(
+                    "meiga could not read {path}: {error}\n\nIt {left}",
+                    "meiga non puido ler {path}: {error}\n\nmeiga {left}"
+                )
             }
         }
     }

@@ -10,7 +10,9 @@
 use std::time::{Duration, Instant};
 
 use meiga_core::geometry::{Rect, Size};
+use meiga_core::language;
 use meiga_core::link::{self, Refusal, Target};
+use meiga_core::phrase;
 use meiga_core::text;
 use meiga_core::theme::Ui;
 use meiga_core::ui::tooltip::Layout;
@@ -23,7 +25,9 @@ use crate::tooltip::Tooltip;
 
 /// The first line of the tooltip of a link that meiga opens, as the one of
 /// Windows Terminal ("Ctrl+Click to follow link").
-const OPEN_HINT: &str = "Ctrl+click to open";
+fn open_hint() -> &'static str {
+    language::pick("Ctrl+click to open", "Ctrl+clic para abrir")
+}
 
 /// Opens the link to `uri`, which Ctrl and a click chose, if meiga opens it:
 /// a web page in the default browser; a file or a folder as a double click
@@ -62,7 +66,13 @@ fn open_target(window: &Window, target: &Target, asked: bool) -> bool {
         Ok(()) => false,
         Err(error) => {
             let (Target::Web(what) | Target::File(what)) = target;
-            window.alert(TITLE, &format!("meiga could not open {what}:\n\n{error}"));
+            window.alert(
+                TITLE,
+                &phrase!(
+                    "meiga could not open {what}:\n\n{error}",
+                    "meiga non puido abrir {what}:\n\n{error}"
+                ),
+            );
             true
         }
     }
@@ -70,25 +80,29 @@ fn open_target(window: &Window, target: &Target, asked: bool) -> bool {
 
 /// The question before opening `path`, a file that can run a program.
 fn question(path: &str) -> String {
-    format!(
+    phrase!(
         "This link opens a file that can run a program, which can harm your computer and your \
-         data:\n\n{path}\n\nOpen it only if you trust where the link comes from. Open it?"
+         data:\n\n{path}\n\nOpen it only if you trust where the link comes from. Open it?",
+        "Esta ligazón abre un ficheiro que pode executar un programa, que pode danar o teu ordenador e os teus datos:\n\n{path}\n\nÁbreo só se te fías de onde vén a ligazón. Queres abrilo?"
     )
 }
 
 /// Why meiga does not open a link.
-const fn why(refusal: Refusal) -> &'static str {
+fn why(refusal: Refusal) -> &'static str {
     match refusal {
-        Refusal::Scheme => {
-            "meiga only opens links to web pages (http and https) and to files (file)."
-        }
-        Refusal::Place => {
-            "meiga only opens links to the files of this computer, with a drive letter, or of WSL."
-        }
-        Refusal::Malformed => {
+        Refusal::Scheme => language::pick(
+            "meiga only opens links to web pages (http and https) and to files (file).",
+            "meiga só abre ligazóns a páxinas web (http e https) e a ficheiros (file).",
+        ),
+        Refusal::Place => language::pick(
+            "meiga only opens links to the files of this computer, with a drive letter, or of WSL.",
+            "meiga só abre ligazóns aos ficheiros deste ordenador, cunha letra de unidade, ou de WSL.",
+        ),
+        Refusal::Malformed => language::pick(
             "meiga does not open this link: it has a space, a quote or a character that could hide \
-             what it says, or it is not well formed."
-        }
+             what it says, or it is not well formed.",
+            "meiga non abre esta ligazón: ten un espazo, unhas comiñas ou un carácter que podería agochar o que di, ou non está ben formada.",
+        ),
     }
 }
 
@@ -104,20 +118,20 @@ const fn why(refusal: Refusal) -> &'static str {
 pub fn tip(uri: &str, room: usize, ascii_host: impl FnOnce(&str) -> Option<String>) -> String {
     let first = match link::target(uri) {
         Ok(Target::Web(_)) => link::web_host(uri).map_or_else(
-            || OPEN_HINT.to_owned(),
+            || open_hint().to_owned(),
             |host| {
                 let host = &uri[host];
                 let host = ascii_host(host).unwrap_or_else(|| host.to_owned());
                 // In a room too narrow for both, the host alone.
-                match room.checked_sub(text::width(OPEN_HINT) + 1) {
+                match room.checked_sub(text::width(open_hint()) + 1) {
                     Some(left) if left > 1 => {
-                        format!("{OPEN_HINT} {}", text::elide_start(&host, left))
+                        format!("{} {}", open_hint(), text::elide_start(&host, left))
                     }
                     _ => text::elide_start(&host, room),
                 }
             },
         ),
-        Ok(Target::File(_)) => OPEN_HINT.to_owned(),
+        Ok(Target::File(_)) => open_hint().to_owned(),
         Err(refusal) => why(refusal).to_owned(),
     };
     format!("{first}\n{}", link::shown(uri))

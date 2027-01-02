@@ -556,6 +556,25 @@ fn the_panel_takes_the_colours_of_another_theme() {
 }
 
 #[test]
+fn an_open_panel_takes_the_texts_of_another_language() {
+    language::with(Language::English, || {
+        let now = Instant::now();
+        let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER), ("d", FILE)], now);
+        type_in(&mut view, "b", now);
+        view.say("Something.".to_owned());
+        assert_eq!(view.open.as_ref().unwrap().count, "1 of 2…");
+        damage(&mut view);
+        view.retranslate();
+        assert!(damage(&mut view).is_empty());
+        language::set(Language::Galician);
+        view.retranslate();
+        assert!(damage(&mut view).contains(&PANEL));
+        let open = view.open.as_ref().unwrap();
+        assert_eq!((open.count.as_str(), &open.note), ("1 de 2…", &None));
+    });
+}
+
+#[test]
 fn the_folders_that_the_search_skips_go_to_the_reader() {
     let fake = Fake::default();
     let mut view = ExplorerView::new(Box::new(fake.clone()));
@@ -2607,7 +2626,7 @@ fn while_it_searches_below_without_matches_it_says_so() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "zz", now);
-    assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+    assert_eq!(strip(&draw(&mut view), 90), message(searching_text()));
     // The counts, while it searches, only in the row of the filter.
     damage(&mut view);
     fake.found(&[], 1, 0, Progress::Searching);
@@ -2617,11 +2636,11 @@ fn while_it_searches_below_without_matches_it_says_so() {
     fake.found(&[], 3, 0, Progress::Done);
     assert!(view.woke());
     assert!(damage(&mut view).contains(&FILTERED_LIST));
-    assert_eq!(strip(&draw(&mut view), 90), message(NO_MATCHES_TEXT));
+    assert_eq!(strip(&draw(&mut view), 90), message(no_matches_text()));
     // Ctrl+H searches again, and says so, though the entries are the same.
     view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
     assert!(damage(&mut view).contains(&FILTERED_LIST));
-    assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+    assert_eq!(strip(&draw(&mut view), 90), message(searching_text()));
 }
 
 #[test]

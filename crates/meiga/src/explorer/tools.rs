@@ -4,6 +4,7 @@
 
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect};
+use meiga_core::language;
 use meiga_core::theme::Ui;
 use meiga_core::ui::explorer::{Part, Tool};
 use meiga_core::ui::tabbar::Side;
@@ -166,20 +167,39 @@ fn depth_in_star(right: f32, up: f32, radius: f32) -> f32 {
 /// What the tooltip of `part`, a button of the panel, says: what it does with
 /// its folder, which is a favourite if `starred`, and the keys that do the
 /// same, with the folder that is selected or with the one of the panel.
-pub(super) const fn tip(part: Part, starred: bool) -> Option<&'static str> {
+pub(super) fn tip(part: Part, starred: bool) -> Option<&'static str> {
     Some(match part {
-        Part::HeaderTool(Tool::Open) => "New tab here (Ctrl+Shift+Enter)",
-        Part::HeaderTool(Tool::Star) if starred => "Remove from favourites (Ctrl+Shift+D)",
-        Part::HeaderTool(Tool::Star) => "Add to favourites (Ctrl+Shift+D)",
-        Part::EntryTool(_, Tool::Open) => "New tab here (Ctrl+Enter)",
+        Part::HeaderTool(Tool::Open) => language::pick(
+            "New tab here (Ctrl+Shift+Enter)",
+            "Nova tab eiquí (Ctrl+Maiús+Intro)",
+        ),
+        Part::HeaderTool(Tool::Star) if starred => language::pick(
+            "Remove from favourites (Ctrl+Shift+D)",
+            "Quitar dos favoritos (Ctrl+Maiús+D)",
+        ),
+        Part::HeaderTool(Tool::Star) => language::pick(
+            "Add to favourites (Ctrl+Shift+D)",
+            "Engadir aos favoritos (Ctrl+Maiús+D)",
+        ),
+        Part::EntryTool(_, Tool::Open) => {
+            language::pick("New tab here (Ctrl+Enter)", "Nova tab eiquí (Ctrl+Intro)")
+        }
         Part::EntryTool(_, Tool::Star) | Part::FavoriteTool(_, Tool::Star) => {
             if starred {
-                "Remove from favourites (Ctrl+D)"
+                language::pick(
+                    "Remove from favourites (Ctrl+D)",
+                    "Quitar dos favoritos (Ctrl+D)",
+                )
             } else {
-                "Add to favourites (Ctrl+D)"
+                language::pick(
+                    "Add to favourites (Ctrl+D)",
+                    "Engadir aos favoritos (Ctrl+D)",
+                )
             }
         }
-        Part::FavoriteTool(_, Tool::Enter) => "Show it here (Right)",
+        Part::FavoriteTool(_, Tool::Enter) => {
+            language::pick("Show it here (Right)", "Mostralo eiquí (Dereita)")
+        }
         _ => return None,
     })
 }

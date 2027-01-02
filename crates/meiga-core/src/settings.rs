@@ -20,6 +20,8 @@ use std::ops::RangeInclusive;
 
 use crate::config::edit::{Edit, Effect, Place, Quoted};
 use crate::config::{Appearance, Bell, CloseOnExit, Config, MaxFps, Mode, TabLayout, Tabs};
+use crate::language::{self, Language};
+use crate::phrase;
 use crate::profile::Profiles;
 use crate::shortcut::{self, Action, Chord, Entry, Shortcuts};
 use crate::sort::insertion_sort_by;
@@ -43,23 +45,24 @@ impl Section {
         Self::Shortcuts,
     ];
 
-    pub const fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
-            Self::Appearance => "Appearance",
+            Self::Appearance => language::pick("Appearance", "Aparencia"),
             Self::Tabs => "Tabs",
             Self::Terminal => "Terminal",
-            Self::Shortcuts => "Shortcuts",
+            Self::Shortcuts => language::pick("Shortcuts", "Atallos"),
         }
     }
 
     /// What goes above its rows: how they work, if it does not show.
-    pub const fn note(self) -> &'static str {
+    pub fn note(self) -> &'static str {
         match self {
             Self::Appearance | Self::Tabs | Self::Terminal => "",
-            Self::Shortcuts => {
+            Self::Shortcuts => language::pick(
                 "Click a shortcut to press another one in its place, its \u{d7} to take it \
-                 away, or + to add one. A key without a shortcut goes to the program."
-            }
+                 away, or + to add one. A key without a shortcut goes to the program.",
+                "Fai clic nun atallo para premer outro no seu lugar, no seu \u{d7} para quitalo, ou en + para engadir un. Unha tecla sen atallo vai ao programa.",
+            ),
         }
     }
 }
@@ -111,6 +114,7 @@ pub struct Card {
 /// [`Settings::fonts`] say which.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
+    Language,
     Mode,
     Font,
     TabLayout,
@@ -167,33 +171,53 @@ impl Settings<'_> {
         };
         vec![
             row(
-                "Mode",
-                "The button next to the gear changes it too.",
+                language::pick("Language", "Idioma"),
+                "",
+                self.list(List::Language),
+            ),
+            row(
+                language::pick("Mode", "Modo"),
+                language::pick(
+                    "The button next to the gear changes it too.",
+                    "O botón do lado da engrenaxe tamén o cambia.",
+                ),
                 self.list(List::Mode),
             ),
             row(
-                "Dark theme",
-                "The ones of your own go in config.toml, as [[themes]].",
+                language::pick("Dark theme", "Tema escuro"),
+                language::pick(
+                    "The ones of your own go in config.toml, as [[themes]].",
+                    "Os teus propios van en config.toml, como [[themes]].",
+                ),
                 Control::Themes(self.themes(Scheme::Dark)),
             ),
             row(
-                "Light theme",
-                "One of your own is light if its background is lighter than its text.",
+                language::pick("Light theme", "Tema claro"),
+                language::pick(
+                    "One of your own is light if its background is lighter than its text.",
+                    "Un dos teus é claro se o seu fondo é máis claro ca o seu texto.",
+                ),
                 Control::Themes(self.themes(Scheme::Light)),
             ),
             row(
-                "Background gradient",
-                "The background of the terminal goes from one colour of the theme to another.",
+                language::pick("Background gradient", "Degradado do fondo"),
+                language::pick(
+                    "The background of the terminal goes from one colour of the theme to another.",
+                    "O fondo do terminal vai dunha cor do tema a outra.",
+                ),
                 switch(place("gradient"), look.gradient),
             ),
             row(
-                "Font",
-                "The one of the terminal. The bar and the menus keep theirs.",
+                language::pick("Font", "Fonte"),
+                language::pick(
+                    "The one of the terminal. The bar and the menus keep theirs.",
+                    "A do terminal. A barra e os menús conservan a súa.",
+                ),
                 self.list(List::Font),
             ),
             row(
-                "Font size",
-                "In points, before the zoom.",
+                language::pick("Font size", "Tamaño da fonte"),
+                language::pick("In points, before the zoom.", "En puntos, antes do zoom."),
                 Control::Number {
                     text: format!("{} pt", look.size),
                     less: points(look.size - 1),
@@ -201,18 +225,30 @@ impl Settings<'_> {
                 },
             ),
             row(
-                "Text gamma",
-                "The higher, the bolder light text looks on a dark background.",
+                language::pick("Text gamma", "Gamma do texto"),
+                language::pick(
+                    "The higher, the bolder light text looks on a dark background.",
+                    "Canto máis alto, máis groso se ve o texto claro sobre un fondo escuro.",
+                ),
                 tenths(place("gamma"), look.gamma, &Appearance::GAMMA),
             ),
             row(
-                "Text contrast",
-                "The higher, the bolder dark text looks. Light text hardly changes.",
+                language::pick("Text contrast", "Contraste do texto"),
+                language::pick(
+                    "The higher, the bolder dark text looks. Light text hardly changes.",
+                    "Canto máis alto, máis groso se ve o texto escuro. O claro case non cambia.",
+                ),
                 tenths(place("contrast"), look.contrast, &Appearance::CONTRAST),
             ),
             row(
-                "Draw boxes and Powerline symbols",
-                "meiga draws them, so they join with no gaps. Off, they come from the font.",
+                language::pick(
+                    "Draw boxes and Powerline symbols",
+                    "Debuxar as caixas e os símbolos de Powerline",
+                ),
+                language::pick(
+                    "meiga draws them, so they join with no gaps. Off, they come from the font.",
+                    "Debúxaos meiga, e únense sen ocos. Sen isto, veñen da fonte.",
+                ),
                 switch(place("builtin_glyphs"), look.builtin_glyphs),
             ),
         ]
@@ -228,18 +264,30 @@ impl Settings<'_> {
         };
         vec![
             row(
-                "Layout",
-                "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+                language::pick("Layout", "Disposición"),
+                language::pick(
+                    "Horizontal tabs go in the bar, and vertical ones, in a column on the left.",
+                    "As tabs horizontais van na barra, e as verticais, nunha columna á esquerda.",
+                ),
                 self.list(List::TabLayout),
             ),
             row(
-                "Show the folder of each tab",
-                "In a second line, below its title. For vertical tabs.",
+                language::pick(
+                    "Show the folder of each tab",
+                    "Mostrar o cartafol de cada tab",
+                ),
+                language::pick(
+                    "In a second line, below its title. For vertical tabs.",
+                    "Nunha segunda liña, debaixo do título. Para as tabs verticais.",
+                ),
                 switch(place("folders"), tabs.folders),
             ),
             row(
-                "Width of the column",
-                "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+                language::pick("Width of the column", "Largura da columna"),
+                language::pick(
+                    "Of vertical tabs, at a scale of 100 %. Dragging its right edge changes it too.",
+                    "A das tabs verticais, a unha escala do 100 %. Arrastrar o seu bordo dereito tamén a cambia.",
+                ),
                 Control::Number {
                     text: format!("{} px", tabs.width),
                     less: width((tabs.width - 1) / WIDTH_STEP * WIDTH_STEP),
@@ -247,8 +295,14 @@ impl Settings<'_> {
                 },
             ),
             row(
-                "Show the tabs that are working",
-                "A ring turns in them while a command runs, or their program says that it works.",
+                language::pick(
+                    "Show the tabs that are working",
+                    "Mostrar as tabs que están a traballar",
+                ),
+                language::pick(
+                    "A ring turns in them while a command runs, or their program says that it works.",
+                    "Xira nelas un anel mentres se executa un comando, ou o seu programa di que traballa.",
+                ),
                 switch(Place::Root("spinner"), self.config.spinner),
             ),
         ]
@@ -263,28 +317,46 @@ impl Settings<'_> {
         };
         vec![
             row(
-                "Default profile",
-                "The one that the button + opens.",
+                language::pick("Default profile", "Perfil por defecto"),
+                language::pick("The one that the button + opens.", "O que abre o botón +."),
                 self.list(List::DefaultProfile),
             ),
             row(
-                "Restore the tabs when meiga starts",
-                "With their folders, their names and their groups.",
+                language::pick(
+                    "Restore the tabs when meiga starts",
+                    "Restaurar as tabs cando meiga arranca",
+                ),
+                language::pick(
+                    "With their folders, their names and their groups.",
+                    "Cos seus cartafoles, os seus nomes e os seus grupos.",
+                ),
                 switch(Place::Root("session"), config.session),
             ),
             row(
-                "Shell integration",
-                "Tabs know their folder, their prompts and their commands. For new tabs.",
+                language::pick("Shell integration", "Integración co shell"),
+                language::pick(
+                    "Tabs know their folder, their prompts and their commands. For new tabs.",
+                    "As tabs saben o seu cartafol, os seus prompts e os seus comandos. Para as tabs novas.",
+                ),
                 switch(Place::Root("shell_integration"), config.shell_integration),
             ),
             row(
-                "Close a tab when its program ends",
-                "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
+                language::pick(
+                    "Close a tab when its program ends",
+                    "Pechar unha tab cando acaba o seu programa",
+                ),
+                language::pick(
+                    "A tab that stays says how it ended. Enter starts it again, and Ctrl+D closes it.",
+                    "Unha tab que queda di como acabou. Intro arráncao de novo, e Ctrl+D pecha a tab.",
+                ),
                 self.list(List::CloseOnExit),
             ),
             row(
-                "Bell: sound",
-                "The sound of the errors of Windows.",
+                language::pick("Bell: sound", "Campá: son"),
+                language::pick(
+                    "The sound of the errors of Windows.",
+                    "O son dos erros de Windows.",
+                ),
                 rings(
                     bell.audible,
                     Bell {
@@ -294,8 +366,11 @@ impl Settings<'_> {
                 ),
             ),
             row(
-                "Bell: flash",
-                "The terminal flashes, if its tab is the one that is shown.",
+                language::pick("Bell: flash", "Campá: escintileo"),
+                language::pick(
+                    "The terminal flashes, if its tab is the one that is shown.",
+                    "O terminal escintila, se a súa tab é a que se ve.",
+                ),
                 rings(
                     bell.window,
                     Bell {
@@ -305,8 +380,11 @@ impl Settings<'_> {
                 ),
             ),
             row(
-                "Bell: taskbar",
-                "The button of meiga flashes while you are in another window.",
+                language::pick("Bell: taskbar", "Campá: barra de tarefas"),
+                language::pick(
+                    "The button of meiga flashes while you are in another window.",
+                    "O botón de meiga escintila mentres estás noutra xanela.",
+                ),
                 rings(
                     bell.taskbar,
                     Bell {
@@ -316,13 +394,19 @@ impl Settings<'_> {
                 ),
             ),
             row(
-                "History",
-                "What each tab keeps to scroll back. The more lines, the more memory.",
+                language::pick("History", "Historial"),
+                language::pick(
+                    "What each tab keeps to scroll back. The more lines, the more memory.",
+                    "O que garda cada tab para voltar atrás. Cantas máis liñas, máis memoria.",
+                ),
                 self.list(List::HistorySize),
             ),
             row(
-                "Frames per second",
-                "At most. Automatic is 60, or 30 over Remote Desktop.",
+                language::pick("Frames per second", "Fotogramas por segundo"),
+                language::pick(
+                    "At most. Automatic is 60, or 30 over Remote Desktop.",
+                    "Como máximo. Automático son 60, ou 30 por Escritorio remoto.",
+                ),
                 self.list(List::MaxFps),
             ),
         ]
@@ -399,10 +483,21 @@ impl Settings<'_> {
     pub fn choices(&self, list: List) -> Vec<Choice> {
         let config = self.config;
         match list {
+            // Each one in itself, so that whoever reads only one finds it.
+            List::Language => [
+                ("English", Language::English),
+                ("Galego", Language::Galician),
+            ]
+            .map(|(label, language)| Choice {
+                label: label.to_owned(),
+                chosen: config.language == language,
+                change: set(Place::Root("language"), Quoted(language.name()).to_string()),
+            })
+            .to_vec(),
             List::Mode => [
-                ("Dark", Mode::Dark),
-                ("Light", Mode::Light),
-                ("As Windows", Mode::System),
+                (language::pick("Dark", "Escuro"), Mode::Dark),
+                (language::pick("Light", "Claro"), Mode::Light),
+                (language::pick("As Windows", "Como Windows"), Mode::System),
             ]
             .map(|(label, mode)| Choice {
                 label: label.to_owned(),
@@ -436,9 +531,21 @@ impl Settings<'_> {
                     .collect()
             }
             List::CloseOnExit => [
-                ("If it ended well", CloseOnExit::Graceful, "\"graceful\""),
-                ("Always", CloseOnExit::Always, "\"always\""),
-                ("Never", CloseOnExit::Never, "\"never\""),
+                (
+                    language::pick("If it ended well", "Se acabou ben"),
+                    CloseOnExit::Graceful,
+                    "\"graceful\"",
+                ),
+                (
+                    language::pick("Always", "Sempre"),
+                    CloseOnExit::Always,
+                    "\"always\"",
+                ),
+                (
+                    language::pick("Never", "Nunca"),
+                    CloseOnExit::Never,
+                    "\"never\"",
+                ),
             ]
             .map(|(label, value, written)| Choice {
                 label: label.to_owned(),
@@ -455,14 +562,18 @@ impl Settings<'_> {
                 sizes
                     .into_iter()
                     .map(|size| Choice {
-                        label: format!("{} lines", grouped(size)),
+                        label: phrase!("{} lines", "{} liñas", grouped(size)),
                         chosen: size == now,
                         change: set(Place::Root("history_size"), size.to_string()),
                     })
                     .collect()
             }
             List::MaxFps => [
-                ("Automatic", MaxFps::Auto, "\"auto\""),
+                (
+                    language::pick("Automatic", "Automático"),
+                    MaxFps::Auto,
+                    "\"auto\"",
+                ),
                 ("30", MaxFps::Thirty, "30"),
                 ("60", MaxFps::Sixty, "60"),
             ]
@@ -497,7 +608,7 @@ impl Settings<'_> {
             .map(|name| {
                 let chosen = is(name, self.font);
                 if is(name, default) {
-                    let label = format!("{name} (default)");
+                    let label = phrase!("{name} (default)", "{name} (por defecto)");
                     let change = without(place);
                     return Choice {
                         label,
@@ -674,13 +785,14 @@ fn bell_value(bell: Bell) -> String {
     }
 }
 
-/// A number with its thousands apart, as `10,000`.
+/// A number with its thousands apart, as `10,000`, or `10.000` in Galician.
 fn grouped(number: usize) -> String {
     let digits = number.to_string();
+    let separator = language::pick(",", ".");
     let mut text = String::with_capacity(digits.len() + digits.len() / 3);
     for (index, digit) in digits.char_indices() {
         if index > 0 && (digits.len() - index) % 3 == 0 {
-            text.push(',');
+            text.push_str(separator);
         }
         text.push(digit);
     }

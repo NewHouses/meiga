@@ -1,5 +1,5 @@
-//! The configuration file, `config.toml` (ADR 0022 and ADR 0055): the default
-//! profile, whether PowerShell, cmd and bash in WSL get the shell integration
+//! The configuration file, `config.toml` (ADR 0022 and ADR 0055): the
+//! language of the texts (ADR 0072), the default profile, whether PowerShell, cmd and bash in WSL get the shell integration
 //! of meiga (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and
 //! restores its session (ADR 0050), how many frames per second it draws at
 //! most (ADR 0017), which tabs close when their program ends (ADR 0024), how
@@ -16,6 +16,7 @@
 //! Terminal.
 //!
 //! ```toml
+//! language = "galician"
 //! default_profile = "Ubuntu"
 //! shell_integration = false
 //! session = false
@@ -92,6 +93,8 @@ use toml::de::{DeTable, DeValue};
 
 use crate::color::Rgb;
 use crate::explorer::favorite;
+use crate::language::{self, Language};
+use crate::phrase;
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
 use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};
@@ -139,8 +142,12 @@ impl fmt::Display for Problem {
         match self.at {
             Some(at) => write!(
                 f,
-                "Line {}, column {}: {}",
-                at.line, at.column, self.message
+                "{} {}, {} {}: {}",
+                language::pick("Line", "Liña"),
+                at.line,
+                language::pick("column", "columna"),
+                at.column,
+                self.message
             ),
             None => f.write_str(&self.message),
         }
@@ -171,6 +178,9 @@ pub struct ProfileEntry {
 /// What the configuration file says.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
+    /// The language of the texts of meiga, from `language`: English, unless
+    /// the file says `"galician"` (ADR 0072).
+    pub language: Language,
     /// The name of the profile that the button + opens.
     pub default_profile: Option<Setting<String>>,
     /// Whether PowerShell loads the shell integration of meiga, cmd gets its
@@ -248,6 +258,7 @@ impl Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            language: Language::default(),
             default_profile: None,
             shell_integration: true,
             session: true,
@@ -503,7 +514,8 @@ impl Default for Tabs {
 
 /// Reads the configuration in `bytes`, the contents of the file. Returns it,
 /// with the problems of what it ignored, in the order of the file; or the
-/// problem that makes it ignore all of it.
+/// problem that makes it ignore all of it. The problems are in the language
+/// that the file says.
 pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
     let text = text_of(bytes)?;
     let table = table_of(text)?;
@@ -511,17 +523,37 @@ pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
         text,
         problems: Vec::new(),
     };
-    let config = reader.config(table.get_ref());
+    let config = language::with(language_of(table.get_ref()), || {
+        reader.config(table.get_ref())
+    });
     let mut problems = reader.problems;
     sort(&mut problems);
     Ok((config, problems))
+}
+
+/// The language that `table`, the one of the file, says, or else the default
+/// one: before the other keys, whose problems it writes.
+fn language_of(table: &DeTable<'_>) -> Language {
+    let named = table.iter().find(|(key, _)| key.get_ref() == "language");
+    match named.map(|(_, value)| value.get_ref()) {
+        Some(DeValue::String(name)) if name.eq_ignore_ascii_case(Language::Galician.name()) => {
+            Language::Galician
+        }
+        _ => Language::default(),
+    }
 }
 
 /// The text of the file with these `bytes`, without its byte order mark: a
 /// file that is too long, or that is not UTF-8 text, has none.
 fn text_of(bytes: &[u8]) -> Result<&str, Problem> {
     if bytes.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file has more than 1 MiB"));
+        return Err(Problem::new(
+            None,
+            language::pick(
+                "the file has more than 1 MiB",
+                "o ficheiro ten máis de 1 MiB",
+            ),
+        ));
     }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     str::from_utf8(bytes).map_err(|error| {
@@ -529,7 +561,7 @@ fn text_of(bytes: &[u8]) -> Result<&str, Problem> {
         let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
         Problem::new(
             Some(position(valid, valid.len())),
-            "the file is not UTF-8 text",
+            language::pick("the file is not UTF-8 text", "o ficheiro non é texto UTF-8"),
         )
     })
 }
@@ -577,6 +609,9 @@ impl Reader<'_> {
         let mut named = Named::default();
         for (key, value) in table {
             match key.get_ref().as_ref() {
+                "language" => {
+                    config.language = self.language(key, value).unwrap_or(config.language);
+                }
                 "default_profile" => {
                     config.default_profile = self.string(key, value).map(|name| Setting {
                         value: name,
@@ -643,12 +678,22 @@ impl Reader<'_> {
                 return Some((name.to_owned(), theme.clone()));
             }
             Some((name, _)) => match scheme {
-                Scheme::Dark => format!("`{name}` is a light theme, which goes in `light_theme`"),
-                Scheme::Light => format!("`{name}` is a dark theme, which goes in `theme`"),
+                Scheme::Dark => phrase!(
+                    "`{name}` is a light theme, which goes in `light_theme`",
+                    "`{name}` é un tema claro, que vai en `light_theme`"
+                ),
+                Scheme::Light => phrase!(
+                    "`{name}` is a dark theme, which goes in `theme`",
+                    "`{name}` é un tema escuro, que vai en `theme`"
+                ),
             },
             None => {
                 let names: Vec<&str> = config.themes_of(scheme).map(|(name, _)| name).collect();
-                format!("`{name}` is not a theme: {}", either(&names))
+                phrase!(
+                    "`{name}` is not a theme: {}",
+                    "`{name}` non é un tema: {}",
+                    either(&names)
+                )
             }
         };
         self.problem(span, message);
@@ -714,6 +759,12 @@ impl Reader<'_> {
         named
     }
 
+    /// `language`: `"english"` or `"galician"`, in any case.
+    fn language(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Language> {
+        let languages = [Language::English, Language::Galician];
+        self.one_of(key, value, &languages.map(|known| (known.name(), known)))
+    }
+
     /// `mode`: `"dark"`, `"light"` or `"system"`, in any case.
     fn mode(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Mode> {
         let modes = [Mode::Dark, Mode::Light, Mode::System];
@@ -763,8 +814,9 @@ impl Reader<'_> {
         };
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be a whole number from {} to {}, not {text}",
+                "`{}` ten que ser un número enteiro de {} a {}, e non {text}",
                 key.get_ref(),
                 range.start(),
                 range.end()
@@ -789,8 +841,9 @@ impl Reader<'_> {
         if fps.is_none() {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be \"auto\", 30 or 60, not {}",
+                    "`{}` ten que ser \"auto\", 30 ou 60, e non {}",
                     key.get_ref(),
                     shown(value.get_ref())
                 ),
@@ -829,8 +882,9 @@ impl Reader<'_> {
             .collect();
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be {}, not {}",
+                "`{}` ten que ser {}, e non {}",
                 key.get_ref(),
                 either(&names),
                 shown(value.get_ref())
@@ -873,8 +927,7 @@ impl Reader<'_> {
                         }
                         other => self.problem(
                             item.span(),
-                            format!(
-                                "a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}",
+                            phrase!("a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}", "un estilo de `{}` ten que ser \"audible\", \"window\" ou \"taskbar\", e non {}",
                                 key.get_ref(),
                                 shown(other)
                             ),
@@ -893,8 +946,7 @@ impl Reader<'_> {
     fn bell_problem(&mut self, key: &Key<'_>, value: &Value<'_>) {
         self.problem(
             value.span(),
-            format!(
-                "`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}",
+            phrase!("`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}", "`{}` ten que ser \"none\", \"audible\", \"window\", \"taskbar\" ou \"all\", ou unha lista dos tres estilos, e non {}",
                 key.get_ref(),
                 shown(value.get_ref())
             ),
@@ -908,8 +960,9 @@ impl Reader<'_> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be an array of tables ([[themes]]), not {}",
+                    "`{}` ten que ser unha lista de táboas ([[themes]]), e non {}",
                     key.get_ref(),
                     kind(value.get_ref())
                 ),
@@ -921,7 +974,11 @@ impl Reader<'_> {
             let DeValue::Table(table) = item.get_ref() else {
                 self.problem(
                     item.span(),
-                    format!("a theme has to be a table, not {}", kind(item.get_ref())),
+                    phrase!(
+                        "a theme has to be a table, not {}",
+                        "un tema ten que ser unha táboa, e non {}",
+                        kind(item.get_ref())
+                    ),
                 );
                 continue;
             };
@@ -931,13 +988,22 @@ impl Reader<'_> {
             if theme::named(&name).is_some() {
                 self.problem(
                     at,
-                    format!("`{name}` is a theme of meiga: an own theme needs another name"),
+                    phrase!(
+                        "`{name}` is a theme of meiga: an own theme needs another name",
+                        "`{name}` é un tema de meiga: un tema propio precisa outro nome"
+                    ),
                 );
             } else if themes
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(&name))
             {
-                self.problem(at, format!("another theme is already named `{name}`"));
+                self.problem(
+                    at,
+                    phrase!(
+                        "another theme is already named `{name}`",
+                        "outro tema xa se chama `{name}`"
+                    ),
+                );
             } else {
                 themes.push((name, Theme::own(&colors)));
             }
@@ -987,8 +1053,7 @@ impl Reader<'_> {
                     Some(index) => match said[index] {
                         Some(first) => self.problem(
                             key.span(),
-                            format!(
-                                "`{text}` is the same colour as `{first}`, which the theme says already"
+                            phrase!("`{text}` is the same colour as `{first}`, which the theme says already", "`{text}` é a mesma cor que `{first}`, que o tema xa di"
                             ),
                         ),
                         None => {
@@ -1001,7 +1066,10 @@ impl Reader<'_> {
             }
         }
         if !named {
-            self.problem(span.clone(), "a theme needs a `name`");
+            self.problem(
+                span.clone(),
+                language::pick("a theme needs a `name`", "un tema precisa un `name`"),
+            );
         }
         let (name, at) = name?;
         let missing: Vec<&str> = [
@@ -1014,7 +1082,11 @@ impl Reader<'_> {
         if !missing.is_empty() {
             self.problem(
                 span,
-                format!("the theme `{name}` needs {}", missing.join(" and ")),
+                phrase!(
+                    "the theme `{name}` needs {}",
+                    "o tema `{name}` precisa {}",
+                    missing.join(language::pick(" and ", " e "))
+                ),
             );
         }
         colors.background = background?;
@@ -1033,8 +1105,9 @@ impl Reader<'_> {
         }
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "{what} has to be a colour, as \"#rrggbb\", not {}",
+                "{what} ten que ser unha cor, como \"#rrggbb\", e non {}",
                 shown(value.get_ref())
             ),
         );
@@ -1047,8 +1120,7 @@ impl Reader<'_> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
                 value.span(),
-                format!(
-                    "`{}` has to be an array of two colours, the top and the bottom, not {}",
+                phrase!("`{}` has to be an array of two colours, the top and the bottom, not {}", "`{}` ten que ser unha lista de dúas cores, a de arriba e a de abaixo, e non {}",
                     key.get_ref(),
                     kind(value.get_ref())
                 ),
@@ -1058,16 +1130,25 @@ impl Reader<'_> {
         let [top, bottom] = &array[..] else {
             self.problem(
                 value.span(),
-                format!(
-                    "`{}` has to be an array of two colours, the top and the bottom, not an array of {}",
+                phrase!("`{}` has to be an array of two colours, the top and the bottom, not an array of {}", "`{}` ten que ser unha lista de dúas cores, a de arriba e a de abaixo, e non unha lista de {}",
                     key.get_ref(),
                     array.len()
                 ),
             );
             return None;
         };
-        let top = self.color(&format!("the top of `{}`", key.get_ref()), top);
-        let bottom = self.color(&format!("the bottom of `{}`", key.get_ref()), bottom);
+        let top = self.color(
+            &phrase!("the top of `{}`", "a cor de arriba de `{}`", key.get_ref()),
+            top,
+        );
+        let bottom = self.color(
+            &phrase!(
+                "the bottom of `{}`",
+                "a cor de abaixo de `{}`",
+                key.get_ref()
+            ),
+            bottom,
+        );
         Some(Gradient {
             top: top?,
             bottom: bottom?,
@@ -1100,8 +1181,9 @@ impl Reader<'_> {
         }
         self.problem(
             value.span(),
-            format!(
+            phrase!(
                 "`{}` has to be a number from {:?} to {:?}, not {text}",
+                "`{}` ten que ser un número de {:?} a {:?}, e non {text}",
                 key.get_ref(),
                 range.start(),
                 range.end()
@@ -1119,24 +1201,36 @@ impl Reader<'_> {
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "ignore" => {
-                    config.explorer_ignore = self.folders(key, value, "names", |name| {
-                        if name.is_empty() {
-                            Some("the name of a folder cannot be empty".to_owned())
-                        } else if name.contains(['\\', '/']) {
-                            Some(format!(
-                                "`{name}` is not the name of a folder: it has a \\ or a /"
-                            ))
-                        } else {
-                            None
-                        }
-                    });
+                    config.explorer_ignore =
+                        self.folders(key, value, language::pick("names", "nomes"), |name| {
+                            if name.is_empty() {
+                                Some(
+                                    language::pick(
+                                        "the name of a folder cannot be empty",
+                                        "o nome dun cartafol non pode estar baleiro",
+                                    )
+                                    .to_owned(),
+                                )
+                            } else if name.contains(['\\', '/']) {
+                                Some(phrase!(
+                                    "`{name}` is not the name of a folder: it has a \\ or a /",
+                                    "`{name}` non é o nome dun cartafol: ten un \\ ou un /"
+                                ))
+                            } else {
+                                None
+                            }
+                        });
                 }
                 "favorites" => {
-                    let favorites = self.folders(key, value, "paths", |path| {
-                        (!favorite::is_path(path)).then(|| {
-                            format!("`{path}` is not the whole path of a folder, such as C:\\src")
-                        })
-                    });
+                    let favorites =
+                        self.folders(key, value, language::pick("paths", "rutas"), |path| {
+                            (!favorite::is_path(path)).then(|| {
+                                phrase!(
+                                    "`{path}` is not the whole path of a folder, such as C:\\src",
+                                    "`{path}` non é a ruta completa dun cartafol, como C:\\src"
+                                )
+                            })
+                        });
                     config.explorer_favorites = favorites.unwrap_or_default();
                 }
                 _ => self.unknown(key),
@@ -1158,8 +1252,9 @@ impl Reader<'_> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be an array of {what} of folders, not {}",
+                    "`{}` ten que ser unha lista de {what} de cartafoles, e non {}",
                     key.get_ref(),
                     kind(value.get_ref())
                 ),
@@ -1175,8 +1270,9 @@ impl Reader<'_> {
                 },
                 other => self.problem(
                     item.span(),
-                    format!(
+                    phrase!(
                         "a folder of `{}` has to be a string, not {}",
+                        "un cartafol de `{}` ten que ser un texto, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -1202,11 +1298,23 @@ impl Reader<'_> {
             let chord = match Chord::parse(text) {
                 Ok(chord) => chord,
                 Err(_) if text.trim().is_empty() => {
-                    self.problem(key.span(), "a shortcut cannot be empty");
+                    self.problem(
+                        key.span(),
+                        language::pick(
+                            "a shortcut cannot be empty",
+                            "un atallo non pode estar baleiro",
+                        ),
+                    );
                     continue;
                 }
                 Err(error) => {
-                    self.problem(key.span(), format!("`{text}` is not a shortcut: {error}"));
+                    self.problem(
+                        key.span(),
+                        phrase!(
+                            "`{text}` is not a shortcut: {error}",
+                            "`{text}` non é un atallo: {error}"
+                        ),
+                    );
                     continue;
                 }
             };
@@ -1221,7 +1329,10 @@ impl Reader<'_> {
                 }
             };
             if let Some((_, line)) = entries.iter().find(|(entry, _)| entry.chord == chord) {
-                let message = format!("`{text}` repeats the shortcut of line {line}");
+                let message = phrase!(
+                    "`{text}` repeats the shortcut of line {line}",
+                    "`{text}` repite o atallo da liña {line}"
+                );
                 self.problem(key.span(), message);
                 continue;
             }
@@ -1236,8 +1347,9 @@ impl Reader<'_> {
         let DeValue::Array(array) = value.get_ref() else {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be an array of tables ([[profiles]]), not {}",
+                    "`{}` ten que ser unha lista de táboas ([[profiles]]), e non {}",
                     key.get_ref(),
                     kind(value.get_ref())
                 ),
@@ -1249,7 +1361,11 @@ impl Reader<'_> {
             let DeValue::Table(table) = item.get_ref() else {
                 self.problem(
                     item.span(),
-                    format!("a profile has to be a table, not {}", kind(item.get_ref())),
+                    phrase!(
+                        "a profile has to be a table, not {}",
+                        "un perfil ten que ser unha táboa, e non {}",
+                        kind(item.get_ref())
+                    ),
                 );
                 continue;
             };
@@ -1259,7 +1375,11 @@ impl Reader<'_> {
             if entries.iter().any(|other| other.name == entry.name) {
                 self.problem(
                     name,
-                    format!("another profile is already named `{}`", entry.name),
+                    phrase!(
+                        "another profile is already named `{}`",
+                        "outro perfil xa se chama `{}`",
+                        entry.name
+                    ),
                 );
             } else {
                 entries.push(entry);
@@ -1292,7 +1412,10 @@ impl Reader<'_> {
         }
         // A name that is wrong already has its problem.
         if !named {
-            self.problem(span, "a profile needs a `name`");
+            self.problem(
+                span,
+                language::pick("a profile needs a `name`", "un perfil precisa un `name`"),
+            );
         }
         let (name, at) = name?;
         Some((
@@ -1314,7 +1437,11 @@ impl Reader<'_> {
                 let name = key.get_ref();
                 self.problem(
                     value.span(),
-                    format!("`{name}` has to be a table ([{name}]), not {}", kind(other)),
+                    phrase!(
+                        "`{name}` has to be a table ([{name}]), not {}",
+                        "`{name}` ten que ser unha táboa ([{name}]), e non {}",
+                        kind(other)
+                    ),
                 );
                 None
             }
@@ -1325,15 +1452,23 @@ impl Reader<'_> {
     fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
         match value.get_ref() {
             DeValue::String(text) if text.is_empty() => {
-                self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+                self.problem(
+                    value.span(),
+                    phrase!(
+                        "`{}` cannot be empty",
+                        "`{}` non pode estar baleiro",
+                        key.get_ref()
+                    ),
+                );
                 None
             }
             DeValue::String(text) => Some(text.to_string()),
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be a string, not {}",
+                        "`{}` ten que ser un texto, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -1350,8 +1485,9 @@ impl Reader<'_> {
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be true or false, not {}",
+                        "`{}` ten que ser true ou false, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -1362,7 +1498,14 @@ impl Reader<'_> {
     }
 
     fn unknown(&mut self, key: &Key<'_>) {
-        self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+        self.problem(
+            key.span(),
+            phrase!(
+                "unknown key `{}`",
+                "a clave `{}` non se coñece",
+                key.get_ref()
+            ),
+        );
     }
 
     fn problem(&mut self, span: Range<usize>, message: impl Into<String>) {
@@ -1377,15 +1520,15 @@ impl Reader<'_> {
 }
 
 /// What kind of value `value` is, as the problems say it.
-pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
+pub(crate) fn kind(value: &DeValue<'_>) -> &'static str {
     match value {
-        DeValue::String(_) => "a string",
-        DeValue::Integer(_) => "an integer",
-        DeValue::Float(_) => "a float",
-        DeValue::Boolean(_) => "a boolean",
-        DeValue::Datetime(_) => "a date",
-        DeValue::Array(_) => "an array",
-        DeValue::Table(_) => "a table",
+        DeValue::String(_) => language::pick("a string", "un texto"),
+        DeValue::Integer(_) => language::pick("an integer", "un número enteiro"),
+        DeValue::Float(_) => language::pick("a float", "un número con decimais"),
+        DeValue::Boolean(_) => language::pick("a boolean", "un booleano"),
+        DeValue::Datetime(_) => language::pick("a date", "unha data"),
+        DeValue::Array(_) => language::pick("an array", "unha lista"),
+        DeValue::Table(_) => language::pick("a table", "unha táboa"),
     }
 }
 
@@ -1406,7 +1549,7 @@ fn either<S: Borrow<str>>(names: &[S]) -> String {
     match names {
         [] => String::new(),
         [only] => only.borrow().to_owned(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last.borrow()),
+        [rest @ .., last] => phrase!("{} or {}", "{} ou {}", rest.join(", "), last.borrow()),
     }
 }
 
@@ -1516,7 +1659,7 @@ mod tests {
             .lines()
             .filter(|line| line.contains(" = ") && !line.starts_with('#'))
             .count();
-        assert_eq!(keys, 19, "{settings}");
+        assert_eq!(keys, 20, "{settings}");
         // And its examples, after a # and three blanks, are right.
         let (config, problems) = read(&uncomment("#   "));
         assert_eq!(problems, Vec::<String>::new());
@@ -1588,6 +1731,27 @@ mod tests {
         // Inline tables too.
         let (config, _) = read("profiles = [{ name = \"a\" }, { name = \"b\", hidden = false }]");
         assert_eq!(config.profiles, [entry("a"), entry("b")]);
+    }
+
+    #[test]
+    fn the_language_is_the_one_of_the_file_and_of_its_problems() {
+        let read = |text: &str| parse(text.as_bytes()).unwrap();
+        assert_eq!(read("").0.language, Language::English);
+        // Wherever it is, all the problems are in it.
+        let (config, problems) = read("history_size = \"a\"\nlanguage = \"galician\"\nbell = 1");
+        assert_eq!(config.language, Language::Galician);
+        assert_eq!(problems.len(), 2);
+        for problem in &problems {
+            assert!(problem.to_string().contains(" e non "), "{problem}");
+        }
+        // A wrong one leaves the one by default.
+        for wrong in ["\"gl\"", "1"] {
+            let (config, problems) = read(&format!("language = {wrong}"));
+            assert_eq!(config.language, Language::English);
+            assert_eq!(problems.len(), 1, "{wrong}");
+            assert!(problems[0].to_string().starts_with("Line 1"), "{wrong}");
+        }
+        assert_eq!(language::current(), Language::English);
     }
 
     #[test]

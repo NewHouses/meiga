@@ -48,6 +48,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use super::{coord, scale};
 use crate::explorer::path::{self, THIS_PC};
 use crate::geometry::{Point, Rect, Size};
+use crate::language;
 use crate::text::{self, CellChar};
 
 /// The narrowest and the widest panel, and the part of the window that it
@@ -89,7 +90,9 @@ const CRUMB_SIDE: u32 = 2;
 const CRUMB_GAP: u32 = 3;
 
 /// How the header calls This PC ([`THIS_PC`]), as Windows does.
-pub const THIS_PC_NAME: &str = "This PC";
+pub fn this_pc_name() -> &'static str {
+    language::pick("This PC", "Este PC")
+}
 
 /// A button on the right of the header or of a row, for its folder (subphase
 /// 11.1, ADR 0070).
@@ -742,7 +745,7 @@ impl Header {
             ..Self::default()
         };
         if path == THIS_PC {
-            text::fit(THIS_PC_NAME, columns, &mut header.cells);
+            text::fit(this_pc_name(), columns, &mut header.cells);
             return header;
         }
         // The text of each part, as bytes of the path; the root keeps its

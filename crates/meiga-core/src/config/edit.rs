@@ -43,6 +43,8 @@ use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
 use super::{BOM, Key, MAX_SIZE, Problem, Value, position, table_of, text_of};
+use crate::language;
+use crate::phrase;
 use crate::shortcut::Chord;
 
 /// Which key of the file a change is about.
@@ -94,7 +96,13 @@ pub fn apply(bytes: &[u8], edits: &[Edit]) -> Result<Vec<u8>, Problem> {
     let mark: &[u8] = if bytes.starts_with(BOM) { BOM } else { b"" };
     let edited = [mark, text.as_bytes()].concat();
     if edited.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file would have more than 1 MiB"));
+        return Err(Problem::new(
+            None,
+            language::pick(
+                "the file would have more than 1 MiB",
+                "o ficheiro tería máis de 1 MiB",
+            ),
+        ));
     }
     Ok(edited)
 }
@@ -157,11 +165,14 @@ impl Edit {
             let span = self.place.find(root).map(|(key, _)| key.span());
             let what = match self.place {
                 Place::Root(name) | Place::In(_, name) => format!("`{name}`"),
-                Place::Shortcut(chord) => format!("the shortcut {chord}"),
+                Place::Shortcut(chord) => phrase!("the shortcut {chord}", "o atallo {chord}"),
             };
             Problem::new(
                 span.or_else(table).map(|span| position(text, span.start)),
-                format!("meiga cannot change {what} here: change it in the file"),
+                phrase!(
+                    "meiga cannot change {what} here: change it in the file",
+                    "meiga non pode cambiar {what} eiquí: cámbiao no ficheiro"
+                ),
             )
         })
     }

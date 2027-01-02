@@ -16,6 +16,7 @@ use std::sync::{Mutex, PoisonError};
 
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Rect, Size};
+use meiga_core::language;
 use meiga_core::theme::{self, Ui};
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -102,10 +103,11 @@ impl Buttons {
     /// Each button, from the left: its identifier and its text. The one that
     /// is alone has the identifier of Cancel, as in `MessageBoxW`: Esc and
     /// the button of the title bar press it.
-    const fn list(self) -> &'static [(i32, &'static str)] {
+    fn list(self) -> Vec<(i32, &'static str)> {
+        let ok = language::pick("OK", "Aceptar");
         match self {
-            Self::Ok => &[(IDCANCEL, "OK")],
-            Self::OkCancel => &[(IDOK, "OK"), (IDCANCEL, "Cancel")],
+            Self::Ok => vec![(IDCANCEL, ok)],
+            Self::OkCancel => vec![(IDOK, ok), (IDCANCEL, language::pick("Cancel", "Cancelar"))],
         }
     }
 }

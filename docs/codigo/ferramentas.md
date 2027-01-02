@@ -44150,8 +44150,9 @@ function Get-Bar([int]$Count) {
 # crates/meiga-core/src/ui/settings.rs): all that is below the bar, with a
 # column on the left, and the rows on its right, under a line. In the column,
 # the highlights of the four sections, below the title; in the rows, the
-# cards of the four dark themes, in the second row, below its name and its
-# note, a line each, as the ones of the first row, the mode. $Cell is how
+# cards of the four dark themes, in the third row, below its name and its
+# note, a line each, as the ones of the second row, the mode; the first one,
+# the language, has no note, and is as high as its list. $Cell is how
 # wide the cells of the text of the bar are, and $Line, how high.
 function Get-Page([int]$Cell, [int]$Line) {
     $client = Get-Client
@@ -44171,9 +44172,12 @@ function Get-Page([int]$Cell, [int]$Line) {
     $gap = Get-Scaled 8
     $columns = [Math]::Floor(($right - $left + $gap) / ((Get-Scaled 136) + $gap))
     $width = [Math]::Min([Math]::Floor(($right - $left + $gap) / $columns) - $gap, (Get-Scaled 160))
-    # The mode, with a gap above its text and another one below; and the
-    # cards below a line, a gap and their text.
-    $below = $top + (Get-Scaled 2) + 2 * (Get-Scaled 10) + 2 * $Line +
+    # The language, with a gap above its list and another one below; the
+    # mode, the same with its text, below a line; and the cards below
+    # another line, a gap and their text.
+    $list = [Math]::Max((Get-Scaled 26), $Line)
+    $below = $top + (Get-Scaled 2) + 2 * (Get-Scaled 10) + $list +
+    (Get-Scaled 1) + 2 * (Get-Scaled 10) + [Math]::Max((Get-Scaled 26), 2 * $Line) +
     (Get-Scaled 1) + (Get-Scaled 10) + 2 * $Line + $gap
     $cards = foreach ($index in 0..3) {
         $x = $left + ($index % $columns) * ($width + $gap)

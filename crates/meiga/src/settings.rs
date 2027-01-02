@@ -44,6 +44,7 @@ use meiga_core::config::edit::Edit;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::mouse::{Button, WheelRows, WheelTurns};
+use meiga_core::phrase;
 use meiga_core::profile::Profiles;
 use meiga_core::settings::{self, Card, Change, Choice, Control, List, Row, Section, Settings};
 use meiga_core::shortcut::Chord;
@@ -51,7 +52,7 @@ use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Ui};
 use meiga_core::ui::menu::{Anchor, Entry, Menu};
-use meiga_core::ui::settings::{Content, FILE, Item, Layout, PRESS, Part, RESET, TITLE};
+use meiga_core::ui::settings::{self as page, Content, Item, Layout, Part};
 use meiga_render::{Canvas, Font, FontStyle, FontSystem, Ground};
 
 use crate::explorer::push_damage;
@@ -957,7 +958,13 @@ impl SettingsView {
         let taken: Vec<String> = change
             .taken
             .iter()
-            .map(|(chord, action)| format!("{chord} was for \u{201c}{}\u{201d}.", action.title()))
+            .map(|(chord, action)| {
+                phrase!(
+                    "{chord} was for \u{201c}{}\u{201d}.",
+                    "{chord} era para \u{201c}{}\u{201d}.",
+                    action.title()
+                )
+            })
             .collect();
         self.say(taken.join(" "));
         (!change.edits.is_empty()).then_some(Asked::Change(change.edits))
@@ -1362,14 +1369,14 @@ fn draw_column(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section:
         return;
     }
     let title = Ink::new(ui.text, ui.surface).bold(true);
-    pen.write(canvas, layout.title(), TITLE, title);
+    pen.write(canvas, layout.title(), page::title(), title);
     let sections = Section::ALL
         .map(|section| {
             let room = layout.section(section);
             (Part::Section(section), room, section.title())
         })
         .into_iter()
-        .chain([(Part::File, layout.file(), FILE)]);
+        .chain([(Part::File, layout.file(), page::file())]);
     for (part, room, text) in sections {
         let shows = part == Part::Section(section);
         let behind = match open.look(part) {
@@ -1624,7 +1631,7 @@ fn draw_keys(
             };
             draw_box(canvas, room, border, ui.surface, ui.surface);
             let ink = Ink::new(ui.text, ui.surface);
-            pen.write_centred(canvas, room, PRESS, ink);
+            pen.write_centred(canvas, room, page::press(), ink);
             continue;
         }
         match item {
@@ -1651,7 +1658,7 @@ fn draw_keys(
                 let behind = look(item).background(ui.surface, ui);
                 canvas.fill_rounded(room, radius, behind, ui.surface);
                 let ink = Ink::new(color(item), behind);
-                pen.write_centred(canvas, room, RESET, ink);
+                pen.write_centred(canvas, room, page::reset(), ink);
             }
             _ => {}
         }

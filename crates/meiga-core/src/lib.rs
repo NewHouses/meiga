@@ -16,6 +16,7 @@ pub mod explorer;
 pub mod geometry;
 pub mod grapheme;
 pub mod input;
+pub mod language;
 pub mod link;
 pub mod model;
 pub mod mouse;

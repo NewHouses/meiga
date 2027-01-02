@@ -15,7 +15,9 @@ use meiga_core::color::Palette;
 use meiga_core::config::CloseOnExit;
 use meiga_core::environment::Environment;
 use meiga_core::geometry::GridSize;
+use meiga_core::language;
 use meiga_core::model::TabId;
+use meiga_core::phrase;
 use meiga_core::profile::Launch;
 use meiga_core::prompt::Shell;
 use meiga_core::shell;
@@ -637,18 +639,30 @@ fn failure(launch: &Launch, error: &Error) -> String {
 fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> String {
     let command = &launch.command;
     match launch.preferred.as_ref().or(launch.folder.as_ref()) {
-        Some(folder) if code == Some(ERROR_DIRECTORY) => format!(
+        Some(folder) if code == Some(ERROR_DIRECTORY) => phrase!(
             "[could not start `{command}` in `{folder}`: {error}]\r\n\
-             Could not access starting directory \"{folder}\""
+             Could not access starting directory \"{folder}\"",
+            "[non se puido arrancar `{command}` en `{folder}`: {error}]\r\nNon se puido acceder ao cartafol inicial \"{folder}\""
         ),
-        Some(folder) => format!("[could not start `{command}` in `{folder}`: {error}]"),
-        None => format!("[could not start `{command}`: {error}]"),
+        Some(folder) => phrase!(
+            "[could not start `{command}` in `{folder}`: {error}]",
+            "[non se puido arrancar `{command}` en `{folder}`: {error}]"
+        ),
+        None => phrase!(
+            "[could not start `{command}`: {error}]",
+            "[non se puido arrancar `{command}`: {error}]"
+        ),
     }
 }
 
 /// What the user can do when the program of a tab ended and its tab stays,
 /// or could not start, as Windows Terminal says it.
-const HINT: &str = "You can now close this tab with Ctrl+D, or press Enter to restart.";
+fn hint() -> &'static str {
+    language::pick(
+        "You can now close this tab with Ctrl+D, or press Enter to restart.",
+        "Agora podes pechar esta tab con Ctrl+D, ou premer Intro para reiniciala.",
+    )
+}
 
 /// Gives the output of the program to the terminal, on the reader thread of
 /// the session, and answers the program.
@@ -710,8 +724,11 @@ impl<W: Wake> Output for Reader<W> {
 /// exit code, if it has one.
 fn exit_line(exit_code: Option<u32>) -> String {
     match exit_code {
-        Some(code) => format!("[process exited with code {code} (0x{code:08x})]"),
-        None => "[process exited]".to_owned(),
+        Some(code) => phrase!(
+            "[process exited with code {code} (0x{code:08x})]",
+            "[o proceso acabou co código {code} (0x{code:08x})]"
+        ),
+        None => language::pick("[process exited]", "[o proceso acabou]").to_owned(),
     }
 }
 
@@ -735,8 +752,9 @@ fn exit_line(exit_code: Option<u32>) -> String {
 fn ending(line: &str, new_line: bool) -> String {
     const READABLE: &str = "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b]8;;\x1b\\\x1b7\x1b[r\x1b8";
     const RESET: &str = "\x1b[?1000;1002;1003;1005;1006;2004l\x1b[?25l";
+    let hint = hint();
     let place = if new_line { "\r\n\x1b[J" } else { "\x1b[J" };
-    format!("{READABLE}{place}{line}\r\n{HINT}{RESET}")
+    format!("{READABLE}{place}{line}\r\n{hint}{RESET}")
 }
 
 #[cfg(test)]
@@ -1236,7 +1254,7 @@ mod tests {
             screen.row_text(1),
             "[process exited with code 3221225786 (0xc000013a)]"
         );
-        assert_eq!(screen.row_text(2), HINT);
+        assert_eq!(screen.row_text(2), hint());
         assert_eq!(screen.row(1)[0].fg, meiga_core::term::Color::Default);
         assert_eq!(screen.cursor().shape, CursorShape::Hidden);
         // The mouse selects text again.
@@ -1280,7 +1298,7 @@ mod tests {
             screen.row_text(2),
             "[process exited with code 1 (0x00000001)]"
         );
-        assert_eq!(screen.row_text(3), HINT);
+        assert_eq!(screen.row_text(3), hint());
         // Nobody answers a program that has ended.
         let mut answers = Vec::new();
         shared.terminal.take_responses(&mut answers);
@@ -1309,9 +1327,9 @@ mod tests {
                 "ola",
                 "abc",
                 "[process exited]",
-                &HINT[..30],
-                &HINT[30..60],
-                &HINT[60..]
+                &hint()[..30],
+                &hint()[30..60],
+                &hint()[60..]
             ]
         );
     }
@@ -1406,7 +1424,7 @@ mod tests {
         shared.terminal.copy_damage(&mut screen);
         assert_eq!(screen.row_text(0), "prompt>");
         assert_eq!(screen.row_text(1), "[process exited]");
-        assert_eq!(screen.row_text(2), HINT);
+        assert_eq!(screen.row_text(2), hint());
     }
 
     #[test]
@@ -1477,7 +1495,7 @@ mod tests {
             screen.row_text(2),
             "Could not access starting directory \"C:\\y\""
         );
-        assert_eq!(screen.row_text(3), HINT);
+        assert_eq!(screen.row_text(3), hint());
         assert_eq!(screen.row(1)[0].fg, meiga_core::term::Color::Default);
         assert_eq!(screen.cursor().shape, CursorShape::Hidden);
         assert!(!shared.terminal.modes().bracketed_paste);
@@ -1504,7 +1522,7 @@ mod tests {
         let mut screen = Screen::new();
         shared.terminal.copy_damage(&mut screen);
         assert_eq!(screen.row_text(0), "[could not start `x`: why]");
-        assert_eq!(screen.row_text(1), HINT);
+        assert_eq!(screen.row_text(1), hint());
         assert_eq!(screen.cursor().shape, CursorShape::Hidden);
         // The tab knows it: it has no session.
         assert_eq!(shared.take_exit(), None);
@@ -1811,7 +1829,7 @@ mod tests {
             rows[first + 1],
             r#"Could not access starting directory "C:\meiga\no such folder""#
         );
-        assert_eq!(rows[first + 2], HINT);
+        assert_eq!(rows[first + 2], hint());
         assert_eq!(pty.process_id(), None);
         assert!(woken.only_for_7());
     }

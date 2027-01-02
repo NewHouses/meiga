@@ -35,6 +35,8 @@ use meiga_core::config::{self, Appearance, Bell, CloseOnExit, Config, MAX_SIZE, 
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
 use meiga_core::explorer::favorite::Favorites;
+use meiga_core::language;
+use meiga_core::phrase;
 use meiga_core::profile::{Launch, Profiles};
 use meiga_core::saved::Program;
 use meiga_core::shell::{self, Integration};
@@ -104,6 +106,7 @@ impl Shells {
                 Err(problem) => (Config::default(), vec![problem], Outcome::Defaults),
             },
         };
+        language::set(config.language);
         let taken = Taken::new(&config, &environment, &system);
         problems.extend(taken.problems);
         let report = file.report(problems, outcome);
@@ -161,7 +164,10 @@ impl Shells {
         let path = self.file.path.as_deref().ok_or_else(|| {
             Problem::new(
                 None,
-                "there is no folder of application data to write it in",
+                language::pick(
+                    "there is no folder of application data to write it in",
+                    "non hai un cartafol de datos de aplicacións onde escribilo",
+                ),
             )
         })?;
         let bytes = change_file(path, edits)?;
@@ -181,6 +187,7 @@ impl Shells {
     /// with it. Returns `problems`, the ones of the file, and those of its
     /// profiles after them.
     fn take(&mut self, config: Config, mut problems: Vec<Problem>) -> Vec<Problem> {
+        language::set(config.language);
         let taken = Taken::new(&config, &self.environment, &self.system);
         problems.extend(taken.problems);
         self.config = config;
@@ -440,7 +447,11 @@ enum Outcome {
 impl Report {
     /// The text of the message box.
     pub fn text(&self) -> String {
-        let mut text = format!("There are errors in {}:\n\n", self.path);
+        let mut text = phrase!(
+            "There are errors in {}:\n\n",
+            "Hai erros en {}:\n\n",
+            self.path
+        );
         for problem in self.problems.iter().take(MAX_PROBLEMS) {
             text.push_str(&problem.to_string());
             text.push('\n');
@@ -448,13 +459,22 @@ impl Report {
         if let Some(more) = self.problems.len().checked_sub(MAX_PROBLEMS)
             && more > 0
         {
-            text.push_str(&format!("…and {more} more\n"));
+            text.push_str(&phrase!("…and {more} more\n", "…e {more} máis\n"));
         }
         text.push('\n');
         text.push_str(match self.outcome {
-            Outcome::Took => "meiga ignored them, and uses its default values instead.",
-            Outcome::Defaults => "meiga ignored the file, and uses its default values.",
-            Outcome::Kept => "meiga ignored the file, and keeps the configuration it had.",
+            Outcome::Took => language::pick(
+                "meiga ignored them, and uses its default values instead.",
+                "meiga ignorounos, e usa os seus valores por defecto no seu lugar.",
+            ),
+            Outcome::Defaults => language::pick(
+                "meiga ignored the file, and uses its default values.",
+                "meiga ignorou o ficheiro, e usa os seus valores por defecto.",
+            ),
+            Outcome::Kept => language::pick(
+                "meiga ignored the file, and keeps the configuration it had.",
+                "meiga ignorou o ficheiro, e conserva a configuración que tiña.",
+            ),
         });
         text
     }
@@ -583,7 +603,13 @@ impl ConfigFile {
 /// The problem of a configuration file that cannot be read, because of
 /// `error`.
 fn unreadable(error: &io::Error) -> Problem {
-    Problem::new(None, format!("could not read the file: {error}"))
+    Problem::new(
+        None,
+        phrase!(
+            "could not read the file: {error}",
+            "non se puido ler o ficheiro: {error}"
+        ),
+    )
 }
 
 /// What the shells take from a configuration: the profiles, with the
@@ -684,15 +710,22 @@ fn create_example(path: &Path) -> io::Result<()> {
 /// stays as one, and the file that changes is the one that it points to.
 fn change_file(path: &str, edits: &[Edit]) -> Result<Vec<u8>, Problem> {
     let failed = |what: &str, error: io::Error| {
-        Problem::new(None, format!("could not {what} the file: {error}"))
+        Problem::new(
+            None,
+            phrase!(
+                "could not {what} the file: {error}",
+                "non se puido {what} o ficheiro: {error}"
+            ),
+        )
     };
     let link = Path::new(path);
-    create_example(link).map_err(|error| failed("create", error))?;
+    create_example(link).map_err(|error| failed(language::pick("create", "crear"), error))?;
     let bytes = read_file(path).map_err(|error| unreadable(&error))?;
     let changed = edit::apply(&bytes, edits)?;
     if changed != bytes {
         let file = fs::canonicalize(link).unwrap_or_else(|_| link.to_owned());
-        saver::write(&file, &changed).map_err(|error| failed("write", error))?;
+        saver::write(&file, &changed)
+            .map_err(|error| failed(language::pick("write", "escribir"), error))?;
     }
     Ok(changed)
 }
