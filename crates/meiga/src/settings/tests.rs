@@ -1690,11 +1690,13 @@ fn from_a_shortcut_that_a_row_does_not_have_the_keyboard_goes_to_its_last_one() 
 #[test]
 fn what_the_list_covers_is_not_drawn_below_it() {
     let mut page = Page::new(Section::Appearance, "");
-    page.click(page.at("Font", Item::List));
-    let number = page.layout().number(page.row("Font size"));
-    assert!(page.view.list.covers(number));
+    // The list of the fonts is as long as the computer has fonts, and can go
+    // above its box: the one of the languages always covers the next box.
+    let below = page.room("Mode", Item::List);
+    page.click(page.at("Language", Item::List));
+    assert!(page.view.list.covers(below));
     page.view.cells.clear();
-    page.draw_in(number);
+    page.draw_in(below);
     assert_eq!(page.view.cells.len(), 0);
 }
 
