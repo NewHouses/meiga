@@ -4,7 +4,7 @@ use std::ptr;
 use std::thread;
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::{GlobalFree, HGLOBAL};
+use windows_sys::Win32::Foundation::{GlobalFree, HGLOBAL, HWND};
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, SetClipboardData,
 };
@@ -32,7 +32,7 @@ const RETRIES: [Duration; 4] = [
 /// The text of the clipboard, or `None` if it has no text: for example,
 /// an image.
 pub fn read_text(window: &Window) -> Result<Option<String>, Error> {
-    let _open = Open::new(window)?;
+    let _open = Open::new(window.handle())?;
     // SAFETY: the clipboard is open. The data belongs to it, and stays
     // valid while it is open.
     let data = unsafe { GetClipboardData(CF_UNICODETEXT) };
@@ -59,6 +59,11 @@ pub fn read_text(window: &Window) -> Result<Option<String>, Error> {
 /// Puts `text` in the clipboard, instead of what it had, with CR LF at the
 /// end of each line, as Windows expects.
 pub fn write_text(window: &Window, text: &str) -> Result<(), Error> {
+    write_text_of(window.handle(), text)
+}
+
+/// As [`write_text`], for any window of this thread: a message box too.
+pub(crate) fn write_text_of(window: HWND, text: &str) -> Result<(), Error> {
     let units = units(text);
     // SAFETY: GlobalAlloc has no preconditions. It returns null on failure.
     let memory = Global(unsafe { GlobalAlloc(GMEM_MOVEABLE, units.len() * 2) });
@@ -112,12 +117,12 @@ fn units(text: &str) -> Vec<u16> {
 struct Open;
 
 impl Open {
-    fn new(window: &Window) -> Result<Self, Error> {
+    fn new(window: HWND) -> Result<Self, Error> {
         let mut retries = RETRIES.iter();
         loop {
             // SAFETY: the window is of this thread, and stays while the
             // clipboard is open.
-            if unsafe { OpenClipboard(window.handle()) } != 0 {
+            if unsafe { OpenClipboard(window) } != 0 {
                 return Ok(Self);
             }
             match retries.next() {

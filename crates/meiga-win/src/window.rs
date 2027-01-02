@@ -34,16 +34,15 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnableMenuItem, FlashWindow, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
     GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement,
     GetWindowRect, HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP,
-    HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDC_SIZEWE, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer,
-    LoadCursorW, MB_DEFBUTTON2, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_OKCANCEL, MF_BYCOMMAND,
-    MF_ENABLED, MF_GRAYED, MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW,
-    MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage,
-    QS_ALLINPUT, RegisterClassExW, SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE,
-    SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER,
-    SM_CYDOUBLECLK, SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT,
-    SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME, SPI_GETWHEELSCROLLCHARS,
-    SPI_GETWHEELSCROLLLINES, SPI_SETWORKAREA, SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE,
-    SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA,
+    HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDC_SIZEWE, IsIconic, IsWindow, IsZoomed, KillTimer,
+    LoadCursorW, MB_ICONERROR, MF_BYCOMMAND, MF_ENABLED, MF_GRAYED, MINMAXINFO, MSG,
+    MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, PostMessageW,
+    PostQuitMessage, QS_ALLINPUT, RegisterClassExW, SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE,
+    SC_MOVE, SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG,
+    SM_CXPADDEDBORDER, SM_CYDOUBLECLK, SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION,
+    SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME,
+    SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SPI_SETWORKAREA, SW_FORCEMINIMIZE, SW_HIDE,
+    SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA,
     SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPlacement,
     SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD,
@@ -58,6 +57,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
+use crate::dialog::{self, Buttons, Kind};
 use crate::event::{
     Event, Handler, HandlerError, NonClient, WM_MOUSELEAVE, WM_WAKE, decode, decode_nonclient,
     point,
@@ -755,9 +755,9 @@ impl Window {
         });
     }
 
-    /// Asks the user to confirm `text` in a message box with OK and Cancel,
-    /// in front of the window, with Cancel chosen. Returns whether the user
-    /// chose OK.
+    /// Asks the user to confirm `text` in a message box with OK and Cancel
+    /// (`dialog.rs`), in front of the window, with Cancel chosen. Returns
+    /// whether the user chose OK.
     ///
     /// While the box is open, the window keeps receiving messages, but its
     /// events do not reach the handler, which is waiting for this call: a
@@ -765,30 +765,27 @@ impl Window {
     /// window. [`Event::MouseLeft`] comes once the box closes, if the
     /// pointer is not over the window then.
     pub fn confirm(&self, title: &str, text: &str) -> bool {
-        self.message_box(title, text, MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) == IDOK
+        self.message_box(title, text, Buttons::OkCancel)
     }
 
     /// Shows `text` in a message box with OK, in front of the window, and
     /// waits until the user closes it. As with [`Window::confirm`], the
     /// events of the window do not reach the handler meanwhile.
     pub fn alert(&self, title: &str, text: &str) {
-        self.message_box(title, text, MB_OK | MB_ICONWARNING);
+        self.message_box(title, text, Buttons::Ok);
     }
 
-    /// Shows `text` in a message box of `style`, in front of the window, and
-    /// waits until the user closes it. Returns the button that closed it.
-    fn message_box(&self, title: &str, text: &str, style: u32) -> i32 {
-        let title = wide(title);
-        let text = wide(text);
-        // SAFETY: the window is of this thread, and both strings are
-        // null-terminated and outlive the call.
-        let button = unsafe { MessageBoxW(self.handle, text.as_ptr(), title.as_ptr(), style) };
+    /// Shows `text` in a message box with `buttons`, in front of the window,
+    /// and waits until the user closes it. Returns whether the user chose OK
+    /// instead of Cancel.
+    fn message_box(&self, title: &str, text: &str, buttons: Buttons) -> bool {
+        let accepted = dialog::show(self.handle, title, text, buttons, Kind::Warning);
         // The pointer may have left the window while the box was open, and
         // the handler did not learn it: the button that it was over would
         // stay lit until it came back. If it is elsewhere, Windows tells it
         // now.
         self.track_mouse_leave();
-        button
+        accepted
     }
 
     /// What wakes this window up from another thread.
@@ -1386,8 +1383,6 @@ fn threshold_of(x: i32, y: i32) -> DragThreshold {
 
 /// Shows an error message and waits until the user closes it.
 pub fn show_error(title: &str, text: &str) {
-    let title = wide(title);
-    let text = wide(text);
     // A WM_QUIT waiting in the queue, posted when the window was destroyed,
     // would close the message box at once: its message loop ends when it
     // finds one. Take it out while the box is shown, and post it again
@@ -1396,16 +1391,7 @@ pub fn show_error(title: &str, text: &str) {
     // SAFETY: `quit` is a valid MSG for PeekMessageW to fill in.
     let pending =
         unsafe { PeekMessageW(&mut quit, ptr::null_mut(), WM_QUIT, WM_QUIT, PM_REMOVE) } != 0;
-    // SAFETY: both strings are null-terminated and outlive the call, and the
-    // message box has no owner window.
-    unsafe {
-        MessageBoxW(
-            ptr::null_mut(),
-            text.as_ptr(),
-            title.as_ptr(),
-            MB_OK | MB_ICONERROR,
-        )
-    };
+    dialog::show(ptr::null_mut(), title, text, Buttons::Ok, Kind::Error);
     if pending {
         // SAFETY: PostQuitMessage has no preconditions. The exit code of
         // WM_QUIT is in its wParam.

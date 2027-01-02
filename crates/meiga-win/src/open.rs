@@ -29,10 +29,9 @@ use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MessageBoxW, SW_SHOWNORMAL,
-};
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+use crate::dialog::{self, Buttons, Kind};
 use crate::link::{full_path, runs_program};
 use crate::wide;
 
@@ -147,18 +146,9 @@ fn on_its_thread(
         .name("meiga open".to_owned())
         .spawn(move || {
             if let Err(error) = work(&what) {
-                let text = wide(&format!("meiga could not open {what}:\n\n{error}"));
-                let title = wide(&title);
-                // SAFETY: both strings are null-terminated and outlive the
-                // call. Without an owner, the box comes to the front itself.
-                unsafe {
-                    MessageBoxW(
-                        ptr::null_mut(),
-                        text.as_ptr(),
-                        title.as_ptr(),
-                        MB_OK | MB_ICONWARNING | MB_SETFOREGROUND,
-                    )
-                };
+                let text = format!("meiga could not open {what}:\n\n{error}");
+                // Without an owner, the box comes to the front itself.
+                dialog::show(ptr::null_mut(), &title, &text, Buttons::Ok, Kind::Warning);
             }
         })
         .map(drop)

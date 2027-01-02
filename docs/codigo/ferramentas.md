@@ -11743,11 +11743,11 @@ public static string MessageOf(IntPtr dialog)
 }
 ```
 
-**Os diálogos: `DialogsOf`, `ButtonsOf` e `MessageOf`.** Unha caixa de mensaxe de Windows (`MessageBoxW`) é un diálogo: unha xanela de nivel superior da clase `#32770`, a das caixas de diálogo, do fío que a abre, que é o da xanela de meiga ([Código › meiga-win › `Window::alert`](meiga-win.md#windowalert)).
+**Os diálogos: `DialogsOf`, `ButtonsOf` e `MessageOf`.** Unha caixa de mensaxe de meiga é un diálogo de Windows, coma a de `MessageBoxW`, que era a que usaba ata o [ADR 0071](../adr/0071-as-caixas-de-mensaxe.md): unha xanela de nivel superior da clase `#32770`, a das caixas de diálogo, do fío que a abre, que é o da xanela de meiga ([Código › meiga-win › `Window::alert`](meiga-win.md#windowalert)).
 
 - **`DialogsOf`** dá os diálogos visíbeis dun fío: `EnumThreadWindows` percorre as súas xanelas de nivel superior. [`check-mouse.ps1`](#toolscheck-mouseps1) busca a súa caixa polo título, con `FindWindowW`; esta comprobación quere ver tamén unha caixa con outro título, ou dúas caixas, para dicilo.
 - **`ButtonsOf`** dá os botóns dun diálogo: as súas xanelas fillas da clase `Button`, con `EnumChildWindows`.
-- **`MessageOf`** le o texto dunha caixa de mensaxe, con `GetDlgItemTextW`: o do control co identificador `0xFFFF`, onde `MessageBoxW` pon a mensaxe, ata 16 384 caracteres.
+- **`MessageOf`** le o texto dunha caixa de mensaxe, con `GetDlgItemTextW`: o do control co identificador `0xFFFF`, onde `MessageBoxW` pon a mensaxe, e meiga tamén, ata 16 384 caracteres.
 
 ```csharp
 // The current folder of the process `process`, or null if it cannot be read:
@@ -12582,7 +12582,7 @@ function Close-Dialog($Dialog) {
 **A caixa de mensaxe: `Get-Dialog` e `Close-Dialog`.**
 
 - **`Get-Dialog`** agarda a que o fío da xanela de meiga teña un diálogo visíbel (`DialogsOf`), e comproba que é só un; que a súa dona (`GW_OWNER`) é a xanela de meiga, así que vai sempre diante dela, e a xanela non recibe o rato nin as teclas mentres está aberta ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 8); que o seu título é `meiga`, distinguindo maiúsculas; e que ten un só botón. Devolve a caixa, o seu botón e o seu texto, cos saltos de liña en LF, se viñan en CR LF.
-- **`Close-Dialog`** preme o botón, coma o teclado ou o rato: publica na caixa `WM_COMMAND`, co identificador do botón no `wParam` e a xanela do botón no `lParam`, e agarda a que a caixa xa non exista (`IsWindow`). O identificador lese do botón, con `GetDlgCtrlID`: nunha caixa só con *OK* (`MB_OK`), o botón non ten `IDOK` (1), senón `IDCANCEL` (2), para que Esc a peche, e un `WM_COMMAND` con `IDOK` non faría nada. [`check-mouse.ps1`](#toolscheck-mouseps1) pasa `IDOK` ou `IDCANCEL` na súa caixa, que ten os dous botóns.
+- **`Close-Dialog`** preme o botón, coma o teclado ou o rato: publica na caixa `WM_COMMAND`, co identificador do botón no `wParam` e a xanela do botón no `lParam`, e agarda a que a caixa xa non exista (`IsWindow`). O identificador lese do botón, con `GetDlgCtrlID`: nunha caixa só con *OK*, o botón non ten `IDOK` (1), senón `IDCANCEL` (2), para que Esc a peche, e un `WM_COMMAND` con `IDOK` non faría nada. [`check-mouse.ps1`](#toolscheck-mouseps1) pasa `IDOK` ou `IDCANCEL` na súa caixa, que ten os dous botóns.
 
 ```powershell
 # If the pointer is over the window, moves it out, above the window: the

@@ -181,6 +181,7 @@ use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
 use meiga_win::colors;
 use meiga_win::conpty::{Priority, Pty};
+use meiga_win::dialog;
 use meiga_win::event::{Event, HandlerError};
 use meiga_win::time;
 use meiga_win::window::{self, Pointer, Waker, Window};
@@ -1336,6 +1337,7 @@ impl Tabs {
         let mut menu = MenuView::new();
         menu.set_delay(window::menu_delay());
         menu.set_ui(ui);
+        dialog::set_ui(ui);
         let area = beside_tabs(client, &bar);
         let size = area.size();
         let new = NewTerminal {
@@ -1800,15 +1802,16 @@ impl Tabs {
     }
 
     /// Takes the theme that meiga has now, the dark one or the light one, in
-    /// the bar, the menus, the explorer, the settings page, the view and the
-    /// terminals of all the tabs, which keep the colours that their programs
-    /// changed; and with it, the ends that close the tabs, and the lines of
-    /// history that they keep, which may be others too.
+    /// the bar, the menus, the message boxes, the explorer, the settings page,
+    /// the view and the terminals of all the tabs, which keep the colours that
+    /// their programs changed; and with it, the ends that close the tabs, and
+    /// the lines of history that they keep, which may be others too.
     fn take_theme(&mut self) {
         let theme = self.shells.theme();
         let ui = theme.ui;
         self.bar.set_ui(ui);
         self.menu.set_ui(ui);
+        dialog::set_ui(ui);
         self.view
             .set_theme(theme, self.shells.appearance().gradient);
         self.explorer.set_ui(ui);

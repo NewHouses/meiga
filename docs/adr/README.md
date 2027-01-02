@@ -29,7 +29,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0012](0012-fachada-do-terminal.md) | A fachada do terminal | Aceptado; concretado polos [0013](0013-da-saida-a-pantalla.md), [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [0032](0032-o-escaner-osc.md), [0057](0057-a-robustez-do-contorno.md) e [0065](0065-o-protocolo-de-teclado-de-kitty.md) |
 | [0013](0013-da-saida-a-pantalla.md) | Da saída á pantalla | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0054](0054-os-temas-e-a-aparencia.md) e [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) |
 | [0014](0014-o-teclado.md) | O teclado | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0033](0033-a-integracion-de-powershell.md) e [0065](0065-o-protocolo-de-teclado-de-kitty.md) |
-| [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md) | O rato, a selección e o portapapeis | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0054](0054-os-temas-e-a-aparencia.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) e [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) |
+| [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md) | O rato, a selección e o portapapeis | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0054](0054-os-temas-e-a-aparencia.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) e [0071](0071-as-caixas-de-mensaxe.md) |
 | [0016](0016-o-historial-o-tamano-e-o-zoom.md) | O historial, o tamaño e o zoom | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0055](0055-a-configuracion-completa.md) e [0057](0057-a-robustez-do-contorno.md) |
 | [0017](0017-os-fotogramas-por-escritorio-remoto.md) | 30 fotogramas por segundo por Escritorio remoto e 60 en local | Aceptado; concretado polos [0055](0055-a-configuracion-completa.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0018](0018-o-modelo-das-tabs.md) | O modelo das tabs | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0044](0044-o-modelo-dos-grupos.md), [0049](0049-o-gardado-da-sesion.md) e [0050](0050-a-restauracion-preguiceira.md) |
@@ -85,6 +85,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0068](0068-o-anel-das-tabs-que-traballan.md) | O anel das tabs que traballan | Aceptado; concretado polo [0069](0069-as-tabs-en-vertical.md), que move a súa opción de sección |
 | [0069](0069-as-tabs-en-vertical.md) | As tabs en vertical | Aceptado |
 | [0070](0070-as-favoritas-do-explorador.md) | Un terminal nun cartafol co rato, e as favoritas | Aceptado |
+| [0071](0071-as-caixas-de-mensaxe.md) | As caixas de mensaxe coas cores do tema | Aceptado |
 
 ## Como se relacionan
 
@@ -463,6 +464,9 @@ graph TD
     A55 --> A70
     A66 --> A70
     A69 --> A70
+    A15 --> A71["0071 As caixas de mensaxe coas cores do tema"]
+    A54 --> A71
+    A67 --> A71
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
