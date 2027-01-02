@@ -96,6 +96,7 @@ fn without_a_file_the_page_shows_the_values_of_meiga() {
     assert_eq!(
         shown(Section::Appearance),
         [
+            "Language: English",
             "Mode: Dark",
             "Dark theme: fraga",
             "Light theme: clareira",

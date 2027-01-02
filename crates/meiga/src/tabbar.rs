@@ -111,6 +111,7 @@ use std::time::{Duration, Instant};
 use meiga_core::color::{Palette, Rgb};
 use meiga_core::config;
 use meiga_core::geometry::{Point, Rect, Size};
+use meiga_core::language;
 use meiga_core::model::{self, Group, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
@@ -292,27 +293,32 @@ impl Target {
         }
     }
 
-    /// What its tooltip says, if it has one: what the button does, in
-    /// English as the menus, as the buttons of Windows Terminal and the
+    /// What its tooltip says, if it has one: what the button does, as the buttons of Windows Terminal and the
     /// ones of the window in Windows 11 (subphase 8.3). The button that
     /// maximizes the window restores it while it is `maximized`, and the one
     /// of the theme goes to the other one of `scheme`, the one that the
     /// window has. Neither the tabs, nor the labels, nor the buttons that
     /// scroll the tabs, nor the edge of their column have one.
-    const fn tip(self, maximized: bool, scheme: Scheme) -> Option<&'static str> {
+    fn tip(self, maximized: bool, scheme: Scheme) -> Option<&'static str> {
         match self {
-            Target::New => Some("New tab"),
-            Target::Profiles => Some("Profiles"),
-            Target::Explorer => Some("Explorer"),
+            Target::New => Some(language::pick("New tab", "Nova tab")),
+            Target::Profiles => Some(language::pick("Profiles", "Perfís")),
+            Target::Explorer => Some(language::pick("Explorer", "Explorador")),
             Target::Mode => Some(match scheme {
-                Scheme::Dark => "Light theme",
-                Scheme::Light => "Dark theme",
+                Scheme::Dark => language::pick("Light theme", "Tema claro"),
+                Scheme::Light => language::pick("Dark theme", "Tema escuro"),
             }),
-            Target::Settings => Some("Settings"),
-            Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
-            Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
-            Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
-            Target::Caption(CaptionButton::Close) => Some("Close"),
+            Target::Settings => Some(language::pick("Settings", "Configuración")),
+            Target::Caption(CaptionButton::Minimize) => {
+                Some(language::pick("Minimize", "Minimizar"))
+            }
+            Target::Caption(CaptionButton::Maximize) if maximized => {
+                Some(language::pick("Restore down", "Restaurar"))
+            }
+            Target::Caption(CaptionButton::Maximize) => {
+                Some(language::pick("Maximize", "Maximizar"))
+            }
+            Target::Caption(CaptionButton::Close) => Some(language::pick("Close", "Pechar")),
             Target::Tab(_)
             | Target::Close(_)
             | Target::Label(_)
@@ -323,7 +329,7 @@ impl Target {
     }
 
     /// Whether it has a tooltip, whatever it says.
-    const fn has_tip(self) -> bool {
+    fn has_tip(self) -> bool {
         self.tip(false, Scheme::Dark).is_some()
     }
 }

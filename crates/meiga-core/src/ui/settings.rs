@@ -36,17 +36,29 @@ use std::ops::Range;
 use super::explorer::wrap;
 use super::{coord, scale};
 use crate::geometry::{Point, Rect, Size};
+use crate::language;
 use crate::settings::{Control, Row, Section};
 use crate::shortcut::Chord;
 use crate::text;
 
 /// The title of the page, and the item that opens the file.
-pub const TITLE: &str = "Settings";
-pub const FILE: &str = "Open config.toml";
+pub fn title() -> &'static str {
+    language::pick("Settings", "Configuración")
+}
+
+pub fn file() -> &'static str {
+    language::pick("Open config.toml", "Abrir config.toml")
+}
+
 /// What the chip of a shortcut says while the page waits for its keys, and
 /// the one that gives an action the shortcuts of meiga back.
-pub const PRESS: &str = "Press the keys\u{2026}";
-pub const RESET: &str = "Reset";
+pub fn press() -> &'static str {
+    language::pick("Press the keys\u{2026}", "Preme as teclas\u{2026}")
+}
+
+pub fn reset() -> &'static str {
+    language::pick("Reset", "Restablecer")
+}
 
 /// The title, at the top of the column.
 const TITLE_HEIGHT: u32 = 40;
@@ -254,7 +266,7 @@ impl Layout {
         let widest = Section::ALL
             .map(Section::title)
             .into_iter()
-            .chain([TITLE, FILE])
+            .chain([title(), file()])
             .map(|text| at.width(text))
             .max()
             .unwrap_or(0);
@@ -842,7 +854,7 @@ fn chips(
     let (left, right) = sides;
     let (height, padding) = (at.size(CHIP), at.size(CHIP_PADDING));
     let (cross, cross_gap) = (at.size(CROSS), at.size(CROSS_GAP));
-    let press = at.width(PRESS) + 2 * padding;
+    let press = at.width(press()) + 2 * padding;
     let (mut x, mut y) = (left, top);
     let mut chip = |width: i32| {
         if x > left && x + width > right {
@@ -877,7 +889,7 @@ fn chips(
     };
     items.push((Item::Add, chip(add)));
     if changed {
-        items.push((Item::Reset, chip(at.width(RESET) + 2 * padding)));
+        items.push((Item::Reset, chip(at.width(reset()) + 2 * padding)));
     }
     items
 }

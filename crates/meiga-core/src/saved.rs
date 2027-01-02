@@ -75,7 +75,9 @@ use toml::de::{DeTable, DeValue};
 
 use crate::config::edit::Quoted;
 use crate::config::{self, BOM, MAX_SIZE, Problem, kind, position};
+use crate::language;
 use crate::model::GroupColor;
+use crate::phrase;
 
 /// The version of the file that this meiga writes, the last one (subphase
 /// 7.3). It reads it, and the ones before it, from [`OLDEST`].
@@ -280,7 +282,10 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
     if bytes.len() > MAX_SIZE {
         return Err(Unreadable::Broken(Problem::new(
             None,
-            "the file has more than 1 MiB",
+            language::pick(
+                "the file has more than 1 MiB",
+                "o ficheiro ten máis de 1 MiB",
+            ),
         )));
     }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
@@ -289,7 +294,7 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
         let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
         Unreadable::Broken(Problem::new(
             Some(position(valid, valid.len())),
-            "the file is not UTF-8 text",
+            language::pick("the file is not UTF-8 text", "o ficheiro non é texto UTF-8"),
         ))
     })?;
     let table = DeTable::parse(text).map_err(|error| {
@@ -310,7 +315,7 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
         // Each `None` notes its problem.
         (None, None) => Err(Unreadable::Broken(Problem::new(
             None,
-            "the file is not a session",
+            language::pick("the file is not a session", "o ficheiro non é unha sesión"),
         ))),
     }
 }
@@ -381,12 +386,16 @@ impl Reader<'_> {
             }
         }
         if version.is_none() {
-            self.problems
-                .push(Problem::new(None, "`version` is missing"));
+            self.problems.push(Problem::new(
+                None,
+                language::pick("`version` is missing", "falta `version`"),
+            ));
         }
         if window.is_none() {
-            self.problems
-                .push(Problem::new(None, "`[window]` is missing"));
+            self.problems.push(Problem::new(
+                None,
+                language::pick("`[window]` is missing", "falta `[window]`"),
+            ));
         }
         // A version before the first one, which no meiga wrote: its other
         // problems, also the ones before it, would only tell what the last
@@ -398,7 +407,10 @@ impl Reader<'_> {
             self.problems.clear();
             self.problem(
                 span,
-                format!("`version` has to be from {OLDEST} to {VERSION}, not {found}"),
+                phrase!(
+                    "`version` has to be from {OLDEST} to {VERSION}, not {found}",
+                    "`version` ten que ser de {OLDEST} a {VERSION}, e non {found}"
+                ),
             );
             return None;
         }
@@ -497,14 +509,21 @@ impl Reader<'_> {
             (Some(Some((_, span))), 0) => {
                 self.problem(
                     span.clone(),
-                    "the window has no tabs: `active` cannot be there",
+                    language::pick(
+                        "the window has no tabs: `active` cannot be there",
+                        "a xanela non ten tabs: `active` non pode estar",
+                    ),
                 );
                 None
             }
             (None, count) => {
                 self.problem(
                     window.span.clone(),
-                    format!("`active` is missing: the window has {}", tabs(count)),
+                    phrase!(
+                        "`active` is missing: the window has {}",
+                        "falta `active`: a xanela ten {}",
+                        tabs(count)
+                    ),
                 );
                 None
             }
@@ -530,7 +549,11 @@ impl Reader<'_> {
         let DeValue::Table(table) = item.get_ref() else {
             self.problem(
                 item.span(),
-                format!("a group has to be a table, not {}", kind(item.get_ref())),
+                phrase!(
+                    "a group has to be a table, not {}",
+                    "un grupo ten que ser unha táboa, e non {}",
+                    kind(item.get_ref())
+                ),
             );
             return None;
         };
@@ -544,8 +567,13 @@ impl Reader<'_> {
             }
         }
         let span = item.span();
-        let color = self.required(color, "color", &span, "a group");
-        let collapsed = self.required(collapsed, "collapsed", &span, "a group");
+        let color = self.required(color, "color", &span, language::pick("a group", "un grupo"));
+        let collapsed = self.required(
+            collapsed,
+            "collapsed",
+            &span,
+            language::pick("a group", "un grupo"),
+        );
         // Without a name, the group has none.
         let name = name.unwrap_or_else(|| Some(String::new()));
         Some(Group {
@@ -572,7 +600,11 @@ impl Reader<'_> {
         let DeValue::Table(table) = item.get_ref() else {
             self.problem(
                 span.clone(),
-                format!("a tab has to be a table, not {}", kind(item.get_ref())),
+                phrase!(
+                    "a tab has to be a table, not {}",
+                    "unha tab ten que ser unha táboa, e non {}",
+                    kind(item.get_ref())
+                ),
             );
             return ReadTab {
                 tab: None,
@@ -611,12 +643,21 @@ impl Reader<'_> {
             (Some(_), Some(_)) => {
                 self.problem(
                     span.clone(),
-                    "a tab cannot have both a `profile` and a `command`",
+                    language::pick(
+                        "a tab cannot have both a `profile` and a `command`",
+                        "unha tab non pode ter un `profile` e un `command` á vez",
+                    ),
                 );
                 None
             }
             (None, None) => {
-                self.problem(span.clone(), "a tab needs a `profile` or a `command`");
+                self.problem(
+                    span.clone(),
+                    language::pick(
+                        "a tab needs a `profile` or a `command`",
+                        "unha tab precisa un `profile` ou un `command`",
+                    ),
+                );
                 None
             }
             // A value that is wrong has its problem.
@@ -635,7 +676,10 @@ impl Reader<'_> {
             (folder, Some((_, at))) if known => {
                 self.problem(
                     at,
-                    "`distribution` needs a `folder` of Linux, which starts with /",
+                    language::pick(
+                        "`distribution` needs a `folder` of Linux, which starts with /",
+                        "`distribution` precisa un `folder` de Linux, que comeza por /",
+                    ),
                 );
                 folder.map(Folder::Windows)
             }
@@ -646,13 +690,22 @@ impl Reader<'_> {
             (Some((path, at)), _) if !path.starts_with('/') => {
                 self.problem(
                     at,
-                    "`home` has to be a folder of Linux, which starts with /",
+                    language::pick(
+                        "`home` has to be a folder of Linux, which starts with /",
+                        "`home` ten que ser un cartafol de Linux, que comeza por /",
+                    ),
                 );
                 None
             }
             (Some((path, _)), Some(Folder::Linux { .. })) => Some(path),
             (Some((_, at)), _) if known => {
-                self.problem(at, "`home` needs a `folder` of Linux, which starts with /");
+                self.problem(
+                    at,
+                    language::pick(
+                        "`home` needs a `folder` of Linux, which starts with /",
+                        "`home` precisa un `folder` de Linux, que comeza por /",
+                    ),
+                );
                 None
             }
             _ => None,
@@ -690,7 +743,13 @@ impl Reader<'_> {
                 None => None,
                 Some(group) => {
                     let index = group.and_then(|(number, at)| {
-                        self.number(number, &at, "group", groups.len(), "groups")
+                        self.number(
+                            number,
+                            &at,
+                            "group",
+                            groups.len(),
+                            language::pick("groups", "grupos"),
+                        )
                     });
                     if index.is_none() {
                         // The group of the tab is not known: it may be any of
@@ -709,15 +768,17 @@ impl Reader<'_> {
                 if seen[index] {
                     self.problem(
                         span,
-                        format!("the tabs of the group {number} have to go together"),
+                        phrase!(
+                            "the tabs of the group {number} have to go together",
+                            "as tabs do grupo {number} teñen que ir xuntas"
+                        ),
                     );
                     right = false;
                 } else if index != started {
                     self.problem(
                         span,
-                        format!(
-                            "the group {number} cannot start before the group {}: \
-                             the groups go in the order of their tabs",
+                        phrase!("the group {number} cannot start before the group {}: \
+                             the groups go in the order of their tabs", "o grupo {number} non pode comezar antes ca o grupo {}: os grupos van na orde das súas tabs",
                             started + 1
                         ),
                     );
@@ -742,7 +803,10 @@ impl Reader<'_> {
         if numbers {
             for ((_, span), seen) in groups.iter().zip(seen) {
                 if !seen {
-                    self.problem(span.clone(), "a group has to have tabs");
+                    self.problem(
+                        span.clone(),
+                        language::pick("a group has to have tabs", "un grupo ten que ter tabs"),
+                    );
                     right = false;
                 }
             }
@@ -765,15 +829,19 @@ impl Reader<'_> {
             _ if count == 0 => {
                 self.problem(
                     span.clone(),
-                    format!("the file has no {what}: `{key}` cannot be there"),
+                    phrase!(
+                        "the file has no {what}: `{key}` cannot be there",
+                        "o ficheiro non ten {what}: `{key}` non pode estar"
+                    ),
                 );
                 None
             }
             _ => {
                 self.problem(
                     span.clone(),
-                    format!(
-                        "`{key}` has to be from 1 to {count}, the number of {what}, not {number}"
+                    phrase!(
+                        "`{key}` has to be from 1 to {count}, the number of {what}, not {number}",
+                        "`{key}` ten que ser de 1 a {count}, o número de {what}, e non {number}"
                     ),
                 );
                 None
@@ -794,7 +862,10 @@ impl Reader<'_> {
         match value {
             Some(value) => value,
             None => {
-                self.problem(span.clone(), format!("{of} needs `{name}`"));
+                self.problem(
+                    span.clone(),
+                    phrase!("{of} needs `{name}`", "{of} precisa `{name}`"),
+                );
                 None
             }
         }
@@ -812,8 +883,9 @@ impl Reader<'_> {
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be a table ({what}), not {}",
+                        "`{}` ten que ser unha táboa ({what}), e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -835,8 +907,9 @@ impl Reader<'_> {
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be an array of tables ({what}), not {}",
+                        "`{}` ten que ser unha lista de táboas ({what}), e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -853,8 +926,9 @@ impl Reader<'_> {
         if coordinate.is_none() {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be from {} to {}, not {number}",
+                    "`{}` ten que ser de {} a {}, e non {number}",
                     key.get_ref(),
                     i32::MIN,
                     i32::MAX
@@ -871,8 +945,9 @@ impl Reader<'_> {
         if size.is_none() {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be from 1 to {}, not {number}",
+                    "`{}` ten que ser de 1 a {}, e non {number}",
                     key.get_ref(),
                     u32::MAX
                 ),
@@ -889,8 +964,9 @@ impl Reader<'_> {
         if dpi.is_none() {
             self.problem(
                 value.span(),
-                format!(
+                phrase!(
                     "`{}` has to be from {} to {}, not {number}",
+                    "`{}` ten que ser de {} a {}, e non {number}",
                     key.get_ref(),
                     DPIS.start(),
                     DPIS.end()
@@ -908,8 +984,9 @@ impl Reader<'_> {
         }
         self.problem(
             key.span(),
-            format!(
+            phrase!(
                 "`{}` came in version {since} of the file, and this one is version {}",
+                "`{}` chegou na versión {since} do ficheiro, e este é da versión {}",
                 key.get_ref(),
                 self.version
             ),
@@ -924,9 +1001,8 @@ impl Reader<'_> {
         if color.is_none() {
             self.problem(
                 value.span(),
-                format!(
-                    "`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
-                     yellow, green or cyan"
+                phrase!("`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
+                     yellow, green or cyan", "`{name}` non é unha cor dun grupo: blue, purple, pink, red, orange, yellow, green ou cyan"
                 ),
             );
         }
@@ -939,15 +1015,19 @@ impl Reader<'_> {
             DeValue::Integer(integer) => {
                 let number = i64::from_str_radix(integer.as_str(), integer.radix()).ok();
                 if number.is_none() {
-                    self.problem(value.span(), format!("`{}` is too large", key.get_ref()));
+                    self.problem(
+                        value.span(),
+                        phrase!("`{}` is too large", "`{}` é grande de máis", key.get_ref()),
+                    );
                 }
                 number
             }
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be an integer, not {}",
+                        "`{}` ten que ser un número enteiro, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -961,7 +1041,14 @@ impl Reader<'_> {
     fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
         let text = self.any_string(key, value)?;
         if text.is_empty() {
-            self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+            self.problem(
+                value.span(),
+                phrase!(
+                    "`{}` cannot be empty",
+                    "`{}` non pode estar baleiro",
+                    key.get_ref()
+                ),
+            );
             return None;
         }
         Some(text)
@@ -974,8 +1061,9 @@ impl Reader<'_> {
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be a string, not {}",
+                        "`{}` ten que ser un texto, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -992,8 +1080,9 @@ impl Reader<'_> {
             other => {
                 self.problem(
                     value.span(),
-                    format!(
+                    phrase!(
                         "`{}` has to be true or false, not {}",
+                        "`{}` ten que ser true ou false, e non {}",
                         key.get_ref(),
                         kind(other)
                     ),
@@ -1004,7 +1093,14 @@ impl Reader<'_> {
     }
 
     fn unknown(&mut self, key: &Key<'_>) {
-        self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+        self.problem(
+            key.span(),
+            phrase!(
+                "unknown key `{}`",
+                "a clave `{}` non se coñece",
+                key.get_ref()
+            ),
+        );
     }
 
     fn problem(&mut self, span: Span, message: impl Into<String>) {

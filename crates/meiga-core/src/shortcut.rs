@@ -26,6 +26,8 @@
 use std::fmt;
 
 use crate::input::KeyEvent;
+use crate::language;
+use crate::phrase;
 
 /// The virtual-key codes that the shortcuts of meiga use.
 const VK_TAB: u16 = 0x09;
@@ -236,33 +238,34 @@ impl Chord {
 }
 
 /// The names with which a chord shows the keys that are not a letter, a
-/// digit, a function key nor a digit of the numeric keypad.
-const SHOWN: [(u16, &str); 25] = [
-    (0x0d, "Enter"),
-    (VK_TAB, "Tab"),
-    (VK_SPACE, "Space"),
-    (0x08, "Backspace"),
-    (VK_APPS, "Menu"),
-    (VK_INSERT, "Insert"),
-    (VK_DELETE, "Delete"),
-    (VK_HOME, "Home"),
-    (VK_END, "End"),
-    (VK_NEXT, "PgDn"),
-    (VK_PRIOR, "PgUp"),
-    (0x1b, "Esc"),
-    (0x25, "Left"),
-    (0x27, "Right"),
-    (VK_UP, "Up"),
-    (VK_DOWN, "Down"),
-    (VK_ADD, "Num +"),
-    (VK_SUBTRACT, "Num -"),
-    (0x6a, "Num *"),
-    (0x6f, "Num /"),
-    (0x6e, "Num ."),
-    (VK_OEM_PLUS, "Plus"),
-    (VK_OEM_COMMA, "Comma"),
-    (VK_OEM_MINUS, "Minus"),
-    (0xbe, "Period"),
+/// digit, a function key nor a digit of the numeric keypad, in English and in
+/// Galician.
+const SHOWN: [(u16, &str, &str); 25] = [
+    (0x0d, "Enter", "Intro"),
+    (VK_TAB, "Tab", "Tab"),
+    (VK_SPACE, "Space", "Espazo"),
+    (0x08, "Backspace", "Retroceso"),
+    (VK_APPS, "Menu", "Menú"),
+    (VK_INSERT, "Insert", "Inserir"),
+    (VK_DELETE, "Delete", "Supr"),
+    (VK_HOME, "Home", "Inicio"),
+    (VK_END, "End", "Fin"),
+    (VK_NEXT, "PgDn", "AvPáx"),
+    (VK_PRIOR, "PgUp", "RePáx"),
+    (0x1b, "Esc", "Esc"),
+    (0x25, "Left", "Esquerda"),
+    (0x27, "Right", "Dereita"),
+    (VK_UP, "Up", "Arriba"),
+    (VK_DOWN, "Down", "Abaixo"),
+    (VK_ADD, "Num +", "Num +"),
+    (VK_SUBTRACT, "Num -", "Num -"),
+    (0x6a, "Num *", "Num *"),
+    (0x6f, "Num /", "Num /"),
+    (0x6e, "Num .", "Num ."),
+    (VK_OEM_PLUS, "Plus", "Máis"),
+    (VK_OEM_COMMA, "Comma", "Coma"),
+    (VK_OEM_MINUS, "Minus", "Menos"),
+    (0xbe, "Period", "Punto"),
 ];
 
 impl fmt::Display for Chord {
@@ -274,7 +277,7 @@ impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (modifier, name) in [
             (Self::CTRL, "Ctrl"),
-            (Self::SHIFT, "Shift"),
+            (Self::SHIFT, language::pick("Shift", "Maiús")),
             (Self::ALT, "Alt"),
         ] {
             if self.modifiers & modifier != 0 {
@@ -286,8 +289,8 @@ impl fmt::Display for Chord {
             key @ (0x30..=0x39 | 0x41..=0x5a) => write!(f, "{}", char::from(key as u8)),
             key @ VK_F1..=VK_F24 => write!(f, "F{}", key - VK_F1 + 1),
             key @ VK_NUMPAD0..=VK_NUMPAD9 => write!(f, "Num {}", key - VK_NUMPAD0),
-            key => match SHOWN.iter().find(|&&(code, _)| code == key) {
-                Some((_, name)) => f.write_str(name),
+            key => match SHOWN.iter().find(|&&(code, ..)| code == key) {
+                Some((_, english, galician)) => f.write_str(language::pick(english, galician)),
                 None => write!(f, "{key:#04x}"),
             },
         }
@@ -314,12 +317,27 @@ pub enum ChordError {
 impl fmt::Display for ChordError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Empty => f.write_str("a part is empty (the key + is `plus`)"),
-            Self::NoKey => f.write_str("it has no key, only modifier keys"),
-            Self::TwoKeys => f.write_str("it has more than one key"),
+            Self::Empty => f.write_str(language::pick(
+                "a part is empty (the key + is `plus`)",
+                "unha parte está baleira (a tecla + é `plus`)",
+            )),
+            Self::NoKey => f.write_str(language::pick(
+                "it has no key, only modifier keys",
+                "non ten ningunha tecla, só teclas modificadoras",
+            )),
+            Self::TwoKeys => f.write_str(language::pick(
+                "it has more than one key",
+                "ten máis dunha tecla",
+            )),
             Self::Unknown(part) => write!(f, "`{part}` is not a key"),
-            Self::Windows => f.write_str("the Windows keys are for Windows"),
-            Self::ForWindows => f.write_str("Alt+F4 and Alt+Space are for Windows"),
+            Self::Windows => f.write_str(language::pick(
+                "the Windows keys are for Windows",
+                "as teclas de Windows son para Windows",
+            )),
+            Self::ForWindows => f.write_str(language::pick(
+                "Alt+F4 and Alt+Space are for Windows",
+                "Alt+F4 e Alt+Espazo son para Windows",
+            )),
         }
     }
 }
@@ -338,9 +356,18 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::AltGr => "AltGr writes characters, so no shortcut has it.",
-            Self::NoName => "config.toml has no name for that key.",
-            Self::Plain => "The programs need that key: press it with Ctrl or Alt.",
+            Self::AltGr => language::pick(
+                "AltGr writes characters, so no shortcut has it.",
+                "AltGr escribe caracteres, así que ningún atallo a leva.",
+            ),
+            Self::NoName => language::pick(
+                "config.toml has no name for that key.",
+                "config.toml non ten nome para esa tecla.",
+            ),
+            Self::Plain => language::pick(
+                "The programs need that key: press it with Ctrl or Alt.",
+                "Os programas precisan esa tecla: prémea con Ctrl ou Alt.",
+            ),
         })
     }
 }
@@ -463,56 +490,131 @@ pub enum Action {
 }
 
 /// The actions without a number: each one with its name, as `config.toml`
-/// writes it, and with its title, as the settings page shows it (subphase
-/// 10.1).
-const ACTIONS: [(&str, Action, &str); 27] = [
-    ("new_tab", Action::NewTab, "New tab"),
-    ("close_tab", Action::CloseTab, "Close tab"),
-    ("next_tab", Action::NextTab, "Next tab"),
-    ("previous_tab", Action::PreviousTab, "Previous tab"),
-    ("last_tab", Action::LastTab, "Last tab"),
-    ("profile_menu", Action::ProfileMenu, "Menu of the profiles"),
-    ("tab_menu", Action::TabMenu, "Menu of the tab"),
-    ("rename_tab", Action::RenameTab, "Rename tab"),
-    ("duplicate_tab", Action::DuplicateTab, "Duplicate tab"),
+/// writes it, and with its title in English and in Galician, as the settings
+/// page shows it (subphase 10.1).
+const ACTIONS: [(&str, Action, &str, &str); 27] = [
+    ("new_tab", Action::NewTab, "New tab", "Nova tab"),
+    ("close_tab", Action::CloseTab, "Close tab", "Pechar a tab"),
+    ("next_tab", Action::NextTab, "Next tab", "Tab seguinte"),
+    (
+        "previous_tab",
+        Action::PreviousTab,
+        "Previous tab",
+        "Tab anterior",
+    ),
+    ("last_tab", Action::LastTab, "Last tab", "Última tab"),
+    (
+        "profile_menu",
+        Action::ProfileMenu,
+        "Menu of the profiles",
+        "Menú dos perfís",
+    ),
+    (
+        "tab_menu",
+        Action::TabMenu,
+        "Menu of the tab",
+        "Menú da tab",
+    ),
+    (
+        "rename_tab",
+        Action::RenameTab,
+        "Rename tab",
+        "Renomear a tab",
+    ),
+    (
+        "duplicate_tab",
+        Action::DuplicateTab,
+        "Duplicate tab",
+        "Duplicar a tab",
+    ),
     (
         "close_other_tabs",
         Action::CloseOtherTabs,
         "Close other tabs",
+        "Pechar as outras tabs",
     ),
     (
         "close_tabs_to_the_right",
         Action::CloseTabsToTheRight,
         "Close tabs to the right",
+        "Pechar as tabs da dereita",
     ),
-    ("explorer", Action::Explorer, "Explorer"),
-    ("group_menu", Action::GroupMenu, "Menu of the group"),
-    ("copy", Action::Copy, "Copy"),
-    ("paste", Action::Paste, "Paste"),
-    ("scroll_up", Action::ScrollUp, "Scroll up"),
-    ("scroll_down", Action::ScrollDown, "Scroll down"),
-    ("scroll_page_up", Action::ScrollPageUp, "Scroll up a page"),
+    ("explorer", Action::Explorer, "Explorer", "Explorador"),
+    (
+        "group_menu",
+        Action::GroupMenu,
+        "Menu of the group",
+        "Menú do grupo",
+    ),
+    ("copy", Action::Copy, "Copy", "Copiar"),
+    ("paste", Action::Paste, "Paste", "Pegar"),
+    (
+        "scroll_up",
+        Action::ScrollUp,
+        "Scroll up",
+        "Subir unha liña",
+    ),
+    (
+        "scroll_down",
+        Action::ScrollDown,
+        "Scroll down",
+        "Baixar unha liña",
+    ),
+    (
+        "scroll_page_up",
+        Action::ScrollPageUp,
+        "Scroll up a page",
+        "Subir unha páxina",
+    ),
     (
         "scroll_page_down",
         Action::ScrollPageDown,
         "Scroll down a page",
+        "Baixar unha páxina",
     ),
-    ("scroll_to_top", Action::ScrollToTop, "Scroll to the top"),
+    (
+        "scroll_to_top",
+        Action::ScrollToTop,
+        "Scroll to the top",
+        "Ir ao principio",
+    ),
     (
         "scroll_to_bottom",
         Action::ScrollToBottom,
         "Scroll to the bottom",
+        "Ir ao final",
     ),
-    ("zoom_in", Action::ZoomIn, "Bigger text"),
-    ("zoom_out", Action::ZoomOut, "Smaller text"),
-    ("zoom_reset", Action::ZoomReset, "Text at its size"),
+    (
+        "zoom_in",
+        Action::ZoomIn,
+        "Bigger text",
+        "Texto máis grande",
+    ),
+    (
+        "zoom_out",
+        Action::ZoomOut,
+        "Smaller text",
+        "Texto máis pequeno",
+    ),
+    (
+        "zoom_reset",
+        Action::ZoomReset,
+        "Text at its size",
+        "Voltar ao tamaño do texto",
+    ),
     (
         "switch_mode",
         Action::SwitchMode,
         "Switch between dark and light",
+        "Cambiar entre escuro e claro",
     ),
-    ("settings", Action::Settings, "Settings"),
-    ("open_config", Action::OpenConfig, "Open config.toml"),
+    ("settings", Action::Settings, "Settings", "Configuración"),
+    (
+        "open_config",
+        Action::OpenConfig,
+        "Open config.toml",
+        "Abrir config.toml",
+    ),
 ];
 
 /// How many tabs and how many profiles have a shortcut of meiga by their
@@ -530,7 +632,7 @@ impl Action {
         if name == NONE {
             return Ok(None);
         }
-        if let Some((_, action, _)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
+        if let Some((_, action, ..)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
             return Ok(Some(*action));
         }
         let numbered = |prefix: &str, action: fn(u16) -> Self| {
@@ -561,7 +663,11 @@ impl Action {
         match self {
             Self::Tab(place) => format!("Tab {}", u32::from(place) + 1),
             Self::Profile(place) => {
-                format!("New tab with profile {}", u32::from(place) + 1)
+                phrase!(
+                    "New tab with profile {}",
+                    "Nova tab co perfil {}",
+                    u32::from(place) + 1
+                )
             }
             _ => self.known().1.to_owned(),
         }
@@ -571,8 +677,10 @@ impl Action {
     fn known(self) -> (&'static str, &'static str) {
         ACTIONS
             .iter()
-            .find(|(_, action, _)| *action == self)
-            .map_or(("", ""), |&(name, _, title)| (name, title))
+            .find(|(_, action, ..)| *action == self)
+            .map_or(("", ""), |&(name, _, english, galician)| {
+                (name, language::pick(english, galician))
+            })
     }
 
     /// All the actions, in the order in which the settings page shows them:
@@ -582,7 +690,7 @@ impl Action {
     pub fn all() -> impl Iterator<Item = Self> {
         ACTIONS
             .iter()
-            .map(|&(_, action, _)| action)
+            .map(|&(_, action, ..)| action)
             .chain((0..TABS).map(Self::Tab))
             .chain((0..PROFILES).map(Self::Profile))
     }
@@ -618,8 +726,11 @@ pub enum ActionError {
 impl fmt::Display for ActionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Unknown => "is not an action",
-            Self::FromOne => "is not an action: the tabs and the profiles count from 1",
+            Self::Unknown => language::pick("is not an action", "non é unha acción"),
+            Self::FromOne => language::pick(
+                "is not an action: the tabs and the profiles count from 1",
+                "non é unha acción: as tabs e os perfís cóntanse desde 1",
+            ),
         })
     }
 }
@@ -807,7 +918,7 @@ mod tests {
         assert_eq!(shown("app"), "Menu");
         // Each name, and a code that no name has.
         for (name, code) in NAMES {
-            assert!(SHOWN.iter().any(|&(shown, _)| shown == code), "{name}");
+            assert!(SHOWN.iter().any(|&(shown, ..)| shown == code), "{name}");
         }
         assert_eq!(Chord::new(CTRL, 0xe2).to_string(), "Ctrl+0xe2");
     }
@@ -973,7 +1084,7 @@ mod tests {
         ] {
             assert_eq!(Action::parse(wrong), Err(ActionError::Unknown), "{wrong}");
         }
-        for (name, action, _) in ACTIONS {
+        for (name, action, ..) in ACTIONS {
             assert_eq!(Action::parse(name), Ok(Some(action)));
         }
     }
@@ -1152,7 +1263,7 @@ mod tests {
             "zoom_in",
             "zoom_out",
         ];
-        for (name, action, _) in ACTIONS {
+        for (name, action, ..) in ACTIONS {
             assert_eq!(action.repeats(), repeating.contains(&name), "{name}");
         }
         assert!(!Action::Tab(0).repeats());

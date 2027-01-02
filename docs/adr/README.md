@@ -69,7 +69,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0052](0052-os-grafemas-e-os-emoji-en-cor.md) | Os grafemas e os emoji en cor | Aceptado |
 | [0053](0053-os-caracteres-de-caixa-debuxados-por-meiga.md) | Os caracteres de caixa, os bloques e powerline, debuxados por meiga | Aceptado; concretado polo [0055](0055-a-configuracion-completa.md) |
 | [0054](0054-os-temas-e-a-aparencia.md) | Os temas de meiga e a súa aparencia | Aceptado; concretado polos [0055](0055-a-configuracion-completa.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0066](0066-a-paxina-de-configuracion.md) e [0067](0067-o-tema-claro-e-o-modo.md) |
-| [0055](0055-a-configuracion-completa.md) | A configuración completa e a súa relectura | Aceptado; concretado polos [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0057](0057-a-robustez-do-contorno.md), [0066](0066-a-paxina-de-configuracion.md), [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md) e [0070](0070-as-favoritas-do-explorador.md) |
+| [0055](0055-a-configuracion-completa.md) | A configuración completa e a súa relectura | Aceptado; concretado polos [0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [0057](0057-a-robustez-do-contorno.md), [0066](0066-a-paxina-de-configuracion.md), [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md), [0070](0070-as-favoritas-do-explorador.md) e [0072](0072-o-idioma.md) |
 | [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) | As ligazóns da saída e os diálogos dos programas | Aceptado |
 | [0057](0057-a-robustez-do-contorno.md) | A robustez do contorno | Aceptado |
 | [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) | A seguridade fronte á saída e ao pegado | Aceptado; concretado polo [0067](0067-o-tema-claro-e-o-modo.md) |
@@ -80,12 +80,13 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0063](0063-que-se-publica.md) | Que se publica | Aceptado |
 | [0064](0064-a-icona.md) | A icona | Aceptado |
 | [0065](0065-o-protocolo-de-teclado-de-kitty.md) | O protocolo de teclado de kitty | Aceptado |
-| [0066](0066-a-paxina-de-configuracion.md) | A páxina de configuración | Aceptado; concretado polos [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md) e [0070](0070-as-favoritas-do-explorador.md) |
+| [0066](0066-a-paxina-de-configuracion.md) | A páxina de configuración | Aceptado; concretado polos [0067](0067-o-tema-claro-e-o-modo.md), [0068](0068-o-anel-das-tabs-que-traballan.md), [0069](0069-as-tabs-en-vertical.md), [0070](0070-as-favoritas-do-explorador.md) e [0072](0072-o-idioma.md) |
 | [0067](0067-o-tema-claro-e-o-modo.md) | O tema claro e o modo | Aceptado |
 | [0068](0068-o-anel-das-tabs-que-traballan.md) | O anel das tabs que traballan | Aceptado; concretado polo [0069](0069-as-tabs-en-vertical.md), que move a súa opción de sección |
 | [0069](0069-as-tabs-en-vertical.md) | As tabs en vertical | Aceptado |
 | [0070](0070-as-favoritas-do-explorador.md) | Un terminal nun cartafol co rato, e as favoritas | Aceptado |
-| [0071](0071-as-caixas-de-mensaxe.md) | As caixas de mensaxe coas cores do tema | Aceptado |
+| [0071](0071-as-caixas-de-mensaxe.md) | As caixas de mensaxe coas cores do tema | Aceptado; concretado polo [0072](0072-o-idioma.md) |
+| [0072](0072-o-idioma.md) | O idioma: o inglés e o galego | Aceptado |
 
 ## Como se relacionan
 
@@ -467,6 +468,9 @@ graph TD
     A15 --> A71["0071 As caixas de mensaxe coas cores do tema"]
     A54 --> A71
     A67 --> A71
+    A55 --> A72["0072 O idioma: o inglés e o galego"]
+    A66 --> A72
+    A71 --> A72
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

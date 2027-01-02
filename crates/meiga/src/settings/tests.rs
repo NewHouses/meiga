@@ -4,6 +4,7 @@ use meiga_core::config;
 use meiga_core::config::edit::apply;
 use meiga_core::environment::Environment;
 use meiga_core::input::ControlKeys;
+use meiga_core::language::{self, Language};
 use meiga_core::profile::{Folder, Profile};
 use meiga_render::pixel;
 
@@ -543,6 +544,32 @@ fn the_light_themes_and_the_mode_go_apart_from_the_dark_ones() {
 }
 
 #[test]
+fn the_page_changes_to_the_language_that_it_takes() {
+    language::with(Language::English, || {
+        let mut page = Page::new(Section::Appearance, "");
+        let list = page.at("Language", Item::List);
+        page.click(list);
+        let galician = page.value("Language", 1);
+        assert!(page.click(galician));
+        assert_eq!(page.file, "language = \"galician\"\n");
+        // The window changes the language before the page takes the file.
+        language::set(settings(&page.file).config.language);
+        page.view.refresh(settings(&page.file));
+        let rows = &page.open().rows;
+        assert_eq!(
+            [0, 1, 2].map(|row: usize| rows[row].label.as_str()),
+            ["Idioma", "Modo", "Tema escuro"]
+        );
+        // And back, with the same names of the languages.
+        let list = page.at("Idioma", Item::List);
+        page.click(list);
+        let english = page.value("Idioma", 0);
+        assert!(page.click(english));
+        assert_eq!(page.file, "language = \"english\"\n");
+    });
+}
+
+#[test]
 fn a_shortcut_waits_for_its_keys_and_takes_them() {
     let mut page = Page::new(Section::Shortcuts, "");
     assert_eq!(page.chords("New tab"), ["Ctrl+Shift+T"]);
@@ -728,14 +755,15 @@ fn tab_goes_round_all_that_the_page_has_and_shift_tab_back() {
         parts,
         [
             row(0, Item::List),
-            row(1, Item::Card(1)),
-            row(2, Item::Card(0)),
-            row(3, Item::Switch),
-            row(4, Item::List),
-            row(5, Item::Less),
+            row(1, Item::List),
+            row(2, Item::Card(1)),
+            row(3, Item::Card(0)),
+            row(4, Item::Switch),
+            row(5, Item::List),
             row(6, Item::Less),
             row(7, Item::Less),
-            row(8, Item::Switch),
+            row(8, Item::Less),
+            row(9, Item::Switch),
             Part::File,
             section,
         ]
@@ -744,7 +772,7 @@ fn tab_goes_round_all_that_the_page_has_and_shift_tab_back() {
     page.key(&back);
     assert_eq!(page.focus().0, Part::File);
     page.key(&back);
-    assert_eq!(page.focus().0, row(8, Item::Switch));
+    assert_eq!(page.focus().0, row(9, Item::Switch));
     // The shortcuts have each of theirs, and Reset only if there is
     // something to go back to.
     let file = "[shortcuts]\n\"ctrl+shift+y\" = \"new_tab\"\n";
@@ -1662,11 +1690,13 @@ fn from_a_shortcut_that_a_row_does_not_have_the_keyboard_goes_to_its_last_one() 
 #[test]
 fn what_the_list_covers_is_not_drawn_below_it() {
     let mut page = Page::new(Section::Appearance, "");
-    page.click(page.at("Font", Item::List));
-    let number = page.layout().number(page.row("Font size"));
-    assert!(page.view.list.covers(number));
+    // The list of the fonts is as long as the computer has fonts, and can go
+    // above its box: the one of the languages always covers the next box.
+    let below = page.room("Mode", Item::List);
+    page.click(page.at("Language", Item::List));
+    assert!(page.view.list.covers(below));
     page.view.cells.clear();
-    page.draw_in(number);
+    page.draw_in(below);
     assert_eq!(page.view.cells.len(), 0);
 }
 

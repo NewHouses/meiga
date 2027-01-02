@@ -1,6 +1,6 @@
 # ADR 0071 · As caixas de mensaxe coas cores do tema
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0072](0072-o-idioma.md)
 - **Data:** 2027-01-02
 - **Relacionados:** [ADR 0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0046](0046-a-xestion-dos-grupos.md), [ADR 0054](0054-os-temas-e-a-aparencia.md), [ADR 0056](0056-as-ligazons-da-saida-e-os-dialogos.md), [ADR 0067](0067-o-tema-claro-e-o-modo.md)
 

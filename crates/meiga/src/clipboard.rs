@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 
 use meiga_core::paste::Paste;
+use meiga_core::phrase;
 use meiga_core::term::Scroll;
 use meiga_win::clipboard;
 use meiga_win::conpty::Input;
@@ -103,14 +104,16 @@ fn question(paste: &Paste) -> Option<String> {
     let preview = preview.trim_end_matches('\n');
     Some(if multiline {
         let lines = text.split_terminator('\r').count();
-        format!(
+        phrase!(
             "You are about to paste {lines} lines, and the program may run each one as a command \
-             as soon as it gets it.\n\n{preview}\n\nPaste them?"
+             as soon as it gets it.\n\n{preview}\n\nPaste them?",
+            "Vas pegar {lines} liñas, e o programa pode executar cada unha como un comando en canto a reciba.\n\n{preview}\n\nQueres pegalas?"
         )
     } else {
         let characters = text.chars().count();
-        format!(
-            "You are about to paste a long text, of {characters} characters.\n\n{preview}\n\nPaste it?"
+        phrase!(
+            "You are about to paste a long text, of {characters} characters.\n\n{preview}\n\nPaste it?",
+            "Vas pegar un texto longo, de {characters} caracteres.\n\n{preview}\n\nQueres pegalo?"
         )
     })
 }

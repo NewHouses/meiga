@@ -3,6 +3,9 @@
 # the focus back, and tells what is wrong in it. Its settings page, Ctrl+Comma,
 # writes here too: below the line of each setting, and nothing else changes.
 
+# The language of the texts of meiga: "english" or "galician".
+#language = "english"
+
 # Whether PowerShell, cmd and bash in WSL get the shell integration of meiga:
 # the folders of the tabs, and the prompts and the commands that meiga knows.
 #shell_integration = true

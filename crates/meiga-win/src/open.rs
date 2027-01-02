@@ -24,7 +24,9 @@ use std::path::Path;
 use std::sync::OnceLock;
 use std::{io, mem, ptr, slice, thread};
 
+use meiga_core::language;
 use meiga_core::link::Target;
+use meiga_core::phrase;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
@@ -146,7 +148,10 @@ fn on_its_thread(
         .name("meiga open".to_owned())
         .spawn(move || {
             if let Err(error) = work(&what) {
-                let text = format!("meiga could not open {what}:\n\n{error}");
+                let text = phrase!(
+                    "meiga could not open {what}:\n\n{error}",
+                    "meiga non puido abrir {what}:\n\n{error}"
+                );
                 // Without an owner, the box comes to the front itself.
                 dialog::show(ptr::null_mut(), &title, &text, Buttons::Ok, Kind::Warning);
             }
@@ -252,7 +257,10 @@ fn item_to_open(path: &str, asked: bool) -> io::Result<Item> {
     if !asked && runs_program(&item.path()?) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "it can run a program, which meiga opens only after asking",
+            language::pick(
+                "it can run a program, which meiga opens only after asking",
+                "pode executar un programa, e meiga só o abre despois de preguntar",
+            ),
         ));
     }
     Ok(item)

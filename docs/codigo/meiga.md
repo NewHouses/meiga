@@ -1427,6 +1427,8 @@ Desde a subfase 4.5. Windows pídelle o peche á xanela con `WM_CLOSE`, desde o 
 
 ## `crates/meiga/src/shells.rs`
 
+Cada vez que toma unha configuración, ao arrancar e ao relela, pon o seu idioma con `language::set` ([ADR 0072](../adr/0072-o-idioma.md)).
+
 Desde a subfase 2.5. As **shells que corren as tabs** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración), [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)): os perfís, que atopa meiga e que `config.toml` cambia, oculta ou engade; o perfil por defecto, que abre o botón +; e o contorno dos seus programas. Desde a 2.6, tamén os atallos, que `config.toml` cambia tamén ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Este módulo xunta o que fan outros catro: le o arquivo de configuración, que analiza `meiga-core`, sen Windows ([`config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)); atopa as shells instaladas e o contorno de meiga con `meiga-win`, que mira os arquivos e o rexistro ([`profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)); fai con eles os perfís ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)); e fai o contorno dos programas ([`environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)), os dous tamén de `meiga-core`. Desde a 2.6, fai tamén a táboa dos atallos da vista, cos do arquivo, co modelo dos atallos, tamén de `meiga-core` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)). Desde a 4.2, tamén a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), como di agora o comentario do módulo: instala ao arrancar o script que cargan os PowerShell das tabs, con [`integration.rs`](#cratesmeigasrcintegrationrs), e pásalle a súa ruta a cada `Launch`, que leva os argumentos que o cargan se o seu programa é un PowerShell sen outros argumentos ([`profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers)). Desde a 4.3, tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), como di agora o comentario do módulo: fai ao arrancar, co `PROMPT` do contorno de meiga, o das tabs de cmd, e pásallo a cada `Launch` coa ruta do script, nun [`Integration`](meiga-core.md#cratesmeiga-coresrcshellrs); o `Launch` lévao se o seu programa é cmd. Desde a 4.4, tamén a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), como di agora o comentario do módulo: escribe ao arrancar o script de bash, ao lado do de PowerShell, e pon a súa ruta no contorno dos programas das tabs, en `MEIGA_BASH`, que WSL traduce a Linux. Desde a 4.5, dálles tamén ás tabs o cartafol persoal do usuario e o do sistema, para o nome do cartafol de cada tab e para as súas copias ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Desde a 5.4, tamén os nomes dos cartafoles que salta a busca do explorador, que `config.toml` cambia na súa táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo. Desde a 5.5, tamén o nome deste equipo, que as tabs lle dan á sesión para o explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): un bash de WSL arrancado desde unha tab doutro programa, coma PowerShell, cmd ou un bash de Windows, coma Git Bash ou o `bash.exe` do sistema, dá os seus cartafoles con ese nome, coma di o comentario do módulo. Ata `af10093`, un bash de WSL nunha tab dun bash de Windows non recibía nada. Desde a 5.6, xa non ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): un bash de WSL di a súa distribución na marca B, e un B cunha distribución é un bash de WSL deste equipo, en calquera tab; o nome do equipo xa non conta, e o comentario do módulo xa non o nomea. Desde a 7.1, dálles tamén ás tabs o cartafol dos datos locais do usuario, o `LOCALAPPDATA` do contorno de meiga, onde gardan a sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4). Desde a 7.2, ese cartafol pídeo o arranque, antes da xanela, para o arquivo da sesión; e as shells din se a configuración apaga a sesión, e o que corre unha tab da sesión gardada: o perfil do seu nome, coma están agora as shells, ou o por defecto, se xa non está, ou a liña de comandos de meiga que corría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisións 3 e 7). Desde a 8.3, dálles tamén ás tabs a aparencia que di a táboa `[appearance]` de `config.toml`: o tema, o degradado, a gamma e o contraste ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11). Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md), [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)), como di agora o comentario do módulo: rele o arquivo cando a xanela recupera o foco, se cambiou, e fai con el outra vez o que fixo ao arrancar ([`reload`](#reler-reload-e-reload)); un arquivo que non se pode ler, ou que non é TOML, ignórase enteiro, coma ao arrancar, pero meiga conserva a configuración que tiña, coma o Windows Terminal. Dálles tamén ás tabs, na aparencia, a fonte, `font` e `size`, se meiga debuxa os caracteres de caixa, `builtin_glyphs`, e un tema que pode ser un dos propios de `[[themes]]`; os fotogramas por segundo, `max_fps`; que fins dun programa pechan a súa tab, `close_on_exit`; e como avisa a campá, `bell` ([Os fotogramas, o fin e a campá](#os-fotogramas-o-fin-e-a-campá-max_fps-close_on_exit-e-bell)). E, para «Open config.toml», a ruta do arquivo, que crea antes, co seu cartafol e o exemplo comentado, se non está ([`config_to_open`](#abrir-o-arquivo-config_to_open)). Créao [`App::new`](#appnew), desde a 7.2 a través de [`Start::load`](#start-o-que-le-o-terminal-antes-da-xanela), antes de que exista a xanela, que mostra os erros do arquivo cando a xanela xa está na pantalla ([Os eventos](#os-eventos)), e as tabs quédanse con el, para as tabs novas e para o menú dos perfís, e, desde a 2.6, para os atallos da vista ([`Tabs` e `new`](#tabs-e-new)), e, desde a 8.4, para relelo. Desde a 8.6, dálles tamén ás tabs cantas liñas de historial garda cada unha, `history_size` ([O historial de cada tab](#o-historial-de-cada-tab-history_size); [ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 3). Desde a 10.1, cambia tamén o arquivo, coma di agora o comentario do módulo: a páxina de configuración escribe nel só os valores que cambia o usuario, e o resto queda coma está, cos seus comentarios; o arquivo novo ocupa o sitio do vello dunha vez, e meiga colle o que di, coma cando cambia nun editor ([`change`](#cambiar-o-arquivo-change-take-e-config); [ADR 0066](../adr/0066-a-paxina-de-configuracion.md), decisións 4 e 5). Desde a 10.2 ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md)), a aparencia ten dous temas, o escuro e o claro, coma di agora o comentario do módulo, e as shells din cal é o de agora, polo modo do arquivo ou polo de Windows ([`theme`](#o-modo-e-o-tema-de-agora-scheme-theme-e-take_windows)). Desde a 11.1, teñen tamén os cartafoles favoritos do explorador, e as súas estrelas cambian o arquivo coma a páxina ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md)), coma di agora o comentario do módulo.
 
 - **Cando.** O arquivo lese unha vez, ao arrancar (decisión 1), e o contorno dos programas faise entón, tamén unha vez (decisión 9); e a táboa dos atallos, desde a 2.6, tamén, ao crear as tabs, e, desde a 5.4, os nomes dos cartafoles que salta a busca do explorador; e, desde a 4.2, o script da integración de PowerShell escríbese tamén ao arrancar, se fai falta, e, desde a 4.3, o `PROMPT` de cmd faise tamén ao arrancar, unha vez, e, desde a 4.4, o script de bash, que vai co de PowerShell, e a súa ruta, no contorno dos programas. As shells búscanse ao arrancar e cada vez que se abre o menú dos perfís, para mostrar as que se instalaron mentres tanto (decisión 4), e, desde a 2.6, cada vez que un atallo abre un perfil, para que sexa o que mostraría o menú ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 6). En repouso, nada: nin fíos nin temporizadores. Desde a 8.4, o arquivo lese tamén cada vez que a xanela recupera o foco, se cambiou: se ten outra hora de modificación ou outro tamaño, e, entón, outros bytes ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 1; [`look`](#o-arquivo-e-o-que-tiña-configfile-last-change-look-e-report)); e, cun arquivo novo, fanse outra vez os perfís, os scripts, o `PROMPT` de cmd e o contorno dos programas, e as tabs collen os atallos, os cartafoles que salta a busca e o resto ([`reload`](#reler-reload-e-reload)). Segue sen fíos nin temporizadores: nin un vixiante do cartafol, coma o do Windows Terminal, nin unha ollada en repouso. Desde a 10.1, o arquivo escríbese cada vez que o usuario cambia algo na páxina de configuración, e nunca doutro xeito. Desde a 10.2, tamén co botón ◐ da barra e co seu atallo, que cambian o modo; e o modo de Windows lese ao arrancar e cada vez que Windows di que cambiaron as súas cores, sen mirar nada en repouso. Desde a 11.1, tamén coas estrelas do explorador.
@@ -1510,6 +1512,7 @@ pub fn load() -> (Self, Option<Report>) {
             Err(problem) => (Config::default(), vec![problem], Outcome::Defaults),
         },
     };
+    language::set(config.language);
     let taken = Taken::new(&config, &environment, &system);
     problems.extend(taken.problems);
     let report = file.report(problems, outcome);
@@ -1615,7 +1618,10 @@ pub fn change(&mut self, edits: &[Edit]) -> Result<(), Problem> {
     let path = self.file.path.as_deref().ok_or_else(|| {
         Problem::new(
             None,
-            "there is no folder of application data to write it in",
+            language::pick(
+                "there is no folder of application data to write it in",
+                "non hai un cartafol de datos de aplicacións onde escribilo",
+            ),
         )
     })?;
     let bytes = change_file(path, edits)?;
@@ -1632,6 +1638,7 @@ pub fn change(&mut self, edits: &[Edit]) -> Result<(), Problem> {
 }
 
 fn take(&mut self, config: Config, mut problems: Vec<Problem>) -> Vec<Problem> {
+    language::set(config.language);
     let taken = Taken::new(&config, &self.environment, &self.system);
     problems.extend(taken.problems);
     self.config = config;
@@ -1947,7 +1954,11 @@ enum Outcome {
 
 impl Report {
     pub fn text(&self) -> String {
-        let mut text = format!("There are errors in {}:\n\n", self.path);
+        let mut text = phrase!(
+            "There are errors in {}:\n\n",
+            "Hai erros en {}:\n\n",
+            self.path
+        );
         for problem in self.problems.iter().take(MAX_PROBLEMS) {
             text.push_str(&problem.to_string());
             text.push('\n');
@@ -1955,13 +1966,22 @@ impl Report {
         if let Some(more) = self.problems.len().checked_sub(MAX_PROBLEMS)
             && more > 0
         {
-            text.push_str(&format!("…and {more} more\n"));
+            text.push_str(&phrase!("…and {more} more\n", "…e {more} máis\n"));
         }
         text.push('\n');
         text.push_str(match self.outcome {
-            Outcome::Took => "meiga ignored them, and uses its default values instead.",
-            Outcome::Defaults => "meiga ignored the file, and uses its default values.",
-            Outcome::Kept => "meiga ignored the file, and keeps the configuration it had.",
+            Outcome::Took => language::pick(
+                "meiga ignored them, and uses its default values instead.",
+                "meiga ignorounos, e usa os seus valores por defecto no seu lugar.",
+            ),
+            Outcome::Defaults => language::pick(
+                "meiga ignored the file, and uses its default values.",
+                "meiga ignorou o ficheiro, e usa os seus valores por defecto.",
+            ),
+            Outcome::Kept => language::pick(
+                "meiga ignored the file, and keeps the configuration it had.",
+                "meiga ignorou o ficheiro, e conserva a configuración que tiña.",
+            ),
         });
         text
     }
@@ -1977,7 +1997,7 @@ Os erros da configuración, que `App` mostra nunha caixa de mensaxe cando a xane
 | `ignored` | Ata a 8.3. Se meiga ignorou o arquivo enteiro, porque non o puido ler: entón hai un só erro, o que o fixo ignorar. |
 | `outcome` | Desde a 8.4, en vez de `ignored`. O que fixo meiga co arquivo, un `Outcome`, coma din os comentarios das súas variantes: coller o que di, sen o que está mal, que ten o seu valor por defecto (`Took`); ou ignoralo enteiro, porque non o puido ler, e coller os valores por defecto, ao arrancar (`Defaults`), ou conservar a configuración que tiña, ao relelo (`Kept`). Nos dous últimos, hai un só erro, o que o fixo ignorar. |
 
-**`text`**: o texto da caixa, en inglés, coma o resto da interface:
+**`text`**: o texto da caixa, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface:
 
 1. **A ruta do arquivo**, para saber cal abrir.
 2. **Unha liña por erro**: `Line N, column M: …`, co seu sitio, as dúas desde 1, e a columna en caracteres, coma nos editores; ou só a mensaxe, se o erro non ten sitio, coma o dos perfís todos ocultos. `Problem` implementa `Display`, e `to_string` dá ese texto.
@@ -2133,7 +2153,13 @@ Desde a subfase 8.4 ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisi
 
 ```rust
 fn unreadable(error: &io::Error) -> Problem {
-    Problem::new(None, format!("could not read the file: {error}"))
+    Problem::new(
+        None,
+        phrase!(
+            "could not read the file: {error}",
+            "non se puido ler o ficheiro: {error}"
+        ),
+    )
 }
 
 struct Taken {
@@ -2236,15 +2262,22 @@ fn create_example(path: &Path) -> io::Result<()> {
 
 fn change_file(path: &str, edits: &[Edit]) -> Result<Vec<u8>, Problem> {
     let failed = |what: &str, error: io::Error| {
-        Problem::new(None, format!("could not {what} the file: {error}"))
+        Problem::new(
+            None,
+            phrase!(
+                "could not {what} the file: {error}",
+                "non se puido {what} o ficheiro: {error}"
+            ),
+        )
     };
     let link = Path::new(path);
-    create_example(link).map_err(|error| failed("create", error))?;
+    create_example(link).map_err(|error| failed(language::pick("create", "crear"), error))?;
     let bytes = read_file(path).map_err(|error| unreadable(&error))?;
     let changed = edit::apply(&bytes, edits)?;
     if changed != bytes {
         let file = fs::canonicalize(link).unwrap_or_else(|_| link.to_owned());
-        saver::write(&file, &changed).map_err(|error| failed("write", error))?;
+        saver::write(&file, &changed)
+            .map_err(|error| failed(language::pick("write", "escribir"), error))?;
     }
     Ok(changed)
 }
@@ -3910,7 +3943,11 @@ fn font_problem(appearance: &Appearance, found: &str) -> Option<Problem> {
     (font.value != found).then(|| {
         Problem::new(
             Some(font.at),
-            format!("`{}` is not installed: meiga uses {found}", font.value),
+            phrase!(
+                "`{}` is not installed: meiga uses {found}",
+                "`{}` non está instalada: meiga usa {found}",
+                font.value
+            ),
         )
     })
 }
@@ -4815,10 +4852,23 @@ fn runs_command(&self, hidden: bool) -> bool {
 fn close_question(running: usize, single: bool) -> Option<String> {
     match running {
         0 => None,
-        _ if single => Some("A command is running in this tab. Close it?".to_owned()),
-        1 => Some("A command is running in one of the tabs. Close them?".to_owned()),
-        _ => Some(format!(
-            "Commands are running in {running} tabs. Close them?"
+        _ if single => Some(
+            language::pick(
+                "A command is running in this tab. Close it?",
+                "Estase a executar un comando nesta tab. Queres pechala?",
+            )
+            .to_owned(),
+        ),
+        1 => Some(
+            language::pick(
+                "A command is running in one of the tabs. Close them?",
+                "Estase a executar un comando nunha das tabs. Queres pechalas?",
+            )
+            .to_owned(),
+        ),
+        _ => Some(phrase!(
+            "Commands are running in {running} tabs. Close them?",
+            "Estanse a executar comandos en {running} tabs. Queres pechalas?"
         )),
     }
 }
@@ -4863,7 +4913,7 @@ pub fn close_requested(&mut self, window: &Window) -> (bool, bool) {
 Desde a subfase 4.5. Os peches que pide o usuario preguntan antes, nunha caixa de mensaxe, se as shells dalgunhas das tabs que se pechan teñen unha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 3, 4 e 5; [Tecnoloxías › O estado de cada tab noutros programas](../tecnoloxias.md#72-o-estado-de-cada-tab-noutros-programas)): unha tab, con Ctrl+Maiús+W, o seu ×, o botón do medio e *Close tab* (`close_asking`); varias, con *Close other tabs* e *Close tabs to the right*, e os seus atallos ([`close_several`](#duplicar-e-pechar-varias-duplicate-e-close_several)); e a xanela, co seu botón, Alt+F4 e a barra de tarefas (`close_requested`, a través de [`App`](#o-peche-da-xanela-close_requested)). O fin dun programa nunca pregunta.
 
 - **`runs_command`**, un método de `Tab`: se a shell do seu programa ten unha orde en marcha, coa liña de comandos do seu `Launch`, como di o seu comentario ([`Shared::runs_command`](#unha-orde-en-marcha-runs_command)). Unha tab sen sesión, porque o seu programa rematou ou non arrancou, nunca; e, desde `1a7d5a5`, tampouco unha oculta cuxo programa rematou, e cuxo fin xa colleu `learn`, antes de que o seu aviso lle quite a sesión: dío `Shared` ([`runs_command`](#unha-orde-en-marcha-runs_command)). As prioridades, coma en `take_folder_now`: o lector sobe á normal antes do *lock*, e volta baixar despois se a tab está oculta (`hidden`). Desde a 7.2, tampouco unha tab restaurada que agarda, que non ten terminal nin sesión: pechala non pregunta ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 6). Mira o par cun só `let … else`, coma `at_prompt`.
-- **`close_question`**, unha función fóra de `Tabs`: a pregunta, en inglés coma o resto de meiga, segundo cantas tabs teñen unha orde en marcha (`running`), e se se pecha unha soa (`single`), como di o seu comentario: ningunha, sen ordes; «A command is running in this tab. Close it?», cunha tab soa; «A command is running in one of the tabs. Close them?», nunha de varias; e «Commands are running in 3 tabs. Close them?», en tres (decisión 5). `_ if single` vai antes ca `1`: unha tab soa é «this tab». Vai fóra, cun número e un `bool`, para que a proba a comprobe sen tabs.
+- **`close_question`**, unha función fóra de `Tabs`: a pregunta, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto de meiga, segundo cantas tabs teñen unha orde en marcha (`running`), e se se pecha unha soa (`single`), como di o seu comentario: ningunha, sen ordes; «A command is running in this tab. Close it?», cunha tab soa; «A command is running in one of the tabs. Close them?», nunha de varias; e «Commands are running in 3 tabs. Close them?», en tres (decisión 5). `_ if single` vai antes ca `1`: unha tab soa é «this tab». Vai fóra, cun número e un `bool`, para que a proba a comprobe sen tabs.
 - **`close_asking`**: o usuario pediu pechar a tab `id`. `ask_to_close` pregunta, se fai falta, e, se se pecha, `close` péchaa, sen preguntar outra vez: `&&` non pecha nada se `ask_to_close` di que non. Devolve un `Response`: se un fotograma ten que mostralo, porque se pechou a tab ou porque se mostrou a caixa, e se se mostrou, para que `App` se poña ao día ([`respond`](#respond-o-que-pide-a-vista)).
 - **`ask_to_close`**: se se pechan as tabs `ids`, unha soa se `single`, como di o seu comentario. Paso a paso:
   1. **Cantas teñen unha orde en marcha**: `filter` e `count`, con `runs_command` de cada unha; as ocultas voltan á prioridade baixa. Unha tab que xa non está non conta.
@@ -4911,33 +4961,61 @@ fn open_menu(&mut self, window: &Window, id: TabId, at: Option<Point>) -> bool {
         .collect();
     let any = !others.is_empty();
     let after = if self.bar.column_width() > 0 {
-        "Close tabs below"
+        language::pick("Close tabs below", "Pechar as tabs de abaixo")
     } else {
-        "Close tabs to the right"
+        language::pick("Close tabs to the right", "Pechar as tabs da dereita")
     };
     // The chords of the shortcuts that do the same to the active tab,
     // as Chrome shows them in the menu of any tab.
     let shortcuts = self.view.shortcuts();
     let chord = |action| shortcuts.chord_of(action);
     let entries = vec![
-        Entry::item("Rename tab", TabAction::Rename(id), true)
-            .shortcut(chord(Action::RenameTab)),
-        Entry::item("Duplicate tab", TabAction::Duplicate(id), true)
-            .shortcut(chord(Action::DuplicateTab)),
-        Entry::item("Restart tab", TabAction::Restart(id), ended),
-        Entry::Separator,
-        Entry::item("Add tab to new group", TabAction::NewGroup(id), true),
-        Entry::submenu("Add tab to group", others, any),
         Entry::item(
-            "Remove from group",
+            language::pick("Rename tab", "Renomear a tab"),
+            TabAction::Rename(id),
+            true,
+        )
+        .shortcut(chord(Action::RenameTab)),
+        Entry::item(
+            language::pick("Duplicate tab", "Duplicar a tab"),
+            TabAction::Duplicate(id),
+            true,
+        )
+        .shortcut(chord(Action::DuplicateTab)),
+        Entry::item(
+            language::pick("Restart tab", "Reiniciar a tab"),
+            TabAction::Restart(id),
+            ended,
+        ),
+        Entry::Separator,
+        Entry::item(
+            language::pick("Add tab to new group", "Engadir a tab a un grupo novo"),
+            TabAction::NewGroup(id),
+            true,
+        ),
+        Entry::submenu(
+            language::pick("Add tab to group", "Engadir a tab a un grupo"),
+            others,
+            any,
+        ),
+        Entry::item(
+            language::pick("Remove from group", "Quitar do grupo"),
             TabAction::RemoveFromGroup(id),
             group.is_some(),
         ),
         Entry::Separator,
-        Entry::item("Close tab", TabAction::CloseTab(id), true)
-            .shortcut(chord(Action::CloseTab)),
-        Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1)
-            .shortcut(chord(Action::CloseOtherTabs)),
+        Entry::item(
+            language::pick("Close tab", "Pechar a tab"),
+            TabAction::CloseTab(id),
+            true,
+        )
+        .shortcut(chord(Action::CloseTab)),
+        Entry::item(
+            language::pick("Close other tabs", "Pechar as outras tabs"),
+            TabAction::CloseOthers(id),
+            count > 1,
+        )
+        .shortcut(chord(Action::CloseOtherTabs)),
         Entry::item(after, TabAction::CloseToTheRight(id), index + 1 < count)
             .shortcut(chord(Action::CloseTabsToTheRight)),
     ];
@@ -5058,7 +5136,7 @@ Desde a subfase 2.4. O menú dunha tab ([ADR 0021](../adr/0021-os-menus-e-o-menu
 
 - **Por que antes do sitio.** Recolocar as tabs conxeladas move a tab, e a franxa pode desprazarse: o rectángulo da tab só vale despois. Co botón dereito, o menú vai no punto onde subiu o botón, aínda que a tab se mova debaixo del.
 
-Os elementos son os do menú dunha tab de Chrome, ata a 6.2 sen submenús, e, desde a 2.7, *Restart tab*, coma *Restart connection* no Windows Terminal, e, desde a 3.3, *Rename tab*, coma no Windows Terminal; e, desde a 6.3, os tres dos grupos, cos nomes que teñen en Chrome, pero sempre no mesmo sitio, coma o resto do menú, mentres Chrome e Firefox mostran un ou outro dos dous primeiros, e o terceiro só cando vale ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 1; [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)); en inglés, coma o resto da interface. Os desactivados vense, coma no Windows Terminal, pero non se resaltan nin se escollen ([`Entry` e `Menu`](meiga-core.md#cratesmeiga-coresrcuimenurs)):
+Os elementos son os do menú dunha tab de Chrome, ata a 6.2 sen submenús, e, desde a 2.7, *Restart tab*, coma *Restart connection* no Windows Terminal, e, desde a 3.3, *Rename tab*, coma no Windows Terminal; e, desde a 6.3, os tres dos grupos, cos nomes que teñen en Chrome, pero sempre no mesmo sitio, coma o resto do menú, mentres Chrome e Firefox mostran un ou outro dos dous primeiros, e o terceiro só cando vale ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 1; [Tecnoloxías › A xestión dos grupos en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#82-a-xestión-dos-grupos-en-chrome-en-firefox-e-no-windows-terminal)); no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface. Os desactivados vense, coma no Windows Terminal, pero non se resaltan nin se escollen ([`Entry` e `Menu`](meiga-core.md#cratesmeiga-coresrcuimenurs)):
 
 | Elemento | Acción | Desactivado |
 |---|---|---|
@@ -5135,6 +5213,7 @@ fn take_config(
     frames::set_max_fps(self.shells.max_fps());
     self.explorer.set_ignored(self.shells.ignored());
     self.explorer.set_favorites(self.shells.favorites());
+    self.explorer.retranslate();
     self.place_tabs();
     // The bar, and the terminal, with the colours of the theme.
     self.view.redraw();
@@ -5346,7 +5425,10 @@ fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
         // What else is wrong in the file was told when meiga read it.
         Ok(()) => self.take_config(&before, saved, None).1,
         Err(problem) => {
-            let text = format!("config.toml did not change: {problem}.");
+            let text = phrase!(
+                "config.toml did not change: {problem}.",
+                "config.toml non cambiou: {problem}."
+            );
             if self.settings.is_open() {
                 self.settings.say(text);
                 None
@@ -5461,7 +5543,13 @@ fn open_config(&self, window: &Window) -> bool {
         Ok(Some(path)) => {
             let notepad = format!(r"{}\notepad.exe", self.shells.system());
             if let Err(error) = meiga_win::open::open(path, &notepad, TITLE) {
-                window.alert(TITLE, &format!("meiga could not open {path}:\n\n{error}"));
+                window.alert(
+                    TITLE,
+                    &phrase!(
+                        "meiga could not open {path}:\n\n{error}",
+                        "meiga non puido abrir {path}:\n\n{error}"
+                    ),
+                );
                 return true;
             }
             false
@@ -5469,7 +5557,13 @@ fn open_config(&self, window: &Window) -> bool {
         // Without a folder of application data there is no file.
         Ok(None) => false,
         Err((path, error)) => {
-            window.alert(TITLE, &format!("meiga could not create {path}:\n\n{error}"));
+            window.alert(
+                TITLE,
+                &phrase!(
+                    "meiga could not create {path}:\n\n{error}",
+                    "meiga non puido crear {path}:\n\n{error}"
+                ),
+            );
             true
         }
     }
@@ -5518,8 +5612,12 @@ fn open_profile_menu(&mut self, window: &Window, keyboard: bool) -> bool {
     entries.extend(favorite_entries(&self.shells.favorites()));
     entries.push(Entry::Separator);
     entries.push(
-        Entry::item("Open config.toml", TabAction::OpenConfig, true)
-            .shortcut(shortcuts.chord_of(Action::OpenConfig)),
+        Entry::item(
+            language::pick("Open config.toml", "Abrir config.toml"),
+            TabAction::OpenConfig,
+            true,
+        )
+        .shortcut(shortcuts.chord_of(Action::OpenConfig)),
     );
     // Before the anchor: the buttons may move.
     self.leave_bar(window);
@@ -5616,19 +5714,35 @@ fn open_group_menu(&mut self, window: &Window, group: GroupId, at: Option<Point>
     };
     let colours = colour_entries(group, model.color(), &self.shells.theme().ui);
     let toggle = if model.is_collapsed() {
-        "Expand group"
+        language::pick("Expand group", "Despregar o grupo")
     } else {
-        "Collapse group"
+        language::pick("Collapse group", "Pregar o grupo")
     };
     let entries = vec![
-        Entry::item("Rename group", TabAction::RenameGroup(group), true),
-        Entry::submenu("Colour", colours, true),
+        Entry::item(
+            language::pick("Rename group", "Renomear o grupo"),
+            TabAction::RenameGroup(group),
+            true,
+        ),
+        Entry::submenu(language::pick("Colour", "Cor"), colours, true),
         Entry::Separator,
-        Entry::item("New tab in group", TabAction::NewTabInGroup(group), true),
+        Entry::item(
+            language::pick("New tab in group", "Nova tab no grupo"),
+            TabAction::NewTabInGroup(group),
+            true,
+        ),
         Entry::item(toggle, TabAction::ToggleGroup(group), true),
         Entry::Separator,
-        Entry::item("Ungroup", TabAction::Ungroup(group), true),
-        Entry::item("Close group", TabAction::CloseGroup(group), true),
+        Entry::item(
+            language::pick("Ungroup", "Desagrupar"),
+            TabAction::Ungroup(group),
+            true,
+        ),
+        Entry::item(
+            language::pick("Close group", "Pechar o grupo"),
+            TabAction::CloseGroup(group),
+            true,
+        ),
     ];
     let mut menu = Menu::new(entries);
     if self.tabs.groups().len() > 1 {
@@ -5673,7 +5787,7 @@ Desde a subfase 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións
 7. **O grupo do menú** queda en `menu_group`, e `menu_tab`, baleira: se o grupo vai mentres o menú está aberto, o menú pecha con el (`forget_closed_menu`).
 8. **O menú ábrese** ([`show_menu`](#o-menú-dos-perfís-open_profile_menu-favorite_entries-e-show_menu)), co primeiro elemento resaltado se non hai punto (`at.is_none()`).
 
-Os elementos, en inglés coma o resto da interface: os que pedía o plan, *Rename group*, *Colour*, *Ungroup* e *Close group*; *New tab in group*, que teñen Chrome e Firefox; e *Collapse group*, para que pregar un grupo se faga tamén co teclado (decisión 2):
+Os elementos, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma o resto da interface: os que pedía o plan, *Rename group*, *Colour*, *Ungroup* e *Close group*; *New tab in group*, que teñen Chrome e Firefox; e *Collapse group*, para que pregar un grupo se faga tamén co teclado (decisión 2):
 
 | Elemento | Acción | Desactivado |
 |---|---|---|
@@ -5730,12 +5844,17 @@ fn neighbour_group<T>(
     Some(groups[other].id())
 }
 
-fn color_name(color: GroupColor) -> String {
-    let name = color.name();
-    let mut chars = name.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_ascii_uppercase().to_string() + chars.as_str()
-    })
+fn color_name(color: GroupColor) -> &'static str {
+    match color {
+        GroupColor::Blue => language::pick("Blue", "Azul"),
+        GroupColor::Purple => language::pick("Purple", "Violeta"),
+        GroupColor::Pink => language::pick("Pink", "Rosa"),
+        GroupColor::Red => language::pick("Red", "Vermello"),
+        GroupColor::Orange => language::pick("Orange", "Laranxa"),
+        GroupColor::Yellow => language::pick("Yellow", "Amarelo"),
+        GroupColor::Green => language::pick("Green", "Verde"),
+        GroupColor::Cyan => language::pick("Cyan", "Cian"),
+    }
 }
 
 fn colour_entries(group: GroupId, current: GroupColor, ui: &Ui) -> Vec<Entry<TabAction>> {
@@ -5759,7 +5878,7 @@ Desde a subfase 6.3. Funcións libres, fóra de `Tabs`, que só len o modelo ([`
 - **`group_index`**: a posición de `group` entre os grupos de `tabs`, na orde da barra, se está, como di o comentario. A barra coñece os grupos pola súa posición, e o modelo e as accións, polo seu identificador ([`GroupId`](meiga-core.md#cratesmeiga-coresrcmodelmodrs)), que non cambia: `group_index` tradúceo, ao revés ca `target_at` na barra ([`target_at`](#o-punteiro-moved-left-e-target_at)). Úsana `open_group_menu`, `rename_group`, `update_editor` e `draw`. É xenérica (`T`): non mira o contido das tabs, e as probas usan tabs feitas a man.
 - **`keyboard_group`**: o grupo cuxo menú abre o teclado, como di o comentario (ADR 0046, decisión 7): o da tab que se mostra ou, se non está en ningún, o máis próximo á súa dereita ou, se non o hai, á súa esquerda. Sen grupos, `None`, e Ctrl+Maiús+G non fai nada. `start` dá a posición da primeira tab dun grupo ([`group_range`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs)), ou 0, que non pode pasar, porque un grupo sempre ten algunha tab. Os grupos van na orde da barra: o primeiro que empeza despois da tab que se mostra é o máis próximo á súa dereita, e o último que empeza antes dela (`rev`), o máis próximo á súa esquerda; ningún empeza nela, que non está en ningún. `start` recibe `&&Group`, porque `find` dálle a cada *closure* unha referencia a un elemento do iterador, que xa é unha referencia.
 - **`neighbour_group`**: o grupo anterior a `group` na barra, ou o seguinte, como di `neighbour`, dando a volta do primeiro ao último e do último ao primeiro, como di o comentario: os menús dos grupos son coma unha barra de menús (decisión 7). Un grupo só é o seu propio veciño, pero o seu menú non ten veciños ([`open_group_menu`](#o-menú-dun-grupo-open_group_menu-regrouped-e-forget_closed_menu)); un grupo que xa non está, `None`. `(at + count - 1) % count` é o anterior sen restar por debaixo de 0: `at` é menor ca `count`, que nunca é 0 se `group` está.
-- **`color_name`**: o nome dunha cor no seu menú, coma en Chrome, `Blue`, como di o comentario: o de [`GroupColor::name`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs), en inglés e en minúsculas, coa primeira letra en maiúscula. `chars` percorre os caracteres: o primeiro vai en maiúscula (`to_ascii_uppercase`: todos son ASCII), e `as_str` dá o resto, o que o iterador aínda non percorreu. Un nome baleiro daría un texto baleiro, pero ningunha cor o ten.
+- **`color_name`**: o nome dunha cor no seu menú, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)): `Blue`, coma en Chrome, ou `Azul`. O de [`GroupColor::name`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs), o dos arquivos e da liña de comandos, segue en inglés.
 - **`colour_entries`**: os elementos do submenú *Colour* do grupo `group`, como di o comentario: as oito cores, na orde de Chrome ([`GroupColor::ALL`](meiga-core.md#cratesmeiga-coresrcmodelgrouprs)), cada unha co seu nome, a acción `RecolorGroup` con ela, e o seu cadrado, coa súa cor na barra ([`Ui::group`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group), desde a 10.2 coas cores da xanela, `ui`, coma di agora o comentario, porque o tema claro ten outras; ata a 10.1, `group_color`); e a cor do grupo (`current`), en negra ([`Entry::bold`](meiga-core.md#cratesmeiga-coresrcuimenurs)), coma o perfil por defecto no menú dos perfís, e non cunha marca (ADR 0046, decisión 3 e alternativas). `into_iter` percorre o *array* por valor: as cores son `Copy`. Desde `fef5507`, nunha función propia, que proba `the_colour_of_a_group_is_the_bold_one_of_its_submenu`; ata entón, estaba en `open_group_menu`.
 
 ### Os grupos sen nome nos menús: `TITLE_CLUSTERS` e `group_title`
@@ -5784,8 +5903,11 @@ fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
     let title = text::elide(first, TITLE_CLUSTERS);
     match range.len() - 1 {
         0 => format!("\"{title}\""),
-        1 => format!("\"{title}\" and 1 other tab"),
-        others => format!("\"{title}\" and {others} other tabs"),
+        1 => phrase!("\"{title}\" and 1 other tab", "\"{title}\" e 1 tab máis"),
+        others => phrase!(
+            "\"{title}\" and {others} other tabs",
+            "\"{title}\" e {others} tabs máis"
+        ),
     }
 }
 ```
@@ -5846,22 +5968,36 @@ fn close_group_asking(&mut self, window: &Window, group: GroupId, now: Instant) 
 
 fn group_close_question(name: &str, tabs: usize, running: usize) -> String {
     let group = if text::width(name) > 0 {
-        format!("the group \"{name}\"")
+        phrase!("the group \"{name}\"", "o grupo \"{name}\"")
     } else {
-        "the group".to_owned()
+        language::pick("the group", "o grupo").to_owned()
     };
     let its = if tabs == 1 {
-        "its tab".to_owned()
+        language::pick("its tab", "a súa tab").to_owned()
     } else {
-        format!("its {tabs} tabs")
+        phrase!("its {tabs} tabs", "as súas {tabs} tabs")
     };
     let commands = match (running, tabs) {
         (0, _) => String::new(),
-        (_, 1) => " A command is running in it.".to_owned(),
-        (1, _) => " A command is running in one of them.".to_owned(),
-        (running, _) => format!(" Commands are running in {running} of them."),
+        (_, 1) => language::pick(
+            " A command is running in it.",
+            " Estase a executar un comando nela.",
+        )
+        .to_owned(),
+        (1, _) => language::pick(
+            " A command is running in one of them.",
+            " Estase a executar un comando nunha delas.",
+        )
+        .to_owned(),
+        (running, _) => phrase!(
+            " Commands are running in {running} of them.",
+            " Estanse a executar comandos en {running} delas."
+        ),
     };
-    format!("Close {group} and {its}?{commands}")
+    phrase!(
+        "Close {group} and {its}?{commands}",
+        "Queres pechar {group} e {its}?{commands}"
+    )
 }
 
 fn close_group(&mut self, window: &Window, group: GroupId, now: Instant) -> bool {
@@ -5904,7 +6040,7 @@ Desde a subfase 6.3. *Close group*, no menú dun grupo, pecha o grupo, as súas 
 5. **A caixa** ([`Window::confirm`](meiga-win.md#windowconfirm)), diante da xanela, co título «meiga» e a pregunta, con *OK* e *Cancel*, e *Cancel* escollido: Intro, ou Esc, non pecha nada. Con *OK*, `close_group` pecha o grupo.
 6. **A resposta** pide sempre un fotograma (`redraw`), e di que se mostrou a caixa (`dialog`), despois da que `App` se pon ao día ([`respond`](#respond-o-que-pide-a-vista)).
 
-**`group_close_question`**: a pregunta antes de pechar un grupo chamado `name`, con `tabs` tabs, en `running` das cales a shell ten unha orde en marcha, como di o comentario: pregunta sempre (decisión 8). En inglés, coma o resto da interface:
+**`group_close_question`**: a pregunta antes de pechar un grupo chamado `name`, con `tabs` tabs, en `running` das cales a shell ten unha orde en marcha, como di o comentario: pregunta sempre (decisión 8). No idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface:
 
 | O grupo | A pregunta |
 |---|---|
@@ -8058,20 +8194,26 @@ impl Target {
         }
     }
 
-    const fn tip(self, maximized: bool, scheme: Scheme) -> Option<&'static str> {
+    fn tip(self, maximized: bool, scheme: Scheme) -> Option<&'static str> {
         match self {
-            Target::New => Some("New tab"),
-            Target::Profiles => Some("Profiles"),
-            Target::Explorer => Some("Explorer"),
+            Target::New => Some(language::pick("New tab", "Nova tab")),
+            Target::Profiles => Some(language::pick("Profiles", "Perfís")),
+            Target::Explorer => Some(language::pick("Explorer", "Explorador")),
             Target::Mode => Some(match scheme {
-                Scheme::Dark => "Light theme",
-                Scheme::Light => "Dark theme",
+                Scheme::Dark => language::pick("Light theme", "Tema claro"),
+                Scheme::Light => language::pick("Dark theme", "Tema escuro"),
             }),
-            Target::Settings => Some("Settings"),
-            Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
-            Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
-            Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
-            Target::Caption(CaptionButton::Close) => Some("Close"),
+            Target::Settings => Some(language::pick("Settings", "Configuración")),
+            Target::Caption(CaptionButton::Minimize) => {
+                Some(language::pick("Minimize", "Minimizar"))
+            }
+            Target::Caption(CaptionButton::Maximize) if maximized => {
+                Some(language::pick("Restore down", "Restaurar"))
+            }
+            Target::Caption(CaptionButton::Maximize) => {
+                Some(language::pick("Maximize", "Maximizar"))
+            }
+            Target::Caption(CaptionButton::Close) => Some(language::pick("Close", "Pechar")),
             Target::Tab(_)
             | Target::Close(_)
             | Target::Label(_)
@@ -8081,7 +8223,7 @@ impl Target {
         }
     }
 
-    const fn has_tip(self) -> bool {
+    fn has_tip(self) -> bool {
         self.tip(false, Scheme::Dark).is_some()
     }
 }
@@ -8189,7 +8331,7 @@ struct Style<'a> {
 ```
 
 - **`Target`**: o que resalta o punteiro. Unha tab, fóra do seu ×; o × dunha tab; o +; desde a 2.5, o ▾ (`Profiles`); desde a 2.8, un botón de desprazamento, co seu lado (`Scroll`, co [`Side`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Left` ou `Right`); ou, desde a 2.9, un botón da xanela (`Caption`, co [`CaptionButton`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) de `meiga-core`, `Minimize`, `Maximize` ou `Close`), só coa barra de título de meiga; ou, desde a 5.2, o botón do explorador (`Explorer`), á esquerda das tabs; ou, desde a 10.1, o da configuración (`Settings`), á esquerda dos da xanela, ou, desde a 10.2, o do tema (`Mode`), á esquerda do da configuración. A barra baleira, á dereita do ▾, que desde a 2.9 é o sitio para arrastrar a xanela, os espazos entre as tabs e a barra e, desde a 2.9, a banda non resaltan nada. `tab` dá a tab onde está: a dunha tab ou a do seu ×, e ningunha no +, no ▾, nun botón de desprazamento, desde a 2.9, nun botón da xanela, nin, desde a 5.2, no botón do explorador, nin, desde a 10.1, no da configuración, nin, desde a 10.2, no do tema. Un botón de desprazamento que non pode desprazar a franxa cara ao seu lado non é ningún `Target`: o punteiro enriba del non resalta nada, e un clic nel non fai nada ([`target_at`](#o-punteiro-moved-left-e-target_at)). Desde a 6.2, tamén a etiqueta dun grupo (`Label`), coas súas marxes, e o contador das tabs que oculta un grupo pregado (`Counter`), co identificador do grupo, como din os seus comentarios; `tab` non dá ningunha tab neles. Desde a 10.4, tamén o bordo da columna das tabs (`Edge`), que non é de ningunha tab e non se resalta: o punteiro di que se pode mover.
-- **`tip`**, desde a subfase 8.3: o que di a descrición emerxente dun `Target`, se ten unha, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8): o que fai o botón, en inglés coma os menús, coma os botóns do Windows Terminal e os da xanela en Windows 11. O + di «New tab»; o ▾, «Profiles»; o do explorador, «Explorer»; e os da xanela, «Minimize», «Maximize» ou, coa xanela maximizada (`maximized`), «Restore down», coma en Windows 11, e «Close». Nin as tabs, nin o seu ×, nin as etiquetas e os contadores dos grupos, nin os botóns de desprazamento teñen ningunha (`None`), coma di o comentario. É `const fn`, e o texto, un `&'static str`: o acorde do atallo engádeo [`tip_content`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending), que fai o texto enteiro. Só ten texto un botón que se pode premer: Desde a 10.2 recibe tamén `scheme`, o esquema do tema da xanela, e o botón do tema di o outro, coma di agora o comentario: «Light theme» no escuro e «Dark theme» no claro. E **`has_tip`** di se un botón ten descrición, diga o que diga: pregúntano `set_hover` e `relayout`, que ata a 10.1 miraban `tip(false)`. Desde a 10.4, o bordo da columna tampouco ten descrición, coma di agora o comentario: dio o punteiro.
+- **`tip`**, desde a subfase 8.3: o que di a descrición emerxente dun `Target`, se ten unha, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 8): o que fai o botón, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)) coma os menús, coma os botóns do Windows Terminal e os da xanela en Windows 11. O + di «New tab»; o ▾, «Profiles»; o do explorador, «Explorer»; e os da xanela, «Minimize», «Maximize» ou, coa xanela maximizada (`maximized`), «Restore down», coma en Windows 11, e «Close». Nin as tabs, nin o seu ×, nin as etiquetas e os contadores dos grupos, nin os botóns de desprazamento teñen ningunha (`None`), coma di o comentario. É `const fn`, e o texto, un `&'static str`: o acorde do atallo engádeo [`tip_content`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending), que fai o texto enteiro. Só ten texto un botón que se pode premer: Desde a 10.2 recibe tamén `scheme`, o esquema do tema da xanela, e o botón do tema di o outro, coma di agora o comentario: «Light theme» no escuro e «Dark theme» no claro. E **`has_tip`** di se un botón ten descrición, diga o que diga: pregúntano `set_hover` e `relayout`, que ata a 10.1 miraban `tip(false)`. Desde a 10.4, o bordo da columna tampouco ten descrición, coma di agora o comentario: dio o punteiro.
 - **`Chords`**, desde a 8.3: os acordes dos atallos que fan o mesmo ca os botóns da barra, coma di o comentario, que mostran as súas descricións emerxentes: o primeiro de cada acción, cos de `config.toml` ([`set_shortcuts`](#o-tema-e-as-descricións-emerxentes-set_ui-set_shortcuts-set_tip_delay-e-set_blending)). `new_tab` é o de *New tab*, Ctrl+Maiús+T; `profiles`, o do menú dos perfís, Ctrl+Maiús+Espazo; `explorer`, o do explorador, Ctrl+Maiús+E; e, desde a 10.1, `settings`, o da configuración, Ctrl+Coma, e, desde a 10.2, `mode`, o de cambiar de tema, Ctrl+Maiús+L; `None` se ningún atallo fai a acción. Os botóns da xanela non teñen ningún: os seus atallos son de Windows. Deriva `Default`, sen ningún, cos que empeza a barra, e `Copy`, porque un `Chord` é pequeno.
 - **`Press`**: un botón do rato que baixou na barra, e actúa se sobe no mesmo sitio. O esquerdo no × dunha tab, o esquerdo no +, desde a 2.5 o esquerdo no ▾, e o do medio nunha tab, tamén no seu ×; desde a 2.4, o dereito nunha tab, tamén no seu ×; desde a 2.8, o esquerdo nun botón de desprazamento (`Scroll`), que, como di o comentario, xa desprazou a franxa ao baixar, e segue desprazándoa mentres segue premido ([`tick`](#desprazar-as-tabs-wheel-tick-e-scroll)); desde a 2.9, o esquerdo nun botón da xanela (`Caption`); desde a 5.2, o esquerdo no botón do explorador (`Explorer`), coma di o comentario; e, desde a 10.1, o esquerdo no botón da configuración (`Settings`), coma di o seu, e, desde a 10.2, no do tema (`Mode`). O esquerdo nunha tab actúa ao baixar ([`down`](#os-botóns-down-up-e-capture_lost)), e ata a 6.3 non quedaba premido; desde a 6.4, queda premido despois (`Tab`, co identificador da tab e un `Drag`), como di o seu comentario: arrastra a tab en canto o punteiro pasa do limiar de Windows ([Arrastrar unha tab](#arrastrar-unha-tab-drag_to-redrag-cancel_drag-put_back-drop_tab-tab_moved-e-drop_index)). Desde a 6.2, tamén o esquerdo na etiqueta dun grupo (`Label`) e no contador dun grupo pregado (`Counter`), como din os seus comentarios: coma os botóns, agardan a que suba. Desde a 6.3, tamén o dereito na etiqueta ou no contador dun grupo (`RightGroup`), co identificador do grupo, como di o seu comentario: o menú do grupo ábrese cando sobe alí ([`up`](#os-botóns-down-up-e-capture_lost)). Desde a 6.5, o esquerdo na etiqueta leva tamén un `Drag` (`Label`, co identificador do grupo e un `Drag`), como di agora o seu comentario: arrastra o grupo en canto o punteiro pasa do limiar de Windows, ou prégao ou desprégao se sobe antes ([Arrastrar un grupo](#arrastrar-un-grupo-drag_group_to-end_group_drag-take_new_row-keeps_widths-drop_group-e-group_drop_index)). Desde a 10.4, o esquerdo no bordo da columna (`Edge`), cun `Pull`: móveo mentres segue abaixo, ou xa non fai nada ata que sobe, sen `Pull`, despois de Esc, coma di o seu comentario ([O bordo da columna](#o-bordo-da-columna-pull_edge-set_width-e-pull)).
 - **`Pull`**, desde a 10.4: como move o esquerdo o bordo da columna, coma di o seu comentario ([ADR 0069](../adr/0069-as-tabs-en-vertical.md), decisión 4). `grab`, os píxeles que hai do punteiro ao bordo, á súa dereita, que non cambian mentres o arrastra: o bordo non salta ao baixar o botón. E `before`, o ancho de antes tal como o di a configuración, a escala 100 %, que lle devolve Esc.
@@ -13000,7 +13142,7 @@ fn draw_aside(
 - **A fonte** é a da barra, de 9 puntos, coas celas, coma nos títulos: un texto do menú é unha fila de celas. O *layout* mediu o ancho do menú coa súa cela, así que os textos caben nel, salvo nunha xanela máis estreita ca o menú, onde se cortan con «…» (decisión 1). Se a escala cambia, a barra fai outra fonte, pero o menú xa se pechou ([`dpi_changed`](#o-tamaño-e-a-escala-resized-e-dpi_changed)).
 - **A negra**, desde a 2.5: o estilo é `FontStyle { bold, italic: false }`, e ata a 2.4 era sempre `FontStyle::REGULAR`. A fonte crea a variante negra a primeira vez que debuxa un texto en negra, coas mesmas celas ca a normal ([`FontStyle` e `Face`](meiga-render.md#fontstyle-e-face)), e garda os seus glifos na mesma caché: o menú non mide outra vez, e a negra non o fai máis ancho. Se a variante non se pode crear, o texto vai coa normal.
 
-**`draw_chord`**, desde a 8.3: escribe o acorde `chord` á dereita do sitio `room`, coas cores `(ink, background)`, se cabe enteiro alí, como di o comentario: un acorde cortado pola esquerda diría outro. O texto é o que escribe `Chord` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), coma o Windows Terminal nos seus menús: en inglés, coma os textos dos menús, coas teclas modificadoras na orde Ctrl, Shift e Alt e despois a tecla, unidas con `+`, coma `Ctrl+Shift+D`. Enche `cells` con todas as súas celas (`text::fit`, con tantas columnas coma o acorde), e dállas a `draw_aside`.
+**`draw_chord`**, desde a 8.3: escribe o acorde `chord` á dereita do sitio `room`, coas cores `(ink, background)`, se cabe enteiro alí, como di o comentario: un acorde cortado pola esquerda diría outro. O texto é o que escribe `Chord` ([`shortcut.rs`](meiga-core.md#cratesmeiga-coresrcshortcutrs)), coma o Windows Terminal nos seus menús: no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma os textos dos menús, coas teclas modificadoras na orde Ctrl, Shift e Alt e despois a tecla, unidas con `+`, coma `Ctrl+Shift+D`. Enche `cells` con todas as súas celas (`text::fit`, con tantas columnas coma o acorde), e dállas a `draw_aside`.
 
 **`draw_aside`**, desde a 11.1, que ata o M11 era parte de `draw_chord`: escribe `cells` á dereita de `room`, no medio do seu alto, coma o texto do elemento, nun lenzo recortado ao sitio. Se non caben, ou se a zona non toca o sitio, nada. O detalle dun favorito xa vén cortado ás columnas que hai.
 
@@ -13335,6 +13477,8 @@ As probas:
 
 ## `crates/meiga/src/explorer.rs`
 
+`retranslate` pon no idioma novo os textos que o panel garda, a cabeceira e a conta, e quita a nota que tiña ([ADR 0072](../adr/0072-o-idioma.md)). Chámao `Tabs` cando cambia a configuración; os outros textos escríbense en cada fotograma.
+
 Desde a subfase 5.2. O **panel do explorador**, tal como o ve e o usa o usuario ([ADR 0038](../adr/0038-o-panel-do-explorador.md), [Arquitectura › O explorador](../arquitectura.md#o-explorador), [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)): as entradas dun cartafol, por riba da esquerda do terminal, debaixo da ruta do cartafol; desde a 5.3, o filtro das súas entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), que desde a 5.4 busca tamén debaixo do cartafol ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas)); as teclas e o rato que as percorren; e os fíos que len os cartafoles e, desde a 5.4, buscan debaixo deles, como di o comentario do módulo. Onde vai cada parte decídeo `meiga-core`, sen Windows ([`ui::explorer`](meiga-core.md#cratesmeiga-coresrcuiexplorerrs)); que entradas mostra e a onde vai, o modelo do explorador, tamén de `meiga-core`, da 5.1 ([`explorer`](meiga-core.md#cratesmeiga-coresrcexplorermodrs)); e, desde a 5.3, como casa un nome co filtro, a busca de `meiga-core` ([`search`](meiga-core.md#cratesmeiga-coresrcsearchmodrs)); a lectura dos cartafoles, cada un no seu fío, é de `meiga-win`, tamén da 5.1 ([`folders`](meiga-win.md#cratesmeiga-winsrcfoldersrs)), e, desde a 5.4, tamén a busca debaixo dun cartafol, nun fío no modo de fondo de Windows ([`walk`](meiga-win.md#cratesmeiga-winsrcwalkrs)). Con este módulo, o modelo e a lectura chegan a `meiga.exe`, que medra de 1 014 272 bytes a 1 115 136; e, na 5.3, co filtro e a busca, a 1 138 688; e, na 5.4, coa busca debaixo do cartafol, a 1 167 360; e, na 5.5, coas accións, a 1 188 864; e, na 5.6, coas rutas de WSL, a 1 205 248. Fai o plan da 5.2: ir por calquera cartafol sen escribir; o da 5.3: atopar unha entrada entre centos escribindo unhas letras; o da 5.4: atopar tamén o que hai debaixo do cartafol, mesturado co del, mentres se escribe; e o da 5.5: levar a shell ao cartafol que se atopou, ou a súa ruta ao *prompt*, cunha tecla ([ADR 0041](../adr/0041-as-accions-do-explorador.md)); e o da 5.6: o mesmo en Ubuntu e nas outras distribucións de WSL, polas súas rutas ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)). Desde a 8.3, o panel ten as cores do tema: as superficies dos menús, os cartafoles no amarelo da paleta e as letras que casan co filtro no acento ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)). Desde a 11.1, ábrese un terminal en calquera cartafol cun clic, e os cartafoles favoritos do usuario están sempre á vista, enriba da ruta ([ADR 0070](../adr/0070-as-favoritas-do-explorador.md), [Arquitectura › As favoritas do explorador](../arquitectura.md#as-favoritas-do-explorador)).
 
 - **Mentres está aberto, recibe as teclas que baixan e todo o rato**, coma o menú ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md)). ↑ e ↓ moven a selección, RePáx e AvPáx unha páxina, e Inicio e Fin, á primeira e á última entrada; → entra no cartafol seleccionado, e, ata a 5.5, Intro tamén; ←, Alt+↑ e, sen filtro, Retroceso soben ao cartafol onde estaba, ou desde unha raíz a This PC, que lista as unidades e, desde a 5.6, despois delas, as distribucións de WSL, coma `\\wsl.localhost\Ubuntu\`, coa da raíz de onde vén seleccionada, coma di desde `589b647` o comentario do módulo, e, desde `d9cdb77`, só se o cartafol do sistema ten `wsl.exe`, coma os perfís ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 9); Ctrl+H mostra ou agocha as ocultas, desde a 5.6 tamén as que empezan por punto nos cartafoles de WSL (ADR 0042, decisión 11), ata que meiga remata; F5 le outra vez o cartafol; e Esc péchao, ou, desde a 5.3, borra antes o filtro. Ata a 5.5, Intro nun arquivo do cartafol non facía nada (decisión 3), coma dicía desde a 5.4 o comentario do módulo; e as letras, ata a 5.3, tampouco. Un clic selecciona unha entrada, e un dobre clic nun cartafol entra nel, e, desde a 5.5, nun arquivo fai o que fai Intro; un clic nunha parte da ruta vai ao seu cartafol, e, desde a 5.3, un en This PC, á esquerda da ruta, vai alí, seleccionando a unidade onde estaba (ADR 0039, decisión 9); e a roda despraza as entradas, coma a barra de desprazamento á súa dereita, a do terminal (decisión 4). Un botón que baixa fóra del péchao, e non fai nada máis; pero non un que baixa no marco da xanela, onde atende Windows o rato, que arrastra a xanela ou cambia o seu tamaño, coma di desde `5e139f6` o comentario do módulo (decisión 8).
@@ -13366,10 +13510,21 @@ const READING: Duration = Duration::from_millis(300);
 const FINISH: Duration = Duration::from_secs(1);
 
 /// What the panel says instead of the entries.
-const READING_TEXT: &str = "Reading…";
-const EMPTY_TEXT: &str = "This folder is empty.";
-const NO_MATCHES_TEXT: &str = "No matching entries.";
-const SEARCHING_TEXT: &str = "Searching…";
+fn reading_text() -> &'static str {
+    language::pick("Reading…", "Lendo…")
+}
+
+fn empty_text() -> &'static str {
+    language::pick("This folder is empty.", "Este cartafol está baleiro.")
+}
+
+fn no_matches_text() -> &'static str {
+    language::pick("No matching entries.", "Ningunha entrada coincide.")
+}
+
+fn searching_text() -> &'static str {
+    language::pick("Searching…", "Buscando…")
+}
 
 /// How many cells go between the name of an entry found below the folder, or
 /// of a favourite, and its own folder.
@@ -13418,7 +13573,7 @@ const VK_F5: u16 = 0x74;
 
 - **As cores apagadas**, desde a 10.2, fainas [`Ui::dim`](meiga-core.md#o-texto-tenue-e-as-cores-dos-grupos-dim-e-group), de `meiga-core`: 112 de 255 do camiño cara ao fondo, un 44 %, e, nun tema claro, menos, un 33 %, para que o texto siga contrastando 4,5:1 co fondo ([ADR 0067](../adr/0067-o-tema-claro-e-o-modo.md), decisión 4). Ata a 10.1, facíanas eiquí `dim_text` e `dim_match`, cunha constante, `DIM`, para os temas escuros, e a páxina de configuración usaba a primeira; e, ata a 8.2, `DIM` e `DIM_MATCH` eran as cores xa apagadas. É `const fn`, coma `Rgb::mix`: as probas fan con ela as súas constantes, que se calculan ao compilar.
 
-- **Os textos** que o panel di no sitio das entradas, en inglés, coma o resto da interface (decisión 10): «Reading…» e «This folder is empty.»; e, desde a 5.3, «No matching entries.», cando ningunha entrada casa co filtro (ADR 0039, decisión 6). E, desde a 5.4, «Searching…», no seu lugar mentres a busca debaixo do cartafol segue (ADR 0040, decisión 11).
+- **Os textos** que o panel di no sitio das entradas, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface (decisión 10): «Reading…» e «This folder is empty.»; e, desde a 5.3, «No matching entries.», cando ningunha entrada casa co filtro (ADR 0039, decisión 6). E, desde a 5.4, «Searching…», no seu lugar mentres a busca debaixo do cartafol segue (ADR 0040, decisión 11).
 - **`FOLDER_GAP`**, desde a 5.4: as celas entre o nome dunha entrada atopada debaixo do cartafol e o seu cartafol, coma di o comentario: dúas (ADR 0040, decisión 8). Desde a 11.1, tamén entre o nome dunha favorita e o seu.
 - **As teclas**: os códigos de tecla virtual das teclas do panel, coma di o comentario, definidos eiquí, coma en `view.rs` e en `rename.rs`. Desde a 5.3, tamén Alt (`VK_MENU`), que escribe ao subir o carácter do seu código, Insert e V, que pegan con Maiús e con Ctrl. Desde a 11.1, tamén D, que preme a estrela con Ctrl.
 
@@ -13760,6 +13915,8 @@ pub struct ExplorerView {
     marked: Vec<bool>,
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
+    /// The language of the texts that it keeps.
+    language: Language,
 }
 ```
 
@@ -13853,6 +14010,24 @@ pub fn new(reader: Box<dyn Reader>) -> Self {
         positions: Vec::new(),
         marked: Vec::new(),
         ui: theme::DEFAULT.ui,
+        language: language::current(),
+    }
+}
+
+/// The texts of the panel, if it is open, are in the language of now: it
+/// keeps some of them, and is drawn again, without the note that it had
+/// in the other one (ADR 0072).
+pub fn retranslate(&mut self) {
+    let now = language::current();
+    if mem::replace(&mut self.language, now) != now
+        && let Some(open) = &mut self.open
+    {
+        open.note = None;
+        let panel = open.layout.panel();
+        self.tip.dismiss();
+        self.update_header();
+        self.relayout();
+        self.damage(panel);
     }
 }
 
@@ -14669,20 +14844,20 @@ fn draw_panel(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
         draw_note(canvas, font, layout, note, cells, ui);
     }
     let message = if *waiting {
-        Some(READING_TEXT)
+        Some(reading_text())
     } else if *fresh {
         // Nothing yet of the folder where it opened.
         return open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
     } else if let Some(failure) = explorer.failure() {
         Some(failure)
     } else if explorer.listing().is_some() && explorer.total() == 0 {
-        Some(EMPTY_TEXT)
+        Some(empty_text())
     } else if explorer.listing().is_some() && explorer.is_empty() {
         // Until the search below the folder ends, something may match.
         if explorer.progress() == Some(Progress::Searching) {
-            Some(SEARCHING_TEXT)
+            Some(searching_text())
         } else {
-            Some(NO_MATCHES_TEXT)
+            Some(no_matches_text())
         }
     } else {
         None
@@ -15588,7 +15763,10 @@ fn tip_of(&self, part: Part) -> Option<(String, tooltip::Layout)> {
     let layout = &self.open.as_ref()?.layout;
     let (area, folder) = (self.area_of(part)?, self.folder_of(part)?);
     let (at, text) = match part {
-        Part::Favorite(_) => (layout.name(area, true), format!("New tab in {folder}")),
+        Part::Favorite(_) => (
+            layout.name(area, true),
+            phrase!("New tab in {folder}", "Nova tab en {folder}"),
+        ),
         _ => {
             let text = tools::tip(part, self.favorites.has(&folder))?;
             let at = match part {
@@ -15718,7 +15896,7 @@ fn relayout(&mut self) {
         .explorer
         .filtered()
         .map_or_else(String::new, |(matching, total)| {
-            format!("{matching} of {total}{more}")
+            phrase!("{matching} of {total}{more}", "{matching} de {total}{more}")
         });
     if count != open.count {
         open.count = count;
@@ -16017,17 +16195,42 @@ pub enum Cannot {
 }
 
 impl Cannot {
-    pub const fn text(self) -> &'static str {
+    pub fn text(self) -> &'static str {
         match self {
-            Self::ThisPc => "This PC is not a folder.",
-            Self::Name => "meiga cannot write this name.",
-            Self::Ended => "The program of this tab ended.",
-            Self::Shell => "meiga does not know the prompt of this shell.",
-            Self::Running => "A command is running.",
-            Self::NotReady => "The shell is not at its prompt yet.",
-            Self::FullScreen => "A full-screen program is running.",
-            Self::Path => "This shell has no path for it.",
-            Self::NotCleared => "The shell did not cancel its command line.",
+            Self::ThisPc => {
+                language::pick("This PC is not a folder.", "Este PC non é un cartafol.")
+            }
+            Self::Name => language::pick(
+                "meiga cannot write this name.",
+                "meiga non pode escribir este nome.",
+            ),
+            Self::Ended => language::pick(
+                "The program of this tab ended.",
+                "O programa desta tab acabou.",
+            ),
+            Self::Shell => language::pick(
+                "meiga does not know the prompt of this shell.",
+                "meiga non coñece o prompt deste shell.",
+            ),
+            Self::Running => {
+                language::pick("A command is running.", "Estase a executar un comando.")
+            }
+            Self::NotReady => language::pick(
+                "The shell is not at its prompt yet.",
+                "O shell aínda non está no seu prompt.",
+            ),
+            Self::FullScreen => language::pick(
+                "A full-screen program is running.",
+                "Estase a executar un programa a pantalla completa.",
+            ),
+            Self::Path => language::pick(
+                "This shell has no path for it.",
+                "Este shell non ten unha ruta para el.",
+            ),
+            Self::NotCleared => language::pick(
+                "The shell did not cancel its command line.",
+                "O shell non cancelou a súa liña de ordes.",
+            ),
         }
     }
 }
@@ -16092,7 +16295,7 @@ fn draw_note(
 
 Desde a subfase 5.5. **A nota** ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6): cando o panel non pode facer o que pediu o usuario, dío ao seu pé, nunha liña ou en varias, e segue aberto; a nota vaise coa tecla ou co clic seguintes, que fan tamén o seu, coma di o comentario do módulo. Onde vai, debaixo das filas, cunha liña enriba, dío a disposición do panel, e as filas rematan antes ([Código › meiga-core › A nota](meiga-core.md#a-nota-note_lines-note_line-note-note_columns-e-note_text)).
 
-- **`Cannot`**: por que o panel non pode facer o que pediu o usuario, que di a súa nota ata a tecla ou o clic seguintes, coma di o comentario. Os porqués da decisión 6, coma din os comentarios das variantes, e os seus textos (`text`), en inglés, coma o resto da interface:
+- **`Cannot`**: por que o panel non pode facer o que pediu o usuario, que di a súa nota ata a tecla ou o clic seguintes, coma di o comentario. Os porqués da decisión 6, coma din os comentarios das variantes, e os seus textos (`text`), no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface:
 
   | Variante | Cando | O que di a nota |
   |---|---|---|
@@ -16352,6 +16555,7 @@ Desde a subfase 11.1. Os **botóns do explorador** ([ADR 0070](../adr/0070-as-fa
 
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect};
+use meiga_core::language;
 use meiga_core::theme::Ui;
 use meiga_core::ui::explorer::{Part, Tool};
 use meiga_core::ui::tabbar::Side;
@@ -16541,26 +16745,45 @@ Unha estrela non sae ben con rectángulos: a 14 píxeles, as súas liñas inclin
 /// What the tooltip of `part`, a button of the panel, says: what it does with
 /// its folder, which is a favourite if `starred`, and the keys that do the
 /// same, with the folder that is selected or with the one of the panel.
-pub(super) const fn tip(part: Part, starred: bool) -> Option<&'static str> {
+pub(super) fn tip(part: Part, starred: bool) -> Option<&'static str> {
     Some(match part {
-        Part::HeaderTool(Tool::Open) => "New tab here (Ctrl+Shift+Enter)",
-        Part::HeaderTool(Tool::Star) if starred => "Remove from favourites (Ctrl+Shift+D)",
-        Part::HeaderTool(Tool::Star) => "Add to favourites (Ctrl+Shift+D)",
-        Part::EntryTool(_, Tool::Open) => "New tab here (Ctrl+Enter)",
+        Part::HeaderTool(Tool::Open) => language::pick(
+            "New tab here (Ctrl+Shift+Enter)",
+            "Nova tab eiquí (Ctrl+Maiús+Intro)",
+        ),
+        Part::HeaderTool(Tool::Star) if starred => language::pick(
+            "Remove from favourites (Ctrl+Shift+D)",
+            "Quitar dos favoritos (Ctrl+Maiús+D)",
+        ),
+        Part::HeaderTool(Tool::Star) => language::pick(
+            "Add to favourites (Ctrl+Shift+D)",
+            "Engadir aos favoritos (Ctrl+Maiús+D)",
+        ),
+        Part::EntryTool(_, Tool::Open) => {
+            language::pick("New tab here (Ctrl+Enter)", "Nova tab eiquí (Ctrl+Intro)")
+        }
         Part::EntryTool(_, Tool::Star) | Part::FavoriteTool(_, Tool::Star) => {
             if starred {
-                "Remove from favourites (Ctrl+D)"
+                language::pick(
+                    "Remove from favourites (Ctrl+D)",
+                    "Quitar dos favoritos (Ctrl+D)",
+                )
             } else {
-                "Add to favourites (Ctrl+D)"
+                language::pick(
+                    "Add to favourites (Ctrl+D)",
+                    "Engadir aos favoritos (Ctrl+D)",
+                )
             }
         }
-        Part::FavoriteTool(_, Tool::Enter) => "Show it here (Right)",
+        Part::FavoriteTool(_, Tool::Enter) => {
+            language::pick("Show it here (Right)", "Mostralo eiquí (Dereita)")
+        }
         _ => return None,
     })
 }
 ```
 
-O texto da descrición do botón `part`, en inglés, coma o resto da interface: o que fai, e as teclas que fan o mesmo. Nas filas valen para o cartafol seleccionado, e na cabeceira, con Maiús, para o que mostra o panel. A estrela di se engade ou se quita. O resto do panel non ten ningunha; a dunha favorita faina [`tip_of`](#as-descricións-do-panel-update_tip-e-tip_of), porque leva a súa ruta. É `const fn`: os textos son estáticos, e a proba e `hover` só queren saber se hai algún.
+O texto da descrición do botón `part`, no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto da interface: o que fai, e as teclas que fan o mesmo. Nas filas valen para o cartafol seleccionado, e na cabeceira, con Maiús, para o que mostra o panel. A estrela di se engade ou se quita. O resto do panel non ten ningunha; a dunha favorita faina [`tip_of`](#as-descricións-do-panel-update_tip-e-tip_of), porque leva a súa ruta. É `const fn`: os textos son estáticos, e a proba e `hover` só queren saber se hai algún.
 
 **Probas.** Tres, que debuxan un botón só nun lenzo e lévano a letras (`picture`): `#` para a súa tinta, `.` para o fondo, e `+` para unha mestura.
 
@@ -18283,7 +18506,13 @@ fn change_keys(&mut self, change: Change) -> Option<Asked> {
     let taken: Vec<String> = change
         .taken
         .iter()
-        .map(|(chord, action)| format!("{chord} was for \u{201c}{}\u{201d}.", action.title()))
+        .map(|(chord, action)| {
+            phrase!(
+                "{chord} was for \u{201c}{}\u{201d}.",
+                "{chord} era para \u{201c}{}\u{201d}.",
+                action.title()
+            )
+        })
         .collect();
     self.say(taken.join(" "));
     (!change.edits.is_empty()).then_some(Asked::Change(change.edits))
@@ -18698,14 +18927,14 @@ fn draw_column(canvas: &mut Canvas<'_>, pen: &mut Pen<'_>, open: &Open, section:
         return;
     }
     let title = Ink::new(ui.text, ui.surface).bold(true);
-    pen.write(canvas, layout.title(), TITLE, title);
+    pen.write(canvas, layout.title(), page::title(), title);
     let sections = Section::ALL
         .map(|section| {
             let room = layout.section(section);
             (Part::Section(section), room, section.title())
         })
         .into_iter()
-        .chain([(Part::File, layout.file(), FILE)]);
+        .chain([(Part::File, layout.file(), page::file())]);
     for (part, room, text) in sections {
         let shows = part == Part::Section(section);
         let behind = match open.look(part) {
@@ -18947,7 +19176,7 @@ fn draw_keys(
             };
             draw_box(canvas, room, border, ui.surface, ui.surface);
             let ink = Ink::new(ui.text, ui.surface);
-            pen.write_centred(canvas, room, PRESS, ink);
+            pen.write_centred(canvas, room, page::press(), ink);
             continue;
         }
         match item {
@@ -18974,7 +19203,7 @@ fn draw_keys(
                 let behind = look(item).background(ui.surface, ui);
                 canvas.fill_rounded(room, radius, behind, ui.surface);
                 let ink = Ink::new(color(item), behind);
-                pen.write_centred(canvas, room, RESET, ink);
+                pen.write_centred(canvas, room, page::reset(), ink);
             }
             _ => {}
         }
@@ -19275,6 +19504,8 @@ use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use meiga_core::config::{MAX_SIZE, Problem};
+use meiga_core::language;
+use meiga_core::phrase;
 use meiga_core::saved::{self, Clock, Session, Unreadable};
 use meiga_win::lock::Lock;
 use meiga_win::time::LocalTime;
@@ -19390,8 +19621,11 @@ impl Trouble {
 
     pub fn text(&self, path: &Path, starting: bool) -> String {
         let path = path.display();
-        let left = "left it as it is: it did not restore the session, and saves nothing of this \
-                    window in it.";
+        let left = language::pick(
+            "left it as it is: it did not restore the session, and saves nothing of this \
+                    window in it.",
+            "deixouno como está: non restaurou a sesión, e non garda nel nada desta xanela.",
+        );
         match self {
             Self::Broken { problem, copy } => {
                 let copy = copy
@@ -19399,26 +19633,35 @@ impl Trouble {
                     .unwrap_or(copy.as_os_str())
                     .to_string_lossy();
                 let then = if starting {
-                    "opened a new session"
+                    language::pick("opened a new session", "abriu unha sesión nova")
                 } else {
-                    "saves the session of this window in it"
+                    language::pick(
+                        "saves the session of this window in it",
+                        "garda nel a sesión desta xanela",
+                    )
                 };
-                format!(
+                phrase!(
                     "There is an error in {path}:\n\n{problem}\n\nmeiga kept the file as {copy}, \
-                     next to it, and {then}."
+                     next to it, and {then}.",
+                    "Hai un erro en {path}:\n\n{problem}\n\nmeiga gardou o ficheiro como {copy}, ao seu lado, e {then}."
                 )
             }
-            Self::Kept { problem, error } => format!(
+            Self::Kept { problem, error } => phrase!(
                 "There is an error in {path}:\n\n{problem}\n\nmeiga could not keep a copy of \
-                 the file ({error}), so it {left}"
+                 the file ({error}), so it {left}",
+                "Hai un erro en {path}:\n\n{problem}\n\nmeiga non puido gardar unha copia do ficheiro ({error}), así que {left}"
             ),
-            Self::Newer(version) => format!(
+            Self::Newer(version) => phrase!(
                 "{path} is of version {version}, of a newer meiga: this one reads up to version \
                  {}.\n\nmeiga {left}",
+                "{path} é da versión {version}, dun meiga máis novo: este le ata a versión {}.\n\nmeiga {left}",
                 saved::VERSION
             ),
             Self::Unreadable(error) => {
-                format!("meiga could not read {path}: {error}\n\nIt {left}")
+                phrase!(
+                    "meiga could not read {path}: {error}\n\nIt {left}",
+                    "meiga non puido ler {path}: {error}\n\nmeiga {left}"
+                )
             }
         }
     }
@@ -19435,7 +19678,7 @@ Desde a subfase 7.3 ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decis
 | `Unreadable(error)` | meiga non o pode abrir nin ler, polo erro `error`, coma un cartafol no seu sitio, que Windows non deixa abrir coma arquivo (acceso denegado). | Queda coma está. | Non. |
 
 - **`saves`**: se a xanela garda a súa sesión no arquivo, coma di o seu comentario: só despois de que un arquivo estragado foi á súa copia. `matches!` mira só o caso. Con calquera outro, [`Start::load`](#start-o-que-le-o-terminal-antes-da-xanela) solta o arquivo, desde a 8.4 a través de [`open`](#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a), coma `Tabs::take_session`, e a xanela non garda nada nel: nin un dun meiga máis novo, que segue alí ao voltar a el (decisión 3), nin un que pode estar ben, pero que meiga non puido ler nin renomear (decisión 8).
-- **`text`**: o texto da caixa, coa ruta enteira do arquivo, `path`, coma o dos problemas da configuración, que vai antes del, coma di o seu comentario ([`Report::text`](#report-e-text)). En inglés, coma o resto de meiga. `display` mostra a ruta; e `left` é o final dos tres casos nos que o arquivo queda coma está. Desde `bae34b1`, recibe tamén `starting`, se meiga arranca, coma di agora o comentario: o final dun arquivo que foi á súa copia, `then`, di que a xanela abriu unha sesión nova, ao arrancar, ou que garda no arquivo a que ten, cando `session` se acendeu mentres meiga corría ([`take_session`](#reler-a-configuración-reload-take_appearance-e-take_session)). Os outros tres casos dan o mesmo texto. A barra invertida ao final dunha liña dun texto de Rust segue na seguinte, sen os espazos do principio.
+- **`text`**: o texto da caixa, coa ruta enteira do arquivo, `path`, coma o dos problemas da configuración, que vai antes del, coma di o seu comentario ([`Report::text`](#report-e-text)). No idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma o resto de meiga. `display` mostra a ruta; e `left` é o final dos tres casos nos que o arquivo queda coma está. Desde `bae34b1`, recibe tamén `starting`, se meiga arranca, coma di agora o comentario: o final dun arquivo que foi á súa copia, `then`, di que a xanela abriu unha sesión nova, ao arrancar, ou que garda no arquivo a que ten, cando `session` se acendeu mentres meiga corría ([`take_session`](#reler-a-configuración-reload-take_appearance-e-take_session)). Os outros tres casos dan o mesmo texto. A barra invertida ao final dunha liña dun texto de Rust segue na seguinte, sen os espazos do principio.
 
 | Caso | O texto |
 |---|---|
@@ -20655,18 +20898,30 @@ fn failure(launch: &Launch, error: &Error) -> String {
 fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> String {
     let command = &launch.command;
     match launch.preferred.as_ref().or(launch.folder.as_ref()) {
-        Some(folder) if code == Some(ERROR_DIRECTORY) => format!(
+        Some(folder) if code == Some(ERROR_DIRECTORY) => phrase!(
             "[could not start `{command}` in `{folder}`: {error}]\r\n\
-             Could not access starting directory \"{folder}\""
+             Could not access starting directory \"{folder}\"",
+            "[non se puido arrancar `{command}` en `{folder}`: {error}]\r\nNon se puido acceder ao cartafol inicial \"{folder}\""
         ),
-        Some(folder) => format!("[could not start `{command}` in `{folder}`: {error}]"),
-        None => format!("[could not start `{command}`: {error}]"),
+        Some(folder) => phrase!(
+            "[could not start `{command}` in `{folder}`: {error}]",
+            "[non se puido arrancar `{command}` en `{folder}`: {error}]"
+        ),
+        None => phrase!(
+            "[could not start `{command}`: {error}]",
+            "[non se puido arrancar `{command}`: {error}]"
+        ),
     }
 }
 
 /// What the user can do when the program of a tab ended and its tab stays,
 /// or could not start, as Windows Terminal says it.
-const HINT: &str = "You can now close this tab with Ctrl+D, or press Enter to restart.";
+fn hint() -> &'static str {
+    language::pick(
+        "You can now close this tab with Ctrl+D, or press Enter to restart.",
+        "Agora podes pechar esta tab con Ctrl+D, ou premer Intro para reiniciala.",
+    )
+}
 ```
 
 Lanza o que di `launch` nunha sesión do tamaño da grella, coas variábeis de `environment`, un bloque do contorno, e, desde a 4.3, co `PROMPT` de `launch`, se o ten, como di agora o seu comentario. A súa saída vai ao terminal de `shared`, e o fío lector esperta a xanela con `waker` e, desde a subfase 2.2, co identificador da tab da sesión, `tab`. Desde a 2.5, devolve só a sesión ou o erro. Na 2.3 e na 2.4, recibía `command`, a liña de comandos de meiga ou `None`, e devolvía tamén a liña de comandos que lanzara, ou a última que probara, nun par coa sesión ou o erro.
@@ -20682,7 +20937,7 @@ Desde o mantemento M3, volta en canto empeza a sesión, sen agardar polo program
 - **O dono da xanela da consola**, desde a 8.5 ([ADR 0056](../adr/0056-as-ligazons-da-saida-e-os-dialogos.md), decisión 8): o `Command` leva tamén a xanela que esperta `waker` ([`window`](#a-quen-esperta-o-fío-lector-wake)), e o escritor da sesión, co ConPTY empaquetado, fai dela a dona da xanela da consola do programa, a que lle dá `GetConsoleWindow()`, despois de crear a pseudoconsola e antes de arrancar o programa, coma o Windows Terminal (`ConptyReparentPseudoConsole`, [Código › meiga-win › `conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs)): os diálogos que os programas de consola abren sobre esa xanela, coma os de abrir un arquivo, van diante de meiga. Co ConPTY de Windows, que non ten esa función, ou se falla, a xanela da consola queda sen dono, coma ata a 8.4. Unha vez abonda: as tabs aínda non cambian de xanela. Nas probas, sen dono. Co dono, a entrada do fío da xanela queda ligada coa dos fíos das consolas, e Windows volta calcular o estado das teclas cando unha consola arranca ou remata: as comprobacións que poñen ese estado a man agardan por iso (decisión 12).
 - **Un `Reader`**, que `spawn` move ao fío lector. `Arc::clone` só suma un ao contador de referencias: o `Reader` e a tab apuntan ao mesmo `Shared`. Copiar o `Waker` tampouco custa nada, nin o identificador da tab, que é `Copy`. Desde o M3, o `Reader` leva tamén unha copia do `Launch` (`launch.clone()`), para dicir que programa non arrancou, e en que cartafol ([`failed`](#o-fío-lector-reader)): os seus textos cópianse unha vez por sesión. Ata a 2.4, `reader` era unha *closure* que creaba un novo para cada intento, porque `spawn` quédase co `Output` que recibe e podía haber dous.
 - **O identificador da tab**, desde a subfase 2.2: a xanela ten unha sesión por tab, e cada aviso ten que dicir de cal vén ([ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md), decisión 2). Chega ao lanzar a sesión, antes de que a tab estea no modelo: por iso as tabs créanse con `try_new_with` e `try_open_with` e, desde a 6.1, as copias e as do explorador con `try_open_after_with`, que dan o identificador antes de crear o contido ([`Tabs::new`](#tabs-e-new)).
-- **O erro** é un texto para o terminal, non un erro de meiga: a tab e a xanela quedan abertas ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Di que programa, coa súa liña de comandos, a do perfil, desde a 4.2 sen os argumentos da integración; desde a 2.5, en que cartafol, se non é o de meiga; e por que, entre corchetes coma a liña do final: ``[could not start `no-such-program`: CreateProcessW failed: …]``, ou ``[could not start `cmd.exe` in `C:\no such folder`: CreateProcessW failed: …]``, cun cartafol que non existe. Como todos os textos do programa, vai en inglés. Desde a 2.7, debaixo vai o mesmo aviso ca debaixo da liña do fin (`HINT`): Intro téntao outra vez, e Ctrl+D pecha a tab ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisión 4). O Windows Terminal non o mostra neste caso, aínda que Intro e Ctrl+D fan alí o mesmo. Ata a 2.10, todos os erros chegaban no momento, e [`Tab::run`](#tab), ata a 2.6 `Tab::start`, dáballos ao terminal coma se os escribise o programa. Desde o mantemento M3, chegan por dous camiños ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 4):
+- **O erro** é un texto para o terminal, non un erro de meiga: a tab e a xanela quedan abertas ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Di que programa, coa súa liña de comandos, a do perfil, desde a 4.2 sen os argumentos da integración; desde a 2.5, en que cartafol, se non é o de meiga; e por que, entre corchetes coma a liña do final: ``[could not start `no-such-program`: CreateProcessW failed: …]``, ou ``[could not start `cmd.exe` in `C:\no such folder`: CreateProcessW failed: …]``, cun cartafol que non existe. Como todos os textos do programa, vai no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)). Desde a 2.7, debaixo vai o mesmo aviso ca debaixo da liña do fin (`HINT`): Intro téntao outra vez, e Ctrl+D pecha a tab ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisión 4). O Windows Terminal non o mostra neste caso, aínda que Intro e Ctrl+D fan alí o mesmo. Ata a 2.10, todos os erros chegaban no momento, e [`Tab::run`](#tab), ata a 2.6 `Tab::start`, dáballos ao terminal coma se os escribise o programa. Desde o mantemento M3, chegan por dous camiños ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 4):
   - **No momento**, se a sesión mesma non pode empezar: `spawn` devolve o erro, e `start` devólvello, xa coma texto, a `Tab::run`, que o mostra con [`not_started`](#os-programas-que-non-arrancan-fail-not_started-e-tell). Pasa cun tamaño que non vale, cun carácter nulo na liña de comandos ou no cartafol, desde a 4.5 tamén no preferido, cun bloque das variábeis mal rematado, ou se Windows non dá os eventos, o *job*, as tubaxes ou os fíos.
   - **Despois**, se non se pode crear a pseudoconsola ou o programa, coma cun programa ou un cartafol que non existen: o escritor apúntao, e o fío lector dío con [`failed`](#o-fío-lector-reader), co mesmo texto.
 - **`failure`**, desde o M3: o texto dun erro de `meiga-win`, para `start` e para o fío lector. Dálle a `start_error` o código de Windows do erro, se o ten: `os_error` dá o `io::Error` de Windows que leva o erro, e `raw_os_error`, o seu número; `and_then` encadea os dous `Option`.
@@ -20786,16 +21041,20 @@ impl<W: Wake> Output for Reader<W> {
 ```rust
 fn exit_line(exit_code: Option<u32>) -> String {
     match exit_code {
-        Some(code) => format!("[process exited with code {code} (0x{code:08x})]"),
-        None => "[process exited]".to_owned(),
+        Some(code) => phrase!(
+            "[process exited with code {code} (0x{code:08x})]",
+            "[o proceso acabou co código {code} (0x{code:08x})]"
+        ),
+        None => language::pick("[process exited]", "[o proceso acabou]").to_owned(),
     }
 }
 
 fn ending(line: &str, new_line: bool) -> String {
     const READABLE: &str = "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b]8;;\x1b\\\x1b7\x1b[r\x1b8";
     const RESET: &str = "\x1b[?1000;1002;1003;1005;1006;2004l\x1b[?25l";
+    let hint = hint();
     let place = if new_line { "\r\n\x1b[J" } else { "\x1b[J" };
-    format!("{READABLE}{place}{line}\r\n{HINT}{RESET}")
+    format!("{READABLE}{place}{line}\r\n{hint}{RESET}")
 }
 ```
 
@@ -24328,14 +24587,16 @@ fn question(paste: &Paste) -> Option<String> {
     let preview = preview.trim_end_matches('\n');
     Some(if multiline {
         let lines = text.split_terminator('\r').count();
-        format!(
+        phrase!(
             "You are about to paste {lines} lines, and the program may run each one as a command \
-             as soon as it gets it.\n\n{preview}\n\nPaste them?"
+             as soon as it gets it.\n\n{preview}\n\nPaste them?",
+            "Vas pegar {lines} liñas, e o programa pode executar cada unha como un comando en canto a reciba.\n\n{preview}\n\nQueres pegalas?"
         )
     } else {
         let characters = text.chars().count();
-        format!(
-            "You are about to paste a long text, of {characters} characters.\n\n{preview}\n\nPaste it?"
+        phrase!(
+            "You are about to paste a long text, of {characters} characters.\n\n{preview}\n\nPaste it?",
+            "Vas pegar un texto longo, de {characters} caracteres.\n\n{preview}\n\nQueres pegalo?"
         )
     })
 }
@@ -24371,7 +24632,7 @@ E as dúas comparten:
 - **As liñas.** O texto xa pasou polo filtro: cada liña remata en CR, salvo quizais a última, coma di o comentario. `split_terminator('\r')` divídeo nos CR, sen contar o anaco baleiro despois do último: `ls\rpwd\r` e `ls\rpwd` son dúas liñas.
 - **A vista previa:** as liñas, cada unha nunha liña da caixa, ata 10 (`PREVIEW_LINES`) ou ata que a seguinte faría pasar de 512 caracteres (`PREVIEW_CHARS`); no sitio das que non caben, `…`. Se xa a primeira non cabe, só `…`, coma nun texto longo dunha liña. Cóntanse os caracteres, e non os bytes (`chars().count()`): un texto con acentos ou ideogramas mostra os mesmos. Así, a caixa segue sendo pequena aínda que se peguen miles de liñas.
 - `trim_end_matches('\n')` quita o salto da última liña da vista previa. Unha `\` ao final dunha liña dun texto de Rust continúao na seguinte, sen o salto nin os espazos do principio.
-- Coma todos os textos do programa, van en inglés.
+- Coma todos os textos do programa, van no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)).
 
 **Probas.** Dúas, unha desde a 8.7, que fan os `Paste` a man, cos seus campos, sen o filtro (`plain`):
 
@@ -24417,7 +24678,13 @@ fn open_target(window: &Window, target: &Target, asked: bool) -> bool {
         Ok(()) => false,
         Err(error) => {
             let (Target::Web(what) | Target::File(what)) = target;
-            window.alert(TITLE, &format!("meiga could not open {what}:\n\n{error}"));
+            window.alert(
+                TITLE,
+                &phrase!(
+                    "meiga could not open {what}:\n\n{error}",
+                    "meiga non puido abrir {what}:\n\n{error}"
+                ),
+            );
             true
         }
     }
@@ -24444,24 +24711,28 @@ fn open_target(window: &Window, target: &Target, asked: bool) -> bool {
 
 ```rust
 fn question(path: &str) -> String {
-    format!(
+    phrase!(
         "This link opens a file that can run a program, which can harm your computer and your \
-         data:\n\n{path}\n\nOpen it only if you trust where the link comes from. Open it?"
+         data:\n\n{path}\n\nOpen it only if you trust where the link comes from. Open it?",
+        "Esta ligazón abre un ficheiro que pode executar un programa, que pode danar o teu ordenador e os teus datos:\n\n{path}\n\nÁbreo só se te fías de onde vén a ligazón. Queres abrilo?"
     )
 }
 
-const fn why(refusal: Refusal) -> &'static str {
+fn why(refusal: Refusal) -> &'static str {
     match refusal {
-        Refusal::Scheme => {
-            "meiga only opens links to web pages (http and https) and to files (file)."
-        }
-        Refusal::Place => {
-            "meiga only opens links to the files of this computer, with a drive letter, or of WSL."
-        }
-        Refusal::Malformed => {
+        Refusal::Scheme => language::pick(
+            "meiga only opens links to web pages (http and https) and to files (file).",
+            "meiga só abre ligazóns a páxinas web (http e https) e a ficheiros (file).",
+        ),
+        Refusal::Place => language::pick(
+            "meiga only opens links to the files of this computer, with a drive letter, or of WSL.",
+            "meiga só abre ligazóns aos ficheiros deste ordenador, cunha letra de unidade, ou de WSL.",
+        ),
+        Refusal::Malformed => language::pick(
             "meiga does not open this link: it has a space, a quote or a character that could hide \
-             what it says, or it is not well formed."
-        }
+             what it says, or it is not well formed.",
+            "meiga non abre esta ligazón: ten un espazo, unhas comiñas ou un carácter que podería agochar o que di, ou non está ben formada.",
+        ),
     }
 }
 ```
@@ -24477,7 +24748,7 @@ Open it only if you trust where the link comes from. Open it?
 ```
 
 - **A caixa** é coma a que pregunta antes de pegar varias liñas ([`paste`](#pegar-paste)): *OK* e *Cancel*, a icona de aviso e *Cancel* escollido, así que un Intro de máis non abre nada.
-- Coma todos os textos do programa, vai en inglés. Unha `\` ao final dunha liña dun texto de Rust continúao na seguinte, sen os espazos do principio.
+- Coma todos os textos do programa, vai no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)). Unha `\` ao final dunha liña dun texto de Rust continúao na seguinte, sen os espazos do principio.
 
 **`why`**: por que meiga non abre unha ligazón, como di o comentario, para a caixa de `open` e para a primeira liña da descrición emerxente ([`tip`](#o-texto-da-descrición-tip)). É unha `const fn`: só escolle un texto fixo.
 
@@ -24492,25 +24763,27 @@ Open it only if you trust where the link comes from. Open it?
 ```rust
 /// The first line of the tooltip of a link that meiga opens, as the one of
 /// Windows Terminal ("Ctrl+Click to follow link").
-const OPEN_HINT: &str = "Ctrl+click to open";
+fn open_hint() -> &'static str {
+    language::pick("Ctrl+click to open", "Ctrl+clic para abrir")
+}
 
 pub fn tip(uri: &str, room: usize, ascii_host: impl FnOnce(&str) -> Option<String>) -> String {
     let first = match link::target(uri) {
         Ok(Target::Web(_)) => link::web_host(uri).map_or_else(
-            || OPEN_HINT.to_owned(),
+            || open_hint().to_owned(),
             |host| {
                 let host = &uri[host];
                 let host = ascii_host(host).unwrap_or_else(|| host.to_owned());
                 // In a room too narrow for both, the host alone.
-                match room.checked_sub(text::width(OPEN_HINT) + 1) {
+                match room.checked_sub(text::width(open_hint()) + 1) {
                     Some(left) if left > 1 => {
-                        format!("{OPEN_HINT} {}", text::elide_start(&host, left))
+                        format!("{} {}", open_hint(), text::elide_start(&host, left))
                     }
                     _ => text::elide_start(&host, room),
                 }
             },
         ),
-        Ok(Target::File(_)) => OPEN_HINT.to_owned(),
+        Ok(Target::File(_)) => open_hint().to_owned(),
         Err(refusal) => why(refusal).to_owned(),
     };
     format!("{first}\n{}", link::shown(uri))

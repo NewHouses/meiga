@@ -115,7 +115,9 @@ use meiga_core::explorer::{
 };
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::{KeyEvent, own_character};
+use meiga_core::language::{self, Language};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
+use meiga_core::phrase;
 use meiga_core::profile::Refused;
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
@@ -150,10 +152,21 @@ const READING: Duration = Duration::from_millis(300);
 const FINISH: Duration = Duration::from_secs(1);
 
 /// What the panel says instead of the entries.
-const READING_TEXT: &str = "Reading…";
-const EMPTY_TEXT: &str = "This folder is empty.";
-const NO_MATCHES_TEXT: &str = "No matching entries.";
-const SEARCHING_TEXT: &str = "Searching…";
+fn reading_text() -> &'static str {
+    language::pick("Reading…", "Lendo…")
+}
+
+fn empty_text() -> &'static str {
+    language::pick("This folder is empty.", "Este cartafol está baleiro.")
+}
+
+fn no_matches_text() -> &'static str {
+    language::pick("No matching entries.", "Ningunha entrada coincide.")
+}
+
+fn searching_text() -> &'static str {
+    language::pick("Searching…", "Buscando…")
+}
 
 /// How many cells go between the name of an entry found below the folder, or
 /// of a favourite, and its own folder.
@@ -482,17 +495,42 @@ pub enum Cannot {
 
 impl Cannot {
     /// What the note says.
-    pub const fn text(self) -> &'static str {
+    pub fn text(self) -> &'static str {
         match self {
-            Self::ThisPc => "This PC is not a folder.",
-            Self::Name => "meiga cannot write this name.",
-            Self::Ended => "The program of this tab ended.",
-            Self::Shell => "meiga does not know the prompt of this shell.",
-            Self::Running => "A command is running.",
-            Self::NotReady => "The shell is not at its prompt yet.",
-            Self::FullScreen => "A full-screen program is running.",
-            Self::Path => "This shell has no path for it.",
-            Self::NotCleared => "The shell did not cancel its command line.",
+            Self::ThisPc => {
+                language::pick("This PC is not a folder.", "Este PC non é un cartafol.")
+            }
+            Self::Name => language::pick(
+                "meiga cannot write this name.",
+                "meiga non pode escribir este nome.",
+            ),
+            Self::Ended => language::pick(
+                "The program of this tab ended.",
+                "O programa desta tab acabou.",
+            ),
+            Self::Shell => language::pick(
+                "meiga does not know the prompt of this shell.",
+                "meiga non coñece o prompt deste shell.",
+            ),
+            Self::Running => {
+                language::pick("A command is running.", "Estase a executar un comando.")
+            }
+            Self::NotReady => language::pick(
+                "The shell is not at its prompt yet.",
+                "O shell aínda non está no seu prompt.",
+            ),
+            Self::FullScreen => language::pick(
+                "A full-screen program is running.",
+                "Estase a executar un programa a pantalla completa.",
+            ),
+            Self::Path => language::pick(
+                "This shell has no path for it.",
+                "Este shell non ten unha ruta para el.",
+            ),
+            Self::NotCleared => language::pick(
+                "The shell did not cancel its command line.",
+                "O shell non cancelou a súa liña de ordes.",
+            ),
         }
     }
 }
@@ -604,6 +642,8 @@ pub struct ExplorerView {
     marked: Vec<bool>,
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
+    /// The language of the texts that it keeps.
+    language: Language,
 }
 
 impl ExplorerView {
@@ -631,6 +671,24 @@ impl ExplorerView {
             positions: Vec::new(),
             marked: Vec::new(),
             ui: theme::DEFAULT.ui,
+            language: language::current(),
+        }
+    }
+
+    /// The texts of the panel, if it is open, are in the language of now: it
+    /// keeps some of them, and is drawn again, without the note that it had
+    /// in the other one (ADR 0072).
+    pub fn retranslate(&mut self) {
+        let now = language::current();
+        if mem::replace(&mut self.language, now) != now
+            && let Some(open) = &mut self.open
+        {
+            open.note = None;
+            let panel = open.layout.panel();
+            self.tip.dismiss();
+            self.update_header();
+            self.relayout();
+            self.damage(panel);
         }
     }
 
@@ -1401,20 +1459,20 @@ impl ExplorerView {
             draw_note(canvas, font, layout, note, cells, ui);
         }
         let message = if *waiting {
-            Some(READING_TEXT)
+            Some(reading_text())
         } else if *fresh {
             // Nothing yet of the folder where it opened.
             return open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
         } else if let Some(failure) = explorer.failure() {
             Some(failure)
         } else if explorer.listing().is_some() && explorer.total() == 0 {
-            Some(EMPTY_TEXT)
+            Some(empty_text())
         } else if explorer.listing().is_some() && explorer.is_empty() {
             // Until the search below the folder ends, something may match.
             if explorer.progress() == Some(Progress::Searching) {
-                Some(SEARCHING_TEXT)
+                Some(searching_text())
             } else {
-                Some(NO_MATCHES_TEXT)
+                Some(no_matches_text())
             }
         } else {
             None
@@ -1844,7 +1902,10 @@ impl ExplorerView {
         let layout = &self.open.as_ref()?.layout;
         let (area, folder) = (self.area_of(part)?, self.folder_of(part)?);
         let (at, text) = match part {
-            Part::Favorite(_) => (layout.name(area, true), format!("New tab in {folder}")),
+            Part::Favorite(_) => (
+                layout.name(area, true),
+                phrase!("New tab in {folder}", "Nova tab en {folder}"),
+            ),
             _ => {
                 let text = tools::tip(part, self.favorites.has(&folder))?;
                 let at = match part {
@@ -2021,7 +2082,7 @@ impl ExplorerView {
             .explorer
             .filtered()
             .map_or_else(String::new, |(matching, total)| {
-                format!("{matching} of {total}{more}")
+                phrase!("{matching} of {total}{more}", "{matching} de {total}{more}")
             });
         if count != open.count {
             open.count = count;

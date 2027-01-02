@@ -10,6 +10,8 @@
 
 use crate::config::{Config, Problem};
 use crate::environment::Environment;
+use crate::language;
+use crate::phrase;
 use crate::prompt;
 use crate::saved::Program;
 use crate::shell::{self, Integration};
@@ -355,7 +357,10 @@ impl Profiles {
         if list.is_empty() && !profiles.is_empty() {
             problems.push(Problem::new(
                 None,
-                "all the profiles are hidden, so meiga shows them all",
+                language::pick(
+                    "all the profiles are hidden, so meiga shows them all",
+                    "todos os perfís están agochados, así que meiga móstraos todos",
+                ),
             ));
             list = profiles
                 .iter()
@@ -377,12 +382,16 @@ impl Profiles {
             if index.is_none() {
                 let name = &setting.value;
                 let message = if profiles.iter().any(|(profile, _)| profile.name == *name) {
-                    format!("the profile `{name}` is hidden, so it cannot be the default one")
+                    phrase!(
+                        "the profile `{name}` is hidden, so it cannot be the default one",
+                        "o perfil `{name}` está agochado, así que non pode ser o perfil por defecto"
+                    )
                 } else {
                     let names: Vec<&str> =
                         list.iter().map(|profile| profile.name.as_str()).collect();
-                    format!(
+                    phrase!(
                         "there is no profile named `{name}`; the profiles are: {}",
+                        "non hai ningún perfil que se chame `{name}`; os perfís son: {}",
                         names.join(", ")
                     )
                 };

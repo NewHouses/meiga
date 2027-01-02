@@ -9976,7 +9976,9 @@ use std::path::Path;
 use std::sync::OnceLock;
 use std::{io, mem, ptr, slice, thread};
 
+use meiga_core::language;
 use meiga_core::link::Target;
+use meiga_core::phrase;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
@@ -10093,7 +10095,10 @@ fn on_its_thread(
         .name("meiga open".to_owned())
         .spawn(move || {
             if let Err(error) = work(&what) {
-                let text = format!("meiga could not open {what}:\n\n{error}");
+                let text = phrase!(
+                    "meiga could not open {what}:\n\n{error}",
+                    "meiga non puido abrir {what}:\n\n{error}"
+                );
                 // Without an owner, the box comes to the front itself.
                 dialog::show(ptr::null_mut(), &title, &text, Buttons::Ok, Kind::Warning);
             }
@@ -10244,7 +10249,10 @@ fn item_to_open(path: &str, asked: bool) -> io::Result<Item> {
     if !asked && runs_program(&item.path()?) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "it can run a program, which meiga opens only after asking",
+            language::pick(
+                "it can run a program, which meiga opens only after asking",
+                "pode executar un programa, e meiga só o abre despois de preguntar",
+            ),
         ));
     }
     Ok(item)
@@ -11934,10 +11942,11 @@ pub(crate) enum Buttons {
     OkCancel,
 }
 
-const fn list(self) -> &'static [(i32, &'static str)] {
+fn list(self) -> Vec<(i32, &'static str)> {
+    let ok = language::pick("OK", "Aceptar");
     match self {
-        Self::Ok => &[(IDCANCEL, "OK")],
-        Self::OkCancel => &[(IDOK, "OK"), (IDCANCEL, "Cancel")],
+        Self::Ok => vec![(IDCANCEL, ok)],
+        Self::OkCancel => vec![(IDOK, ok), (IDCANCEL, language::pick("Cancel", "Cancelar"))],
     }
 }
 
@@ -11949,7 +11958,7 @@ pub(crate) enum Kind {
 ```
 
 - **`Buttons`**: que botóns ten. Con dous, o escollido é *Cancel*.
-- **`list`**, un método de `Buttons`: cada botón, desde a esquerda, co seu identificador e o seu texto. O que está só ten o de *Cancel*, coma en `MessageBoxW`: prémeno Esc e o botón da barra de título. Os textos van en inglés, coma todos os de meiga; `MessageBoxW` poñíaos no idioma de Windows.
+- **`list`**, un método de `Buttons`: cada botón, desde a esquerda, co seu identificador e o seu texto. O que está só ten o de *Cancel*, coma en `MessageBoxW`: prémeno Esc e o botón da barra de título. Os textos van no idioma de meiga ([ADR 0072](../adr/0072-o-idioma.md)), coma todos os de meiga; `MessageBoxW` poñíaos no idioma de Windows.
 - **`Kind`**: se é un aviso ou un erro. Cambian a icona e o son.
 
 ### `set_ui`, `show` e `native`
